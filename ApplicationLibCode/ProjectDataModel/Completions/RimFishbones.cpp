@@ -396,9 +396,9 @@ const std::vector<RimFishbones::SubAndLateralIndex>& RimFishbones::installedLate
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<cvf::Vec3d> RimFishbones::coordsForLateral( size_t subIndex, size_t lateralIndex ) const
+std::vector<cvf::Vec3d> RimFishbones::coordsForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry ) const
 {
-    std::vector<std::pair<cvf::Vec3d, double>> coordsAndMD = m_rigFishbonesGeometry->coordsForLateral( subIndex, lateralIndex );
+    std::vector<std::pair<cvf::Vec3d, double>> coordsAndMD = coordsAndMDForLateral( subIndex, lateralIndex, wellPathGeometry );
 
     std::vector<cvf::Vec3d> domainCoords;
     for ( const auto& coordMD : coordsAndMD )
@@ -412,9 +412,10 @@ std::vector<cvf::Vec3d> RimFishbones::coordsForLateral( size_t subIndex, size_t 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::pair<cvf::Vec3d, double>> RimFishbones::coordsAndMDForLateral( size_t subIndex, size_t lateralIndex ) const
+std::vector<std::pair<cvf::Vec3d, double>>
+    RimFishbones::coordsAndMDForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry ) const
 {
-    return m_rigFishbonesGeometry->coordsForLateral( subIndex, lateralIndex );
+    return m_rigFishbonesGeometry->coordsForLateral( subIndex, lateralIndex, wellPathGeometry );
 }
 
 //--------------------------------------------------------------------------------------------------

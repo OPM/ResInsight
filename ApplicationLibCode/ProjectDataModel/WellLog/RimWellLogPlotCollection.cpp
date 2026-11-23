@@ -33,6 +33,7 @@
 #include "RimWellLogPlot.h"
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
+#include "RimWellPathTools.h"
 
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
@@ -89,7 +90,7 @@ RigEclipseWellLogExtractor* RimWellLogPlotCollection::findOrCreateExtractor( Rim
     if ( !( wellPath && eclCase ) ) return nullptr;
 
     RigEclipseCaseData* eclCaseData      = eclCase->eclipseCaseData();
-    auto                wellPathGeometry = wellPath->wellPathGeometry();
+    auto                wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, eclCase );
 
     if ( !( eclCaseData && wellPathGeometry ) ) return nullptr;
 

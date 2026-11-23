@@ -43,6 +43,7 @@
 #include "RimWellPathCompletions.h"
 #include "RimWellPathFracture.h"
 #include "RimWellPathFractureCollection.h"
+#include "RimWellPathTools.h"
 
 #include "RifEclipseSummaryAddress.h"
 #include "RifSummaryReaderInterface.h"
@@ -91,7 +92,7 @@ std::vector<RigCompletionData>
 
     return generateCompdatValues( caseToApply,
                                   wellPath->completionSettings()->wellNameForExport(),
-                                  wellPath->wellPathGeometry(),
+                                  RimWellPathTools::wellPathGeometry( wellPath, caseToApply ),
                                   fracturesAlongWellPath,
                                   fractureDataForReport,
                                   outputStreamForIntermediateResultsText,
@@ -281,10 +282,12 @@ std::vector<RigCompletionData>
         RigTransmissibilityCondenser transCondenser;
         transCondenser.setTransmissibilityThreshold( transmissibilityThreshold );
 
+        const cvf::Mat4d fractureXf = fractureTransform( fracture, wellPathGeometry );
+
         //////
         // Calculate Matrix To Fracture Trans
         RigEclipseToStimPlanCalculator eclToFractureCalc( caseToApply,
-                                                          fracture->transformMatrix(),
+                                                          fractureXf,
                                                           fracTemplate->skinFactor(),
                                                           cDarcyInCorrectUnit,
                                                           *fractureGrid,
@@ -301,6 +304,7 @@ std::vector<RigCompletionData>
                                                        fracture,
                                                        cDarcyInCorrectUnit,
                                                        wellPathGeometry,
+                                                       fractureXf,
                                                        transCondenser,
                                                        useInfiniteWellPI );
         }
@@ -545,6 +549,7 @@ void RicExportFractureCompletionsImpl::calculateFractureToWellTransmissibilities
                                                                                   const RimFracture*            fracture,
                                                                                   double                        cDarcyInCorrectUnit,
                                                                                   const RigWellPath*            wellPathGeometry,
+                                                                                  const cvf::Mat4d&             fractureTransform,
                                                                                   RigTransmissibilityCondenser& transCondenser,
                                                                                   bool                          useInfiniteWellPI )
 {
@@ -593,10 +598,10 @@ void RicExportFractureCompletionsImpl::calculateFractureToWellTransmissibilities
             CAF_ASSERT( fracTemplate->orientationType() == RimFractureTemplate::AZIMUTH );
             CAF_ASSERT( fracTemplate->useUserDefinedPerforationLength() );
 
-            wellPathPoints = computeWellPointsInFracturePlane( fracture, wellPathGeometry );
+            wellPathPoints = computeWellPointsInFracturePlane( fracture, wellPathGeometry, fractureTransform );
         }
 
-        RigWellPathStimplanIntersector                                                wellFractureIntersector( wellPathPoints, fracture );
+        RigWellPathStimplanIntersector wellFractureIntersector( wellPathPoints, fracture, fractureTransform );
         const std::map<size_t, RigWellPathStimplanIntersector::WellCellIntersection>& fractureWellCells =
             wellFractureIntersector.intersections();
 
@@ -637,8 +642,20 @@ void RicExportFractureCompletionsImpl::calculateFractureToWellTransmissibilities
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+cvf::Mat4d RicExportFractureCompletionsImpl::fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry )
+{
+    if ( auto wellFracture = dynamic_cast<const RimWellPathFracture*>( fracture ); wellFracture && wellPathGeometry )
+        return wellFracture->transformForWellPath( *wellPathGeometry );
+
+    return fracture->transformMatrix();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::vector<cvf::Vec3d> RicExportFractureCompletionsImpl::computeWellPointsInFracturePlane( const RimFracture* fracture,
-                                                                                            const RigWellPath* wellPathGeometry )
+                                                                                            const RigWellPath* wellPathGeometry,
+                                                                                            const cvf::Mat4d&  fractureTransform )
 
 {
     std::vector<cvf::Vec3d> wellPathPoints = wellPathGeometry->wellPathPointsIncludingInterpolatedIntersectionPoint( fracture->fractureMD() );
@@ -657,7 +674,6 @@ std::vector<cvf::Vec3d> RicExportFractureCompletionsImpl::computeWellPointsInFra
     cvf::Vec3d endPos         = wellPathCoords.back();
 
     cvf::Plane fracturePlane;
-    auto       fractureTransform = fracture->transformMatrix();
     fracturePlane.setFromPointAndNormal( fractureTransform.translation(), static_cast<cvf::Vec3d>( fractureTransform.col( 2 ) ) );
 
     // Get the direction from the start position to the fracture plane

@@ -35,6 +35,7 @@
 #include "RimSegmentCollection.h"
 #include "RimWellPath.h"
 #include "RimWellPathCompletions.h"
+#include "RimWellPathTools.h"
 
 #include <cafPdmObject.h>
 
@@ -47,7 +48,7 @@ std::vector<RigCompletionData> RicFishbonesTransmissibilityCalculationFeatureImp
 {
     std::vector<RigCompletionData> completionData;
 
-    if ( !wellPath || !wellPath->completions() || !wellPath->wellPathGeometry() )
+    if ( !wellPath || !wellPath->completions() || !RimWellPathTools::wellPathGeometry( wellPath, settings.caseToApply() ) )
     {
         return completionData;
     }
@@ -155,8 +156,11 @@ std::map<size_t, std::vector<WellBorePartForTransCalc>>
                                                                                           const RimEclipseCase* eclipseCase )
 {
     std::map<size_t, std::vector<WellBorePartForTransCalc>> wellBorePartsInCells;
-    if ( !wellPath || !wellPath->wellPathGeometry() || wellPath->wellPathGeometry()->measuredDepths().size() < 2 )
-        return wellBorePartsInCells;
+    if ( !wellPath ) return wellBorePartsInCells;
+
+    // The geometry of the well in this case, which differs from the default geometry for a well path ensemble
+    const RigWellPath* wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, eclipseCase );
+    if ( !wellPathGeometry || wellPathGeometry->measuredDepths().size() < 2 ) return wellBorePartsInCells;
 
     const RigEclipseCaseData*     caseData   = eclipseCase->eclipseCaseData();
     RiaDefines::EclipseUnitSystem unitSystem = caseData->unitsType();
@@ -169,7 +173,7 @@ std::map<size_t, std::vector<WellBorePartForTransCalc>>
 
         for ( const auto& [subIndex, lateralIndex] : subs->installedLateralIndices() )
         {
-            auto lateralCoordMDPairs = subs->coordsAndMDForLateral( subIndex, lateralIndex );
+            auto lateralCoordMDPairs = subs->coordsAndMDForLateral( subIndex, lateralIndex, wellPathGeometry );
             if ( lateralCoordMDPairs.empty() ) continue;
 
             std::vector<cvf::Vec3d> coords;
@@ -225,6 +229,7 @@ std::map<size_t, std::vector<WellBorePartForTransCalc>>
 
                 appendMainWellBoreParts( wellBorePartsInCells,
                                          wellPath,
+                                         *wellPathGeometry,
                                          eclipseCase->eclipseCaseData(),
                                          skinFactor,
                                          holeRadius,
@@ -244,6 +249,7 @@ std::map<size_t, std::vector<WellBorePartForTransCalc>>
 void RicFishbonesTransmissibilityCalculationFeatureImp::appendMainWellBoreParts(
     std::map<size_t, std::vector<WellBorePartForTransCalc>>& wellBorePartsInCells,
     const RimWellPath*                                       wellPath,
+    const RigWellPath&                                       wellPathGeometry,
     const RigEclipseCaseData*                                eclipseCaseData,
     double                                                   skinFactor,
     double                                                   holeRadius,
@@ -252,13 +258,12 @@ void RicFishbonesTransmissibilityCalculationFeatureImp::appendMainWellBoreParts(
     const RimFishbones*                                      fishbonesDefinitions )
 {
     if ( !wellPath ) return;
-    if ( !wellPath->wellPathGeometry() ) return;
     if ( !wellPath->fishbonesCollection() ) return;
 
     bool isMainBore = true;
 
     std::pair<std::vector<cvf::Vec3d>, std::vector<double>> fishbonePerfWellPathCoords =
-        wellPath->wellPathGeometry()->clippedPointSubset( startMeasuredDepth, endMeasuredDepth );
+        wellPathGeometry.clippedPointSubset( startMeasuredDepth, endMeasuredDepth );
 
     std::vector<WellPathCellIntersectionInfo> intersectedCellsIntersectionInfo =
         RigWellPathIntersectionTools::findCellIntersectionInfosAlongPath( eclipseCaseData,

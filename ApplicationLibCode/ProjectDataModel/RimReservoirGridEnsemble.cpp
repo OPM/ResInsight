@@ -760,6 +760,7 @@ void RimReservoirGridEnsemble::appendMenuItems( caf::CmdFeatureMenuBuilder& menu
     menuBuilder.addSeparator();
     menuBuilder << "RicNewStatisticsContourMapFeature";
     menuBuilder << "RicNewWellTargetMappingFeature";
+    menuBuilder << "RicNewWellPathEnsembleFeature";
 
     if ( hasSharedGrid() )
     {

@@ -50,6 +50,9 @@ public:
 
     RigWellPathStimplanIntersector( const std::vector<cvf::Vec3d>& wellPathPoints, const RimFracture* rimFracture );
 
+    // Use the given fracture transform instead of the transform of the fracture
+    RigWellPathStimplanIntersector( const std::vector<cvf::Vec3d>& wellPathPoints, const RimFracture* rimFracture, const cvf::Mat4d& fractureXf );
+
     const std::map<size_t, WellCellIntersection>& intersections() const;
 
 private:

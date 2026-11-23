@@ -24,6 +24,7 @@
 #include "cvfObject.h"
 #include "cvfVector3.h"
 
+class RigWellPath;
 class RimWellPath;
 class RivPipeGeometryGenerator;
 
@@ -33,7 +34,7 @@ class RivPipeGeometryGenerator;
 class RivWellPathSourceInfo : public cvf::Object
 {
 public:
-    explicit RivWellPathSourceInfo( RimWellPath* wellPath, RivPipeGeometryGenerator* pipeGeomGenerator );
+    RivWellPathSourceInfo( RimWellPath* wellPath, const RigWellPath* wellPathGeometry, RivPipeGeometryGenerator* pipeGeomGenerator );
     ~RivWellPathSourceInfo() override;
 
     RimWellPath* wellPath() const;
@@ -50,5 +51,6 @@ private:
 
 private:
     caf::PdmPointer<RimWellPath>       m_wellPath;
+    cvf::cref<RigWellPath>             m_wellPathGeometry;
     cvf::ref<RivPipeGeometryGenerator> m_pipeGeomGenerator;
 };

@@ -33,6 +33,7 @@
 #include "RimSimWellInViewCollection.h"
 #include "RimVirtualPerforationResults.h"
 #include "RimWellPath.h"
+#include "RimWellPathTools.h"
 
 #include "RiuViewer.h"
 
@@ -75,6 +76,8 @@ void RivWellConnectionFactorPartMgr::appendDynamicGeometryPartsToModel( cvf::Mod
     RimEclipseCase* eclipseCase = m_virtualPerforationResult->firstAncestorOrThisOfTypeAsserted<RimEclipseCase>();
 
     const RigMainGrid* mainGrid = eclipseCase->mainGrid();
+
+    const RigWellPath* wellPathGeometry = RimWellPathTools::wellPathGeometry( m_rimWellPath, eclipseCase );
 
     const RigVirtualPerforationTransmissibilities* trans = eclipseCase->computeAndGetVirtualPerforationTransmissibilities();
     if ( !trans ) return;
@@ -144,9 +147,9 @@ void RivWellConnectionFactorPartMgr::appendDynamicGeometryPartsToModel( cvf::Mod
 
                     double middleMD = ( startMD + endMD ) / 2.0;
 
-                    locationInDomainCoord = m_rimWellPath->wellPathGeometry()->interpolatedPointAlongWellPath( middleMD );
+                    locationInDomainCoord = wellPathGeometry->interpolatedPointAlongWellPath( middleMD );
 
-                    const auto [p1, p2] = m_rimWellPath->wellPathGeometry()->twoClosestPoints( locationInDomainCoord );
+                    const auto [p1, p2] = wellPathGeometry->twoClosestPoints( locationInDomainCoord );
 
                     direction = ( p2 - p1 ).getNormalized();
 

@@ -73,7 +73,8 @@ public:
 
     static CompletionType convertFromExportSettings( const class RicExportCompletionDataSettingsUi& settings );
 
-    static std::vector<WellPathCellIntersectionInfo> generateCellSegments( const RimEclipseCase* eclipseCase, const RimWellPath* wellPath );
+    static std::vector<WellPathCellIntersectionInfo>
+        generateCellSegments( const RimEclipseCase* eclipseCase, const RimWellPath* wellPath, const RigWellPath& wellPathGeometry );
 
     static std::vector<WellPathCellIntersectionInfo> filterIntersections( const std::vector<WellPathCellIntersectionInfo>& intersections,
                                                                           double                                           initialMD,

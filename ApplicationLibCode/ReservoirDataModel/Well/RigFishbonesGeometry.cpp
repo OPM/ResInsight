@@ -36,7 +36,8 @@ RigFisbonesGeometry::RigFisbonesGeometry( RimFishbones* fishbonesSub )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::pair<cvf::Vec3d, double>> RigFisbonesGeometry::coordsForLateral( size_t subIndex, size_t lateralIndex ) const
+std::vector<std::pair<cvf::Vec3d, double>>
+    RigFisbonesGeometry::coordsForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry ) const
 {
     CAF_ASSERT( lateralIndex < m_fishbonesSub->lateralLengths().size() );
 
@@ -51,7 +52,7 @@ std::vector<std::pair<cvf::Vec3d, double>> RigFisbonesGeometry::coordsForLateral
     cvf::Vec3d lateralInitialDirection;
     cvf::Mat4d buildAngleRotationMatrix;
 
-    computeLateralPositionAndOrientation( subIndex, lateralIndex, &position, &lateralInitialDirection, &buildAngleRotationMatrix );
+    computeLateralPositionAndOrientation( subIndex, lateralIndex, wellPathGeometry, &position, &lateralInitialDirection, &buildAngleRotationMatrix );
 
     return computeCoordsAlongLateral( m_fishbonesSub->measuredDepth( subIndex ),
                                       m_fishbonesSub->lateralLengths()[lateralIndex],
@@ -63,15 +64,18 @@ std::vector<std::pair<cvf::Vec3d, double>> RigFisbonesGeometry::coordsForLateral
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigFisbonesGeometry::computeLateralPositionAndOrientation( size_t      subIndex,
-                                                                size_t      lateralIndex,
-                                                                cvf::Vec3d* startCoord,
-                                                                cvf::Vec3d* startDirection,
-                                                                cvf::Mat4d* buildAngleMatrix ) const
+void RigFisbonesGeometry::computeLateralPositionAndOrientation( size_t             subIndex,
+                                                                size_t             lateralIndex,
+                                                                const RigWellPath* wellPathGeometry,
+                                                                cvf::Vec3d*        startCoord,
+                                                                cvf::Vec3d*        startDirection,
+                                                                cvf::Mat4d*        buildAngleMatrix ) const
 {
-    auto wellPath = m_fishbonesSub->firstAncestorOrThisOfTypeAsserted<RimWellPath>();
-
-    auto wellPathGeometry = wellPath->wellPathGeometry();
+    if ( !wellPathGeometry )
+    {
+        auto wellPath    = m_fishbonesSub->firstAncestorOrThisOfTypeAsserted<RimWellPath>();
+        wellPathGeometry = wellPath->wellPathGeometry();
+    }
     if ( !wellPathGeometry ) return;
 
     double measuredDepth = m_fishbonesSub->measuredDepth( subIndex );

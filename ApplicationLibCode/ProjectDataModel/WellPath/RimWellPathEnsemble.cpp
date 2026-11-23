@@ -1,0 +1,648 @@
+/////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright (C) 2026-     Equinor ASA
+//
+//  ResInsight is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  ResInsight is distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.
+//
+//  See the GNU General Public License at <http://www.gnu.org/licenses/gpl.html>
+//  for more details.
+//
+/////////////////////////////////////////////////////////////////////////////////
+
+#include "RimWellPathEnsemble.h"
+
+#include "RiaLogging.h"
+
+#include "RigEclipseCaseData.h"
+#include "RigMainGrid.h"
+#include "Well/RigGeoGuidedWellPlacementTools.h"
+#include "Well/RigWellPath.h"
+
+#include "RimCellFilter.h"
+#include "RimDataFilterCollection.h"
+#include "RimEclipseCase.h"
+#include "RimMainPlotCollection.h"
+#include "RimPerforationCollection.h"
+#include "RimPerforationInterval.h"
+#include "RimProject.h"
+#include "RimReservoirGridEnsemble.h"
+#include "RimTools.h"
+#include "RimWellLogPlotCollection.h"
+#include "RimWellPathGeometryDef.h"
+
+#include "cafPdmFieldScriptingCapability.h"
+#include "cafPdmObjectScriptingCapability.h"
+#include "cafPdmUiDoubleSliderEditor.h"
+#include "cafProgressInfo.h"
+
+#include "cvfBoundingBox.h"
+
+#include <algorithm>
+#include <limits>
+
+CAF_PDM_SOURCE_INIT( RimWellPathEnsemble, "WellPathEnsemble" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWellPathEnsemble::RimWellPathEnsemble()
+{
+    CAF_PDM_InitScriptableObjectWithNameAndComment( "Well Path Ensemble",
+                                                    ":/EditableWell.png",
+                                                    "",
+                                                    "",
+                                                    "WellPathEnsemble",
+                                                    "A modeled well path where the trajectory is geo-guided for each realization of a "
+                                                    "reservoir grid ensemble. The well targets define the default trajectory. Only targets "
+                                                    "located inside the bounding box of the grid, including depth, are moved into the "
+                                                    "zone. "
+                                                    "Call compute() after changing fields or targets." );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_gridEnsemble, "GridEnsemble", "Grid Ensemble" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_cellFilter,
+                                          "CellFilter",
+                                          "Cell Filter",
+                                          "",
+                                          "The zone the well targets are moved into. Only targets inside the bounding box of the grid, "
+                                          "including depth, are moved",
+                                          "" );
+
+    CAF_PDM_InitScriptableField( &m_fraction, "Fraction", 0.5, "Fraction", "", "0 is the bottom of the zone, 1 is the top", "" );
+    m_fraction.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
+    m_fraction.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MINIMUM, 0.0 );
+    m_fraction.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MAXIMUM, 1.0 );
+
+    CAF_PDM_InitScriptableField( &m_timeStep, "TimeStep", 0, "Time Step", "", "Time step used to evaluate dynamic cell filters", "" );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_perforationFilter,
+                                          "PerforationFilter",
+                                          "Perforation Filter",
+                                          "",
+                                          "Cell filter of the perforation interval covering the well",
+                                          "" );
+
+    CAF_PDM_InitFieldNoDefault( &m_perforationInterval, "PerforationInterval", "Perforation Interval" );
+    m_perforationInterval.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitScriptableField( &m_isComputed, "IsComputed", false, "Computed" );
+    m_isComputed.uiCapability()->setUiReadOnly( true );
+    m_isComputed.capability<caf::PdmAbstractFieldScriptingCapability>()->setIOWriteable( false );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWellPathEnsemble::~RimWellPathEnsemble()
+{
+    clearRealizationGeometries();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::setGridEnsemble( RimReservoirGridEnsemble* gridEnsemble )
+{
+    m_gridEnsemble = gridEnsemble;
+    invalidateRealizationGeometries();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimReservoirGridEnsemble* RimWellPathEnsemble::gridEnsemble() const
+{
+    return m_gridEnsemble();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Use the first grid ensemble of the project if none is set, and the first data filter of the ensemble
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::setDefaults()
+{
+    if ( !m_gridEnsemble() )
+    {
+        if ( auto project = RimProject::current() )
+        {
+            auto ensembles = project->descendantsOfType<RimReservoirGridEnsemble>();
+            if ( !ensembles.empty() ) m_gridEnsemble = ensembles.front();
+        }
+    }
+
+    if ( !m_cellFilter() )
+    {
+        if ( auto collection = dataFilterCollection(); collection && !collection->filters().empty() )
+        {
+            m_cellFilter = collection->filters().front();
+        }
+    }
+
+    connectCellFilterSignal();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<void, QString> RimWellPathEnsemble::compute()
+{
+    if ( auto valid = validateInput(); !valid ) return valid;
+
+    connectCellFilterSignal();
+
+    m_gridEnsemble()->ensureAllCasesAreOpen();
+
+    // The realizations of an ensemble are opened lazily, so the unit system may be unknown when the well is created
+    for ( auto eclipseCase : m_gridEnsemble()->cases() )
+    {
+        if ( eclipseCase && eclipseCase->eclipseCaseData() )
+        {
+            const auto caseUnitSystem = eclipseCase->eclipseCaseData()->unitsType();
+            if ( unitSystem() != caseUnitSystem ) setUnitSystem( caseUnitSystem );
+            break;
+        }
+    }
+
+    createWellPathGeometry();
+    clearRealizationGeometries();
+
+    QStringList errors;
+    const auto  cases        = m_gridEnsemble()->cases();
+    size_t      successCount = 0;
+    {
+        caf::ProgressInfo progress( cases.size(), "Computing well path ensemble" );
+        for ( auto eclipseCase : cases )
+        {
+            progress.incrementProgress();
+            if ( !eclipseCase ) continue;
+
+            auto geometry = computeGeometryForRealization( eclipseCase );
+            if ( geometry )
+            {
+                storeRealizationGeometry( eclipseCase, geometry.value() );
+                successCount++;
+            }
+            else
+            {
+                storeRealizationGeometry( eclipseCase, nullptr, geometry.error() );
+                errors.push_back( QString( "%1: %2" ).arg( eclipseCase->caseUserDescription(), geometry.error() ) );
+            }
+        }
+    }
+
+    m_isComputed = successCount > 0;
+    if ( !m_isComputed() ) clearRealizationGeometries();
+
+    updatePerforationInterval();
+
+    updateWellPathVisualization();
+    scheduleUpdateOfDependentVisualization();
+    updateConnectedEditors();
+
+    if ( !errors.isEmpty() )
+    {
+        return std::unexpected( QString( "Well path ensemble %1 failed for %2 of %3 realizations:\n%4" )
+                                    .arg( name() )
+                                    .arg( errors.size() )
+                                    .arg( cases.size() )
+                                    .arg( errors.join( "\n" ) ) );
+    }
+
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::isComputed() const
+{
+    return m_isComputed();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The geometry of the realization, computed on demand. The default geometry is used for cases that are not
+/// realizations of the ensemble, before compute() and when the computation fails for the realization.
+//--------------------------------------------------------------------------------------------------
+const RigWellPath* RimWellPathEnsemble::realizationGeometry( const RimEclipseCase* eclipseCase ) const
+{
+    if ( !m_isComputed() || !isRealization( eclipseCase ) ) return wellPathGeometry();
+
+    if ( auto it = m_realizationGeometries.find( eclipseCase ); it != m_realizationGeometries.end() )
+    {
+        const auto& entry = it->second;
+        if ( entry.isValidFor( eclipseCase ) )
+        {
+            return entry.geometry.notNull() ? entry.geometry.p() : wellPathGeometry();
+        }
+
+        // The case was deleted and the address reused, or the grid was reloaded
+        if ( entry.geometry.notNull() )
+        {
+            if ( auto mainPlotCollection = RimMainPlotCollection::current() )
+            {
+                if ( auto plotCollection = mainPlotCollection->wellLogPlotCollection() )
+                {
+                    plotCollection->removeExtractors( entry.geometry.p() );
+                }
+            }
+        }
+        m_realizationGeometries.erase( it );
+    }
+
+    // Do not trigger loading of the realization, the default geometry is used until it is loaded
+    if ( !eclipseCase->eclipseCaseData() || !eclipseCase->eclipseCaseData()->mainGrid() ) return wellPathGeometry();
+
+    auto geometry = computeGeometryForRealization( eclipseCase );
+    if ( !geometry )
+    {
+        RiaLogging::warning( QString( "Well path ensemble %1, %2: %3. Using the default trajectory." )
+                                 .arg( name(), eclipseCase->caseUserDescription(), geometry.error() )
+                                 .toStdString() );
+        storeRealizationGeometry( eclipseCase, nullptr, geometry.error() );
+        return wellPathGeometry();
+    }
+
+    storeRealizationGeometry( eclipseCase, geometry.value() );
+    return geometry.value().p();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::optional<QString> RimWellPathEnsemble::defaultGeometryReason( const RimEclipseCase* eclipseCase ) const
+{
+    if ( !isRealization( eclipseCase ) ) return std::nullopt;
+
+    if ( !m_isComputed() ) return QString( "The well path ensemble is not computed" );
+
+    // Compute the geometry on demand if needed
+    if ( realizationGeometry( eclipseCase ) != wellPathGeometry() ) return std::nullopt;
+
+    if ( auto it = m_realizationGeometries.find( eclipseCase ); it != m_realizationGeometries.end() && it->second.isValidFor( eclipseCase ) )
+    {
+        if ( it->second.geometry.notNull() ) return std::nullopt;
+        return it->second.error.isEmpty() ? QString( "The computation failed" ) : it->second.error;
+    }
+
+    return QString( "The grid of the realization is not loaded" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::RealizationGeometry::isValidFor( const RimEclipseCase* eclipseCase ) const
+{
+    if ( !eclipseCase || this->eclipseCase.p() != eclipseCase ) return false;
+
+    const RigEclipseCaseData* data = eclipseCase->eclipseCaseData();
+    if ( !data || data != caseData ) return false;
+
+    const RigMainGrid* grid = data->mainGrid();
+    if ( !grid || grid != mainGrid || grid->totalCellCount() != gridCellCount ) return false;
+
+    const cvf::BoundingBox bb = grid->boundingBox();
+    if ( !bb.isValid() ) return gridMin.isUndefined() && gridMax.isUndefined();
+    return bb.min() == gridMin && bb.max() == gridMax;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::storeRealizationGeometry( const RimEclipseCase* eclipseCase, cvf::ref<RigWellPath> geometry, const QString& error ) const
+{
+    RealizationGeometry entry;
+    entry.eclipseCase = const_cast<RimEclipseCase*>( eclipseCase );
+    entry.caseData    = eclipseCase->eclipseCaseData();
+    if ( entry.caseData && entry.caseData->mainGrid() )
+    {
+        const RigMainGrid* grid = entry.caseData->mainGrid();
+        entry.mainGrid          = grid;
+        entry.gridCellCount     = grid->totalCellCount();
+        const auto bb           = grid->boundingBox();
+        entry.gridMin           = bb.isValid() ? bb.min() : cvf::Vec3d::UNDEFINED;
+        entry.gridMax           = bb.isValid() ? bb.max() : cvf::Vec3d::UNDEFINED;
+    }
+    entry.geometry                       = geometry;
+    entry.error                          = error;
+    m_realizationGeometries[eclipseCase] = entry;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::initAfterRead()
+{
+    RimModeledWellPath::initAfterRead();
+    connectCellFilterSignal();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Editing the cell filter changes the zone, so the realization geometries must be computed again
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::connectCellFilterSignal()
+{
+    if ( m_connectedCellFilter.p() == m_cellFilter() ) return;
+
+    if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.disconnect( this );
+    m_connectedCellFilter = m_cellFilter();
+    if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.connect( this, &RimWellPathEnsemble::onCellFilterChanged );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onCellFilterChanged( const caf::SignalEmitter* emitter )
+{
+    if ( !m_isComputed() && m_realizationGeometries.empty() ) return;
+
+    invalidateRealizationGeometries();
+    updateWellPathVisualization();
+    scheduleUpdateOfDependentVisualization();
+    updateConnectedEditors();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The targets are the default trajectory, so the realization geometries must be computed again
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::updateGeometry( bool fullUpdate )
+{
+    invalidateRealizationGeometries();
+    RimModeledWellPath::updateGeometry( fullUpdate );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
+{
+    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep )
+    {
+        if ( changedField == &m_gridEnsemble )
+        {
+            if ( !isFilterInEnsemble( m_cellFilter() ) ) m_cellFilter = nullptr;
+            if ( !isFilterInEnsemble( m_perforationFilter() ) ) m_perforationFilter = nullptr;
+            if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
+            setDefaults();
+        }
+
+        connectCellFilterSignal();
+        invalidateRealizationGeometries();
+        updateWellPathVisualization();
+        scheduleUpdateOfDependentVisualization();
+        return;
+    }
+
+    if ( changedField == &m_perforationFilter )
+    {
+        if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
+        scheduleUpdateOfDependentVisualization();
+        return;
+    }
+
+    RimModeledWellPath::fieldChangedByUi( changedField, oldValue, newValue );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
+{
+    auto ensembleGroup = uiOrdering.addNewGroup( "Well Path Ensemble" );
+    ensembleGroup->addNewButton( "Compute", [this]() { onComputeButtonClicked(); } );
+    ensembleGroup->add( &m_isComputed );
+    ensembleGroup->add( &m_gridEnsemble );
+    ensembleGroup->add( &m_cellFilter );
+    ensembleGroup->add( &m_fraction );
+    ensembleGroup->add( &m_timeStep );
+    ensembleGroup->add( &m_perforationFilter );
+
+    RimModeledWellPath::defineUiOrdering( uiConfigName, uiOrdering );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QList<caf::PdmOptionItemInfo> RimWellPathEnsemble::calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions )
+{
+    QList<caf::PdmOptionItemInfo> options;
+
+    if ( fieldNeedingOptions == &m_gridEnsemble )
+    {
+        options.push_back( caf::PdmOptionItemInfo( "None", nullptr ) );
+        if ( auto project = RimProject::current() )
+        {
+            for ( auto ensemble : project->descendantsOfType<RimReservoirGridEnsemble>() )
+            {
+                options.push_back( caf::PdmOptionItemInfo( ensemble->name(), ensemble ) );
+            }
+        }
+    }
+    else if ( fieldNeedingOptions == &m_cellFilter || fieldNeedingOptions == &m_perforationFilter )
+    {
+        if ( fieldNeedingOptions == &m_perforationFilter )
+        {
+            options.push_back( caf::PdmOptionItemInfo( "None", nullptr ) );
+        }
+        if ( auto collection = dataFilterCollection() )
+        {
+            for ( auto filter : collection->filters() )
+            {
+                options.push_back( caf::PdmOptionItemInfo( filter->name(), filter ) );
+            }
+        }
+    }
+    else if ( fieldNeedingOptions == &m_timeStep )
+    {
+        if ( m_gridEnsemble() && m_gridEnsemble()->mainCase() )
+        {
+            RimTools::timeStepsForCase( m_gridEnsemble()->mainCase(), &options );
+        }
+    }
+    else
+    {
+        return RimModeledWellPath::calculateValueOptions( fieldNeedingOptions );
+    }
+
+    return options;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<void, QString> RimWellPathEnsemble::validateInput() const
+{
+    if ( !m_gridEnsemble() ) return std::unexpected( "No grid ensemble selected" );
+    if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
+    if ( !isFilterInEnsemble( m_cellFilter() ) ) return std::unexpected( "The cell filter must be a data filter of the grid ensemble" );
+    if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
+        return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );
+    if ( m_fraction() < 0.0 || m_fraction() > 1.0 ) return std::unexpected( "The fraction must be in the range [0, 1]" );
+    if ( m_timeStep() < 0 ) return std::unexpected( "The time step must be zero or positive" );
+    if ( geometryDefinition()->activeWellTargets( false ).size() < 2 )
+        return std::unexpected( "The well path needs at least two well targets" );
+
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Move the targets inside the grid of the realization vertically into the zone of the cell filter
+//--------------------------------------------------------------------------------------------------
+std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeometryForRealization( const RimEclipseCase* eclipseCase ) const
+{
+    if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
+
+    const RigEclipseCaseData* caseData = eclipseCase->eclipseCaseData();
+    if ( !caseData || !caseData->mainGrid() ) return std::unexpected( "Grid is not loaded" );
+
+    const size_t timeStepCount = static_cast<size_t>( std::max( eclipseCase->timeStepStrings().size(), qsizetype( 1 ) ) );
+    if ( static_cast<size_t>( m_timeStep() ) >= timeStepCount )
+        return std::unexpected( QString( "Time step %1 is out of range" ).arg( m_timeStep() ) );
+
+    // Evaluating the filter can load results into the case, which is not part of the observable state of the case
+    auto visibility = m_cellFilter()->computeReservoirCellVisibility( const_cast<RimEclipseCase*>( eclipseCase ), m_timeStep() );
+    if ( visibility.isNull() ) return std::unexpected( "Could not evaluate the cell filter" );
+
+    const auto             anchor   = geometryDefinition()->anchorPointXyz();
+    const cvf::BoundingBox gridBox  = caseData->mainGrid()->boundingBox();
+    const double           fraction = m_fraction();
+
+    size_t  adjustedCount = 0;
+    QString error;
+
+    auto moveIntoZone = [&]( const cvf::Vec3d& relativePoint ) -> cvf::Vec3d
+    {
+        cvf::Vec3d point = relativePoint + anchor;
+        if ( !error.isEmpty() || !gridBox.contains( point ) ) return relativePoint;
+
+        auto z = RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction );
+        if ( !z )
+        {
+            error = QString( "Well target at (%1, %2): %3" ).arg( point.x(), 0, 'f', 1 ).arg( point.y(), 0, 'f', 1 ).arg( z.error() );
+            return relativePoint;
+        }
+
+        point.z() = z.value();
+        adjustedCount++;
+        return point - anchor;
+    };
+
+    auto geometry = geometryDefinition()->createTransformedWellPathGeometry( moveIntoZone );
+
+    if ( !error.isEmpty() ) return std::unexpected( error );
+    if ( adjustedCount == 0 )
+        return std::unexpected(
+            "No well targets are located inside the bounding box of the grid. Place the default targets at reservoir depth" );
+    if ( geometry.isNull() || geometry->measuredDepths().size() < 2 ) return std::unexpected( "Could not create the well path geometry" );
+
+    return geometry;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::isRealization( const RimEclipseCase* eclipseCase ) const
+{
+    if ( !eclipseCase || !m_gridEnsemble() ) return false;
+
+    const auto cases = m_gridEnsemble()->cases();
+    return std::find( cases.begin(), cases.end(), eclipseCase ) != cases.end();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::isFilterInEnsemble( RimCellFilter* filter ) const
+{
+    auto collection = dataFilterCollection();
+    if ( !filter || !collection ) return false;
+
+    auto filters = collection->filters();
+    return std::find( filters.begin(), filters.end(), filter ) != filters.end();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimDataFilterCollection* RimWellPathEnsemble::dataFilterCollection() const
+{
+    if ( m_gridEnsemble() ) return m_gridEnsemble()->dataFilterCollection();
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Create or update the perforation interval covering the whole well. The end is the deepest measured depth of
+/// the default and the realization trajectories, and the start is the shallowest first measured depth.
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::updatePerforationInterval()
+{
+    if ( !wellPathGeometry() || !perforationIntervalCollection() ) return;
+
+    double startMD = uniqueStartMD();
+    double endMD   = uniqueEndMD();
+    for ( const auto& [eclipseCase, entry] : m_realizationGeometries )
+    {
+        if ( entry.geometry.isNull() ) continue;
+
+        auto mds = entry.geometry->uniqueMeasuredDepths();
+        if ( mds.empty() ) continue;
+        startMD = std::min( startMD, mds.front() );
+        endMD   = std::max( endMD, mds.back() );
+    }
+
+    auto perforation = m_perforationInterval();
+    if ( !perforation )
+    {
+        perforation = new RimPerforationInterval;
+        perforationIntervalCollection()->appendPerforation( perforation );
+        perforation->setUnitSystemSpecificDefaults();
+        m_perforationInterval = perforation;
+    }
+
+    perforation->setStartAndEndMD( startMD, endMD );
+    perforation->setCellFilter( m_perforationFilter() );
+    perforation->updateConnectedEditors();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::invalidateRealizationGeometries()
+{
+    clearRealizationGeometries();
+    m_isComputed = false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::clearRealizationGeometries() const
+{
+    if ( auto mainPlotCollection = RimMainPlotCollection::current() )
+    {
+        if ( auto plotCollection = mainPlotCollection->wellLogPlotCollection() )
+        {
+            for ( const auto& [eclipseCase, entry] : m_realizationGeometries )
+            {
+                if ( entry.geometry.notNull() ) plotCollection->removeExtractors( entry.geometry.p() );
+            }
+        }
+    }
+
+    m_realizationGeometries.clear();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onComputeButtonClicked()
+{
+    if ( auto result = compute(); !result )
+    {
+        RiaLogging::error( result.error().toStdString() );
+    }
+}

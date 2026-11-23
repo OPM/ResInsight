@@ -18,6 +18,8 @@
 
 #include "RicWellPathExportMswGeometryPath.h"
 
+#include "RiaLogging.h"
+
 #include "RicMswBranchBuilder.h"
 #include "RicMswTableDataTools.h"
 #include "RicWellPathExportMswTableData.h"
@@ -36,6 +38,7 @@
 #include "RimWellPath.h"
 #include "RimWellPathCompletionSettings.h"
 #include "RimWellPathTieIn.h"
+#include "RimWellPathTools.h"
 #include "RimWellPathValve.h"
 
 #include "cafAssert.h"
@@ -123,10 +126,18 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     auto                      mswParameters = wellPath->segmentCollection();
     if ( !mswParameters ) return result;
 
+    const RigWellPath* wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, eclipseCase );
+    if ( !wellPathGeometry )
+    {
+        RiaLogging::warning(
+            QString( "Export Well Segments: Lateral '%1' has no geometry and is skipped" ).arg( wellPath->name() ).toStdString() );
+        return result;
+    }
+
     const std::string                            infoType         = lengthAndDepthText( segmentSpec );
     const std::vector<std::pair<double, double>> segmentIntervals = mswParameters->getSegmentIntervals();
     const double      tieInMD           = RicWellPathExportMswTableData::lateralTieInMD( wellPath, parentStartMD, exportDate );
-    const double      tieInTVD          = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( tieInMD ).z();
+    const double      tieInTVD          = RicMswTableDataTools::tvdFromMeasuredDepth( *wellPathGeometry, tieInMD );
     const std::string wellNameForExport = wellPath->completionSettings()->wellNameForExport().toStdString();
 
     const int lateralBranchNum = ++lateralBranchNumber;
@@ -165,9 +176,9 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     }
 
     // Child main-bore segments
-    auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath );
+    auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath, *wellPathGeometry );
     auto filteredIntersections =
-        RicWellPathExportMswTableData::filterIntersections( cellIntersections, tieInMD, wellPath->wellPathGeometry(), eclipseCase );
+        RicWellPathExportMswTableData::filterIntersections( cellIntersections, tieInMD, wellPathGeometry, eclipseCase );
 
     const bool includePerforations = ( completionType & CompletionType::PERFORATIONS ) == CompletionType::PERFORATIONS;
     const std::vector<const RimPerforationInterval*> perforationIntervals =
@@ -196,6 +207,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     const RigActiveCellInfo* activeCellInfo = eclipseCase->eclipseCaseData()->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
 
     auto lateralBranch = RicMswBranchBuilder::buildMainBoreBranch( wellPath,
+                                                                   *wellPathGeometry,
                                                                    filteredIntersections,
                                                                    mainGrid,
                                                                    eclipseCase,
@@ -251,6 +263,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     result.push_back( std::move( lateralBranch ) );
 
     auto valveBranches = RicMswBranchBuilder::buildValveBranches( wellPath,
+                                                                  *wellPathGeometry,
                                                                   filteredIntersections,
                                                                   mainGrid,
                                                                   eclipseCase,
@@ -269,6 +282,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     {
         auto fracBranches = RicMswBranchBuilder::buildFractureBranches( eclipseCase,
                                                                         wellPath,
+                                                                        *wellPathGeometry,
                                                                         mainGrid,
                                                                         childCellSegMap,
                                                                         infoType,
@@ -281,6 +295,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     {
         auto fishBranches = RicMswBranchBuilder::buildFishbonesBranches( eclipseCase,
                                                                          wellPath,
+                                                                         *wellPathGeometry,
                                                                          mainGrid,
                                                                          filteredIntersections,
                                                                          childCellSegMap,
@@ -337,15 +352,17 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     auto mswParameters = wellPath->segmentCollection();
     CAF_ASSERT( mswParameters );
 
-    const RiaDefines::EclipseUnitSystem unitSystem = eclipseCase->eclipseCaseData()->unitsType();
-    const RigMainGrid*                  mainGrid   = eclipseCase->mainGrid();
-    const std::string                   infoType   = lengthAndDepthText( segmentSpec );
+    const RiaDefines::EclipseUnitSystem unitSystem       = eclipseCase->eclipseCaseData()->unitsType();
+    const RigMainGrid*                  mainGrid         = eclipseCase->mainGrid();
+    const std::string                   infoType         = lengthAndDepthText( segmentSpec );
+    const RigWellPath*                  wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, eclipseCase );
+    if ( !wellPathGeometry ) return {};
 
-    auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath );
+    auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath, *wellPathGeometry );
     double initialMD = RicWellPathExportMswTableData::computeIntitialMeasuredDepth( eclipseCase, wellPath, mswParameters, cellIntersections );
 
     auto filteredIntersections =
-        RicWellPathExportMswTableData::filterIntersections( cellIntersections, initialMD, wellPath->wellPathGeometry(), eclipseCase );
+        RicWellPathExportMswTableData::filterIntersections( cellIntersections, initialMD, wellPathGeometry, eclipseCase );
 
     // A lateral tied in above the first segment is connected to the well heel, which is moved up to the tie-in so that the
     // connection depth is explicit. The cells above the initial MD still give no segments.
@@ -354,7 +371,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     {
         heelMD = std::min( heelMD, RicWellPathExportMswTableData::lateralTieInMD( childWellPath, initialMD, exportDate ) );
     }
-    const double heelTVD = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( heelMD ).z();
+    const double heelTVD = RicMswTableDataTools::tvdFromMeasuredDepth( *wellPathGeometry, heelMD );
 
     WelsegsHeader header;
     header.well               = wellPath->completionSettings()->wellNameForExport().toStdString();
@@ -404,6 +421,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     const RigActiveCellInfo* activeCellInfo = eclipseCase->eclipseCaseData()->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
 
     auto mainBoreBranch = RicMswBranchBuilder::buildMainBoreBranch( wellPath,
+                                                                    *wellPathGeometry,
                                                                     filteredIntersections,
                                                                     mainGrid,
                                                                     eclipseCase,
@@ -449,6 +467,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     }
 
     auto valveBranches = RicMswBranchBuilder::buildValveBranches( wellPath,
+                                                                  *wellPathGeometry,
                                                                   filteredIntersections,
                                                                   mainGrid,
                                                                   eclipseCase,
@@ -466,8 +485,14 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     std::vector<RigMswBranch> fractureBranches;
     if ( includeFractures )
     {
-        fractureBranches =
-            RicMswBranchBuilder::buildFractureBranches( eclipseCase, wellPath, mainGrid, cellSegMap, infoType, segmentNumber, completionBranchNumber );
+        fractureBranches = RicMswBranchBuilder::buildFractureBranches( eclipseCase,
+                                                                       wellPath,
+                                                                       *wellPathGeometry,
+                                                                       mainGrid,
+                                                                       cellSegMap,
+                                                                       infoType,
+                                                                       segmentNumber,
+                                                                       completionBranchNumber );
     }
 
     const bool                includeFishbones = ( completionType & CompletionType::FISHBONES ) == CompletionType::FISHBONES;
@@ -476,6 +501,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     {
         fishbonesBranches = RicMswBranchBuilder::buildFishbonesBranches( eclipseCase,
                                                                          wellPath,
+                                                                         *wellPathGeometry,
                                                                          mainGrid,
                                                                          filteredIntersections,
                                                                          cellSegMap,

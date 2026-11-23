@@ -53,6 +53,10 @@ public:
     void setWellPathPoints( const std::vector<cvf::Vec3d>& wellPathPoints, const std::vector<double>& measuredDepths );
     void addWellPathPoint( const cvf::Vec3d& wellPathPoint, double measuredDepth );
 
+    // Active modeled well targets in domain coordinates, distinct from the sampled trajectory.
+    const std::vector<cvf::Vec3d>& targetPositions() const;
+    void                           setTargetPositions( std::vector<cvf::Vec3d> positions );
+
     void       setDatumElevation( double value );
     bool       hasDatumElevation() const;
     double     datumElevation() const;
@@ -95,6 +99,7 @@ private:
 private:
     std::vector<cvf::Vec3d> m_wellPathPoints;
     std::vector<double>     m_measuredDepths;
+    std::vector<cvf::Vec3d> m_targetPositions;
 
     bool   m_hasDatumElevation;
     double m_datumElevation;

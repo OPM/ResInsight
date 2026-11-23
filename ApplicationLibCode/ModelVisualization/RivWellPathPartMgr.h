@@ -50,6 +50,7 @@ class RivFishbonesSubsPartMgr;
 class RimPerforationInterval;
 class RimWellPathCollection;
 class Rim3dView;
+class RigWellPath;
 class Riv3dWellLogPlanePartMgr;
 class RivWellConnectionFactorPartMgr;
 class RimWellMeasurementInView;
@@ -142,6 +143,8 @@ private:
     double                        wellMeasurementRadius( double                          characteristicCellSize,
                                                          const RimWellPathCollection*    wellPathCollection,
                                                          const RimWellMeasurementInView* wellMeasurementInView );
+
+    const RigWellPath* viewWellPathGeometry() const;
 
     bool isWellPathWithinBoundingBox( const cvf::BoundingBox& wellPathClipBoundingBox ) const;
 

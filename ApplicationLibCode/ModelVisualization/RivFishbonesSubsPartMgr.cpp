@@ -54,7 +54,8 @@ RivFishbonesSubsPartMgr::~RivFishbonesSubsPartMgr()
 //--------------------------------------------------------------------------------------------------
 void RivFishbonesSubsPartMgr::appendGeometryPartsToModel( cvf::ModelBasicList*              model,
                                                           const caf::DisplayCoordTransform* displayCoordTransform,
-                                                          double                            characteristicCellSize )
+                                                          double                            characteristicCellSize,
+                                                          const RigWellPath&                geometry )
 {
     clearGeometryCache();
 
@@ -62,7 +63,7 @@ void RivFishbonesSubsPartMgr::appendGeometryPartsToModel( cvf::ModelBasicList*  
 
     if ( m_parts.empty() )
     {
-        buildParts( displayCoordTransform, characteristicCellSize );
+        buildParts( displayCoordTransform, characteristicCellSize, geometry );
     }
 
     for ( auto part : m_parts )
@@ -82,13 +83,15 @@ void RivFishbonesSubsPartMgr::clearGeometryCache()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RivFishbonesSubsPartMgr::buildParts( const caf::DisplayCoordTransform* displayCoordTransform, double characteristicCellSize )
+void RivFishbonesSubsPartMgr::buildParts( const caf::DisplayCoordTransform* displayCoordTransform,
+                                          double                            characteristicCellSize,
+                                          const RigWellPath&                geometry )
 {
     auto wellPath = m_rimFishbonesSubs->firstAncestorOrThisOfTypeAsserted<RimWellPath>();
 
     for ( const auto& [subIndex, lateralIndex] : m_rimFishbonesSubs->installedLateralIndices() )
     {
-        std::vector<cvf::Vec3d> lateralDomainCoords = m_rimFishbonesSubs->coordsForLateral( subIndex, lateralIndex );
+        std::vector<cvf::Vec3d> lateralDomainCoords = m_rimFishbonesSubs->coordsForLateral( subIndex, lateralIndex, &geometry );
 
         std::vector<cvf::Vec3d> displayCoords = displayCoordTransform->transformToDisplayCoords( lateralDomainCoords );
 

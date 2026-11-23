@@ -20,6 +20,7 @@
 
 #include "RigCompletionData.h"
 
+#include "cvfMatrix4.h"
 #include "cvfVector3.h"
 
 #include <map>
@@ -116,6 +117,7 @@ private:
                                                            const RimFracture*            fracture,
                                                            double                        cDarcyInCorrectUnit,
                                                            const RigWellPath*            wellPathGeometry,
+                                                           const cvf::Mat4d&             fractureTransform,
                                                            RigTransmissibilityCondenser& transCondenser,
                                                            bool                          useInfiniteWellPI );
 
@@ -141,7 +143,14 @@ private:
                                                const RigMainGrid*            mainGrid,
                                                const RigFractureGrid*        fractureGrid );
 
-    static std::vector<cvf::Vec3d> computeWellPointsInFracturePlane( const RimFracture* fracture, const RigWellPath* wellPathGeometry );
+    static std::vector<cvf::Vec3d> computeWellPointsInFracturePlane( const RimFracture* fracture,
+                                                                     const RigWellPath* wellPathGeometry,
+                                                                     const cvf::Mat4d&  fractureTransform );
+
+    // The transform of the fracture, positioned along the given well path geometry for a well path fracture. The
+    // geometry of a well path ensemble depends on the realization, while the fracture is positioned along the default
+    // geometry.
+    static cvf::Mat4d fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry );
 
     static bool loadResultsByName( RigCaseCellResultsData* cellResultsData, const std::vector<QString>& resultNames );
 };

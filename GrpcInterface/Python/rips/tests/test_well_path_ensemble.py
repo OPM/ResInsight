@@ -1,0 +1,282 @@
+import glob
+import os
+import sys
+import tempfile
+
+import pytest
+
+sys.path.insert(1, os.path.join(sys.path[0], "../../"))
+
+import dataroot
+import rips
+
+ENSEMBLE_GLOB = dataroot.PATH + "/Case_with_10_timesteps/Real*/*.EGRID"
+
+# Cell centers (x, y) in the Brugge grid
+TARGETS_XY = [
+    (-6072.5, 15744.1),
+    (-9725.9, 17654.3),
+    (-13337.1, 19723.6),
+]
+TARGET_DEPTH = 6000.0
+
+
+def _create_ensemble(rips_instance):
+    file_names = sorted(glob.glob(ENSEMBLE_GLOB))
+    assert len(file_names) > 1
+    ensemble = rips_instance.project.create_reservoir_grid_ensemble(
+        file_names=file_names, grouping_mode=rips.GroupingMode.None_
+    )
+    return ensemble
+
+
+def _add_k_filter(ensemble, name, start_k, cell_count_k):
+    combined = ensemble.data_filter_collection().add_combined_filter(name=name)
+    combined.add_range_filter(
+        name=name + " range", start_k=start_k, cell_count_k=cell_count_k
+    )
+    return combined
+
+
+def _create_well_path_ensemble(
+    rips_instance, ensemble, cell_filter, depth=TARGET_DEPTH
+):
+    well_path = rips_instance.project.well_path_collection().add_new_object(
+        rips.WellPathEnsemble
+    )
+    well_path.name = "Ensemble Well"
+    well_path.grid_ensemble = ensemble
+    well_path.cell_filter = cell_filter
+    well_path.update()
+
+    geometry = well_path.well_path_geometry()
+    for x, y in TARGETS_XY:
+        geometry.append_well_target([x, y, depth], absolute=True)
+    geometry.update()
+    return well_path
+
+
+def _depths_at_targets(well_path, case=None):
+    trajectory = well_path.trajectory_properties(resampling_interval=1.0, case=case)
+    xs = trajectory["coordinate_x"]
+    ys = trajectory["coordinate_y"]
+    zs = trajectory["coordinate_z"]
+
+    depths = []
+    for tx, ty in TARGETS_XY:
+        closest = min(
+            range(len(xs)), key=lambda i: (xs[i] - tx) ** 2 + (ys[i] - ty) ** 2
+        )
+        depths.append(abs(zs[closest]))
+    return depths
+
+
+def _target_depths(well_path):
+    geometry = well_path.well_path_geometry()
+    offset = geometry.reference_point[2]
+    return [offset + t.target_point[2] for t in geometry.well_path_targets()]
+
+
+def test_well_path_ensemble(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+
+    well_path.perforation_filter = zone
+    well_path.update()
+    well_path.compute()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+
+    # The well path is a single well in the well path collection
+    assert len(rips_instance.project.well_paths()) == 1
+
+    # The default well targets are not modified
+    assert [abs(d) for d in _target_depths(well_path)] == pytest.approx(
+        [TARGET_DEPTH] * len(TARGETS_XY), abs=0.01
+    )
+    for depth in _depths_at_targets(well_path):
+        assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
+
+    cases = ensemble.descendants(rips.EclipseCase)
+    assert len(cases) > 1
+    realization_depths = []
+    for case in cases:
+        depths = _depths_at_targets(well_path, case)
+        # Layers K3-4 are located between ~5960 m and ~6110 m in the Brugge model
+        for depth in depths:
+            assert 5940.0 < depth < 6130.0
+        realization_depths.append(depths)
+
+    assert any(
+        abs(depth - TARGET_DEPTH) > 1.0
+        for depths in realization_depths
+        for depth in depths
+    )
+
+    perforations = well_path.completions().perforations().perforations()
+    assert len(perforations) == 1
+    # The Brugge realizations use field units; the diameter is in feet.
+    assert perforations[0].diameter == pytest.approx(0.709)
+    assert perforations[0].end_measured_depth > perforations[0].start_measured_depth
+
+
+def test_separate_case_with_same_grid_uses_default_geometry(
+    rips_instance, initialize_test
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well.compute()
+
+    standalone = rips_instance.project.load_case(min(glob.glob(ENSEMBLE_GLOB)))
+    assert standalone.id not in {
+        case.id for case in ensemble.descendants(rips.EclipseCase)
+    }
+    outside = well.trajectory_properties(resampling_interval=20.0, case=standalone)
+    default = well.trajectory_properties(resampling_interval=20.0)
+    assert outside["coordinate_z"] == pytest.approx(default["coordinate_z"])
+
+
+def test_well_path_ensemble_save_and_reopen(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.compute()
+
+    with tempfile.TemporaryDirectory(prefix="rips") as tmpdirname:
+        project_file = os.path.join(tmpdirname, "well_path_ensemble.rsp")
+        rips_instance.project.save(project_file)
+        project = rips_instance.project.open(project_file)
+
+        well_path = project.well_path_by_name("Ensemble Well")
+        assert well_path.is_computed
+        for depth in _depths_at_targets(well_path):
+            assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
+
+        ensemble = project.descendants(rips.ReservoirGridEnsemble)[0]
+        for case in ensemble.descendants(rips.EclipseCase):
+            for depth in _depths_at_targets(well_path, case):
+                assert 5940.0 < depth < 6130.0
+
+        # Editing the cell filter invalidates the computed geometries
+        range_filter = project.descendants(rips.CellRangeFilter)[0]
+        range_filter.start_index_k = 5
+        range_filter.update()
+        well_path = project.well_path_by_name("Ensemble Well")
+        assert not well_path.is_computed
+
+
+def test_fraction_moves_targets(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    case = ensemble.descendants(rips.EclipseCase)[0]
+
+    def depths_for_fraction(fraction):
+        well_path.fraction = fraction
+        well_path.update()
+        well_path.compute()
+        return _depths_at_targets(well_path, case)
+
+    bottom = depths_for_fraction(0.0)
+    top = depths_for_fraction(1.0)
+
+    # Computing again does not create new well paths
+    assert len(rips_instance.project.well_paths()) == 1
+    for top_depth, bottom_depth in zip(top, bottom):
+        assert top_depth < bottom_depth
+
+
+def test_perforation_covers_realization_md_ranges(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "Top layer", start_k=1, cell_count_k=1)
+    well = _create_well_path_ensemble(rips_instance, ensemble, zone, depth=6100.0)
+    geometry = well.well_path_geometry()
+    geometry.use_auto_generated_target_at_sea_level = False
+    geometry.update()
+    geometry.md_at_first_target = 6100.0
+    geometry.update()
+    well.compute()
+
+    cases = ensemble.descendants(rips.EclipseCase)
+    mds = [
+        well.trajectory_properties(resampling_interval=20.0, case=case)[
+            "measured_depth"
+        ]
+        for case in [None, *cases]
+    ]
+    first_md = min(md[0] for md in mds)
+    assert first_md < mds[0][0]
+    interval = well.completions().perforations().perforations()[0]
+    assert interval.start_measured_depth == pytest.approx(first_md)
+    assert interval.end_measured_depth == pytest.approx(max(md[-1] for md in mds))
+
+
+def test_missing_input_fails(rips_instance, initialize_test):
+    well_path = rips_instance.project.well_path_collection().add_new_object(
+        rips.WellPathEnsemble
+    )
+    well_path.grid_ensemble = None
+    well_path.update()
+    with pytest.raises(rips.RipsError):
+        well_path.compute()
+
+
+def test_no_filter_hit_fails(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    empty = ensemble.data_filter_collection().add_combined_filter(name="Empty")
+    empty.add_range_filter(name="Outside", start_k=100, cell_count_k=1)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, empty)
+
+    with pytest.raises(rips.RipsError):
+        well_path.compute()
+
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert not well_path.is_computed
+    case = ensemble.descendants(rips.EclipseCase)[0]
+    for depth in _depths_at_targets(well_path, case):
+        assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
+
+
+def _compdat_lines(folder):
+    lines = []
+    for file_name in sorted(glob.glob(os.path.join(folder, "*"))):
+        with open(file_name) as f:
+            in_compdat = False
+            for line in f:
+                stripped = line.strip()
+                if stripped.startswith("COMPDAT"):
+                    in_compdat = True
+                elif in_compdat and stripped == "/":
+                    in_compdat = False
+                elif in_compdat and stripped and not stripped.startswith("--"):
+                    lines.append(stripped)
+    return lines
+
+
+def test_completion_export_per_realization(rips_instance, initialize_test, tmp_path):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.perforation_filter = zone
+    well_path.update()
+    well_path.compute()
+
+    exported = []
+    for index, case in enumerate(ensemble.descendants(rips.EclipseCase)):
+        folder = tmp_path / f"real_{index}"
+        folder.mkdir()
+        case.export_completions(
+            well_paths=[well_path], export_folder=str(folder), include_msw=False
+        )
+        lines = _compdat_lines(str(folder))
+        assert len(lines) > 0
+        # All perforated cells are inside the K3-4 zone (K1 and K2 columns of COMPDAT)
+        for line in lines:
+            values = line.split()
+            assert 3 <= int(values[3]) <= 4
+            assert 3 <= int(values[4]) <= 4
+        exported.append(lines)
+
+    assert any(lines != exported[0] for lines in exported[1:])

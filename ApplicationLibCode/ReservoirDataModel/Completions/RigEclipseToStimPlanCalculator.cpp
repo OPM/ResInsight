@@ -69,7 +69,8 @@ RigEclipseToStimPlanCalculator::RigEclipseToStimPlanCalculator( const RimEclipse
 //--------------------------------------------------------------------------------------------------
 void RigEclipseToStimPlanCalculator::computeValues()
 {
-    auto reservoirCellIndicesOpenForFlow = RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( m_case, m_fracture );
+    auto reservoirCellIndicesOpenForFlow =
+        RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( m_case, m_fracture, m_fractureTransform );
 
     auto resultValueAtIJ = []( const std::vector<std::vector<double>>& values, const RigFractureGrid& fractureGrid, size_t i, size_t j )
     {
