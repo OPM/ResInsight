@@ -25,6 +25,7 @@
 
 #include <vector>
 
+class RigWellPath;
 class RimFishbones;
 
 //==================================================================================================
@@ -36,14 +37,17 @@ class RigFisbonesGeometry
 public:
     explicit RigFisbonesGeometry( RimFishbones* fishbonesSub );
 
-    std::vector<std::pair<cvf::Vec3d, double>> coordsForLateral( size_t subIndex, size_t lateralIndex ) const;
+    // The laterals are placed along the given main bore geometry, or the geometry of the well path if null
+    std::vector<std::pair<cvf::Vec3d, double>>
+        coordsForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry = nullptr ) const;
 
 private:
-    void computeLateralPositionAndOrientation( size_t      subIndex,
-                                               size_t      lateralIndex,
-                                               cvf::Vec3d* startCoord,
-                                               cvf::Vec3d* startDirection,
-                                               cvf::Mat4d* buildAngleMatrix ) const;
+    void computeLateralPositionAndOrientation( size_t             subIndex,
+                                               size_t             lateralIndex,
+                                               const RigWellPath* wellPathGeometry,
+                                               cvf::Vec3d*        startCoord,
+                                               cvf::Vec3d*        startDirection,
+                                               cvf::Mat4d*        buildAngleMatrix ) const;
 
     static std::vector<std::pair<cvf::Vec3d, double>> computeCoordsAlongLateral( double            startMeasuredDepth,
                                                                                  double            lateralLength,

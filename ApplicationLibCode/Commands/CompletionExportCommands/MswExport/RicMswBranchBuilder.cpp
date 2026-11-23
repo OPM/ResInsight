@@ -51,6 +51,8 @@
 
 #include "Well/RigWellPath.h"
 
+#include "cafAssert.h"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -422,6 +424,7 @@ namespace
 ///
 //--------------------------------------------------------------------------------------------------
 RigMswBranch buildMainBoreBranch( const RimWellPath*                                wellPath,
+                                  const RigWellPath&                                wellPathGeometry,
                                   const std::vector<WellPathCellIntersectionInfo>&  filteredIntersections,
                                   const RigMainGrid*                                mainGrid,
                                   const RimEclipseCase*                             eclipseCase,
@@ -477,24 +480,21 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
     // the COMPDAT connections. For single-porosity models the two sets are identical, so this
     // is a no-op.
     std::map<const RimPerforationInterval*, std::set<size_t>> perforationCompletionCells;
-    if ( const auto* wellPathGeometry = wellPath->wellPathGeometry() )
+    for ( const auto* perf : perforationIntervals )
     {
-        for ( const auto* perf : perforationIntervals )
+        const auto [clipCoords, clipMds] = wellPathGeometry.clippedPointSubset( perf->startMD(), perf->endMD() );
+
+        const auto perfCells = RigWellPathIntersectionTools::findCellIntersectionInfosAlongPath( eclipseCase->eclipseCaseData(),
+                                                                                                 wellPath->name(),
+                                                                                                 clipCoords,
+                                                                                                 clipMds );
+
+        std::set<size_t>& cellSet = perforationCompletionCells[perf];
+        for ( const auto& perfCell : perfCells )
         {
-            const auto [clipCoords, clipMds] = wellPathGeometry->clippedPointSubset( perf->startMD(), perf->endMD() );
-
-            const auto perfCells = RigWellPathIntersectionTools::findCellIntersectionInfosAlongPath( eclipseCase->eclipseCaseData(),
-                                                                                                     wellPath->name(),
-                                                                                                     clipCoords,
-                                                                                                     clipMds );
-
-            std::set<size_t>& cellSet = perforationCompletionCells[perf];
-            for ( const auto& perfCell : perfCells )
-            {
-                const bool cellIsActive = !activeCellInfo || perfCell.globCellIndex >= mainGrid->totalCellCount() ||
-                                          activeCellInfo->isActive( ReservoirCellIndex( perfCell.globCellIndex ) );
-                if ( cellIsActive ) cellSet.insert( perfCell.globCellIndex );
-            }
+            const bool cellIsActive = !activeCellInfo || perfCell.globCellIndex >= mainGrid->totalCellCount() ||
+                                      activeCellInfo->isActive( ReservoirCellIndex( perfCell.globCellIndex ) );
+            if ( cellIsActive ) cellSet.insert( perfCell.globCellIndex );
         }
     }
 
@@ -626,7 +626,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
     const int firstSegmentNumber = segmentNumber;
     for ( const double nodeMD : nodes )
     {
-        const double nodeTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, nodeMD );
+        const double nodeTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, nodeMD );
 
         double curPrevOutMD  = prevOutMD;
         double curPrevOutTVD = prevOutTVD;
@@ -724,6 +724,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
 ///
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                                wellPath,
+                                              const RigWellPath&                                wellPathGeometry,
                                               const std::vector<WellPathCellIntersectionInfo>&  filteredIntersections,
                                               const RigMainGrid*                                mainGrid,
                                               const RimEclipseCase*                             eclipseCase,
@@ -802,8 +803,8 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
                         const int    outletSeg  = findContainingSegmentForMD( cellSegMap, entry.ci.distanceStart );
                         const double valveMD    = segmentNodeMD( cellSegMap, outletSeg );
                         const double valveEndMD = valveMD + RicMswTableDataTools::valveSegmentLength;
-                        const double startTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveMD );
-                        const double endTVD     = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveEndMD );
+                        const double startTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveMD );
+                        const double endTVD     = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveEndMD );
 
                         double length = 0.0, depth = 0.0;
                         if ( infoType == "INC" )
@@ -892,8 +893,8 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
                             const int    outletSeg  = findContainingSegmentForMD( cellSegMap, entry.ci.distanceStart );
                             const double valveMD    = segmentNodeMD( cellSegMap, outletSeg );
                             const double valveEndMD = valveMD + RicMswTableDataTools::valveSegmentLength;
-                            const double startTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveMD );
-                            const double endTVD     = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveEndMD );
+                            const double startTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveMD );
+                            const double endTVD     = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveEndMD );
 
                             double length = 0.0, depth = 0.0;
                             if ( infoType == "INC" )
@@ -967,8 +968,8 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
 
                 const int outletSeg = findOutletSegmentForMD( cellSegMap, valveMD );
 
-                const double valveStartTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveMD );
-                const double valveEndTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveEndMD );
+                const double valveStartTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveMD );
+                const double valveEndTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, valveEndMD );
 
                 double length = 0.0;
                 double depth  = 0.0;
@@ -1048,6 +1049,7 @@ double fractureStartMD( const RimWellPathFracture* fracture )
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                      eclipseCase,
                                                  const RimWellPath*                   wellPath,
+                                                 const RigWellPath&                   wellPathGeometry,
                                                  const RigMainGrid*                   mainGrid,
                                                  const std::vector<CellSegmentEntry>& cellSegMap,
                                                  const std::string&                   infoType,
@@ -1080,8 +1082,8 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
         }
 
         const double endMD    = position + width;
-        const double startTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, position );
-        const double endTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, endMD );
+        const double startTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, position );
+        const double endTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, endMD );
 
         double length = 0.0;
         double depth  = 0.0;
@@ -1102,7 +1104,7 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
         // Get COMPSEGS cell intersections from fracture completion data
         std::vector<RigCompletionData> completionData = RicExportFractureCompletionsImpl::generateCompdatValues( eclipseCase,
                                                                                                                  wellNameForExport,
-                                                                                                                 wellPath->wellPathGeometry(),
+                                                                                                                 &wellPathGeometry,
                                                                                                                  { fracture },
                                                                                                                  nullptr,
                                                                                                                  nullptr );
@@ -1152,6 +1154,7 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*                            eclipseCase,
                                                   const RimWellPath*                               wellPath,
+                                                  const RigWellPath&                               wellPathGeometry,
                                                   const RigMainGrid*                               mainGrid,
                                                   const std::vector<WellPathCellIntersectionInfo>& filteredIntersections,
                                                   const std::vector<CellSegmentEntry>&             cellSegMap,
@@ -1217,8 +1220,8 @@ std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*         
         {
             const double subEndMd      = subs->measuredDepth( subIndex );
             const double startValveMd  = subEndMd - RicMswTableDataTools::valveSegmentLength;
-            const double startValveTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, startValveMd );
-            const double endValveTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, subEndMd );
+            const double startValveTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, startValveMd );
+            const double endValveTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPathGeometry, subEndMd );
 
             const int outletSeg = findOutletSegmentForMD( cellSegMap, subEndMd );
             const int icdBranch = ++branchNumber;
@@ -1290,7 +1293,7 @@ std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*         
             // Lateral sub-segments
             for ( size_t lateralIndex : lateralIndices )
             {
-                auto lateralCoordMDPairs = subs->coordsAndMDForLateral( subIndex, lateralIndex );
+                auto lateralCoordMDPairs = subs->coordsAndMDForLateral( subIndex, lateralIndex, &wellPathGeometry );
                 if ( lateralCoordMDPairs.empty() ) continue;
 
                 std::vector<cvf::Vec3d> lateralCoords;

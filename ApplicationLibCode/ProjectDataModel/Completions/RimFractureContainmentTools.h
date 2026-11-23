@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "cvfMatrix4.h"
 #include "cvfStructGrid.h"
 
 #include <set>
@@ -30,10 +31,12 @@ class RimEclipseCase;
 class RimFractureContainmentTools
 {
 public:
-    static std::set<size_t> reservoirCellIndicesOpenForFlow( const RimEclipseCase* eclipseCase, const RimFracture* fracture );
+    static std::set<size_t>
+        reservoirCellIndicesOpenForFlow( const RimEclipseCase* eclipseCase, const RimFracture* fracture, const cvf::Mat4d& fractureTransform );
 
 private:
-    static std::set<size_t> getCellsIntersectingFracturePlane( const RigMainGrid* mainGrid, const RimFracture* fracture );
+    static std::set<size_t>
+        getCellsIntersectingFracturePlane( const RigMainGrid* mainGrid, const RimFracture* fracture, const cvf::Mat4d& fractureTransform );
 
     static void appendNeighborCellForFace( const std::set<size_t>&            allFracturedCells,
                                            const RigMainGrid*                 mainGrid,

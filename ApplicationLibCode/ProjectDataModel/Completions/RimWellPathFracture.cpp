@@ -90,25 +90,33 @@ void RimWellPathFracture::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
 //--------------------------------------------------------------------------------------------------
 void RimWellPathFracture::updateAzimuthBasedOnWellAzimuthAngle()
 {
-    if ( !fractureTemplate() ) return;
+    if ( fractureTemplate() && fractureTemplate()->orientationType() != RimFractureTemplate::AZIMUTH )
+        m_azimuth = fractureAzimuthForWellAzimuth( wellAzimuthAtFracturePosition() );
+}
 
-    if ( fractureTemplate()->orientationType() == RimFractureTemplate::ALONG_WELL_PATH ||
-         fractureTemplate()->orientationType() == RimFractureTemplate::TRANSVERSE_WELL_PATH )
-    {
-        double wellPathAzimuth = wellAzimuthAtFracturePosition();
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+double RimWellPathFracture::fractureAzimuthForWellAzimuth( double wellAzimuth ) const
+{
+    if ( !fractureTemplate() || fractureTemplate()->orientationType() == RimFractureTemplate::AZIMUTH ) return azimuth();
 
-        if ( fractureTemplate()->orientationType() == RimFractureTemplate::ALONG_WELL_PATH )
-        {
-            m_azimuth = wellPathAzimuth;
-        }
-        if ( fractureTemplate()->orientationType() == RimFractureTemplate::TRANSVERSE_WELL_PATH )
-        {
-            if ( wellPathAzimuth + 90 < 360 )
-                m_azimuth = wellPathAzimuth + 90;
-            else
-                m_azimuth = wellPathAzimuth - 90;
-        }
-    }
+    if ( wellAzimuth < 0 ) wellAzimuth += 360;
+    if ( fractureTemplate()->orientationType() == RimFractureTemplate::TRANSVERSE_WELL_PATH )
+        return wellAzimuth + 90 < 360 ? wellAzimuth + 90 : wellAzimuth - 90;
+
+    return wellAzimuth;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Mat4d RimWellPathFracture::transformForWellPath( const RigWellPath& geometry ) const
+{
+    const cvf::Vec3d center = geometry.interpolatedPointAlongWellPath( fractureMD() );
+    if ( center.isUndefined() ) return transformMatrix();
+
+    return transformMatrix( center, fractureAzimuthForWellAzimuth( geometry.wellPathAzimuthAngle( center ) ) );
 }
 
 //--------------------------------------------------------------------------------------------------

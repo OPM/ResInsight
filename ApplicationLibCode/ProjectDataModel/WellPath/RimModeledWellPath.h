@@ -45,13 +45,14 @@ public:
 
     void connectWellPaths( RimWellPath* parentWell, double tieInMeasuredDepth ) override;
 
-private:
-    void defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName ) override;
-    void onGeometryDefinitionChanged( const caf::SignalEmitter* emitter, bool fullUpdate );
+protected:
+    void         defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName ) override;
+    virtual void updateGeometry( bool fullUpdate );
 
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
 
-    void updateGeometry( bool fullUpdate );
+private:
+    void onGeometryDefinitionChanged( const caf::SignalEmitter* emitter, bool fullUpdate );
 
 private:
     caf::PdmChildField<RimWellPathGeometryDef*> m_geometryDefinition;

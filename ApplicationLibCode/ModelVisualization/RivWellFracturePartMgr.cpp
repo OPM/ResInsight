@@ -661,7 +661,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createContainmentMaskPart( const Rim
     std::vector<cvf::Vec3f> maskTriangles;
 
     auto eclipseCase                     = activeView.firstAncestorOrThisOfType<RimEclipseCase>();
-    auto reservoirCellIndicesOpenForFlow = RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( eclipseCase, m_rimFracture );
+    auto reservoirCellIndicesOpenForFlow = RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( eclipseCase, m_rimFracture, frMx );
 
     for ( size_t resCellIdx : cellCandidates )
     {

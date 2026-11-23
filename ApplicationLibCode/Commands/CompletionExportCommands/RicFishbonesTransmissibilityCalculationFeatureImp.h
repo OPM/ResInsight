@@ -29,6 +29,7 @@ class RimEclipseCase;
 class RimFishbones;
 class RicExportCompletionDataSettingsUi;
 class RigEclipseCaseData;
+class RigWellPath;
 
 //==================================================================================================
 ///
@@ -45,6 +46,7 @@ public:
 private:
     static void appendMainWellBoreParts( std::map<size_t, std::vector<WellBorePartForTransCalc>>& wellBorePartsInCells,
                                          const RimWellPath*                                       wellPath,
+                                         const RigWellPath&                                       wellPathGeometry,
                                          const RigEclipseCaseData*                                eclipseCaseData,
                                          double                                                   skinFactor,
                                          double                                                   holeRadius,

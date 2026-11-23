@@ -36,6 +36,7 @@
 #include <QDateTime>
 
 class RimEclipseCase;
+class RigWellPath;
 class RimWellPath;
 class RigMainGrid;
 class RimPerforationInterval;
@@ -184,6 +185,7 @@ std::vector<NodeSpan> segmentSpans( const std::vector<std::pair<double, double>>
 /// Optionally fills cellSegMap for later valve outlet-segment lookups.
 //--------------------------------------------------------------------------------------------------
 RigMswBranch buildMainBoreBranch( const RimWellPath*                                wellPath,
+                                  const RigWellPath&                                wellPathGeometry,
                                   const std::vector<WellPathCellIntersectionInfo>&  filteredIntersections,
                                   const RigMainGrid*                                mainGrid,
                                   const RimEclipseCase*                             eclipseCase,
@@ -207,6 +209,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
 /// Build WELSEGS + COMPSEGS segments for ICD/ICV/AICD/SICD valve completions.
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                                wellPath,
+                                              const RigWellPath&                                wellPathGeometry,
                                               const std::vector<WellPathCellIntersectionInfo>&  filteredIntersections,
                                               const RigMainGrid*                                mainGrid,
                                               const RimEclipseCase*                             eclipseCase,
@@ -225,6 +228,7 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                      eclipseCase,
                                                  const RimWellPath*                   wellPath,
+                                                 const RigWellPath&                   wellPathGeometry,
                                                  const RigMainGrid*                   mainGrid,
                                                  const std::vector<CellSegmentEntry>& cellSegMap,
                                                  const std::string&                   infoType,
@@ -236,6 +240,7 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
 //--------------------------------------------------------------------------------------------------
 std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*                            eclipseCase,
                                                   const RimWellPath*                               wellPath,
+                                                  const RigWellPath&                               wellPathGeometry,
                                                   const RigMainGrid*                               mainGrid,
                                                   const std::vector<WellPathCellIntersectionInfo>& filteredIntersections,
                                                   const std::vector<CellSegmentEntry>&             cellSegMap,

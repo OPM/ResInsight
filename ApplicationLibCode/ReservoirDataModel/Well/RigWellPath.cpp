@@ -26,6 +26,7 @@
 #include "cafAssert.h"
 
 #include <algorithm>
+#include <utility>
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -47,6 +48,7 @@ RigWellPath::RigWellPath( const RigWellPath& rhs )
     : cvf::Object()
     , m_wellPathPoints( rhs.m_wellPathPoints )
     , m_measuredDepths( rhs.m_measuredDepths )
+    , m_targetPositions( rhs.m_targetPositions )
     , m_hasDatumElevation( rhs.m_hasDatumElevation )
     , m_datumElevation( rhs.m_datumElevation )
     , m_uniqueStartIndex( rhs.m_uniqueStartIndex )
@@ -77,8 +79,9 @@ RigWellPath::RigWellPath( const std::vector<cvf::Vec3d>& wellPathPoints, const s
 //--------------------------------------------------------------------------------------------------
 RigWellPath& RigWellPath::operator=( const RigWellPath& rhs )
 {
-    m_wellPathPoints = rhs.m_wellPathPoints;
-    m_measuredDepths = rhs.m_measuredDepths;
+    m_wellPathPoints  = rhs.m_wellPathPoints;
+    m_measuredDepths  = rhs.m_measuredDepths;
+    m_targetPositions = rhs.m_targetPositions;
     CAF_ASSERT( m_wellPathPoints.size() == m_measuredDepths.size() );
     m_hasDatumElevation = rhs.m_hasDatumElevation;
     m_datumElevation    = rhs.m_datumElevation;
@@ -101,6 +104,22 @@ RigWellPath::~RigWellPath()
 const std::vector<cvf::Vec3d>& RigWellPath::wellPathPoints() const
 {
     return m_wellPathPoints;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+const std::vector<cvf::Vec3d>& RigWellPath::targetPositions() const
+{
+    return m_targetPositions;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RigWellPath::setTargetPositions( std::vector<cvf::Vec3d> positions )
+{
+    m_targetPositions = std::move( positions );
 }
 
 //--------------------------------------------------------------------------------------------------

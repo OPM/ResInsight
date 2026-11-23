@@ -137,14 +137,15 @@ public:
     std::expected<caf::PdmObjectHandle*, QString> execute() override;
 
 private:
-    caf::PdmField<double>  m_resamplingInterval;
-    caf::PdmField<QString> m_coordinateX;
-    caf::PdmField<QString> m_coordinateY;
-    caf::PdmField<QString> m_coordinateZ;
-    caf::PdmField<QString> m_measuredDepth;
-    caf::PdmField<QString> m_inclination;
-    caf::PdmField<QString> m_azimuth;
-    caf::PdmField<QString> m_dogleg;
+    caf::PdmField<double>             m_resamplingInterval;
+    caf::PdmPtrField<RimEclipseCase*> m_case;
+    caf::PdmField<QString>            m_coordinateX;
+    caf::PdmField<QString>            m_coordinateY;
+    caf::PdmField<QString>            m_coordinateZ;
+    caf::PdmField<QString>            m_measuredDepth;
+    caf::PdmField<QString>            m_inclination;
+    caf::PdmField<QString>            m_azimuth;
+    caf::PdmField<QString>            m_dogleg;
 };
 
 //==================================================================================================

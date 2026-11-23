@@ -37,6 +37,7 @@
 #include <memory>
 
 class RigFisbonesGeometry;
+class RigWellPath;
 class RimFishbonesPipeProperties;
 class RimMultipleValveLocations;
 
@@ -82,10 +83,11 @@ public:
 
     void geometryUpdated();
 
-    const std::vector<SubAndLateralIndex>&     installedLateralIndices() const;
-    std::vector<cvf::Vec3d>                    coordsForLateral( size_t subIndex, size_t lateralIndex ) const;
-    std::vector<std::pair<cvf::Vec3d, double>> coordsAndMDForLateral( size_t subIndex, size_t lateralIndex ) const;
-    void                                       recomputeLateralLocations();
+    const std::vector<SubAndLateralIndex>& installedLateralIndices() const;
+    std::vector<cvf::Vec3d> coordsForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry = nullptr ) const;
+    std::vector<std::pair<cvf::Vec3d, double>>
+         coordsAndMDForLateral( size_t subIndex, size_t lateralIndex, const RigWellPath* wellPathGeometry = nullptr ) const;
+    void recomputeLateralLocations();
 
     void setUnitSystemSpecificDefaults();
 
