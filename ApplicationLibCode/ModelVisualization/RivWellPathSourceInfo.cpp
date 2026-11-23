@@ -38,8 +38,11 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RivWellPathSourceInfo::RivWellPathSourceInfo( RimWellPath* wellPath, RivPipeGeometryGenerator* pipeGeomGenerator )
+RivWellPathSourceInfo::RivWellPathSourceInfo( RimWellPath*              wellPath,
+                                              const RigWellPath*        wellPathGeometry,
+                                              RivPipeGeometryGenerator* pipeGeomGenerator )
     : m_wellPath( wellPath )
+    , m_wellPathGeometry( wellPathGeometry )
     , m_pipeGeomGenerator( pipeGeomGenerator )
 {
 }
@@ -67,8 +70,7 @@ double RivWellPathSourceInfo::measuredDepth( size_t triangleIndex, const cvf::Ve
     size_t firstSegmentIndex = cvf::UNDEFINED_SIZE_T;
     double norm              = 0.0;
 
-    CAF_ASSERT( m_wellPath.notNull() );
-    auto wellPathGeometry = m_wellPath->wellPathGeometry();
+    auto wellPathGeometry = m_wellPathGeometry.p();
     CAF_ASSERT( wellPathGeometry );
 
     normalizedIntersection( triangleIndex, globalIntersectionInDomain, &firstSegmentIndex, &norm );
@@ -87,8 +89,7 @@ cvf::Vec3d RivWellPathSourceInfo::closestPointOnCenterLine( size_t triangleIndex
     size_t firstSegmentIndex = cvf::UNDEFINED_SIZE_T;
     double norm              = 0.0;
 
-    CAF_ASSERT( m_wellPath.notNull() );
-    auto wellPathGeometry = m_wellPath->wellPathGeometry();
+    auto wellPathGeometry = m_wellPathGeometry.p();
     CAF_ASSERT( wellPathGeometry );
 
     normalizedIntersection( triangleIndex, globalIntersectionInDomain, &firstSegmentIndex, &norm );
@@ -107,8 +108,7 @@ void RivWellPathSourceInfo::normalizedIntersection( size_t            triangleIn
                                                     size_t*           firstSegmentIndex,
                                                     double*           normalizedSegmentIntersection ) const
 {
-    CAF_ASSERT( m_wellPath.notNull() );
-    auto wellPathGeometry = m_wellPath->wellPathGeometry();
+    auto wellPathGeometry = m_wellPathGeometry.p();
     CAF_ASSERT( wellPathGeometry );
 
     size_t segIndex = segmentIndex( triangleIndex );
@@ -129,6 +129,6 @@ void RivWellPathSourceInfo::normalizedIntersection( size_t            triangleIn
 //--------------------------------------------------------------------------------------------------
 size_t RivWellPathSourceInfo::segmentIndex( size_t triangleIndex ) const
 {
-    CAF_ASSERT( m_wellPath.notNull() );
-    return m_pipeGeomGenerator->segmentIndexFromTriangleIndex( triangleIndex ) + m_wellPath->wellPathGeometry()->uniqueStartIndex();
+    CAF_ASSERT( m_wellPathGeometry.notNull() );
+    return m_pipeGeomGenerator->segmentIndexFromTriangleIndex( triangleIndex ) + m_wellPathGeometry->uniqueStartIndex();
 }

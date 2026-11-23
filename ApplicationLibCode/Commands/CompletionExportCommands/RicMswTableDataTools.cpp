@@ -22,9 +22,6 @@
 
 #include "RimSegmentCollection.h"
 #include "RimSegmentInterval.h"
-#include "RimWellPath.h"
-
-#include "cafAssert.h"
 
 #include <algorithm>
 #include <cmath>
@@ -428,12 +425,9 @@ std::optional<size_t> RicMswTableDataTools::nearestNodeIndex( const std::vector<
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RicMswTableDataTools::tvdFromMeasuredDepth( const RimWellPath* wellPath, double measuredDepth )
+double RicMswTableDataTools::tvdFromMeasuredDepth( const RigWellPath& wellPathGeometry, double measuredDepth )
 {
-    auto wellPathGeometry = wellPath->wellPathGeometry();
-    CAF_ASSERT( wellPathGeometry );
-
-    double tvdValue = -wellPathGeometry->interpolatedPointAlongWellPath( measuredDepth ).z();
+    double tvdValue = -wellPathGeometry.interpolatedPointAlongWellPath( measuredDepth ).z();
 
     return tvdValue;
 }

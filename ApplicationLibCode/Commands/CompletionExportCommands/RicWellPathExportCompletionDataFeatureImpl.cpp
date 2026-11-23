@@ -54,6 +54,7 @@
 #include "RimWellPathCompletions.h"
 #include "RimWellPathFracture.h"
 #include "RimWellPathFractureCollection.h"
+#include "RimWellPathTools.h"
 
 #include "Riu3DMainWindowTools.h"
 
@@ -189,6 +190,8 @@ void RicWellPathExportCompletionDataFeatureImpl::exportCompletions( const std::v
                     // https://github.com/OPM/ResInsight/issues/10754
                     //
                     if ( !wellPathLateral->isEnabled() ) continue;
+
+                    RimWellPathTools::warnIfDefaultGeometryIsUsed( wellPathLateral, exportSettings.caseToApply(), "Export Completions Data" );
 
                     // Generate completion data
 
@@ -720,7 +723,7 @@ std::pair<double, cvf::Vec2i> RicWellPathExportCompletionDataFeatureImpl::wellPa
     const RigMainGrid*        mainGrid       = caseData->mainGrid();
     const RigActiveCellInfo*  activeCellInfo = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
 
-    auto wellPathGeometry = wellPath->wellPathGeometry();
+    auto wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, gridCase );
     if ( !wellPathGeometry ) return std::make_pair( cvf::UNDEFINED_DOUBLE, cvf::Vec2i() );
 
     const std::vector<cvf::Vec3d>& coords = wellPathGeometry->wellPathPoints();

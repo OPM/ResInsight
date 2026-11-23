@@ -95,6 +95,7 @@ public:
                                    size_t                  globalCellIndex ) const;
 
     cvf::Mat4d transformMatrix() const;
+    cvf::Mat4d transformMatrix( const cvf::Vec3d& center, double azimuth ) const;
     void       setDip( double dip );
     double     dip() const;
 
@@ -110,7 +111,7 @@ public:
 
     RivWellFracturePartMgr* fracturePartManager();
 
-    std::vector<size_t> getPotentiallyFracturedCells( const RigMainGrid* mainGrid ) const;
+    std::vector<size_t> getPotentiallyFracturedCells( const RigMainGrid* mainGrid, const cvf::Mat4d& fractureTransform ) const;
 
     void       fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     cvf::Vec3d fracturePosition() const;
@@ -150,9 +151,9 @@ protected:
     void                          initAfterRead() override;
 
 private:
-    cvf::Vec3d fracturePositionForUi() const;
-    double     wellFractureAzimuthDiff() const;
-    void triangleGeometryTransformed( std::vector<cvf::uint>* triangleIndices, std::vector<cvf::Vec3f>* vxCoords, bool transform ) const;
+    cvf::Vec3d       fracturePositionForUi() const;
+    double           wellFractureAzimuthDiff() const;
+    cvf::BoundingBox boundingBoxInDomainCoords( const cvf::Mat4d& fractureTransform ) const;
 
     QString wellFractureAzimuthDiffText() const;
     QString wellAzimuthAtFracturePositionText() const;

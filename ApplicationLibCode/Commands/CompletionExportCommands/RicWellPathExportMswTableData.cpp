@@ -39,6 +39,7 @@
 #include "RimWellPath.h"
 #include "RimWellPathCompletions.h"
 #include "RimWellPathTieIn.h"
+#include "RimWellPathTools.h"
 
 #include <algorithm>
 #include <limits>
@@ -54,7 +55,7 @@ std::expected<RigMswTableData, std::string>
                                                              const std::optional<QDateTime>& exportDate,
                                                              const std::optional<RimSegmentSpecData>& segmentSpec )
 {
-    if ( !wellPath || !wellPath->wellPathGeometry() )
+    if ( !wellPath || !RimWellPathTools::wellPathGeometry( wellPath, eclipseCase ) )
     {
         return std::unexpected( "Well path has no geometry; the well path file may be missing or failed to load." );
     }
@@ -118,13 +119,11 @@ RicWellPathExportMswTableData::CompletionType
 ///
 //--------------------------------------------------------------------------------------------------
 std::vector<WellPathCellIntersectionInfo> RicWellPathExportMswTableData::generateCellSegments( const RimEclipseCase* eclipseCase,
-                                                                                               const RimWellPath*    wellPath )
+                                                                                               const RimWellPath*    wellPath,
+                                                                                               const RigWellPath&    wellPathGeometry )
 {
-    auto wellPathGeometry = wellPath->wellPathGeometry();
-    if ( !wellPathGeometry ) return {};
-
-    const std::vector<cvf::Vec3d>& coords = wellPathGeometry->uniqueWellPathPoints();
-    const std::vector<double>&     mds    = wellPathGeometry->uniqueMeasuredDepths();
+    const std::vector<cvf::Vec3d>& coords = wellPathGeometry.uniqueWellPathPoints();
+    const std::vector<double>&     mds    = wellPathGeometry.uniqueMeasuredDepths();
     if ( coords.empty() || mds.empty() ) return {};
 
     const RigMainGrid* mainGrid = eclipseCase->mainGrid();

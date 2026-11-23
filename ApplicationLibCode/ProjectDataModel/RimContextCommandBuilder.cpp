@@ -318,6 +318,7 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
         else if ( dynamic_cast<RimWellPathCollection*>( firstUiItem ) )
         {
             menuBuilder << "RicNewEditableWellPathFeature";
+            menuBuilder << "RicNewWellPathEnsembleFeature";
             menuBuilder << "RicPasteModeledWellPathFeature";
             menuBuilder << "RicCreateEnsembleWellLogFeature";
             menuBuilder << "RicCreateDepthAdjustedLasFilesFeature";

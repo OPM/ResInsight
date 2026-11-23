@@ -43,6 +43,7 @@
 #include "RimPerforationInterval.h"
 #include "RimWellPath.h"
 #include "RimWellPathCompletions.h"
+#include "RimWellPathTools.h"
 
 #include "cafAssert.h"
 
@@ -509,7 +510,7 @@ std::vector<RigCompletionData>
     const RigActiveCellInfo* activeCellInfo =
         settings.caseToApply->eclipseCaseData()->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
 
-    auto wellPathGeometry = wellPath->wellPathGeometry();
+    auto wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, settings.caseToApply );
     if ( !wellPathGeometry ) return completionData;
 
     const RimNonDarcyPerforationParameters* nonDarcyParameters = wellPath->perforationIntervalCollection()->nonDarcyParameters();
