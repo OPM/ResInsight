@@ -5,8 +5,10 @@
 #include <QDebug>
 
 #include "RiaOffshoreSphericalCoords.h"
+
+#include "RigGeometryTools.h"
+
 #include "cafTickMarkGenerator.h"
-#include "cvfGeometryTools.h"
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -334,7 +336,7 @@ TEST( Tensor, TensorTestRotationMatrix )
         cvf::Vec3f vec1 = cvf::Vec3f::X_AXIS;
         cvf::Vec3f vec2 = cvf::Vec3f::Z_AXIS;
 
-        cvf::Mat3f triangleXf = cvf::GeometryTools::computePlaneHorizontalRotationMx( vec1, vec2 );
+        cvf::Mat3f triangleXf = RigGeometryTools::computePlaneHorizontalRotationMx( vec1, vec2 );
 
         float ipT11 = 11;
         float ipT22 = 22;
@@ -354,7 +356,7 @@ TEST( Tensor, TensorTestRotationMatrix )
         cvf::Vec3f vec1 = cvf::Vec3f::Y_AXIS;
         cvf::Vec3f vec2 = cvf::Vec3f::Z_AXIS;
 
-        cvf::Mat3f triangleXf = cvf::GeometryTools::computePlaneHorizontalRotationMx( vec1, vec2 );
+        cvf::Mat3f triangleXf = RigGeometryTools::computePlaneHorizontalRotationMx( vec1, vec2 );
 
         float ipT11 = 11;
         float ipT22 = 22;

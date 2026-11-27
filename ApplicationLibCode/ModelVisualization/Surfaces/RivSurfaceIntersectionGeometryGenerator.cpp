@@ -21,6 +21,7 @@
 
 #include "RiaLogging.h"
 
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigResultAccessor.h"
 #include "Surface/RigSurface.h"
@@ -43,7 +44,6 @@
 #include "../cafHexInterpolator/cafHexInterpolator.h" // Use relative path, as this is a header only file not part of a library
 
 #include "cvfDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfPlane.h"
 #include "cvfPrimitiveSetDirect.h"
 #include "cvfPrimitiveSetIndexedUInt.h"

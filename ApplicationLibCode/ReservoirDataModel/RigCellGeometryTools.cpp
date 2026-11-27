@@ -18,7 +18,7 @@
 
 #include "RigCellGeometryTools.h"
 #include "RigCell.h"
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 #include "cvfStructGrid.h"
 
 #include "cafAssert.h"
@@ -248,32 +248,32 @@ void RigCellGeometryTools::findCellLocalXYZ( const std::array<cvf::Vec3d, 8>& he
 
     face = cvf::StructGridInterface::NEG_I;
     cvf::StructGridInterface::cellFaceVertexIndices( face, faceVertexIndices );
-    cvf::Vec3d faceCenterNegI = cvf::GeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
-                                                                       hexCorners[faceVertexIndices[1]],
-                                                                       hexCorners[faceVertexIndices[2]],
-                                                                       hexCorners[faceVertexIndices[3]] );
+    cvf::Vec3d faceCenterNegI = RigGeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
+                                                                     hexCorners[faceVertexIndices[1]],
+                                                                     hexCorners[faceVertexIndices[2]],
+                                                                     hexCorners[faceVertexIndices[3]] );
     // TODO: Should we use face centroids instead of face centers?
 
     face = cvf::StructGridInterface::POS_I;
     cvf::StructGridInterface::cellFaceVertexIndices( face, faceVertexIndices );
-    cvf::Vec3d faceCenterPosI = cvf::GeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
-                                                                       hexCorners[faceVertexIndices[1]],
-                                                                       hexCorners[faceVertexIndices[2]],
-                                                                       hexCorners[faceVertexIndices[3]] );
+    cvf::Vec3d faceCenterPosI = RigGeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
+                                                                     hexCorners[faceVertexIndices[1]],
+                                                                     hexCorners[faceVertexIndices[2]],
+                                                                     hexCorners[faceVertexIndices[3]] );
 
     face = cvf::StructGridInterface::NEG_J;
     cvf::StructGridInterface::cellFaceVertexIndices( face, faceVertexIndices );
-    cvf::Vec3d faceCenterNegJ = cvf::GeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
-                                                                       hexCorners[faceVertexIndices[1]],
-                                                                       hexCorners[faceVertexIndices[2]],
-                                                                       hexCorners[faceVertexIndices[3]] );
+    cvf::Vec3d faceCenterNegJ = RigGeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
+                                                                     hexCorners[faceVertexIndices[1]],
+                                                                     hexCorners[faceVertexIndices[2]],
+                                                                     hexCorners[faceVertexIndices[3]] );
 
     face = cvf::StructGridInterface::POS_J;
     cvf::StructGridInterface::cellFaceVertexIndices( face, faceVertexIndices );
-    cvf::Vec3d faceCenterPosJ = cvf::GeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
-                                                                       hexCorners[faceVertexIndices[1]],
-                                                                       hexCorners[faceVertexIndices[2]],
-                                                                       hexCorners[faceVertexIndices[3]] );
+    cvf::Vec3d faceCenterPosJ = RigGeometryTools::computeFaceCenter( hexCorners[faceVertexIndices[0]],
+                                                                     hexCorners[faceVertexIndices[1]],
+                                                                     hexCorners[faceVertexIndices[2]],
+                                                                     hexCorners[faceVertexIndices[3]] );
 
     cvf::Vec3d faceCenterCenterVectorI = faceCenterPosI - faceCenterNegI;
     cvf::Vec3d faceCenterCenterVectorJ = faceCenterPosJ - faceCenterNegJ;
@@ -339,7 +339,7 @@ double RigCellGeometryTools::polygonLengthInLocalXdirWeightedByArea( const std::
         // Calculate length (max-min) and area
         for ( std::vector<cvf::Vec3d> clippedPolygon : clippedPolygons )
         {
-            areaVector = cvf::GeometryTools::polygonAreaNormal3D( clippedPolygon );
+            areaVector = RigGeometryTools::polygonAreaNormal3D( clippedPolygon );
             area += areaVector.length();
             length += ( getLengthOfPolygonAlongLine( line1, clippedPolygon ) + getLengthOfPolygonAlongLine( line2, clippedPolygon ) ) / 2;
         }
@@ -660,7 +660,7 @@ double RigCellGeometryTools::getLengthOfPolygonAlongLine( const std::pair<cvf::V
 
     for ( const cvf::Vec3d& polygonPoint : polygon )
     {
-        cvf::Vec3d pointOnLine = cvf::GeometryTools::projectPointOnLine( line.first, line.second, polygonPoint );
+        cvf::Vec3d pointOnLine = RigGeometryTools::projectPointOnLine( line.first, line.second, polygonPoint );
         lineBoundingBox.add( pointOnLine );
     }
 
@@ -718,7 +718,7 @@ std::vector<cvf::Vec3d> RigCellGeometryTools::ajustPolygonToAvoidIntersectionsAt
             cvf::Vec3d linePoint1( polyLine[i].x(), polyLine[i].y(), 0.0 );
             cvf::Vec3d linePoint2( polyLine[i + 1].x(), polyLine[i + 1].y(), 0.0 );
 
-            double pointDistanceFromLine = cvf::GeometryTools::linePointSquareDist( linePoint1, linePoint2, polygonPoint );
+            double pointDistanceFromLine = RigGeometryTools::linePointSquareDist( linePoint1, linePoint2, polygonPoint );
             if ( pointDistanceFromLine < threshold )
             {
                 // calculate new polygonPoint

@@ -24,6 +24,7 @@
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultInfo.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 
 #include "RimCompletionCellIntersectionCalc.h"
@@ -33,8 +34,6 @@
 
 #include "cafProgressInfo.h"
 #include "cafUtils.h"
-
-#include "cvfGeometryTools.h"
 
 #include "RifReaderEclipseOutput.h"
 #include <QDebug>

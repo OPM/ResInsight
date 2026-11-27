@@ -24,6 +24,7 @@
 #include "RigCell.h"
 #include "RigCellFaceGeometryTools.h"
 #include "RigEclipseCaseData.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigSimWellData.h"
 #include "RigWellResultFrame.h"
@@ -34,7 +35,6 @@
 #include "RimSimWellInViewCollection.h"
 
 #include "cvfBoundingBoxTree.h"
-#include "cvfGeometryTools.h"
 #include "cvfRay.h"
 
 #include "cafAssert.h"

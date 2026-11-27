@@ -28,6 +28,7 @@
 #include "RiaPolyArcLineSampler.h"
 #include "RiaSCurveCalculator.h"
 
+#include "RigGeometryTools.h"
 #include "Well/RigWellPath.h"
 
 #include "RimModeledWellPath.h"
@@ -46,7 +47,6 @@
 #include "cafPdmUiPushButtonEditor.h"
 #include "cafPdmUiTableViewEditor.h"
 #include "cafPdmUiTreeOrdering.h"
-#include "cvfGeometryTools.h"
 
 CAF_PDM_SOURCE_INIT( RimWellPathGeometryDef, "WellPathGeometryDef", "WellPathGeometry" );
 

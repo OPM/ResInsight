@@ -27,6 +27,7 @@
 #include "RigFemPartCollection.h"
 #include "RigFemPartResultsCollection.h"
 #include "RigGeoMechCaseData.h"
+#include "RigGeometryTools.h"
 #include "RigResultAccessor.h"
 #include "RigResultAccessorFactory.h"
 
@@ -74,7 +75,6 @@
 #include "cvfDrawableGeo.h"
 #include "cvfDrawableText.h"
 #include "cvfGeometryBuilderDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfModelBasicList.h"
 #include "cvfPart.h"
 #include "cvfPrimitiveSetDirect.h"

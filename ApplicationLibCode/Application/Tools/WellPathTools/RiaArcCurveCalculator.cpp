@@ -19,7 +19,8 @@
 #include "RiaArcCurveCalculator.h"
 
 #include "RiaOffshoreSphericalCoords.h"
-#include "cvfGeometryTools.h"
+
+#include "RigGeometryTools.h"
 
 //--------------------------------------------------------------------------------------------------
 ///                + p1
@@ -80,7 +81,7 @@ RiaArcCurveCalculator::RiaArcCurveCalculator( cvf::Vec3d p1, cvf::Vec3d t1, cvf:
 
     m_arcCS.setTranslation( C );
 
-    m_arcAngle = cvf::GeometryTools::getAngle( N, p1 - C, p2 - C );
+    m_arcAngle = RigGeometryTools::getAngle( N, p1 - C, p2 - C );
 
     m_arcLength = m_radius * m_arcAngle;
 

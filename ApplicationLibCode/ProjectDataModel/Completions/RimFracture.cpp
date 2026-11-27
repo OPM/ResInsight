@@ -28,6 +28,7 @@
 
 #include "Riu3DMainWindowTools.h"
 
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 
 #include "Rim3dView.h"
@@ -56,7 +57,6 @@
 #include "cafPdmUiTreeOrdering.h"
 
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 #include "cvfMath.h"
 #include "cvfPlane.h"
 

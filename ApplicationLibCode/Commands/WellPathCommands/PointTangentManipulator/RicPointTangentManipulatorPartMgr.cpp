@@ -18,6 +18,8 @@
 
 #include "RicPointTangentManipulatorPartMgr.h"
 
+#include "RigGeometryTools.h"
+
 #include "RivPartPriority.h"
 
 #include "cafEffectGenerator.h"
@@ -37,7 +39,6 @@
 #include "cvfPrimitiveSetIndexedUInt.h"
 #include "cvfRay.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfMath.h"
 
 //--------------------------------------------------------------------------------------------------
@@ -197,7 +198,7 @@ void RicPointTangentManipulatorPartMgr::updateManipulatorFromRay( const cvf::Ray
             const auto& p1 = m_polyline[i];
             const auto& p2 = m_polyline[i - 1];
 
-            const auto pointOnLine = cvf::GeometryTools::projectPointOnLine( p1, p2, newOrigin );
+            const auto pointOnLine = RigGeometryTools::projectPointOnLine( p1, p2, newOrigin );
 
             const double candidateDistance = pointOnLine.pointDistanceSquared( newOrigin );
             if ( candidateDistance < closestDistance )

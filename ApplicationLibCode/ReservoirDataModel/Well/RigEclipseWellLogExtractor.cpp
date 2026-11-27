@@ -24,6 +24,7 @@
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigResultAccessor.h"
 #include "RigWellLogExtractionTools.h"
@@ -32,7 +33,6 @@
 #include "RigWellPathIntersectionTools.h"
 
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 

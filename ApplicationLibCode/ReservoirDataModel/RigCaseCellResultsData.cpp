@@ -43,6 +43,7 @@
 #include "RigEclipseResultInfo.h"
 #include "RigFaultDistanceResultCalculator.h"
 #include "RigFormationNames.h"
+#include "RigGeometryTools.h"
 #include "RigGridQualityResultCalculator.h"
 #include "RigIndexIjkResultCalculator.h"
 #include "RigLocalGrid.h"
@@ -66,7 +67,6 @@
 
 #include "cafAssert.h"
 #include "cafProgressInfo.h"
-#include "cvfGeometryTools.h"
 
 #include <QDateTime>
 
@@ -2219,13 +2219,13 @@ void calculateConnectionGeometry( const RigCell&                     c1,
     c1.faceIndices( faceId, &face1 );
     c2.faceIndices( cvf::StructGridInterface::oppositeFace( faceId ), &face2 );
 
-    bool foundOverlap = cvf::GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                               intersections,
-                                                                               (cvf::EdgeIntersectStorage<size_t>*)nullptr,
-                                                                               cvf::wrapArrayConst( nodes.data(), nodes.size() ),
-                                                                               face1.data(),
-                                                                               face2.data(),
-                                                                               1e-6 );
+    bool foundOverlap = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                             intersections,
+                                                                             (EdgeIntersectStorage<size_t>*)nullptr,
+                                                                             cvf::wrapArrayConst( nodes.data(), nodes.size() ),
+                                                                             face1.data(),
+                                                                             face2.data(),
+                                                                             1e-6 );
 
     if ( foundOverlap )
     {
@@ -2241,7 +2241,7 @@ void calculateConnectionGeometry( const RigCell&                     c1,
 
         // Polygon area vector
 
-        *faceAreaVec = cvf::GeometryTools::polygonAreaNormal3D( realPolygon );
+        *faceAreaVec = RigGeometryTools::polygonAreaNormal3D( realPolygon );
     }
 }
 
@@ -2605,7 +2605,7 @@ void RigCaseCellResultsData::computeNncCombRiTrans()
 
         // Polygon area vector
 
-        faceAreaVec = cvf::GeometryTools::polygonAreaNormal3D( realPolygon );
+        faceAreaVec = RigGeometryTools::polygonAreaNormal3D( realPolygon );
 
         if ( !isFaceNormalsOutwards ) faceAreaVec = -faceAreaVec;
 
@@ -2903,7 +2903,7 @@ void RigCaseCellResultsData::computeNncCombRiTRANSbyArea()
     for ( size_t nncConIdx = 0; nncConIdx < riAreaNormTransResults.size(); ++nncConIdx )
     {
         const std::vector<cvf::Vec3f>& realPolygon   = connections[nncConIdx].polygon();
-        cvf::Vec3f                     faceAreaVec   = cvf::GeometryTools::polygonAreaNormal3D( realPolygon );
+        cvf::Vec3f                     faceAreaVec   = RigGeometryTools::polygonAreaNormal3D( realPolygon );
         double                         areaOfOverlap = faceAreaVec.length();
 
         riAreaNormTransResults[nncConIdx] = ( *transResults )[nncConIdx] / areaOfOverlap;

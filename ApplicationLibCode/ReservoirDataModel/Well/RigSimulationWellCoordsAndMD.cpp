@@ -18,7 +18,8 @@
 
 #include "RigSimulationWellCoordsAndMD.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
+
 #include "cvfMath.h"
 
 //--------------------------------------------------------------------------------------------------
@@ -97,7 +98,7 @@ double RigSimulationWellCoordsAndMD::locationAlongWellCoords( const cvf::Vec3d& 
         cvf::Vec3d p2 = m_wellPathPoints[closestIndex - 0];
 
         double intersection = 0.0;
-        cvf::GeometryTools::projectPointOnLine( p1, p2, position, &intersection );
+        RigGeometryTools::projectPointOnLine( p1, p2, position, &intersection );
 
         location = m_measuredDepths[closestIndex - 1];
         location += intersection * ( p1 - p2 ).length();
@@ -119,7 +120,7 @@ size_t RigSimulationWellCoordsAndMD::findClosestIndex( const cvf::Vec3d& positio
         cvf::Vec3d p1 = m_wellPathPoints[i - 1];
         cvf::Vec3d p2 = m_wellPathPoints[i - 0];
 
-        double candidateDistance = cvf::GeometryTools::linePointSquareDist( p1, p2, position );
+        double candidateDistance = RigGeometryTools::linePointSquareDist( p1, p2, position );
         if ( candidateDistance < closestDistance )
         {
             closestDistance = candidateDistance;

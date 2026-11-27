@@ -20,7 +20,7 @@
 
 #include "RiaLogging.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include <QString>
 
@@ -115,5 +115,5 @@ double RigFractureCell::area() const
 //--------------------------------------------------------------------------------------------------
 cvf::Vec3d RigFractureCell::centerPosition() const
 {
-    return cvf::GeometryTools::computePolygonCenter( m_polygon );
+    return RigGeometryTools::computePolygonCenter( m_polygon );
 }

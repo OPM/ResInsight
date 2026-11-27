@@ -24,11 +24,10 @@
 
 #include "RigCellFaceGeometryTools.h"
 #include "RigEclipseResultAddress.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 
 #include "cafProgressInfo.h"
-
-#include "cvfGeometryTools.h"
 
 #include <QString>
 
@@ -650,7 +649,7 @@ bool RigNNCData::generateScalarValues( const RigEclipseResultAddress& resVarAddr
         for ( size_t dataIdx = 0; dataIdx < m_connections.size(); dataIdx++ )
         {
             double area = 0.0;
-            if ( m_connections[dataIdx].hasCommonArea() ) area = cvf::GeometryTools::polygonArea( m_connections[dataIdx].polygon() );
+            if ( m_connections[dataIdx].hasCommonArea() ) area = RigGeometryTools::polygonArea( m_connections[dataIdx].polygon() );
             areas[dataIdx] = area;
         }
 

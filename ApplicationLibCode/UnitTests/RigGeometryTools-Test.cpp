@@ -17,6 +17,8 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
+#include "RigGeometryTools.h"
+
 #include "gtest/gtest.h"
 
 #include "cvfLibCore.h"
@@ -28,7 +30,6 @@
 #include "cvfArrayWrapperToEdit.h"
 
 #include "cvfBoundingBoxTree.h"
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -110,13 +111,13 @@ TEST( CellFaceIntersectionTst, Intersection1 )
     edgeIntersectionStorage.setVertexCount( nodes.size() );
     {
         std::vector<cvf::uint> polygon;
-        bool                   isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                      additionalVertices,
-                                                                      &edgeIntersectionStorage,
-                                                                      wrapArrayConst( &nodes ),
-                                                                      faces[0].data(),
-                                                                      faces[1].data(),
-                                                                      1e-6 );
+        bool                   isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                         additionalVertices,
+                                                                         &edgeIntersectionStorage,
+                                                                         wrapArrayConst( &nodes ),
+                                                                         faces[0].data(),
+                                                                         faces[1].data(),
+                                                                         1e-6 );
 
         EXPECT_EQ( (size_t)5, polygon.size() );
         EXPECT_EQ( (size_t)2, additionalVertices.size() );
@@ -127,13 +128,13 @@ TEST( CellFaceIntersectionTst, Intersection1 )
 
     {
         std::vector<cvf::uint> polygon;
-        bool                   isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                      additionalVertices,
-                                                                      &edgeIntersectionStorage,
-                                                                      wrapArrayConst( &nodes ),
-                                                                      faces[0].data(),
-                                                                      faces[2].data(),
-                                                                      1e-6 );
+        bool                   isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                         additionalVertices,
+                                                                         &edgeIntersectionStorage,
+                                                                         wrapArrayConst( &nodes ),
+                                                                         faces[0].data(),
+                                                                         faces[2].data(),
+                                                                         1e-6 );
 
         EXPECT_EQ( (size_t)5, polygon.size() );
         EXPECT_EQ( (size_t)4, additionalVertices.size() );
@@ -144,13 +145,13 @@ TEST( CellFaceIntersectionTst, Intersection1 )
 
     {
         std::vector<cvf::uint> polygon;
-        bool                   isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                      additionalVertices,
-                                                                      &edgeIntersectionStorage,
-                                                                      wrapArrayConst( &nodes ),
-                                                                      faces[0].data(),
-                                                                      faces[3].data(),
-                                                                      1e-6 );
+        bool                   isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                         additionalVertices,
+                                                                         &edgeIntersectionStorage,
+                                                                         wrapArrayConst( &nodes ),
+                                                                         faces[0].data(),
+                                                                         faces[3].data(),
+                                                                         1e-6 );
 
         EXPECT_EQ( (size_t)3, polygon.size() );
         EXPECT_EQ( (size_t)6, additionalVertices.size() );
@@ -165,7 +166,7 @@ TEST( CellFaceIntersectionTst, Intersection1 )
 
     for ( cvf::uint vxIdx = 0; vxIdx < nodes.size(); ++vxIdx )
     {
-        GeometryTools::insertVertexInPolygon( basePolygon, wrapArrayConst( &nodes ), vxIdx, 1e-6 );
+        RigGeometryTools::insertVertexInPolygon( basePolygon, wrapArrayConst( &nodes ), vxIdx, 1e-6 );
     }
 
     EXPECT_EQ( (size_t)8, basePolygon.size() );
@@ -175,7 +176,7 @@ TEST( CellFaceIntersectionTst, Intersection1 )
     {
         for ( cvf::uint vxIdx = 0; vxIdx < nodes.size(); ++vxIdx )
         {
-            GeometryTools::insertVertexInPolygon( overlapPolygons[pIdx], wrapArrayConst( &nodes ), vxIdx, 1e-6 );
+            RigGeometryTools::insertVertexInPolygon( overlapPolygons[pIdx], wrapArrayConst( &nodes ), vxIdx, 1e-6 );
         }
 
         if ( pIdx == 0 )
@@ -208,13 +209,13 @@ TEST( CellFaceIntersectionTst, Intersection1 )
             overlapPolygonPtrs.push_back( &( overlapPolygons[pIdx] ) );
         }
 
-        GeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
-                                                              wrapArrayConst( &basePolygon ),
-                                                              normal,
-                                                              overlapPolygonPtrs,
-                                                              faceOverlapPolygonWindingSameAsCubeFaceFlags,
-                                                              &freeFacePolygon,
-                                                              &hasHoles );
+        RigGeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
+                                                                 wrapArrayConst( &basePolygon ),
+                                                                 normal,
+                                                                 overlapPolygonPtrs,
+                                                                 faceOverlapPolygonWindingSameAsCubeFaceFlags,
+                                                                 &freeFacePolygon,
+                                                                 &hasHoles );
 
         EXPECT_EQ( (size_t)4, freeFacePolygon.size() );
         EXPECT_FALSE( hasHoles );
@@ -231,13 +232,13 @@ TEST( CellFaceIntersectionTst, Intersection1 )
             overlapPolygonPtrs.push_back( &( overlapPolygons[pIdx] ) );
         }
 
-        GeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
-                                                              wrapArrayConst( &basePolygon ),
-                                                              normal,
-                                                              overlapPolygonPtrs,
-                                                              faceOverlapPolygonWindingSameAsCubeFaceFlags,
-                                                              &freeFacePolygon,
-                                                              &hasHoles );
+        RigGeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
+                                                                 wrapArrayConst( &basePolygon ),
+                                                                 normal,
+                                                                 overlapPolygonPtrs,
+                                                                 faceOverlapPolygonWindingSameAsCubeFaceFlags,
+                                                                 &freeFacePolygon,
+                                                                 &hasHoles );
 
         EXPECT_EQ( (size_t)9, freeFacePolygon.size() );
         EXPECT_FALSE( hasHoles );
@@ -276,13 +277,13 @@ TEST( CellFaceIntersectionTst, Intersection )
     nodes[6] = cvf::Vec3d( 1, 1, 0 );
     nodes[7] = cvf::Vec3d( 0, 1, 0 );
 
-    bool isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                  additionalVertices,
-                                                                  &edgeIntersectionStorage,
-                                                                  wrapArrayConst( &nodes ),
-                                                                  cv1CubeFaceIndices,
-                                                                  cv2CubeFaceIndices,
-                                                                  1e-6 );
+    bool isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                     additionalVertices,
+                                                                     &edgeIntersectionStorage,
+                                                                     wrapArrayConst( &nodes ),
+                                                                     cv1CubeFaceIndices,
+                                                                     cv2CubeFaceIndices,
+                                                                     1e-6 );
     EXPECT_EQ( (size_t)4, polygon.size() );
     EXPECT_EQ( (size_t)0, additionalVertices.size() );
     EXPECT_TRUE( isOk );
@@ -299,13 +300,13 @@ TEST( CellFaceIntersectionTst, Intersection )
     nodes[7] = cvf::Vec3d( -0.25, 0.5, 0 );
     polygon.clear();
 
-    isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                             additionalVertices,
-                                                             &edgeIntersectionStorage,
-                                                             wrapArrayConst( &nodes ),
-                                                             cv1CubeFaceIndices,
-                                                             cv2CubeFaceIndices,
-                                                             1e-6 );
+    isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                additionalVertices,
+                                                                &edgeIntersectionStorage,
+                                                                wrapArrayConst( &nodes ),
+                                                                cv1CubeFaceIndices,
+                                                                cv2CubeFaceIndices,
+                                                                1e-6 );
     EXPECT_EQ( (size_t)8, polygon.size() );
     EXPECT_EQ( (size_t)8, additionalVertices.size() );
     EXPECT_TRUE( isOk );
@@ -340,13 +341,13 @@ TEST( CellFaceIntersectionTst, FreeFacePolygon )
     nodes[6] = cvf::Vec3d( 1, 1, 0 );
     nodes[7] = cvf::Vec3d( 0, 1, 0 );
 
-    bool isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                  additionalVertices,
-                                                                  &edgeIntersectionStorage,
-                                                                  wrapArrayConst( &nodes ),
-                                                                  cv1CubeFaceIndices,
-                                                                  cv2CubeFaceIndices,
-                                                                  1e-6 );
+    bool isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                     additionalVertices,
+                                                                     &edgeIntersectionStorage,
+                                                                     wrapArrayConst( &nodes ),
+                                                                     cv1CubeFaceIndices,
+                                                                     cv2CubeFaceIndices,
+                                                                     1e-6 );
     EXPECT_EQ( (size_t)4, polygon.size() );
     EXPECT_EQ( (size_t)0, additionalVertices.size() );
     EXPECT_TRUE( isOk );
@@ -358,13 +359,13 @@ TEST( CellFaceIntersectionTst, FreeFacePolygon )
 
     std::vector<size_t> partialFacePolygon;
     bool                hasHoles = false;
-    GeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
-                                                          wrapArrayConst( cv1CubeFaceIndices, 4 ),
-                                                          Vec3d( 0, 0, 1 ),
-                                                          faceOverlapPolygons,
-                                                          faceOverlapPolygonWinding,
-                                                          &partialFacePolygon,
-                                                          &hasHoles );
+    RigGeometryTools::calculatePartiallyFreeCubeFacePolygon( wrapArrayConst( &nodes ),
+                                                             wrapArrayConst( cv1CubeFaceIndices, 4 ),
+                                                             Vec3d( 0, 0, 1 ),
+                                                             faceOverlapPolygons,
+                                                             faceOverlapPolygonWinding,
+                                                             &partialFacePolygon,
+                                                             &hasHoles );
 
     // Face 1
     nodes[0] = cvf::Vec3d( 0, 0, 0 );
@@ -378,13 +379,13 @@ TEST( CellFaceIntersectionTst, FreeFacePolygon )
     nodes[7] = cvf::Vec3d( -0.25, 0.5, 0 );
     polygon.clear();
 
-    isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                             additionalVertices,
-                                                             &edgeIntersectionStorage,
-                                                             wrapArrayConst( &nodes ),
-                                                             cv1CubeFaceIndices,
-                                                             cv2CubeFaceIndices,
-                                                             1e-6 );
+    isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                additionalVertices,
+                                                                &edgeIntersectionStorage,
+                                                                wrapArrayConst( &nodes ),
+                                                                cv1CubeFaceIndices,
+                                                                cv2CubeFaceIndices,
+                                                                1e-6 );
     EXPECT_EQ( (size_t)8, polygon.size() );
     EXPECT_EQ( (size_t)8, additionalVertices.size() );
     EXPECT_TRUE( isOk );
@@ -400,7 +401,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
     {
         std::vector<cvf::Vec3d> vxs;
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_TRUE( area == cvf::Vec3d::ZERO );
     }
 
@@ -408,7 +409,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         std::vector<cvf::Vec3d> vxs;
         vxs.push_back( { 0, 0, 0 } );
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_TRUE( area == cvf::Vec3d::ZERO );
     }
 
@@ -417,7 +418,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 0, 0 } );
         vxs.push_back( { 0, 0, 1 } );
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_TRUE( area == cvf::Vec3d::ZERO );
     }
 
@@ -429,7 +430,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 0, 1 } );
         vxs.push_back( { 0, 1, 1 } );
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_DOUBLE_EQ( -0.5, area.x() );
         EXPECT_DOUBLE_EQ( 0.0, area.y() );
         EXPECT_DOUBLE_EQ( 0.0, area.z() );
@@ -444,7 +445,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 0, 0 } );
         vxs.push_back( { 0, 0, 0 } );
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_TRUE( area == cvf::Vec3d::ZERO );
     }
 
@@ -457,7 +458,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 1, 1 } );
         vxs.push_back( { 0, 1, 0 } );
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_DOUBLE_EQ( -1.0, area.x() );
         EXPECT_DOUBLE_EQ( 0.0, area.y() );
         EXPECT_DOUBLE_EQ( 0.0, area.z() );
@@ -474,7 +475,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
 
         vxs.push_back( { 0, 0.5, 0.5 } ); // center of square
 
-        cvf::Vec3d area = GeometryTools::polygonAreaNormal3D( vxs );
+        cvf::Vec3d area = RigGeometryTools::polygonAreaNormal3D( vxs );
         EXPECT_DOUBLE_EQ( -0.75, area.x() );
         EXPECT_DOUBLE_EQ( 0.0, area.y() );
         EXPECT_DOUBLE_EQ( 0.0, area.z() );
@@ -489,7 +490,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 2, 2 } );
         vxs.push_back( { 0, 2, 0 } );
 
-        auto area = GeometryTools::polygonArea( vxs );
+        auto area = RigGeometryTools::polygonArea( vxs );
         EXPECT_FLOAT_EQ( 4.0, area );
     }
 
@@ -502,7 +503,7 @@ TEST( CellFaceIntersectionTst, PolygonAreaNormal3D )
         vxs.push_back( { 0, 2, 2 } );
         vxs.push_back( { 0, 2, 0 } );
 
-        auto area = GeometryTools::polygonArea( vxs );
+        auto area = RigGeometryTools::polygonArea( vxs );
         EXPECT_DOUBLE_EQ( 4.0, area );
     }
 }
@@ -525,7 +526,7 @@ TEST( EarClipTesselator, ErrorTest )
 
     double nativeTriangleArea = 21266;
 
-    cvf::EarClipTesselator tess;
+    EarClipTesselator tess;
     tess.setNormal( cvf::Vec3d::Z_AXIS );
     tess.setMinTriangleArea( 1e-3 * nativeTriangleArea );
     cvf::Vec3dArray cvfNodes( remainingPolygon );
@@ -556,16 +557,16 @@ TEST( GeometryToolsErrorHandling, RobustCalculations )
     // Test with degenerate polygons
     std::vector<cvf::Vec3d> degeneratePolygon = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 0, 0, 0 ) };
 
-    cvf::Vec3d center = GeometryTools::computePolygonCenter( degeneratePolygon );
+    cvf::Vec3d center = RigGeometryTools::computePolygonCenter( degeneratePolygon );
     EXPECT_TRUE( center.isZero() );
 
-    double area = GeometryTools::polygonArea( degeneratePolygon );
+    double area = RigGeometryTools::polygonArea( degeneratePolygon );
     EXPECT_DOUBLE_EQ( 0.0, area );
 
     // Test with collinear points
     std::vector<cvf::Vec3d> collinearPolygon = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 1, 0, 0 ), cvf::Vec3d( 2, 0, 0 ) };
 
-    area = GeometryTools::polygonArea( collinearPolygon );
+    area = RigGeometryTools::polygonArea( collinearPolygon );
     EXPECT_DOUBLE_EQ( 0.0, area );
 }
 
@@ -576,21 +577,21 @@ TEST( GeometryToolsErrorHandling, BasicErrorHandling )
 {
     // Test empty polygon center calculation
     std::vector<cvf::Vec3d> emptyPolygon;
-    cvf::Vec3d              center = GeometryTools::computePolygonCenter( emptyPolygon );
+    cvf::Vec3d              center = RigGeometryTools::computePolygonCenter( emptyPolygon );
     EXPECT_TRUE( center.isUndefined() );
 
     // Test empty polygon area calculation
-    double area = GeometryTools::polygonArea( emptyPolygon );
+    double area = RigGeometryTools::polygonArea( emptyPolygon );
     EXPECT_DOUBLE_EQ( 0.0, area );
 
     // Test simple geometric functions with valid inputs
     std::vector<cvf::Vec3d> triangle = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 1, 0, 0 ), cvf::Vec3d( 0, 1, 0 ) };
 
-    center = GeometryTools::computePolygonCenter( triangle );
+    center = RigGeometryTools::computePolygonCenter( triangle );
     EXPECT_NEAR( 1.0 / 3.0, center.x(), 1e-6 );
     EXPECT_NEAR( 1.0 / 3.0, center.y(), 1e-6 );
 
-    area = GeometryTools::polygonArea( triangle );
+    area = RigGeometryTools::polygonArea( triangle );
     EXPECT_NEAR( 0.5, area, 1e-6 );
 }
 
@@ -603,12 +604,12 @@ TEST( GeometryToolsErrorHandling, EdgeIntersectStorageBoundsCheck )
     storage.setVertexCount( 4 );
 
     // Test adding intersection with out-of-bounds index
-    storage.addIntersection( 10, 11, 0, 1, 0, GeometryTools::LINES_CROSSES, 0.5, 0.5 );
+    storage.addIntersection( 10, 11, 0, 1, 0, RigGeometryTools::LINES_CROSSES, 0.5, 0.5 );
     // Should return early without crashing
 
-    cvf::uint                         intersectionIndex;
-    GeometryTools::IntersectionStatus status;
-    double                            fraction1, fraction2;
+    cvf::uint                            intersectionIndex;
+    RigGeometryTools::IntersectionStatus status;
+    double                               fraction1, fraction2;
 
     // Test finding intersection with out-of-bounds index
     bool found = storage.findIntersection( 10, 11, 0, 1, &intersectionIndex, &status, fraction1, fraction2 );
@@ -623,19 +624,19 @@ TEST( GeometryToolsTemplate, ComputePolygonCenter )
     // Test with Vec3d
     std::vector<cvf::Vec3d> polygon = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 2, 0, 0 ), cvf::Vec3d( 2, 2, 0 ), cvf::Vec3d( 0, 2, 0 ) };
 
-    cvf::Vec3d center = GeometryTools::computePolygonCenter( polygon );
+    cvf::Vec3d center = RigGeometryTools::computePolygonCenter( polygon );
     EXPECT_DOUBLE_EQ( 1.0, center.x() );
     EXPECT_DOUBLE_EQ( 1.0, center.y() );
     EXPECT_DOUBLE_EQ( 0.0, center.z() );
 
     // Test with empty polygon
     std::vector<cvf::Vec3d> emptyPolygon;
-    cvf::Vec3d              emptyCenter = GeometryTools::computePolygonCenter( emptyPolygon );
+    cvf::Vec3d              emptyCenter = RigGeometryTools::computePolygonCenter( emptyPolygon );
     EXPECT_TRUE( emptyCenter.isUndefined() );
 
     // Test with single point
     std::vector<cvf::Vec3d> singlePoint  = { cvf::Vec3d( 5, 3, 1 ) };
-    cvf::Vec3d              singleCenter = GeometryTools::computePolygonCenter( singlePoint );
+    cvf::Vec3d              singleCenter = RigGeometryTools::computePolygonCenter( singlePoint );
     EXPECT_DOUBLE_EQ( 5.0, singleCenter.x() );
     EXPECT_DOUBLE_EQ( 3.0, singleCenter.y() );
     EXPECT_DOUBLE_EQ( 1.0, singleCenter.z() );
@@ -653,15 +654,15 @@ TEST( GeometryToolsTemplate, InterpolateQuad )
 
     // Test interpolation at corners
     cvf::Vec3d center( 0.5, 0.5, 0 );
-    double     result = GeometryTools::interpolateQuad( v1, 10.0, v2, 20.0, v3, 30.0, v4, 40.0, center );
+    double     result = RigGeometryTools::interpolateQuad( v1, 10.0, v2, 20.0, v3, 30.0, v4, 40.0, center );
     EXPECT_DOUBLE_EQ( 25.0, result ); // Average of corner values
 
     // Test interpolation at v1 position
-    result = GeometryTools::interpolateQuad( v1, 10.0, v2, 20.0, v3, 30.0, v4, 40.0, v1 );
+    result = RigGeometryTools::interpolateQuad( v1, 10.0, v2, 20.0, v3, 30.0, v4, 40.0, v1 );
     EXPECT_DOUBLE_EQ( 10.0, result );
 
     // Test with float values
-    float floatResult = GeometryTools::interpolateQuad( v1, 1.0f, v2, 2.0f, v3, 3.0f, v4, 4.0f, center );
+    float floatResult = RigGeometryTools::interpolateQuad( v1, 1.0f, v2, 2.0f, v3, 3.0f, v4, 4.0f, center );
     EXPECT_FLOAT_EQ( 2.5f, floatResult );
 }
 
@@ -677,7 +678,7 @@ TEST( GeometryToolsEdgeCases, GeometricEdgeCases )
                                                  cvf::Vec3d( 1, 1, 0 ),
                                                  cvf::Vec3d( 0, 1, 0 ) };
 
-    cvf::Vec3d center = GeometryTools::computePolygonCenter( repeatedVertices );
+    cvf::Vec3d center = RigGeometryTools::computePolygonCenter( repeatedVertices );
     EXPECT_GT( center.x(), 0.0 );
     EXPECT_GT( center.y(), 0.0 );
 
@@ -687,7 +688,7 @@ TEST( GeometryToolsEdgeCases, GeometricEdgeCases )
                                              cvf::Vec3d( 1e-10, 1e-10, 0 ),
                                              cvf::Vec3d( 0, 1e-10, 0 ) };
 
-    double area = GeometryTools::polygonArea( smallPolygon );
+    double area = RigGeometryTools::polygonArea( smallPolygon );
     EXPECT_GT( area, 0.0 );
     EXPECT_LT( area, 1e-15 );
 }
@@ -700,7 +701,7 @@ TEST( GeometryToolsEdgeCases, AdditionalGeometricTests )
     // Test polygon normal calculation
     std::vector<cvf::Vec3d> square = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 1, 0, 0 ), cvf::Vec3d( 1, 1, 0 ), cvf::Vec3d( 0, 1, 0 ) };
 
-    cvf::Vec3d areaNormal = GeometryTools::polygonAreaNormal3D( square );
+    cvf::Vec3d areaNormal = RigGeometryTools::polygonAreaNormal3D( square );
     EXPECT_NEAR( 0.0, areaNormal.x(), 1e-6 );
     EXPECT_NEAR( 0.0, areaNormal.y(), 1e-6 );
     EXPECT_NEAR( 1.0, areaNormal.z(), 1e-6 ); // Positive due to opposite winding
@@ -708,7 +709,7 @@ TEST( GeometryToolsEdgeCases, AdditionalGeometricTests )
     // Test with different winding
     std::vector<cvf::Vec3d> squareReversed = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 0, 1, 0 ), cvf::Vec3d( 1, 1, 0 ), cvf::Vec3d( 1, 0, 0 ) };
 
-    areaNormal = GeometryTools::polygonAreaNormal3D( squareReversed );
+    areaNormal = RigGeometryTools::polygonAreaNormal3D( squareReversed );
     EXPECT_NEAR( 0.0, areaNormal.x(), 1e-6 );
     EXPECT_NEAR( 0.0, areaNormal.y(), 1e-6 );
     EXPECT_NEAR( -1.0, areaNormal.z(), 1e-6 ); // Negative due to winding
@@ -725,7 +726,7 @@ TEST( GeometryToolsEdgeCases, NumericalPrecision )
                                                     cvf::Vec3d( 1.0000001, 1e-10, 0 ), // Very close to (1, 0, 0)
                                                     cvf::Vec3d( 0, 1, 0 ) };
 
-    double area = GeometryTools::polygonArea( nearIdenticalPoints );
+    double area = RigGeometryTools::polygonArea( nearIdenticalPoints );
     EXPECT_GT( area, 0.0 );
     EXPECT_LT( area, 1.0 ); // Should be less than unit square
 
@@ -735,7 +736,7 @@ TEST( GeometryToolsEdgeCases, NumericalPrecision )
                                               cvf::Vec3d( 1e6 + 1, 1e6 + 1, 0 ),
                                               cvf::Vec3d( 1e6, 1e6 + 1, 0 ) };
 
-    area = GeometryTools::polygonArea( extremeCoords );
+    area = RigGeometryTools::polygonArea( extremeCoords );
     EXPECT_NEAR( 1.0, area, 1e-6 );
 }
 
@@ -747,7 +748,7 @@ TEST( GeometryToolsEdgeCases, PolygonVariations )
     // Test with triangle
     std::vector<cvf::Vec3d> triangleNodes = { cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 1, 0, 0 ), cvf::Vec3d( 0.5, 1, 0 ) };
 
-    cvf::Vec3d triangleCenter = GeometryTools::computePolygonCenter( triangleNodes );
+    cvf::Vec3d triangleCenter = RigGeometryTools::computePolygonCenter( triangleNodes );
     EXPECT_NEAR( 0.5, triangleCenter.x(), 1e-6 );
     EXPECT_NEAR( 1.0 / 3.0, triangleCenter.y(), 1e-6 );
 
@@ -759,11 +760,11 @@ TEST( GeometryToolsEdgeCases, PolygonVariations )
         hexagonNodes.push_back( cvf::Vec3d( cos( angle ), sin( angle ), 0 ) );
     }
 
-    cvf::Vec3d hexagonCenter = GeometryTools::computePolygonCenter( hexagonNodes );
+    cvf::Vec3d hexagonCenter = RigGeometryTools::computePolygonCenter( hexagonNodes );
     EXPECT_NEAR( 0.0, hexagonCenter.x(), 1e-6 );
     EXPECT_NEAR( 0.0, hexagonCenter.y(), 1e-6 );
 
-    double hexagonArea = GeometryTools::polygonArea( hexagonNodes );
+    double hexagonArea = RigGeometryTools::polygonArea( hexagonNodes );
     EXPECT_GT( hexagonArea, 0.0 );
 }
 
@@ -781,30 +782,30 @@ TEST( GeometryToolsEdgeCases, LineSegmentTriangleParametricTolerance )
 
     // Through the apex t0: exact
     EXPECT_EQ( 1,
-               GeometryTools::intersectLineSegmentTriangle( cvf::Vec3d( 0, 0, -1 ), cvf::Vec3d( 0, 0, 1 ), t0, t1, t2, &intersection, &isEntering ) );
+               RigGeometryTools::intersectLineSegmentTriangle( cvf::Vec3d( 0, 0, -1 ), cvf::Vec3d( 0, 0, 1 ), t0, t1, t2, &intersection, &isEntering ) );
 
     // Just outside the edge s = 0
     const cvf::Vec3d p0( -1e-12, 0.5, -1 );
     const cvf::Vec3d p1( -1e-12, 0.5, 1 );
-    EXPECT_EQ( 0, GeometryTools::intersectLineSegmentTriangle( p0, p1, t0, t1, t2, &intersection, &isEntering ) );
-    EXPECT_EQ( 1, GeometryTools::intersectLineSegmentTriangle( p0, p1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
+    EXPECT_EQ( 0, RigGeometryTools::intersectLineSegmentTriangle( p0, p1, t0, t1, t2, &intersection, &isEntering ) );
+    EXPECT_EQ( 1, RigGeometryTools::intersectLineSegmentTriangle( p0, p1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
 
     // Just outside the edge s + t = 1
     const cvf::Vec3d q0( 0.5 + 1e-12, 0.5, -1 );
     const cvf::Vec3d q1( 0.5 + 1e-12, 0.5, 1 );
-    EXPECT_EQ( 0, GeometryTools::intersectLineSegmentTriangle( q0, q1, t0, t1, t2, &intersection, &isEntering ) );
-    EXPECT_EQ( 1, GeometryTools::intersectLineSegmentTriangle( q0, q1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
+    EXPECT_EQ( 0, RigGeometryTools::intersectLineSegmentTriangle( q0, q1, t0, t1, t2, &intersection, &isEntering ) );
+    EXPECT_EQ( 1, RigGeometryTools::intersectLineSegmentTriangle( q0, q1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
 
     // Segment ending just short of the plane: accepted with tolerance, point clamped to the segment end
     const cvf::Vec3d r0( 0.25, 0.25, -1 );
     const cvf::Vec3d r1( 0.25, 0.25, -1e-12 );
-    EXPECT_EQ( 0, GeometryTools::intersectLineSegmentTriangle( r0, r1, t0, t1, t2, &intersection, &isEntering ) );
-    EXPECT_EQ( 1, GeometryTools::intersectLineSegmentTriangle( r0, r1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
+    EXPECT_EQ( 0, RigGeometryTools::intersectLineSegmentTriangle( r0, r1, t0, t1, t2, &intersection, &isEntering ) );
+    EXPECT_EQ( 1, RigGeometryTools::intersectLineSegmentTriangle( r0, r1, t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
     EXPECT_LT( intersection.pointDistance( r1 ), 1e-12 );
 
     // Clearly outside stays outside
     EXPECT_EQ( 0,
-               GeometryTools::intersectLineSegmentTriangle( cvf::Vec3d( 2, 2, -1 ), cvf::Vec3d( 2, 2, 1 ), t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
+               RigGeometryTools::intersectLineSegmentTriangle( cvf::Vec3d( 2, 2, -1 ), cvf::Vec3d( 2, 2, 1 ), t0, t1, t2, &intersection, &isEntering, 1e-9 ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -823,13 +824,13 @@ TEST( CellFaceIntersectionTst, CollapsedFaceWithRepeatedIndicesIsNotFullOverlap 
     edgeIntersectionStorage.setVertexCount( nodes.size() );
 
     std::vector<cvf::uint> polygon;
-    bool                   isOk = GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                  additionalVertices,
-                                                                  &edgeIntersectionStorage,
-                                                                  wrapArrayConst( &nodes ),
-                                                                  face,
-                                                                  collapsedFace,
-                                                                  1e-6 );
+    bool                   isOk = RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                     additionalVertices,
+                                                                     &edgeIntersectionStorage,
+                                                                     wrapArrayConst( &nodes ),
+                                                                     face,
+                                                                     collapsedFace,
+                                                                     1e-6 );
 
     nodes.insert( nodes.end(), additionalVertices.begin(), additionalVertices.end() );
     std::vector<cvf::Vec3d> polygonVertices;
@@ -838,6 +839,6 @@ TEST( CellFaceIntersectionTst, CollapsedFaceWithRepeatedIndicesIsNotFullOverlap 
         polygonVertices.push_back( nodes[index] );
     }
 
-    const double area = isOk && polygonVertices.size() >= 3 ? std::abs( GeometryTools::polygonArea( polygonVertices ) ) : 0.0;
+    const double area = isOk && polygonVertices.size() >= 3 ? std::abs( RigGeometryTools::polygonArea( polygonVertices ) ) : 0.0;
     EXPECT_NEAR( 0.0, area, 1e-9 );
 }

@@ -36,6 +36,7 @@
 #include "RigGeoMechCaseData.h"
 
 #include "RigFemAddressDefines.h"
+#include "RigGeometryTools.h"
 #include "RigHexIntersectionTools.h"
 #include "RigWbsParameter.h"
 #include "RigWellLogExtractionTools.h"
@@ -44,7 +45,6 @@
 #include "RigWellPathIntersectionTools.h"
 
 #include "cafTensor3.h"
-#include "cvfGeometryTools.h"
 #include "cvfMath.h"
 
 #include <QDebug>
@@ -1099,15 +1099,15 @@ T RigGeoMechWellLogExtractor::interpolateGridResultValue( RigFemResultPosEnum   
         if ( nodeResIdx[i] >= gridResultValues.size() ) return std::numeric_limits<T>::infinity();
         nodeResultValues.push_back( gridResultValues[nodeResIdx[i]] );
     }
-    T interpolatedValue = cvf::GeometryTools::interpolateQuad<T>( v0,
-                                                                  nodeResultValues[0],
-                                                                  v1,
-                                                                  nodeResultValues[1],
-                                                                  v2,
-                                                                  nodeResultValues[2],
-                                                                  v3,
-                                                                  nodeResultValues[3],
-                                                                  intersections()[intersectionIdx] );
+    T interpolatedValue = RigGeometryTools::interpolateQuad<T>( v0,
+                                                                nodeResultValues[0],
+                                                                v1,
+                                                                nodeResultValues[1],
+                                                                v2,
+                                                                nodeResultValues[2],
+                                                                v3,
+                                                                nodeResultValues[3],
+                                                                intersections()[intersectionIdx] );
 
     return interpolatedValue;
 }

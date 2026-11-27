@@ -26,12 +26,12 @@
 #include "RigCellGeometryTools.h"
 #include "RigConvexHull.h"
 #include "RigFractureGrid.h"
+#include "RigGeometryTools.h"
 #include "RigStatisticsMath.h"
 #include "RigThermalFractureDefinition.h"
 
 #include "cafAssert.h"
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 
 #include <cmath>
 
@@ -468,7 +468,7 @@ std::vector<cvf::Vec3d>
     plane.setFromPoints( p0, p1, p2 );
 
     cvf::Vec3d planeNormal = plane.normal().getNormalized();
-    auto       rotMat      = cvf::GeometryTools::rotationMatrixBetweenVectors( planeNormal, ( cvf::Vec3d::Z_AXIS ).getNormalized() );
+    auto       rotMat      = RigGeometryTools::rotationMatrixBetweenVectors( planeNormal, ( cvf::Vec3d::Z_AXIS ).getNormalized() );
 
     for ( auto& r : relativePos )
     {
@@ -509,7 +509,7 @@ std::vector<cvf::Vec3d>
     // Make sure normal is pointing down
     if ( e1.x() < e2.x() ) directionNormal *= -1.0;
 
-    auto rotMat2 = cvf::GeometryTools::rotationMatrixBetweenVectors( directionNormal, cvf::Vec3d::X_AXIS );
+    auto rotMat2 = RigGeometryTools::rotationMatrixBetweenVectors( directionNormal, cvf::Vec3d::X_AXIS );
     for ( auto& r : relativePos )
     {
         r.transformVector( rotMat2 );
@@ -547,9 +547,9 @@ std::pair<cvf::Vec3d, cvf::Vec3d>
     cvf::Vec3d inPlane;
     if ( !xyPlane.projectVector( planeNormal, &inPlane ) ) RiaLogging::info( "Failed to project vector" );
 
-    double azimuth = cvf::Math::toDegrees( cvf::GeometryTools::getAngle( inPlane, cvf::Vec3d::Y_AXIS ) ) + 90.0;
-    double dip     = cvf::Math::toDegrees( cvf::GeometryTools::getAngle( inPlane, cvf::Vec3d::Z_AXIS ) ) - 90.0;
-    double tilt    = cvf::Math::toDegrees( cvf::GeometryTools::getAngle( planeNormal, cvf::Vec3d::Z_AXIS ) ) - 90.0;
+    double azimuth = cvf::Math::toDegrees( RigGeometryTools::getAngle( inPlane, cvf::Vec3d::Y_AXIS ) ) + 90.0;
+    double dip     = cvf::Math::toDegrees( RigGeometryTools::getAngle( inPlane, cvf::Vec3d::Z_AXIS ) ) - 90.0;
+    double tilt    = cvf::Math::toDegrees( RigGeometryTools::getAngle( planeNormal, cvf::Vec3d::Z_AXIS ) ) - 90.0;
     RiaLogging::info( std::format( "Dip: {}", dip ) );
     RiaLogging::info( std::format( "Tilt: {}", tilt ) );
     RiaLogging::info( std::format( "Azimuth: {}", azimuth ) );

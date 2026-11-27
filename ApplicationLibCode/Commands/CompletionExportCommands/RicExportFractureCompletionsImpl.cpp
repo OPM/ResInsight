@@ -54,6 +54,7 @@
 #include "RigFractureCell.h"
 #include "RigFractureGrid.h"
 #include "RigFractureTransmissibilityEquations.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigResultAccessorFactory.h"
 #include "RigTransmissibilityCondenser.h"
@@ -63,7 +64,6 @@
 #include "Well/RigSimulationWellCoordsAndMD.h"
 #include "Well/RigWellPath.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfPlane.h"
 
 #include "cafAssert.h"
@@ -674,9 +674,9 @@ std::vector<cvf::Vec3d> RicExportFractureCompletionsImpl::computeWellPointsInFra
     RiaLogging::info( std::format( "Direction anchor to original start position: {}", vecToString( directionToStartPos ) ) );
 
     // Find the angle between the real direction (tangential to well path) and the fracture plane
-    double angle = cvf::GeometryTools::getAngle( directionToStartPosInFracturePlane, directionToStartPos );
+    double angle = RigGeometryTools::getAngle( directionToStartPosInFracturePlane, directionToStartPos );
     RiaLogging::info( std::format( "Angle: {} degrees.", cvf::Math::toDegrees( angle ) ) );
-    auto rotMat = cvf::GeometryTools::rotationMatrixBetweenVectors( directionToStartPos, directionToStartPosInFracturePlane );
+    auto rotMat = RigGeometryTools::rotationMatrixBetweenVectors( directionToStartPos, directionToStartPosInFracturePlane );
 
     auto rotatePoint = []( const cvf::Vec3d& point, const cvf::Vec3d& offset, auto rotMat )
     {

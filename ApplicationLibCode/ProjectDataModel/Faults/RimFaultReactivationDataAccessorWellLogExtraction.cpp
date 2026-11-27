@@ -29,6 +29,7 @@
 #include "RigFemResultAddress.h"
 #include "RigFemScalarResultFrames.h"
 #include "RigGeoMechCaseData.h"
+#include "RigGeometryTools.h"
 #include "RigGriddedPart3d.h"
 #include "RigResultAccessorFactory.h"
 #include "Well/RigEclipseWellLogExtractor.h"
@@ -40,7 +41,6 @@
 #include "RimGeoMechCase.h"
 #include "RimWellIADataAccess.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfVector3.h"
 
 #include "cafAssert.h"
@@ -429,7 +429,7 @@ double RimFaultReactivationDataAccessorWellLogExtraction::computeMinimumDistance
         cvf::Vec3d point1 = positions[i - 1];
         cvf::Vec3d point2 = positions[i - 0];
 
-        double candidateDistance = cvf::GeometryTools::linePointSquareDist( point1, point2, position );
+        double candidateDistance = RigGeometryTools::linePointSquareDist( point1, point2, position );
         minDistance              = std::min( candidateDistance, minDistance );
     }
 

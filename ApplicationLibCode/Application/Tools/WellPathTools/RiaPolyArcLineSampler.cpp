@@ -19,7 +19,7 @@
 #include "RiaPolyArcLineSampler.h"
 #include "RiaArcCurveCalculator.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -81,7 +81,7 @@ void RiaPolyArcLineSampler::sampleSegment( cvf::Vec3d t1, cvf::Vec3d p1, cvf::Ve
 
     if ( p1p2.lengthSquared() < 1e-20 ) return;
 
-    if ( cvf::GeometryTools::getAngle( t1, p1p2 ) < 1e-5 || p1p2.length() < m_maxSamplingsInterval )
+    if ( RigGeometryTools::getAngle( t1, p1p2 ) < 1e-5 || p1p2.length() < m_maxSamplingsInterval )
     {
         sampleLine( p1, p2, endTangent );
     }
@@ -162,7 +162,7 @@ void RiaPolyArcLineSampler::sampleArc( cvf::Vec3d t1, cvf::Vec3d p1, cvf::Vec3d 
     // Sample arc by
     // Rotate vector an increment, and transform to arc CS
 
-    double arcAngle = cvf::GeometryTools::getAngle( N, p1 - C, p2 - C );
+    double arcAngle = RigGeometryTools::getAngle( N, p1 - C, p2 - C );
     if ( arcAngle / angleInc > 5000 )
     {
         angleInc = arcAngle / 5000;

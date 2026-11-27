@@ -18,8 +18,8 @@
 
 #include "RiuGeoMechXfTensorResultAccessor.h"
 #include "RigFemPartResultsCollection.h"
+#include "RigGeometryTools.h"
 #include "RivIntersectionVertexWeights.h"
-#include "cvfGeometryTools.h"
 
 float RiuGeoMechXfTensorResultAccessor::SN( const caf::Ten3f& t ) const
 {
@@ -170,7 +170,7 @@ void RiuGeoMechXfTensorResultAccessor::calculateInterpolatedValue( const cvf::Ve
         return;
     }
 
-    cvf::Mat3f triangleXf = cvf::GeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
+    cvf::Mat3f triangleXf = RigGeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
 
     for ( int triangleVxIdx = 0; triangleVxIdx < 3; ++triangleVxIdx )
     {
@@ -217,7 +217,7 @@ float RiuGeoMechXfTensorResultAccessor::calculateElmNodeValue( const std::array<
 {
     if ( tens11->empty() ) return std::numeric_limits<float>::infinity();
 
-    cvf::Mat3f triangleXf = cvf::GeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
+    cvf::Mat3f triangleXf = RigGeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
 
     float ipT11 = ( *tens11 )[globalElmNodeResIndex];
     float ipT22 = ( *tens22 )[globalElmNodeResIndex];

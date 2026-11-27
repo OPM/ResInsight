@@ -37,6 +37,7 @@
 #include "RigFemPartResultsCollection.h"
 #include "RigFemResultAddress.h"
 #include "RigGeoMechCaseData.h"
+#include "RigGeometryTools.h"
 #include "RigResultAccessorFactory.h"
 
 #include "RivIntersectionGeometryGeneratorInterface.h"
@@ -46,7 +47,6 @@
 
 #include "RiuGeoMechXfTensorResultAccessor.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfStructGridGeometryGenerator.h"
 
 //--------------------------------------------------------------------------------------------------
@@ -465,7 +465,7 @@ void RivIntersectionResultsColoringTools::calculatePlaneAngleTextureCoords( cvf:
         int triangleVxStartIdx = triangleIdx * 3;
 
         const cvf::Vec3f* triangle = &( ( *triangelVertices )[triangleVxStartIdx] );
-        cvf::Mat3f rotMx = cvf::GeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
+        cvf::Mat3f rotMx = RigGeometryTools::computePlaneHorizontalRotationMx( triangle[1] - triangle[0], triangle[2] - triangle[0] );
 
         RiaOffshoreSphericalCoords sphCoord( cvf::Vec3f( rotMx.rowCol( 2, 0 ), rotMx.rowCol( 2, 1 ), rotMx.rowCol( 2, 2 ) ) ); // Use Ez from
                                                                                                                                // the matrix

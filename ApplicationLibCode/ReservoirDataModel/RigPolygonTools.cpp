@@ -18,7 +18,7 @@
 
 #include "RigPolygonTools.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include <optional>
 #include <stack>
@@ -156,7 +156,7 @@ namespace internal
             return pointsProjectedInZPlane;
         };
 
-        cvf::Vec3d area             = cvf::GeometryTools::polygonAreaNormal3D( projectToZPlane( vertices ) );
+        cvf::Vec3d area             = RigGeometryTools::polygonAreaNormal3D( projectToZPlane( vertices ) );
         geometryData.horizontalArea = cvf::Math::abs( area.z() );
 
         return geometryData;
@@ -422,7 +422,7 @@ void simplifyPolygon( std::vector<cvf::Vec3d>& vertices, double epsilon )
     for ( size_t i = 1; i < vertices.size() - 1; ++i )
     {
         const cvf::Vec3d& point     = vertices[i];
-        cvf::Vec3d        projected = cvf::GeometryTools::projectPointOnLine( vertices.front(), vertices.back(), point );
+        cvf::Vec3d        projected = RigGeometryTools::projectPointOnLine( vertices.front(), vertices.back(), point );
         double            distance  = ( projected - point ).length();
 
         if ( !maxDistPoint || distance > maxDistPoint->second )

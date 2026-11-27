@@ -17,18 +17,16 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include "cafAssert.h"
 
 #include <algorithm>
 
-namespace cvf
-{
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3d GeometryTools::computeFaceCenter( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2, const cvf::Vec3d& v3 )
+cvf::Vec3d RigGeometryTools::computeFaceCenter( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2, const cvf::Vec3d& v3 )
 {
     cvf::Vec3d centerCoord = v0;
     centerCoord += v1;
@@ -42,7 +40,7 @@ cvf::Vec3d GeometryTools::computeFaceCenter( const cvf::Vec3d& v0, const cvf::Ve
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3d GeometryTools::computeTriangleCenter( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
+cvf::Vec3d RigGeometryTools::computeTriangleCenter( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 {
     cvf::Vec3d centerCoord = v0;
     centerCoord += v1;
@@ -55,7 +53,7 @@ cvf::Vec3d GeometryTools::computeTriangleCenter( const cvf::Vec3d& v0, const cvf
 //--------------------------------------------------------------------------------------------------
 /// Ez = Plane normal, Ex = in XY plane (horizontal), Ey = semi vertical upwards
 //--------------------------------------------------------------------------------------------------
-cvf::Mat3f GeometryTools::computePlaneHorizontalRotationMx( const cvf::Vec3f& inPlaneVec0, const cvf::Vec3f& inPlaneVec1 )
+cvf::Mat3f RigGeometryTools::computePlaneHorizontalRotationMx( const cvf::Vec3f& inPlaneVec0, const cvf::Vec3f& inPlaneVec1 )
 {
     cvf::Vec3f Ez = inPlaneVec0 ^ inPlaneVec1;
 
@@ -81,7 +79,7 @@ cvf::Mat3f GeometryTools::computePlaneHorizontalRotationMx( const cvf::Vec3f& in
 ///
 //--------------------------------------------------------------------------------------------------
 
-int GeometryTools::findClosestAxis( const cvf::Vec3d& vec )
+int RigGeometryTools::findClosestAxis( const cvf::Vec3d& vec )
 {
     int    closestAxis  = 0;
     double maxComponent = fabs( vec.x() );
@@ -109,7 +107,7 @@ int GeometryTools::findClosestAxis( const cvf::Vec3d& vec )
 
 double const MY_PI = 4 * atan( 1.0 );
 
-double GeometryTools::getAngle( const cvf::Vec3d& positiveNormalAxis, const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
+double RigGeometryTools::getAngle( const cvf::Vec3d& positiveNormalAxis, const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 {
     bool       isOk = false;
     cvf::Vec3d v1N  = v1.getNormalized( &isOk );
@@ -143,7 +141,7 @@ double GeometryTools::getAngle( const cvf::Vec3d& positiveNormalAxis, const cvf:
 /// If v1 or v2 is zero, the method will return 0.
 //--------------------------------------------------------------------------------------------------
 
-double GeometryTools::getAngle( const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
+double RigGeometryTools::getAngle( const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 {
     bool isOk = false;
 
@@ -171,7 +169,7 @@ double GeometryTools::getAngle( const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-cvf::Mat4d GeometryTools::rotationMatrixBetweenVectors( const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
+cvf::Mat4d RigGeometryTools::rotationMatrixBetweenVectors( const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 {
     cvf::Vec3d rotAxis = v1 ^ v2;
     rotAxis.normalize();
@@ -186,7 +184,7 @@ cvf::Mat4d GeometryTools::rotationMatrixBetweenVectors( const cvf::Vec3d& v1, co
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double GeometryTools::signedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, const std::vector<cvf::Vec3d>& polygon )
+double RigGeometryTools::signedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, const std::vector<cvf::Vec3d>& polygon )
 {
     int Z = findClosestAxis( planeNormal );
     int X = ( Z + 1 ) % 3;
@@ -203,6 +201,9 @@ double GeometryTools::signedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, co
 }
 
 //--------------------------------------------------------------------------------------------------
+namespace
+{
+//--------------------------------------------------------------------------------------------------
 /// This method below is more correct than the one above, both in naming and behaviour.
 /// Should be replaced, but is not done now to avoid possible sideeffects
 /// The difference is the sign of the area. The one below returns correct sign according to the plane normal
@@ -211,7 +212,7 @@ double GeometryTools::signedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, co
 template <typename Vec3Type>
 double closestAxisSignedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, const std::vector<Vec3Type>& polygon )
 {
-    int Z = cvf::GeometryTools::findClosestAxis( planeNormal );
+    int Z = RigGeometryTools::findClosestAxis( planeNormal );
     int X = ( Z + 1 ) % 3;
     int Y = ( Z + 2 ) % 3;
 
@@ -233,20 +234,20 @@ double closestAxisSignedAreaPlanarPolygon( const cvf::Vec3d& planeNormal, const 
    Returns an intersection status telling what kind of intersection it is (if any)
    */
 
-GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
-                                                        double  y1,
-                                                        double  x2,
-                                                        double  y2,
-                                                        double  x3,
-                                                        double  y3,
-                                                        double  x4,
-                                                        double  y4,
-                                                        double  l1NormalizedTolerance,
-                                                        double  l2NormalizedTolerance,
-                                                        double& x,
-                                                        double& y,
-                                                        double& fractionAlongLine1,
-                                                        double& fractionAlongLine2 )
+RigGeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
+                                                           double  y1,
+                                                           double  x2,
+                                                           double  y2,
+                                                           double  x3,
+                                                           double  y3,
+                                                           double  x4,
+                                                           double  y4,
+                                                           double  l1NormalizedTolerance,
+                                                           double  l2NormalizedTolerance,
+                                                           double& x,
+                                                           double& y,
+                                                           double& fractionAlongLine1,
+                                                           double& fractionAlongLine2 )
 {
     auto denom  = ( y4 - y3 ) * ( x2 - x1 ) - ( x4 - x3 ) * ( y2 - y1 );
     auto numera = ( x4 - x3 ) * ( y1 - y3 ) - ( y4 - y3 ) * ( x1 - x3 );
@@ -272,7 +273,7 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
             y                  = y1;
             fractionAlongLine1 = 1;
             fractionAlongLine2 = p13.length() / p34.length();
-            return GeometryTools::LINES_OVERLAP;
+            return RigGeometryTools::LINES_OVERLAP;
         }
 
         cvf::Vec3d p14( x4 - x1, y4 - y1, 0 );
@@ -290,7 +291,7 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
             y                  = 0;
             fractionAlongLine1 = 0;
             fractionAlongLine2 = 0;
-            return GeometryTools::NO_INTERSECTION;
+            return RigGeometryTools::NO_INTERSECTION;
         }
 
         double normDist32 = e12 * p32 / length34;
@@ -344,7 +345,7 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
             y                  = y2;
         }
 
-        return GeometryTools::LINES_OVERLAP;
+        return RigGeometryTools::LINES_OVERLAP;
     }
 
     /* Are the line parallel */
@@ -355,7 +356,7 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
         fractionAlongLine1 = 0;
         fractionAlongLine2 = 0;
 
-        return GeometryTools::NO_INTERSECTION;
+        return RigGeometryTools::NO_INTERSECTION;
     }
 
     /* Is the intersection along the the segments */
@@ -370,7 +371,7 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
     if ( mua < 0 - l1NormalizedTolerance || 1 + l1NormalizedTolerance < mua || mub < 0 - l2NormalizedTolerance ||
          1 + l2NormalizedTolerance < mub )
     {
-        return GeometryTools::LINES_INTERSECT_OUTSIDE;
+        return RigGeometryTools::LINES_INTERSECT_OUTSIDE;
     }
     else if ( fabs( mua ) < l1NormalizedTolerance || fabs( 1 - mua ) < l1NormalizedTolerance || fabs( mub ) < l2NormalizedTolerance ||
               fabs( 1 - mub ) < l2NormalizedTolerance )
@@ -379,27 +380,29 @@ GeometryTools::IntersectionStatus inPlaneLineIntersect( double  x1,
         if ( fabs( 1 - mua ) < l1NormalizedTolerance ) fractionAlongLine1 = 1;
         if ( fabs( mub ) < l2NormalizedTolerance ) fractionAlongLine2 = 0;
         if ( fabs( 1 - mub ) < l2NormalizedTolerance ) fractionAlongLine2 = 1;
-        return GeometryTools::LINES_TOUCH;
+        return RigGeometryTools::LINES_TOUCH;
     }
     else
     {
-        return GeometryTools::LINES_CROSSES;
+        return RigGeometryTools::LINES_CROSSES;
     }
 }
+} // namespace
+
 //----------------------------------------------------------------------------------------------------------
 /// Supposed to find the intersection point if lines intersect
 /// It returns the intersection status telling if the lines only touch or are overlapping
 //----------------------------------------------------------------------------------------------------------
 
-GeometryTools::IntersectionStatus GeometryTools::inPlaneLineIntersect3D( const cvf::Vec3d& planeNormal,
-                                                                         const cvf::Vec3d& p1,
-                                                                         const cvf::Vec3d& p2,
-                                                                         const cvf::Vec3d& p3,
-                                                                         const cvf::Vec3d& p4,
-                                                                         cvf::Vec3d&       intersectionPoint,
-                                                                         double&           fractionAlongLine1,
-                                                                         double&           fractionAlongLine2,
-                                                                         double            tolerance )
+RigGeometryTools::IntersectionStatus RigGeometryTools::inPlaneLineIntersect3D( const cvf::Vec3d& planeNormal,
+                                                                               const cvf::Vec3d& p1,
+                                                                               const cvf::Vec3d& p2,
+                                                                               const cvf::Vec3d& p3,
+                                                                               const cvf::Vec3d& p4,
+                                                                               cvf::Vec3d&       intersectionPoint,
+                                                                               double&           fractionAlongLine1,
+                                                                               double&           fractionAlongLine2,
+                                                                               double            tolerance )
 {
     int    Z = findClosestAxis( planeNormal );
     int    X = ( Z + 1 ) % 3;
@@ -430,7 +433,7 @@ GeometryTools::IntersectionStatus GeometryTools::inPlaneLineIntersect3D( const c
 /// Compute projection of point p3 on the line p1 - p2
 //  If projection is out side the line segment, the end of line is returned
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3d GeometryTools::projectPointOnLine( const cvf::Vec3d& p1, const cvf::Vec3d& p2, const cvf::Vec3d& p3, double* normalizedIntersection )
+cvf::Vec3d RigGeometryTools::projectPointOnLine( const cvf::Vec3d& p1, const cvf::Vec3d& p2, const cvf::Vec3d& p3, double* normalizedIntersection )
 {
     cvf::Vec3d v31 = p3 - p1;
     cvf::Vec3d v21 = p2 - p1;
@@ -453,9 +456,9 @@ cvf::Vec3d GeometryTools::projectPointOnLine( const cvf::Vec3d& p1, const cvf::V
 }
 
 //--------------------------------------------------------------------------------------------------
-/// TODO: Use GeometryTools::projectPointOnLine
+/// TODO: Use RigGeometryTools::projectPointOnLine
 //--------------------------------------------------------------------------------------------------
-double GeometryTools::linePointSquareDist( const cvf::Vec3d& p1, const cvf::Vec3d& p2, const cvf::Vec3d& p3 )
+double RigGeometryTools::linePointSquareDist( const cvf::Vec3d& p1, const cvf::Vec3d& p2, const cvf::Vec3d& p3 )
 {
     cvf::Vec3d v31 = p3 - p1;
     cvf::Vec3d v21 = p2 - p1;
@@ -504,14 +507,14 @@ double GeometryTools::linePointSquareDist( const cvf::Vec3d& p1, const cvf::Vec3
 // dot product (3D) which allows vector operations in arguments
 #define dot( u, v ) ( ( u ).x() * ( v ).x() + ( u ).y() * ( v ).y() + ( u ).z() * ( v ).z() )
 
-int GeometryTools::intersectLineSegmentTriangle( const cvf::Vec3d& p0,
-                                                 const cvf::Vec3d& p1,
-                                                 const cvf::Vec3d& t0,
-                                                 const cvf::Vec3d& t1,
-                                                 const cvf::Vec3d& t2,
-                                                 cvf::Vec3d*       intersectionPoint,
-                                                 bool*             isLineDirDotNormalNegative,
-                                                 double            parametricTolerance )
+int RigGeometryTools::intersectLineSegmentTriangle( const cvf::Vec3d& p0,
+                                                    const cvf::Vec3d& p1,
+                                                    const cvf::Vec3d& t0,
+                                                    const cvf::Vec3d& t1,
+                                                    const cvf::Vec3d& t2,
+                                                    cvf::Vec3d*       intersectionPoint,
+                                                    bool*             isLineDirDotNormalNegative,
+                                                    double            parametricTolerance )
 {
     CAF_ASSERT( intersectionPoint != nullptr );
     CAF_ASSERT( isLineDirDotNormalNegative != nullptr );
@@ -596,10 +599,13 @@ cvf::Vec3d& p)
 
 */
 
+namespace
+{
 inline double TriArea2D( double x1, double y1, double x2, double y2, double x3, double y3 )
 {
     return ( x1 - x2 ) * ( y2 - y3 ) - ( x2 - x3 ) * ( y1 - y2 );
 }
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 // Compute barycentric coordinates (area coordinates) (u, v, w) for
@@ -607,7 +613,7 @@ inline double TriArea2D( double x1, double y1, double x2, double y2, double x3, 
 // These can be used as weights for interpolating scalar values across the triangle
 // Based on section 3.4 in "Real Time collision detection" by Christer Ericson
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3d GeometryTools::barycentricCoords( const cvf::Vec3d& t0, const cvf::Vec3d& t1, const cvf::Vec3d& t2, const cvf::Vec3d& p )
+cvf::Vec3d RigGeometryTools::barycentricCoords( const cvf::Vec3d& t0, const cvf::Vec3d& t1, const cvf::Vec3d& t2, const cvf::Vec3d& p )
 {
     // Unnormalized triangle normal
     cvf::Vec3d m = ( ( t1 - t0 ) ^ ( t2 - t0 ) );
@@ -649,10 +655,13 @@ cvf::Vec3d GeometryTools::barycentricCoords( const cvf::Vec3d& t0, const cvf::Ve
     return m;
 }
 
+namespace
+{
 inline double triArea3D( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2 )
 {
     return 0.5 * ( ( v1 - v0 ) ^ ( v2 - v0 ) ).length();
 }
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 /// Barycentric coordinates of a Quad
@@ -661,8 +670,11 @@ inline double triArea3D( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::
 /// a_i = Area(v_(i-1), v_i, v_(i+1))*Area(p, v_(i-2), v_(i-1))*Area(p, v_(i+1), v_(i+2))
 
 //--------------------------------------------------------------------------------------------------
-cvf::Vec4d
-    GeometryTools::barycentricCoords( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2, const cvf::Vec3d& v3, const cvf::Vec3d& p )
+cvf::Vec4d RigGeometryTools::barycentricCoords( const cvf::Vec3d& v0,
+                                                const cvf::Vec3d& v1,
+                                                const cvf::Vec3d& v2,
+                                                const cvf::Vec3d& v3,
+                                                const cvf::Vec3d& p )
 {
     cvf::Vec4d w;
     cvf::Vec4d a;
@@ -685,10 +697,10 @@ cvf::Vec4d
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void GeometryTools::addMidEdgeNodes( std::list<std::pair<cvf::uint, bool>>* polygon,
-                                     const cvf::Vec3dArray&                 nodes,
-                                     EdgeSplitStorage&                      edgeSplitStorage,
-                                     std::vector<cvf::Vec3d>*               createdVertexes )
+void RigGeometryTools::addMidEdgeNodes( std::list<std::pair<cvf::uint, bool>>* polygon,
+                                        const cvf::Vec3dArray&                 nodes,
+                                        EdgeSplitStorage&                      edgeSplitStorage,
+                                        std::vector<cvf::Vec3d>*               createdVertexes )
 {
     size_t                                          newVertexIndex = nodes.size() + createdVertexes->size();
     std::list<std::pair<cvf::uint, bool>>::iterator it;
@@ -735,7 +747,7 @@ void GeometryTools::addMidEdgeNodes( std::list<std::pair<cvf::uint, bool>>* poly
 /// This method returns the polygon normal with length equal to the polygon area.
 /// The components of the normal is thus the size of projected area into each of the main axis planes
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3d GeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3d>& polygon )
+cvf::Vec3d RigGeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3d>& polygon )
 {
     size_t pSize = polygon.size();
     switch ( pSize )
@@ -788,7 +800,7 @@ cvf::Vec3d GeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3d>& po
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-cvf::Vec3f GeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3f>& polygon )
+cvf::Vec3f RigGeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3f>& polygon )
 {
     size_t pSize = polygon.size();
     switch ( pSize )
@@ -841,7 +853,7 @@ cvf::Vec3f GeometryTools::polygonAreaNormal3D( const std::vector<cvf::Vec3f>& po
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-float GeometryTools::polygonArea( const std::vector<cvf::Vec3f>& polygon )
+float RigGeometryTools::polygonArea( const std::vector<cvf::Vec3f>& polygon )
 {
     auto areaNormal3D = polygonAreaNormal3D( polygon );
 
@@ -851,7 +863,7 @@ float GeometryTools::polygonArea( const std::vector<cvf::Vec3f>& polygon )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double GeometryTools::polygonArea( const std::vector<cvf::Vec3d>& polygon )
+double RigGeometryTools::polygonArea( const std::vector<cvf::Vec3d>& polygon )
 {
     auto areaNormal3D = polygonAreaNormal3D( polygon );
 
@@ -1121,7 +1133,7 @@ double EarClipTesselator::calculateProjectedPolygonArea() const
 //--------------------------------------------------------------------------------------------------
 void EarClipTesselator::setNormal( const cvf::Vec3d& polygonNormal )
 {
-    int Z           = GeometryTools::findClosestAxis( polygonNormal );
+    int Z           = RigGeometryTools::findClosestAxis( polygonNormal );
     m_X             = ( Z + 1 ) % 3;
     m_Y             = ( Z + 2 ) % 3;
     m_polygonNormal = polygonNormal;
@@ -1272,5 +1284,3 @@ bool FanEarClipTesselator::isTriangleValid( size_t u, size_t v, size_t w )
 
     return true;
 }
-
-} // namespace cvf
