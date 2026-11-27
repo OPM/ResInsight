@@ -20,10 +20,9 @@
 
 #include "RigCellGeometryTools.h"
 #include "RigContourMapGrid.h"
+#include "RigGeometryTools.h"
 
 #include "cafContourLines.h"
-
-#include "cvfGeometryTools.h"
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -39,7 +38,7 @@ RigContourPolygonsTools::ContourPolygons
     RigCellGeometryTools::createPolygonFromLineSegments( unorderedLineSegments, polygons, 1.0e-8 );
     for ( size_t j = 0; j < polygons.size(); ++j )
     {
-        double         signedArea = cvf::GeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, polygons[j] );
+        double         signedArea = RigGeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, polygons[j] );
         ContourPolygon contourPolygon;
         contourPolygon.value = contourValue;
         if ( signedArea < 0.0 )
@@ -51,7 +50,7 @@ RigContourPolygonsTools::ContourPolygons
             contourPolygon.vertices = polygons[j];
         }
 
-        contourPolygon.area = cvf::GeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, contourPolygon.vertices );
+        contourPolygon.area = RigGeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, contourPolygon.vertices );
         if ( contourPolygon.area > areaThreshold )
         {
             for ( const cvf::Vec3d& vertex : contourPolygon.vertices )
@@ -125,7 +124,7 @@ void RigContourPolygonsTools::clipContourPolygons( ContourPolygons& contourPolyg
             if ( !intersections.empty() )
             {
                 polygon.vertices = intersections.front();
-                polygon.area     = std::abs( cvf::GeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, polygon.vertices ) );
+                polygon.area     = std::abs( RigGeometryTools::signedAreaPlanarPolygon( cvf::Vec3d::Z_AXIS, polygon.vertices ) );
             }
         }
     }
@@ -159,7 +158,7 @@ bool RigContourPolygonsTools::lineOverlapsWithContourPolygons( const cvf::Vec3d&
         {
             const cvf::Vec3d& edgeVertex1 = edgePolygon.vertices[i];
             const cvf::Vec3d& edgeVertex2 = edgePolygon.vertices[( i + 1 ) % edgePolygon.vertices.size()];
-            double            dist1       = cvf::GeometryTools::linePointSquareDist( edgeVertex1, edgeVertex2, lineCenter );
+            double            dist1       = RigGeometryTools::linePointSquareDist( edgeVertex1, edgeVertex2, lineCenter );
             if ( dist1 < tolerance )
             {
                 return true;
@@ -176,7 +175,7 @@ bool RigContourPolygonsTools::lineOverlapsWithContourPolygons( const cvf::Vec3d&
         {
             const cvf::Vec3d& edgeVertex1 = edgePolygon.vertices[i];
             const cvf::Vec3d& edgeVertex2 = edgePolygon.vertices[( i + 1 ) % edgePolygon.vertices.size()];
-            double            dist1       = cvf::GeometryTools::linePointSquareDist( edgeVertex1, edgeVertex2, lineCenter );
+            double            dist1       = RigGeometryTools::linePointSquareDist( edgeVertex1, edgeVertex2, lineCenter );
             if ( dist1 < tolerance )
             {
                 return true;

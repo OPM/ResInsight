@@ -18,9 +18,9 @@
 #include "RigHexIntersectionTools.h"
 
 #include "RigCellGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 #include "cafHexGridIntersectionTools/cafHexGridIntersectionTools.h"
@@ -183,14 +183,8 @@ int RigHexIntersectionTools::lineHexCellIntersection( const cvf::Vec3d&         
                                     cvf::Vec3d intersection;
                                     bool       isEntering = false;
 
-                                    int intsStatus = cvf::GeometryTools::intersectLineSegmentTriangle( p1,
-                                                                                                       p2,
-                                                                                                       t0,
-                                                                                                       t1,
-                                                                                                       t2,
-                                                                                                       &intersection,
-                                                                                                       &isEntering,
-                                                                                                       parametricTolerance );
+                                    int intsStatus =
+                                        RigGeometryTools::intersectLineSegmentTriangle( p1, p2, t0, t1, t2, &intersection, &isEntering, parametricTolerance );
                                     if ( intsStatus == 1 )
                                     {
                                         const double t = lengthSquared > 0.0 ? ( intersection - p1 ).dot( direction ) / lengthSquared : 0.0;
@@ -273,7 +267,7 @@ bool RigHexIntersectionTools::lineIntersectsHexCell( const cvf::Vec3d& p1, const
         {
             cvf::Vec3d intersection;
             bool       isEntering = false;
-            return cvf::GeometryTools::intersectLineSegmentTriangle( p1, p2, t0, t1, t2, &intersection, &isEntering ) != 1;
+            return RigGeometryTools::intersectLineSegmentTriangle( p1, p2, t0, t1, t2, &intersection, &isEntering ) != 1;
         } );
     return !allVisited;
 }

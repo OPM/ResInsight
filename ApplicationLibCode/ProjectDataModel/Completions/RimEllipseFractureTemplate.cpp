@@ -27,6 +27,7 @@
 #include "RigCellGeometryTools.h"
 #include "RigFractureCell.h"
 #include "RigFractureGrid.h"
+#include "RigGeometryTools.h"
 #include "RigStatisticsMath.h"
 #include "RigTesselatorTools.h"
 
@@ -40,7 +41,6 @@
 
 #include "cafPdmObject.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfVector3.h"
 
 CAF_PDM_SOURCE_INIT( RimEllipseFractureTemplate, "RimEllipseFractureTemplate" );
@@ -204,7 +204,7 @@ cvf::cref<RigFractureGrid> RimEllipseFractureTemplate::createFractureGrid( doubl
             {
                 for ( const auto& clippedFracturePolygon : clippedFracturePolygons )
                 {
-                    double areaCutPolygon = cvf::GeometryTools::polygonAreaNormal3D( clippedFracturePolygon ).length();
+                    double areaCutPolygon = RigGeometryTools::polygonAreaNormal3D( clippedFracturePolygon ).length();
                     if ( areaCutPolygon < areaTresholdForIncludingCell )
                     {
                         cond = 0.0; // Cell is excluded from calculation, cond is set to zero. Must be included for

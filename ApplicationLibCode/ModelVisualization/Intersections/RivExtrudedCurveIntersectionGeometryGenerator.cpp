@@ -19,6 +19,7 @@
 
 #include "RivExtrudedCurveIntersectionGeometryGenerator.h"
 
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigResultAccessor.h"
 #include "Surface/RigSurface.h"
@@ -41,7 +42,6 @@
 #include "cafHexGridIntersectionTools/cafHexGridIntersectionTools.h"
 
 #include "cvfDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfPlane.h"
 #include "cvfPrimitiveSetDirect.h"
 #include "cvfPrimitiveSetIndexedUInt.h"
@@ -385,7 +385,7 @@ void RivExtrudedCurveIntersectionGeometryGenerator::calculateArrays( cvf::UByteA
                             lengthCheck = maxSectionHeightDown;
                         }
 
-                        double distance = cvf::Math::sqrt( cvf::GeometryTools::linePointSquareDist( p1, p2, vertex.vx ) );
+                        double distance = cvf::Math::sqrt( RigGeometryTools::linePointSquareDist( p1, p2, vertex.vx ) );
                         if ( distance < lengthCheck )
                         {
                             hasAnyPointsOnSurface = true;

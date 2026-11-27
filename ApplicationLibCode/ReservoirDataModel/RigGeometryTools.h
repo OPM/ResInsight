@@ -29,13 +29,11 @@
 #include <list>
 #include <map>
 
-namespace cvf
-{
 class EdgeSplitStorage;
 template <typename IndexType>
 class EdgeIntersectStorage;
 
-class GeometryTools
+class RigGeometryTools
 {
 public:
     static cvf::Vec3d computeFaceCenter( const cvf::Vec3d& v0, const cvf::Vec3d& v1, const cvf::Vec3d& v2, const cvf::Vec3d& v3 );
@@ -97,10 +95,10 @@ public:
                                  std::vector<cvf::Vec3d>*               createdVertexes );
 
     template <typename VerticeArrayType, typename IndexType>
-    static bool insertVertexInPolygon( std::vector<IndexType>&                         polygon,
-                                       ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
-                                       IndexType                                       vertexIndex,
-                                       double                                          tolerance );
+    static bool insertVertexInPolygon( std::vector<IndexType>&                              polygon,
+                                       cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
+                                       IndexType                                            vertexIndex,
+                                       double                                               tolerance );
 
     static IntersectionStatus inPlaneLineIntersect3D( const cvf::Vec3d& planeNormal,
                                                       const cvf::Vec3d& p1,
@@ -113,27 +111,27 @@ public:
                                                       double            tolerance = 1e-6 );
 
     template <typename VerticeArrayType, typename PolygonArrayType, typename IndexType>
-    static bool isPointTouchingIndexedPolygon( const cvf::Vec3d&                               polygonNormal,
-                                               ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> vertices,
-                                               ArrayWrapperConst<PolygonArrayType, IndexType>  indices,
-                                               const cvf::Vec3d&                               point,
-                                               int&                                            touchedEdgeIndex,
-                                               double                                          tolerance = 1e-6 );
+    static bool isPointTouchingIndexedPolygon( const cvf::Vec3d&                                    polygonNormal,
+                                               cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> vertices,
+                                               cvf::ArrayWrapperConst<PolygonArrayType, IndexType>  indices,
+                                               const cvf::Vec3d&                                    point,
+                                               int&                                                 touchedEdgeIndex,
+                                               double                                               tolerance = 1e-6 );
 
     template <typename VerticeArrayType, typename IndexType>
-    static bool calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&                         polygon,
-                                                   std::vector<cvf::Vec3d>&                        createdVertexes,
-                                                   EdgeIntersectStorage<IndexType>*                edgeIntersectionStorage,
-                                                   ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodes,
-                                                   const IndexType                                 cv1CubeFaceIndices[4],
-                                                   const IndexType                                 cv2CubeFaceIndices[4],
-                                                   double                                          tolerance );
+    static bool calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&                              polygon,
+                                                   std::vector<cvf::Vec3d>&                             createdVertexes,
+                                                   EdgeIntersectStorage<IndexType>*                     edgeIntersectionStorage,
+                                                   cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodes,
+                                                   const IndexType                                      cv1CubeFaceIndices[4],
+                                                   const IndexType                                      cv2CubeFaceIndices[4],
+                                                   double                                               tolerance );
 
     template <typename VerticeArrayType, typename PolygonArrayType, typename IndexType>
-    static void calculatePartiallyFreeCubeFacePolygon( ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
-                                                       ArrayWrapperConst<PolygonArrayType, IndexType>  completeFacePolygon,
-                                                       const cvf::Vec3d&                               faceNormal,
-                                                       const std::vector<std::vector<IndexType>*>&     faceOverlapPolygons,
+    static void calculatePartiallyFreeCubeFacePolygon( cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
+                                                       cvf::ArrayWrapperConst<PolygonArrayType, IndexType>  completeFacePolygon,
+                                                       const cvf::Vec3d&                                    faceNormal,
+                                                       const std::vector<std::vector<IndexType>*>&          faceOverlapPolygons,
                                                        const std::vector<bool>& faceOverlapPolygonWindingSameAsCubeFaceFlags,
                                                        std::vector<IndexType>*  partialFacePolygon,
                                                        bool*                    m_partiallyFreeCubeFaceHasHoles );
@@ -146,30 +144,30 @@ class EdgeIntersectStorage
 {
 public:
     void setVertexCount( size_t size );
-    bool findIntersection( IndexType                          e1P1,
-                           IndexType                          e1P2,
-                           IndexType                          e2P1,
-                           IndexType                          e2P2,
-                           IndexType*                         vxIndexIntersectionPoint,
-                           GeometryTools::IntersectionStatus* intersectionStatus,
-                           double&                            fractionAlongEdge1,
-                           double&                            fractionAlongEdge2 );
-    void addIntersection( IndexType                         e1P1,
-                          IndexType                         e1P2,
-                          IndexType                         e2P1,
-                          IndexType                         e2P2,
-                          IndexType                         vxIndexIntersectionPoint,
-                          GeometryTools::IntersectionStatus intersectionStatus,
-                          double                            fractionAlongEdge1,
-                          double                            fractionAlongEdge2 );
+    bool findIntersection( IndexType                             e1P1,
+                           IndexType                             e1P2,
+                           IndexType                             e2P1,
+                           IndexType                             e2P2,
+                           IndexType*                            vxIndexIntersectionPoint,
+                           RigGeometryTools::IntersectionStatus* intersectionStatus,
+                           double&                               fractionAlongEdge1,
+                           double&                               fractionAlongEdge2 );
+    void addIntersection( IndexType                            e1P1,
+                          IndexType                            e1P2,
+                          IndexType                            e2P1,
+                          IndexType                            e2P2,
+                          IndexType                            vxIndexIntersectionPoint,
+                          RigGeometryTools::IntersectionStatus intersectionStatus,
+                          double                               fractionAlongEdge1,
+                          double                               fractionAlongEdge2 );
 
 private:
     struct IntersectData
     {
-        IndexType                         intersectionPointIndex;
-        GeometryTools::IntersectionStatus intersectionStatus;
-        double                            fractionAlongEdge1;
-        double                            fractionAlongEdge2;
+        IndexType                            intersectionPointIndex;
+        RigGeometryTools::IntersectionStatus intersectionStatus;
+        double                               fractionAlongEdge1;
+        double                               fractionAlongEdge2;
     };
 
     void canonizeAddress( IndexType& e1P1, IndexType& e1P2, IndexType& e2P1, IndexType& e2P2, bool& flipE1, bool& flipE2, bool& flipE1E2 );
@@ -243,6 +241,4 @@ private:
     size_t m_centerNodeIndex;
 };
 
-} // namespace cvf
-
-#include "cvfGeometryTools.inl"
+#include "RigGeometryTools.inl"

@@ -18,10 +18,11 @@
 
 #include "RivWellConnectionFactorGeometryGenerator.h"
 
+#include "RigGeometryTools.h"
+
 #include "cafEffectGenerator.h"
 #include "cvfArray.h"
 #include "cvfDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfPart.h"
 #include "cvfPrimitiveSetIndexedUInt.h"
 #include "cvfScalarMapper.h"
@@ -119,7 +120,7 @@ cvf::ref<cvf::DrawableGeo> RivWellConnectionFactorGeometryGenerator::createSurfa
 
     for ( const auto& item : m_completionVizData )
     {
-        auto rotMatrix = cvf::Mat4f( cvf::GeometryTools::rotationMatrixBetweenVectors( cvf::Vec3d::Y_AXIS, item.m_direction ) );
+        auto rotMatrix = cvf::Mat4f( RigGeometryTools::rotationMatrixBetweenVectors( cvf::Vec3d::Y_AXIS, item.m_direction ) );
 
         cvf::uint indexOffset = static_cast<cvf::uint>( vertices->size() );
 

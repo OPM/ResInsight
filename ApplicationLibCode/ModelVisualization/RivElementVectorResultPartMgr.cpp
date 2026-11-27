@@ -28,6 +28,7 @@
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigNNCData.h"
 
@@ -36,7 +37,6 @@
 #include "cafEffectGenerator.h"
 
 #include "cvfDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfModelBasicList.h"
 #include "cvfPart.h"
 #include "cvfPrimitiveSetIndexedUInt.h"
@@ -280,7 +280,7 @@ void RivElementVectorResultPartMgr::appendDynamicGeometryPartsToModel( cvf::Mode
                     }
                 }
 
-                cvf::Vec3d connCenter = static_cast<cvf::Vec3d>( cvf::GeometryTools::computePolygonCenter<cvf::Vec3f>( conn.polygon() ) );
+                cvf::Vec3d connCenter = static_cast<cvf::Vec3d>( RigGeometryTools::computePolygonCenter<cvf::Vec3f>( conn.polygon() ) );
 
                 cvf::Vec3d faceCenter;
                 cvf::Vec3d connNormal;

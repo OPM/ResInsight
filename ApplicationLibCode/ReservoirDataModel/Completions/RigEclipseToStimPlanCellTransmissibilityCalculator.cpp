@@ -25,6 +25,7 @@
 #include "RigEclipseResultAddress.h"
 #include "RigFractureCell.h"
 #include "RigFractureTransmissibilityEquations.h"
+#include "RigGeometryTools.h"
 #include "RigHexIntersectionTools.h"
 #include "RigMainGrid.h"
 #include "RigResultAccessorFactory.h"
@@ -33,8 +34,6 @@
 #include "RimFracture.h"
 
 #include "RiaLogging.h"
-
-#include "cvfGeometryTools.h"
 
 #include <array>
 
@@ -240,7 +239,7 @@ void RigEclipseToStimPlanCellTransmissibilityCalculator::calculateStimPlanCellsM
 
         for ( const std::vector<cvf::Vec3d>& fracturePartPolygon : polygonsForStimPlanCellInEclipseCell )
         {
-            cvf::Vec3d areaVector = cvf::GeometryTools::polygonAreaNormal3D( fracturePartPolygon );
+            cvf::Vec3d areaVector = RigGeometryTools::polygonAreaNormal3D( fracturePartPolygon );
             double     area       = areaVector.length();
             areaOfFractureParts.push_back( area );
 

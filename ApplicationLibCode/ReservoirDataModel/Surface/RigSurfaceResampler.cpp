@@ -17,9 +17,9 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RigSurfaceResampler.h"
-#include "Well/RigWellPath.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
+#include "Well/RigWellPath.h"
 
 #include "cvfBoundingBox.h"
 #include "cvfObject.h"
@@ -140,13 +140,13 @@ bool RigSurfaceResampler::computeIntersectionWithLine( RigSurface* surface, cons
 
     for ( auto startIndex : triangleStartIndices )
     {
-        if ( cvf::GeometryTools::intersectLineSegmentTriangle( p1,
-                                                               p2,
-                                                               vertices[triIndices[startIndex + 0]],
-                                                               vertices[triIndices[startIndex + 1]],
-                                                               vertices[triIndices[startIndex + 2]],
-                                                               &intersectionPoint,
-                                                               &dummy ) == 1 )
+        if ( RigGeometryTools::intersectLineSegmentTriangle( p1,
+                                                             p2,
+                                                             vertices[triIndices[startIndex + 0]],
+                                                             vertices[triIndices[startIndex + 1]],
+                                                             vertices[triIndices[startIndex + 2]],
+                                                             &intersectionPoint,
+                                                             &dummy ) == 1 )
             return true;
     }
 

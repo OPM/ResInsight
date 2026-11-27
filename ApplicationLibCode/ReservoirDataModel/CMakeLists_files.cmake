@@ -1,5 +1,5 @@
 set(SOURCE_GROUP_SOURCE_FILES
-    ${CMAKE_CURRENT_LIST_DIR}/cvfGeometryTools.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigGeometryTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigActiveCellGrid.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigActiveCellInfo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigActiveCellLocalGrid.cpp

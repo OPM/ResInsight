@@ -23,9 +23,9 @@
 
 #include "RigContourMapCalculator.h"
 #include "RigContourMapGrid.h"
+#include "RigGeometryTools.h"
 
 #include "cvfArray.h"
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -327,7 +327,7 @@ double RigContourMapProjection::interpolateValue( const cvf::Vec2d& gridPos2d ) 
     x[2] = cvf::Vec3d( cellCenter + cvf::Vec2d( sampleSpacing * 0.5, sampleSpacing * 0.5 ), 0.0 );
     x[3] = cvf::Vec3d( cellCenter + cvf::Vec2d( -sampleSpacing * 0.5, sampleSpacing * 0.5 ), 0.0 );
 
-    cvf::Vec4d baryCentricCoords = cvf::GeometryTools::barycentricCoords( x[0], x[1], x[2], x[3], cvf::Vec3d( gridPos2d, 0.0 ) );
+    cvf::Vec4d baryCentricCoords = RigGeometryTools::barycentricCoords( x[0], x[1], x[2], x[3], cvf::Vec3d( gridPos2d, 0.0 ) );
 
     std::array<cvf::Vec2ui, 4> v;
     v[0] = cellContainingPoint;

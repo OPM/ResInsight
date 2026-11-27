@@ -22,6 +22,7 @@
 #include "RigCellGeometryTools.h"
 #include "RigFractureCell.h"
 #include "RigFractureGrid.h"
+#include "RigGeometryTools.h"
 #include "RigHexIntersectionTools.h"
 #include "RigMainGrid.h"
 #include "Well/RigWellPath.h"
@@ -52,7 +53,6 @@
 
 #include "cafAssert.h"
 #include "cvfDrawableGeo.h"
-#include "cvfGeometryTools.h"
 #include "cvfModelBasicList.h"
 #include "cvfPart.h"
 #include "cvfPrimitiveSet.h"
@@ -706,7 +706,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createContainmentMaskPart( const Rim
 
                 for ( auto& clippedPolygon : clippedPolygons )
                 {
-                    cvf::EarClipTesselator tess;
+                    EarClipTesselator tess;
                     tess.setNormal( fractureNormal );
                     cvf::Vec3dArray cvfNodes( clippedPolygon );
                     tess.setGlobalNodeArray( cvfNodes );
@@ -865,7 +865,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createMaskOfFractureOutsideGrid( con
 
         for ( const auto& clippedPolygon : clippedPolygons )
         {
-            cvf::EarClipTesselator tess;
+            EarClipTesselator tess;
             tess.setNormal( fractureNormal );
             cvf::Vec3dArray cvfNodes( clippedPolygon );
             tess.setGlobalNodeArray( cvfNodes );

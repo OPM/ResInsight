@@ -18,8 +18,9 @@
 
 #include "RigWellPath.h"
 
+#include "RigGeometryTools.h"
+
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 #include "cvfPlane.h"
 
 #include "cafAssert.h"
@@ -662,7 +663,7 @@ std::pair<size_t, size_t> RigWellPath::closestIndices( const cvf::Vec3d& positio
         cvf::Vec3d point1 = m_wellPathPoints[i - 1];
         cvf::Vec3d point2 = m_wellPathPoints[i - 0];
 
-        double candidateDistance = cvf::GeometryTools::linePointSquareDist( point1, point2, position );
+        double candidateDistance = RigGeometryTools::linePointSquareDist( point1, point2, position );
         if ( candidateDistance < closestDistance )
         {
             closestDistance = candidateDistance;

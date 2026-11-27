@@ -17,7 +17,8 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RivSectionFlattener.h"
-#include "cvfGeometryTools.h"
+
+#include "RigGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -143,7 +144,7 @@ cvf::Mat4d RivSectionFlattener::calculateSectionLocalFlatteningCS( const cvf::Ve
 
     Vec3d sectionLineDir = p2 - p1;
 
-    if ( cvf::GeometryTools::getAngle( sectionLineDir, extrusionDir ) < 0.01 )
+    if ( RigGeometryTools::getAngle( sectionLineDir, extrusionDir ) < 0.01 )
     {
         sectionLineDir = Ez.perpendicularVector();
     }

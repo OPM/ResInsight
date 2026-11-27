@@ -19,6 +19,7 @@
 
 #include "RivWellPathSourceInfo.h"
 
+#include "RigGeometryTools.h"
 #include "Well/RigWellPath.h"
 
 #include "Rim3dView.h"
@@ -29,8 +30,6 @@
 #include "RimWellPathCollection.h"
 
 #include "RivWellPathPartMgr.h"
-
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -118,7 +117,7 @@ void RivWellPathSourceInfo::normalizedIntersection( size_t            triangleIn
     cvf::Vec3d segmentEnd   = wellPathGeometry->wellPathPoints()[segIndex + 1];
 
     double norm = 0.0;
-    cvf::GeometryTools::projectPointOnLine( segmentStart, segmentEnd, globalIntersectionInDomain, &norm );
+    RigGeometryTools::projectPointOnLine( segmentStart, segmentEnd, globalIntersectionInDomain, &norm );
     norm = std::clamp( norm, 0.0, 1.0 );
 
     *firstSegmentIndex             = segIndex;

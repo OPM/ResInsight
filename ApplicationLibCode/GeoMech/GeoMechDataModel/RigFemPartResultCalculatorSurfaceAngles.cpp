@@ -25,10 +25,10 @@
 #include "RigFemPartResultsCollection.h"
 #include "RigFemResultAddress.h"
 #include "RigFemScalarResultFrames.h"
+#include "RigGeometryTools.h"
 
 #include "cafProgressInfo.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfMath.h"
 
 #include <QString>
@@ -117,7 +117,7 @@ RigFemScalarResultFrames* RigFemPartResultCalculatorSurfaceAngles::calculate( in
                         quadVxs[3] = ( nodeCoordinates[elmNodeIndices[localElmNodeIndicesForFace[3]]] );
 
                         cvf::Mat3f rotMx =
-                            cvf::GeometryTools::computePlaneHorizontalRotationMx( quadVxs[2] - quadVxs[0], quadVxs[3] - quadVxs[1] );
+                            RigGeometryTools::computePlaneHorizontalRotationMx( quadVxs[2] - quadVxs[0], quadVxs[3] - quadVxs[1] );
                         RiaOffshoreSphericalCoords sphCoord(
                             cvf::Vec3f( rotMx.rowCol( 2, 0 ), rotMx.rowCol( 2, 1 ), rotMx.rowCol( 2, 2 ) ) ); // Use Ez
                                                                                                               // from the

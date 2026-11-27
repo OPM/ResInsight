@@ -21,13 +21,11 @@
 
 #include <cmath>
 
-namespace cvf
-{
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 template <typename Vec3Type>
-Vec3Type GeometryTools::computePolygonCenter( const std::vector<Vec3Type>& polygon )
+Vec3Type RigGeometryTools::computePolygonCenter( const std::vector<Vec3Type>& polygon )
 {
     if ( polygon.empty() )
     {
@@ -48,15 +46,15 @@ Vec3Type GeometryTools::computePolygonCenter( const std::vector<Vec3Type>& polyg
 ///
 //--------------------------------------------------------------------------------------------------
 template <typename DataType>
-DataType GeometryTools::interpolateQuad( const cvf::Vec3d& v1,
-                                         DataType          s1,
-                                         const cvf::Vec3d& v2,
-                                         DataType          s2,
-                                         const cvf::Vec3d& v3,
-                                         DataType          s3,
-                                         const cvf::Vec3d& v4,
-                                         DataType          s4,
-                                         const cvf::Vec3d& point )
+DataType RigGeometryTools::interpolateQuad( const cvf::Vec3d& v1,
+                                            DataType          s1,
+                                            const cvf::Vec3d& v2,
+                                            DataType          s2,
+                                            const cvf::Vec3d& v3,
+                                            DataType          s3,
+                                            const cvf::Vec3d& v4,
+                                            DataType          s4,
+                                            const cvf::Vec3d& point )
 {
     cvf::Vec4d bc = barycentricCoords( v1, v2, v3, v4, point );
 
@@ -72,10 +70,10 @@ DataType GeometryTools::interpolateQuad( const cvf::Vec3d& v1,
 /// Todo: If a vertex is replaced, the VxToCv map in TimeStepGeometry should be updated
 //--------------------------------------------------------------------------------------------------
 template <typename VerticeArrayType, typename IndexType>
-bool GeometryTools::insertVertexInPolygon( std::vector<IndexType>&                         polygon,
-                                           ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
-                                           IndexType                                       vertexIndex,
-                                           double                                          tolerance )
+bool RigGeometryTools::insertVertexInPolygon( std::vector<IndexType>&                              polygon,
+                                              cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
+                                              IndexType                                            vertexIndex,
+                                              double                                               tolerance )
 {
     // Check if vertex is directly included already
 
@@ -118,7 +116,7 @@ bool GeometryTools::insertVertexInPolygon( std::vector<IndexType>&              
         insertBefore = it2;
         if ( it2 == listPolygon.end() ) it2 = listPolygon.begin();
 
-        double sqDistToLine = GeometryTools::linePointSquareDist( nodeCoords[*it], nodeCoords[*it2], nodeCoords[vertexIndex] );
+        double sqDistToLine = RigGeometryTools::linePointSquareDist( nodeCoords[*it], nodeCoords[*it2], nodeCoords[vertexIndex] );
         if ( fabs( sqDistToLine ) < tolerance * tolerance )
         {
             it               = listPolygon.insert( insertBefore, vertexIndex );
@@ -156,12 +154,12 @@ bool GeometryTools::insertVertexInPolygon( std::vector<IndexType>&              
 /// \author        SP (really by Eric Haines) and JJS
 //--------------------------------------------------------------------------------------------------
 template <typename VerticeArrayType, typename PolygonArrayType, typename IndexType>
-bool GeometryTools::isPointTouchingIndexedPolygon( const cvf::Vec3d&                                    polygonNormal,
-                                                   cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> vertices,
-                                                   cvf::ArrayWrapperConst<PolygonArrayType, IndexType>  indices,
-                                                   const cvf::Vec3d&                                    point,
-                                                   int&                                                 touchedEdgeIndex,
-                                                   double                                               tolerance )
+bool RigGeometryTools::isPointTouchingIndexedPolygon( const cvf::Vec3d&                                    polygonNormal,
+                                                      cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> vertices,
+                                                      cvf::ArrayWrapperConst<PolygonArrayType, IndexType>  indices,
+                                                      const cvf::Vec3d&                                    point,
+                                                      int&                                                 touchedEdgeIndex,
+                                                      double                                               tolerance )
 {
     size_t numIndices = indices.size();
 
@@ -193,7 +191,7 @@ bool GeometryTools::isPointTouchingIndexedPolygon( const cvf::Vec3d&            
         const cvf::Vec3d& vx0 = vertices[indices[firstIdx]];
         const cvf::Vec3d& vx1 = vertices[indices[secondIdx]];
 
-        double sqDist = GeometryTools::linePointSquareDist( vx0, vx1, point );
+        double sqDist = RigGeometryTools::linePointSquareDist( vx0, vx1, point );
         if ( sqDist < tolerance * tolerance )
         {
             touchedEdgeIndex = static_cast<int>( firstIdx );
@@ -248,13 +246,13 @@ bool GeometryTools::isPointTouchingIndexedPolygon( const cvf::Vec3d&            
 /// The second face must have opposite winding of the first
 //--------------------------------------------------------------------------------------------------
 template <typename VerticeArrayType, typename IndexType>
-bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&                         polygon,
-                                                       std::vector<cvf::Vec3d>&                        createdVertexes,
-                                                       EdgeIntersectStorage<IndexType>*                edgeIntersectionStorage,
-                                                       ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodes,
-                                                       const IndexType                                 cv1CubeFaceIndices[4],
-                                                       const IndexType                                 cv2CubeFaceIndices[4],
-                                                       double                                          tolerance )
+bool RigGeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&                              polygon,
+                                                          std::vector<cvf::Vec3d>&                             createdVertexes,
+                                                          EdgeIntersectStorage<IndexType>*                     edgeIntersectionStorage,
+                                                          cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodes,
+                                                          const IndexType                                      cv1CubeFaceIndices[4],
+                                                          const IndexType                                      cv2CubeFaceIndices[4],
+                                                          double                                               tolerance )
 {
     // Topology analysis
 
@@ -317,23 +315,23 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
     {
         if ( !cv1VxTouchCv2[cv1Idx] )
         {
-            cv1VxTouchCv2[cv1Idx] = GeometryTools::isPointTouchingIndexedPolygon( normal,
-                                                                                  nodes,
-                                                                                  wrapArrayConst( cv2CubeFaceIndices, 4 ),
-                                                                                  nodes[cv1CubeFaceIndices[cv1Idx]],
-                                                                                  cv1VxTouchCv2Edge[cv1Idx],
-                                                                                  tolerance );
+            cv1VxTouchCv2[cv1Idx] = RigGeometryTools::isPointTouchingIndexedPolygon( normal,
+                                                                                     nodes,
+                                                                                     cvf::wrapArrayConst( cv2CubeFaceIndices, 4 ),
+                                                                                     nodes[cv1CubeFaceIndices[cv1Idx]],
+                                                                                     cv1VxTouchCv2Edge[cv1Idx],
+                                                                                     tolerance );
             if ( cv1VxTouchCv2[cv1Idx] ) ++numCv1VxesOnCv2;
         }
 
         if ( !cv2VxTouchCv1[cv1Idx] )
         {
-            cv2VxTouchCv1[cv1Idx] = GeometryTools::isPointTouchingIndexedPolygon( normal,
-                                                                                  nodes,
-                                                                                  wrapArrayConst( cv1CubeFaceIndices, 4 ),
-                                                                                  nodes[cv2CubeFaceIndices[cv1Idx]],
-                                                                                  cv2VxTouchCv1Edge[cv1Idx],
-                                                                                  tolerance );
+            cv2VxTouchCv1[cv1Idx] = RigGeometryTools::isPointTouchingIndexedPolygon( normal,
+                                                                                     nodes,
+                                                                                     cvf::wrapArrayConst( cv1CubeFaceIndices, 4 ),
+                                                                                     nodes[cv2CubeFaceIndices[cv1Idx]],
+                                                                                     cv2VxTouchCv1Edge[cv1Idx],
+                                                                                     tolerance );
             if ( cv2VxTouchCv1[cv1Idx] ) ++numCv2VxesOnCv1;
         }
     }
@@ -403,16 +401,16 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
 
             // Find a possible real intersection point.
 
-            cvf::Vec3d                        intersection( 0, 0, 0 );
-            double                            fractionAlongEdge1;
-            GeometryTools::IntersectionStatus intersectStatus     = GeometryTools::NO_INTERSECTION;
-            IndexType                         intersectionVxIndex = cvf::UNDEFINED_UINT;
+            cvf::Vec3d                           intersection( 0, 0, 0 );
+            double                               fractionAlongEdge1;
+            RigGeometryTools::IntersectionStatus intersectStatus     = RigGeometryTools::NO_INTERSECTION;
+            IndexType                            intersectionVxIndex = cvf::UNDEFINED_UINT;
 
             // First handle some "trivial" ones to ease the burden for the real intersection calculation
             // It could be tested whether it really is necessary to do
             if ( cv1VxTouchCv2Edge[cv1Idx] == cv2Idx && cv1VxTouchCv2Edge[nextCv1Idx] == cv2Idx )
             {
-                intersectStatus     = GeometryTools::LINES_OVERLAP;
+                intersectStatus     = RigGeometryTools::LINES_OVERLAP;
                 fractionAlongEdge1  = 1;
                 intersectionVxIndex = cv1CubeFaceIndices[nextCv1Idx];
             }
@@ -420,13 +418,13 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
             {
                 // When this happens, the cv1 vertex will already have been added to the polygon
                 // by the statements in the top of the cv1 edge loop. Should it be treated specially ?
-                intersectStatus     = GeometryTools::LINES_TOUCH;
+                intersectStatus     = RigGeometryTools::LINES_TOUCH;
                 fractionAlongEdge1  = 0;
                 intersectionVxIndex = cv1CubeFaceIndices[cv1Idx];
             }
             else if ( cv1VxTouchCv2Edge[nextCv1Idx] == cv2Idx )
             {
-                intersectStatus     = GeometryTools::LINES_TOUCH;
+                intersectStatus     = RigGeometryTools::LINES_TOUCH;
                 fractionAlongEdge1  = 1;
                 intersectionVxIndex = cv1CubeFaceIndices[nextCv1Idx];
             }
@@ -446,26 +444,26 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
 
                 if ( !found )
                 {
-                    intersectStatus = GeometryTools::inPlaneLineIntersect3D( normal,
-                                                                             nodes[cv1CubeFaceIndices[cv1Idx]],
-                                                                             nodes[cv1CubeFaceIndices[nextCv1Idx]],
-                                                                             nodes[cv2CubeFaceIndices[cv2Idx]],
-                                                                             nodes[cv2CubeFaceIndices[nextCv2Idx]],
-                                                                             intersection,
-                                                                             fractionAlongEdge1,
-                                                                             fractionAlongEdge2,
-                                                                             tolerance );
+                    intersectStatus = RigGeometryTools::inPlaneLineIntersect3D( normal,
+                                                                                nodes[cv1CubeFaceIndices[cv1Idx]],
+                                                                                nodes[cv1CubeFaceIndices[nextCv1Idx]],
+                                                                                nodes[cv2CubeFaceIndices[cv2Idx]],
+                                                                                nodes[cv2CubeFaceIndices[nextCv2Idx]],
+                                                                                intersection,
+                                                                                fractionAlongEdge1,
+                                                                                fractionAlongEdge2,
+                                                                                tolerance );
 
                     switch ( intersectStatus )
                     {
-                        case GeometryTools::LINES_CROSSES:
+                        case RigGeometryTools::LINES_CROSSES:
                         {
                             intersectionVxIndex = newVertexIndex;
                             createdVertexes.push_back( intersection );
                             ++newVertexIndex;
                         }
                         break;
-                        case GeometryTools::LINES_TOUCH:
+                        case RigGeometryTools::LINES_TOUCH:
                         {
                             if ( fractionAlongEdge1 <= 0.0 )
                                 intersectionVxIndex = cv1CubeFaceIndices[cv1Idx];
@@ -485,7 +483,7 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
                             }
                         }
                         break;
-                        case GeometryTools::LINES_OVERLAP:
+                        case RigGeometryTools::LINES_OVERLAP:
                         {
                             if ( fractionAlongEdge1 <= 0.0 )
                                 intersectionVxIndex = cv1CubeFaceIndices[cv1Idx];
@@ -523,8 +521,8 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
 
             // Store data for each intersection along the Cv1-edge
 
-            if ( ( intersectStatus == GeometryTools::LINES_CROSSES ) || ( intersectStatus == GeometryTools::LINES_TOUCH ) ||
-                 ( intersectStatus == GeometryTools::LINES_OVERLAP ) )
+            if ( ( intersectStatus == RigGeometryTools::LINES_CROSSES ) || ( intersectStatus == RigGeometryTools::LINES_TOUCH ) ||
+                 ( intersectStatus == RigGeometryTools::LINES_OVERLAP ) )
             {
                 if ( intersectionVxIndex == cvf::UNDEFINED_UINT )
                 {
@@ -645,13 +643,13 @@ bool GeometryTools::calculateOverlapPolygonOfTwoQuads( std::vector<IndexType>&  
 // template <typename NodeArrayType, typename NodeType, typename IndicesArrayType, typename IndicesType>
 // void setup( ArrayWrapper<NodeArrayType, NodeType> nodeArray,  ArrayWrapper<IndicesArrayType, IndicesType> indices)
 template <typename VerticeArrayType, typename PolygonArrayType, typename IndexType>
-void GeometryTools::calculatePartiallyFreeCubeFacePolygon( ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
-                                                           ArrayWrapperConst<PolygonArrayType, IndexType>  completeFacePolygon,
-                                                           const cvf::Vec3d&                               faceNormal,
-                                                           const std::vector<std::vector<IndexType>*>&     faceOverlapPolygons,
-                                                           const std::vector<bool>& faceOverlapPolygonWindingSameAsCubeFaceFlags,
-                                                           std::vector<IndexType>*  partialFacePolygon,
-                                                           bool*                    m_partiallyFreeCubeFaceHasHoles )
+void RigGeometryTools::calculatePartiallyFreeCubeFacePolygon( cvf::ArrayWrapperConst<VerticeArrayType, cvf::Vec3d> nodeCoords,
+                                                              cvf::ArrayWrapperConst<PolygonArrayType, IndexType>  completeFacePolygon,
+                                                              const cvf::Vec3d&                                    faceNormal,
+                                                              const std::vector<std::vector<IndexType>*>&          faceOverlapPolygons,
+                                                              const std::vector<bool>& faceOverlapPolygonWindingSameAsCubeFaceFlags,
+                                                              std::vector<IndexType>*  partialFacePolygon,
+                                                              bool*                    m_partiallyFreeCubeFaceHasHoles )
 {
     // Vertex Index to position in polygon
     using VxIdxToPolygonPositionMap = std::map<IndexType, typename std::vector<IndexType>::const_iterator>;
@@ -753,7 +751,7 @@ void GeometryTools::calculatePartiallyFreeCubeFacePolygon( ArrayWrapperConst<Ver
         // Calculate existing edge to edge angle
 
         cvf::Vec3d pToNext              = nodeCoords[*nextPIt] - nodeCoords[*pIt];
-        double     mainPolygonEdgeAngle = GeometryTools::getAngle( faceNormal, pToNext, pToPrev );
+        double     mainPolygonEdgeAngle = RigGeometryTools::getAngle( faceNormal, pToNext, pToPrev );
 
         // Find connections containing the pIt vertex index. Merge them into the main polygon
 
@@ -790,7 +788,7 @@ void GeometryTools::calculatePartiallyFreeCubeFacePolygon( ArrayWrapperConst<Ver
 
                 // Calculate possible new edge-to-edge angle and test against existing angle
                 cvf::Vec3d pToStart                  = nodeCoords[*startCPIt] - nodeCoords[*pIt];
-                double     candidatePolygonEdgeAngle = GeometryTools::getAngle( faceNormal, pToStart, pToPrev );
+                double     candidatePolygonEdgeAngle = RigGeometryTools::getAngle( faceNormal, pToStart, pToPrev );
 
                 if ( candidatePolygonEdgeAngle < mainPolygonEdgeAngle )
                 {
@@ -830,7 +828,7 @@ void GeometryTools::calculatePartiallyFreeCubeFacePolygon( ArrayWrapperConst<Ver
 
                     // Recalculate the existing edge to edge angle
                     pToNext              = nodeCoords[*nextPIt] - nodeCoords[*pIt];
-                    mainPolygonEdgeAngle = GeometryTools::getAngle( faceNormal, pToNext, pToPrev );
+                    mainPolygonEdgeAngle = RigGeometryTools::getAngle( faceNormal, pToNext, pToPrev );
                 }
             }
         }
@@ -971,14 +969,14 @@ void EdgeIntersectStorage<IndexType>::canonizeAddress( IndexType& e1P1,
 ///
 //--------------------------------------------------------------------------------------------------
 template <typename IndexType>
-void EdgeIntersectStorage<IndexType>::addIntersection( IndexType                         e1P1,
-                                                       IndexType                         e1P2,
-                                                       IndexType                         e2P1,
-                                                       IndexType                         e2P2,
-                                                       IndexType                         vxIndexIntersectionPoint,
-                                                       GeometryTools::IntersectionStatus intersectionStatus,
-                                                       double                            fractionAlongEdge1,
-                                                       double                            fractionAlongEdge2 )
+void EdgeIntersectStorage<IndexType>::addIntersection( IndexType                            e1P1,
+                                                       IndexType                            e1P2,
+                                                       IndexType                            e2P1,
+                                                       IndexType                            e2P2,
+                                                       IndexType                            vxIndexIntersectionPoint,
+                                                       RigGeometryTools::IntersectionStatus intersectionStatus,
+                                                       double                               fractionAlongEdge1,
+                                                       double                               fractionAlongEdge2 )
 {
     bool flipE1;
     bool flipE2;
@@ -1010,14 +1008,14 @@ void EdgeIntersectStorage<IndexType>::addIntersection( IndexType                
 ///
 //--------------------------------------------------------------------------------------------------
 template <typename IndexType>
-bool EdgeIntersectStorage<IndexType>::findIntersection( IndexType                          e1P1,
-                                                        IndexType                          e1P2,
-                                                        IndexType                          e2P1,
-                                                        IndexType                          e2P2,
-                                                        IndexType*                         vxIndexIntersectionPoint,
-                                                        GeometryTools::IntersectionStatus* intersectionStatus,
-                                                        double&                            fractionAlongEdge1,
-                                                        double&                            fractionAlongEdge2 )
+bool EdgeIntersectStorage<IndexType>::findIntersection( IndexType                             e1P1,
+                                                        IndexType                             e1P2,
+                                                        IndexType                             e2P1,
+                                                        IndexType                             e2P2,
+                                                        IndexType*                            vxIndexIntersectionPoint,
+                                                        RigGeometryTools::IntersectionStatus* intersectionStatus,
+                                                        double&                               fractionAlongEdge1,
+                                                        double&                               fractionAlongEdge2 )
 {
     bool flipE1;
     bool flipE2;
@@ -1057,5 +1055,3 @@ bool EdgeIntersectStorage<IndexType>::findIntersection( IndexType               
 
     return true;
 }
-
-} // namespace cvf

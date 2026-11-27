@@ -22,10 +22,10 @@
 #include <QDebug>
 #include <QElapsedTimer>
 
+#include "RigGeometryTools.h"
 #include "RigHexIntersectionTools.h"
 #include "Well/RigWellLogExtractionTools.h"
 
-#include "cvfGeometryTools.h"
 #include "cvfStructGrid.h"
 
 #include <algorithm>
@@ -478,14 +478,14 @@ TEST( RigHexIntersectionTools, lineQueriesMatchTestOfAllTriangles )
                                                                      {
                                                                          cvf::Vec3d intersection;
                                                                          bool       isEntering = false;
-                                                                         return cvf::GeometryTools::intersectLineSegmentTriangle( p1,
-                                                                                                                                  p2,
-                                                                                                                                  t0,
-                                                                                                                                  t1,
-                                                                                                                                  t2,
-                                                                                                                                  &intersection,
-                                                                                                                                  &isEntering,
-                                                                                                                                  parametricTolerance ) !=
+                                                                         return RigGeometryTools::intersectLineSegmentTriangle( p1,
+                                                                                                                                p2,
+                                                                                                                                t0,
+                                                                                                                                t1,
+                                                                                                                                t2,
+                                                                                                                                &intersection,
+                                                                                                                                &isEntering,
+                                                                                                                                parametricTolerance ) !=
                                                                                 1;
                                                                      } );
     };
@@ -506,15 +506,14 @@ TEST( RigHexIntersectionTools, lineQueriesMatchTestOfAllTriangles )
                                                              {
                                                                  cvf::Vec3d intersection;
                                                                  bool       isEntering = false;
-                                                                 if ( cvf::GeometryTools::intersectLineSegmentTriangle( p1,
-                                                                                                                        p2,
-                                                                                                                        t0,
-                                                                                                                        t1,
-                                                                                                                        t2,
-                                                                                                                        &intersection,
-                                                                                                                        &isEntering,
-                                                                                                                        parametricTolerance ) ==
-                                                                      1 )
+                                                                 if ( RigGeometryTools::intersectLineSegmentTriangle( p1,
+                                                                                                                      p2,
+                                                                                                                      t0,
+                                                                                                                      t1,
+                                                                                                                      t2,
+                                                                                                                      &intersection,
+                                                                                                                      &isEntering,
+                                                                                                                      parametricTolerance ) == 1 )
                                                                  {
                                                                      const double t = lengthSquared > 0.0
                                                                                           ? ( intersection - p1 ).dot( direction ) / lengthSquared

@@ -24,13 +24,13 @@
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
 #include "RigFault.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "Well/RigSimulationWellCoordsAndMD.h"
 #include "Well/RigWellLogExtractor.h"
 #include "Well/RigWellPathIntersectionTools.h"
 
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 #include "cvfMath.h"
 #include "cvfPlane.h"
 
@@ -99,7 +99,7 @@ cvf::Vec3d RigStimPlanModelTools::calculateTSTDirection( RigEclipseCaseData* ecl
 double RigStimPlanModelTools::calculateAngleFromVertical( const cvf::Vec3d& direction )
 {
     // Angle from vertical is the inclination of a vector from the vertical axis.
-    return cvf::Math::toDegrees( cvf::GeometryTools::getAngle( direction, -cvf::Vec3d::Z_AXIS ) );
+    return cvf::Math::toDegrees( RigGeometryTools::getAngle( direction, -cvf::Vec3d::Z_AXIS ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -295,7 +295,7 @@ QString RigStimPlanModelTools::vecToString( const cvf::Vec3d& vec )
 double RigStimPlanModelTools::calculatePerforationLength( const cvf::Vec3d& direction, double perforationLength )
 {
     // Deviation from vertical. Since well path is tending downwards we compare with negative z.
-    double inclination = cvf::GeometryTools::getAngle( direction, -cvf::Vec3d::Z_AXIS );
+    double inclination = RigGeometryTools::getAngle( direction, -cvf::Vec3d::Z_AXIS );
 
     // Keep inclination in 0-90 degrees range
     if ( inclination > cvf::PI_D / 2.0 )

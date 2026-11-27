@@ -20,7 +20,7 @@
 #include "RiaArcCurveCalculator.h"
 #include "RiaOffshoreSphericalCoords.h"
 
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -63,7 +63,7 @@ void RiaWellPlanCalculator::addSegment( cvf::Vec3d t1, cvf::Vec3d p1, cvf::Vec3d
     // We only show two decimals in the well plan anyway.
     if ( xyLength < 1.0e-2 && zLength < 1.0e-2 ) return;
 
-    if ( cvf::GeometryTools::getAngle( t1, p1p2 ) < 1e-5 )
+    if ( RigGeometryTools::getAngle( t1, p1p2 ) < 1e-5 )
     {
         addLineSegment( p1, p2, endTangent );
     }

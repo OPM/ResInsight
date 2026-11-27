@@ -21,6 +21,7 @@
 
 #include "RiaVec3Tools.h"
 
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigPolyLinesData.h"
 #include "Well/RigSimulationWellCenterLineCalculator.h"
@@ -58,7 +59,6 @@
 #include "cafPdmUiPushButtonEditor.h"
 #include "cafPdmUiTreeOrdering.h"
 #include "cvfBoundingBox.h"
-#include "cvfGeometryTools.h"
 
 namespace caf
 {
@@ -1289,7 +1289,7 @@ void RimExtrudedCurveIntersection::rebuildGeometryAndScheduleCreateDisplayModel(
 //--------------------------------------------------------------------------------------------------
 double RimExtrudedCurveIntersection::azimuthInRadians( cvf::Vec3d vec )
 {
-    return cvf::GeometryTools::getAngle( -cvf::Vec3d::Z_AXIS, cvf::Vec3d::Y_AXIS, vec );
+    return RigGeometryTools::getAngle( -cvf::Vec3d::Z_AXIS, cvf::Vec3d::Y_AXIS, vec );
 }
 
 //--------------------------------------------------------------------------------------------------

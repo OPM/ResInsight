@@ -23,8 +23,7 @@
 #include "RigFemPartResultsCollection.h"
 #include "RigFemResultAddress.h"
 #include "RigFemScalarResultFrames.h"
-
-#include "cvfGeometryTools.h"
+#include "RigGeometryTools.h"
 
 #include "cafProgressInfo.h"
 
@@ -187,7 +186,7 @@ RigFemScalarResultFrames* RigFemPartResultCalculatorSurfaceAlignedStress::calcul
                         quadVxs[3] = ( nodeCoordinates[elmNodeIndices[localElmNodeIndicesForFace[3]]] );
 
                         cvf::Mat3f rotMx =
-                            cvf::GeometryTools::computePlaneHorizontalRotationMx( quadVxs[2] - quadVxs[0], quadVxs[3] - quadVxs[1] );
+                            RigGeometryTools::computePlaneHorizontalRotationMx( quadVxs[2] - quadVxs[0], quadVxs[3] - quadVxs[1] );
 
                         size_t qElmNodeResIdx[4];
                         qElmNodeResIdx[0] = femPart->elementNodeResultIdx( elmIdx, localElmNodeIndicesForFace[0] );

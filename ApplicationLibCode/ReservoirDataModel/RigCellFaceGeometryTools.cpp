@@ -22,10 +22,9 @@
 
 #include "RigActiveCellInfo.h"
 #include "RigCell.h"
+#include "RigGeometryTools.h"
 #include "RigMainGrid.h"
 #include "RigNncConnection.h"
-
-#include "cvfGeometryTools.h"
 
 #include "cafAssert.h"
 
@@ -99,13 +98,13 @@ cvf::StructGridInterface::FaceType RigCellFaceGeometryTools::calculateCellFaceOv
         c2.faceIndices( cvf::StructGridInterface::oppositeFace( ( cvf::StructGridInterface::FaceType )( fIdx ) ), &face2 );
 
         bool foundOverlap =
-            cvf::GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                   intersections,
-                                                                   (cvf::EdgeIntersectStorage<size_t>*)nullptr,
-                                                                   cvf::wrapArrayConst( mainGridNodes.data(), mainGridNodes.size() ),
-                                                                   face1.data(),
-                                                                   face2.data(),
-                                                                   1e-6 );
+            RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                 intersections,
+                                                                 (EdgeIntersectStorage<size_t>*)nullptr,
+                                                                 cvf::wrapArrayConst( mainGridNodes.data(), mainGridNodes.size() ),
+                                                                 face1.data(),
+                                                                 face2.data(),
+                                                                 1e-6 );
 
         if ( foundOverlap )
         {
@@ -338,13 +337,13 @@ void RigCellFaceGeometryTools::extractConnectionsForFace( const RigFault::FaultF
         mainGrid->cell( candidateCellIndex ).faceIndices( candidateFace, &candidateFaceIndices );
 
         bool foundOverlap =
-            cvf::GeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
-                                                                   intersections,
-                                                                   (cvf::EdgeIntersectStorage<size_t>*)nullptr,
-                                                                   cvf::wrapArrayConst( mainGridNodes.data(), mainGridNodes.size() ),
-                                                                   sourceFaceIndices.data(),
-                                                                   candidateFaceIndices.data(),
-                                                                   1e-6 );
+            RigGeometryTools::calculateOverlapPolygonOfTwoQuads( polygon,
+                                                                 intersections,
+                                                                 (EdgeIntersectStorage<size_t>*)nullptr,
+                                                                 cvf::wrapArrayConst( mainGridNodes.data(), mainGridNodes.size() ),
+                                                                 sourceFaceIndices.data(),
+                                                                 candidateFaceIndices.data(),
+                                                                 1e-6 );
 
         if ( foundOverlap )
         {

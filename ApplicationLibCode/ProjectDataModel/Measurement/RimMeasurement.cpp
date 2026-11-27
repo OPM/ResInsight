@@ -20,6 +20,7 @@
 
 #include "RiaApplication.h"
 
+#include "RigGeometryTools.h"
 #include "RigPolygonTools.h"
 
 #include "Rim3dView.h"
@@ -30,8 +31,6 @@
 #include "RiuMainWindow.h"
 #include "RiuMeasurementEventFilter.h"
 #include "RiuViewerCommands.h"
-
-#include "cvfGeometryTools.h"
 
 CAF_PDM_SOURCE_INIT( RimMeasurement, "RimMeasurement" );
 
