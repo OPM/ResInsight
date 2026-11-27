@@ -40,7 +40,7 @@ public:
         return &instance;
     }
 
-    bool isScheduledTaskBlocked()
+    bool isScheduledTaskBlocked() const
     {
         if ( m_callable )
         {
@@ -70,6 +70,9 @@ public:
     virtual void performScheduledUpdates() = 0;
 
     void blockUpdate( bool blockUpdate );
+
+    // True if scheduled updates are blocked, either explicitly or by a blocking operation like a progress dialog
+    bool isUpdateBlocked() const;
 
 protected:
     void startTimer( int msecs );

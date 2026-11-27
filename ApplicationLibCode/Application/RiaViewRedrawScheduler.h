@@ -37,6 +37,7 @@ public:
     void scheduleDisplayModelUpdateAndRedraw( Rim3dView* resViewToUpdate );
     void clearViewsScheduledForUpdate();
     void updateAndRedrawScheduledViews();
+    bool hasScheduledView( const Rim3dView* view ) const;
 
     void performScheduledUpdates() override;
 

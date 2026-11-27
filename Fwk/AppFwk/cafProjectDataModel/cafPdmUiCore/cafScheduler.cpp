@@ -51,6 +51,14 @@ void Scheduler::blockUpdate( bool blockUpdate )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool Scheduler::isUpdateBlocked() const
+{
+    return m_blockUpdate || SchedulerCallable::instance()->isScheduledTaskBlocked();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void Scheduler::slotUpdateScheduledItemsWhenReady()
 {
     if ( SchedulerCallable::instance()->isScheduledTaskBlocked() )
