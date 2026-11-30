@@ -23,6 +23,7 @@
 #include "RimWorkflowDateBinding.h"
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowEnumBinding.h"
+#include "RimWorkflowEnumListBinding.h"
 #include "RimWorkflowFilePathBinding.h"
 #include "RimWorkflowFloatBinding.h"
 #include "RimWorkflowIntBinding.h"
@@ -109,6 +110,7 @@ QString RimWorkflowTaskInput::bindingClassKeyword( const QJsonObject& fieldSchem
     if ( resinsightType == "Vec3" ) return RimWorkflowVec3Binding::classKeywordStatic();
     if ( fieldSchema.contains( "dict_value_type" ) ) return RimWorkflowDictBinding::classKeywordStatic();
     if ( fieldSchema.contains( "enum" ) ) return RimWorkflowEnumBinding::classKeywordStatic();
+    if ( fieldSchema.contains( "item_enum" ) ) return RimWorkflowEnumListBinding::classKeywordStatic();
 
     const QString type   = fieldSchema.value( "type" ).toString( "string" );
     const QString format = fieldSchema.value( "format" ).toString();
@@ -141,6 +143,7 @@ RimWorkflowFieldBinding* RimWorkflowTaskInput::createBinding( const QJsonObject&
     if ( keyword == RimWorkflowMappingBinding::classKeywordStatic() ) return new RimWorkflowMappingBinding;
     if ( keyword == RimWorkflowDictBinding::classKeywordStatic() ) return new RimWorkflowDictBinding;
     if ( keyword == RimWorkflowEnumBinding::classKeywordStatic() ) return new RimWorkflowEnumBinding;
+    if ( keyword == RimWorkflowEnumListBinding::classKeywordStatic() ) return new RimWorkflowEnumListBinding;
     return new RimWorkflowStringBinding;
 }
 
