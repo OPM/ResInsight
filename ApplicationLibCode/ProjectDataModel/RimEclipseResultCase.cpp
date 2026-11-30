@@ -221,18 +221,24 @@ bool RimEclipseResultCase::importGridAndResultMetaData( bool showTimeStepFilter 
         {
             auto readerEclipseOutput = new RifReaderEclipseOutput();
 
-            cvf::ref<RifEclipseRestartDataAccess> restartDataAccess = RifEclipseOutputFileTools::createDynamicResultAccess( gridFileName() );
-
             std::vector<QDateTime> timeSteps;
             std::vector<double>    daysSinceSimulationStart;
 
-            if ( restartDataAccess.notNull() )
             {
-                restartDataAccess->timeSteps( &timeSteps, &daysSinceSimulationStart );
+                // Scanning the restart file can take a long time on slow storage, so make sure the user gets feedback
+                caf::ProgressInfo scanProgress( 1, "Reading Eclipse Grid File", false /*do not delay*/ );
+                scanProgress.setProgressDescription( "Scanning restart file for time steps" );
+
+                cvf::ref<RifEclipseRestartDataAccess> restartDataAccess =
+                    RifEclipseOutputFileTools::createDynamicResultAccess( gridFileName() );
+
+                if ( restartDataAccess.notNull() )
+                {
+                    restartDataAccess->timeSteps( &timeSteps, &daysSinceSimulationStart );
+                }
+                readerEclipseOutput->setFileDataAccess( restartDataAccess.p() );
             }
             m_timeStepFilter->setTimeStepsFromFile( timeSteps );
-
-            readerEclipseOutput->setFileDataAccess( restartDataAccess.p() );
 
             readerInterface = readerEclipseOutput;
         }
@@ -249,7 +255,14 @@ bool RimEclipseResultCase::importGridAndResultMetaData( bool showTimeStepFilter 
                 readerOpmCommon = new RifReaderOpmCommon();
             }
 
-            std::vector<QDateTime> timeSteps = readerOpmCommon->timeStepsOnFile( gridFileName() );
+            std::vector<QDateTime> timeSteps;
+            {
+                // Scanning the restart file can take a long time on slow storage, so make sure the user gets feedback
+                caf::ProgressInfo scanProgress( 1, "Reading Eclipse Grid File", false /*do not delay*/ );
+                scanProgress.setProgressDescription( "Scanning restart file for time steps" );
+
+                timeSteps = readerOpmCommon->timeStepsOnFile( gridFileName() );
+            }
             m_timeStepFilter->setTimeStepsFromFile( timeSteps );
 
             readerInterface = readerOpmCommon;

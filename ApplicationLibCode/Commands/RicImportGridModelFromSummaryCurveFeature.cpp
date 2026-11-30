@@ -45,7 +45,7 @@ void RicImportGridModelFromSummaryCurveFeature::onActionTriggered( bool isChecke
             {
                 if ( auto fileSummaryCase = dynamic_cast<RimFileSummaryCase*>( sumCase ) )
                 {
-                    RimReloadCaseTools::openOrImportGridModelFromSummaryCase( fileSummaryCase );
+                    RimReloadCaseTools::openOrImportGridModelFromSummaryCaseDeferred( fileSummaryCase );
 
                     return;
                 }

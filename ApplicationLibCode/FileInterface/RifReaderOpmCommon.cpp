@@ -1162,7 +1162,7 @@ void RifReaderOpmCommon::buildMetaData( RigEclipseCaseData* eclipseCaseData, caf
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RifReaderOpmCommon::TimeDataFile> RifReaderOpmCommon::readTimeSteps()
+std::vector<RifReaderOpmCommon::TimeDataFile> RifReaderOpmCommon::readTimeSteps( caf::ProgressInfo* progress )
 {
     setupInitAndRestartAccess();
 
@@ -1174,8 +1174,14 @@ std::vector<RifReaderOpmCommon::TimeDataFile> RifReaderOpmCommon::readTimeSteps(
     {
         namespace VI = Opm::RestartIO::Helpers::VectorItems;
 
+        size_t stepCount = 0;
         for ( auto seqNum : m_restartFile->listOfReportStepNumbers() )
         {
+            if ( progress )
+            {
+                progress->setProgressDescription( QString( "Reading time step %1" ).arg( ++stepCount ) );
+            }
+
             const std::string inteheadString = "INTEHEAD";
             const std::string doubheadString = "DOUBHEAD";
 
@@ -1203,6 +1209,8 @@ std::vector<RifReaderOpmCommon::TimeDataFile> RifReaderOpmCommon::readTimeSteps(
                 reportTimeData.emplace_back(
                     TimeDataFile{ .sequenceNumber = seqNum, .year = year, .month = month, .day = day, .simulationTimeFromStart = daySinceSimStart } );
             }
+
+            if ( progress ) progress->incrementProgress();
         }
     }
     catch ( std::exception& e )
@@ -1268,7 +1276,10 @@ std::vector<QDateTime> RifReaderOpmCommon::timeStepsOnFile( QString gridFileName
 
     if ( m_restartFile == nullptr ) return {};
 
-    auto timeStepsOnFile = readTimeSteps();
+    // Report one step per report step on file, as reading the headers can be slow on slow storage
+    caf::ProgressInfo progress( m_restartFile->listOfReportStepNumbers().size(), "Reading time steps", false /*do not delay*/ );
+
+    auto timeStepsOnFile = readTimeSteps( &progress );
     if ( timeStepsOnFile.empty() ) return {};
 
     auto  startDayOffset = timeStepsOnFile[0].simulationTimeFromStart;

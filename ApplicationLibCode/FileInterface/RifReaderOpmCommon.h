@@ -125,7 +125,7 @@ private:
         double simulationTimeFromStart;
     };
 
-    std::vector<TimeDataFile> readTimeSteps();
+    std::vector<TimeDataFile> readTimeSteps( caf::ProgressInfo* progress = nullptr );
     QDateTime dateTimeFromTimeStepOnFile( RifReaderOpmCommon::TimeDataFile timeOnFile, QDate startDate, double startDayOffset );
 
     std::vector<int> readInteheadKeyword() const;
