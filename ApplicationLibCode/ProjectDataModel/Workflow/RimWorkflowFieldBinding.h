@@ -44,12 +44,14 @@ public:
     virtual QString    displayValue() const;
 
     virtual caf::PdmFieldHandle* valueField() = 0;
+    virtual void                 appendUiItems( caf::PdmUiOrdering& uiOrdering );
 
 protected:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
     bool hasValue() const;
     void setHasValue( bool hasValue );
+    void notifyValueChangedByUi();
 
     caf::PdmField<QString> m_fieldName;
     caf::PdmField<QString> m_description;

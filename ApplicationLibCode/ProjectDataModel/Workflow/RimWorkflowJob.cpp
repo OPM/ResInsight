@@ -91,7 +91,7 @@ void RimWorkflowJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
         caf::PdmUiGroup* group = uiOrdering.addNewGroup( task->taskName() );
         for ( RimWorkflowFieldBinding* b : task->items() )
         {
-            if ( b && b->valueField() ) group->add( b->valueField() );
+            if ( b ) b->appendUiItems( *group );
         }
     }
     uiOrdering.skipRemainingFields( true );
