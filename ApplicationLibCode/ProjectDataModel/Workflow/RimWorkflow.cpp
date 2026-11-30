@@ -313,6 +313,8 @@ void RimWorkflow::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) con
     menuBuilder << "RicSaveWorkflowFeature";
     menuBuilder << "RicSaveWorkflowAsFeature";
     menuBuilder << "RicDuplicateWorkflowAsEditableFeature";
+    menuBuilder << "Separator";
+    menuBuilder << "RicDeleteWorkflowFeature";
 }
 
 //--------------------------------------------------------------------------------------------------
