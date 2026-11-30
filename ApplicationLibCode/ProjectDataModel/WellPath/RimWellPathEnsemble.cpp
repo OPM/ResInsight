@@ -79,7 +79,7 @@ RimWellPathEnsemble::RimWellPathEnsemble()
     m_fraction.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MINIMUM, 0.0 );
     m_fraction.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MAXIMUM, 1.0 );
 
-    CAF_PDM_InitScriptableField( &m_timeStep, "TimeStep", 0, "Time Step", "", "Time step used to evaluate dynamic cell filters", "" );
+    CAF_PDM_InitScriptableField( &m_timeStep, "TimeStep", 0, "Time Step", "", "Time step used to evaluate a dynamic cell filter", "" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_perforationFilter,
                                           "PerforationFilter",
@@ -449,7 +449,11 @@ void RimWellPathEnsemble::defineUiOrdering( QString uiConfigName, caf::PdmUiOrde
     ensembleGroup->add( &m_gridEnsemble );
     ensembleGroup->add( &m_cellFilter );
     ensembleGroup->add( &m_fraction );
-    ensembleGroup->add( &m_timeStep );
+    // The perforation filter is evaluated at the export date or the view time step, so only the cell filter uses this time step
+    if ( m_cellFilter() && m_cellFilter()->isDynamic() )
+    {
+        ensembleGroup->add( &m_timeStep );
+    }
     ensembleGroup->add( &m_perforationFilter );
 }
 
