@@ -3470,6 +3470,207 @@ class TestSimulatorEventsIntegration:
             assert md in lateral_mds
         assert nodes[lateral_outlet] == (1, tie_in_md)
 
+    def test_lateral_tied_in_above_first_segment_connects_at_explicit_depth(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+
+        # A vertical section of 3400 m, so that the main well enters the grid at MD 3400
+        reference = (3736.27, 4630.61, 733.5)
+        main = project.well_path_collection().add_new_object(rips.ModeledWellPath)
+        main.name = "MAIN"
+        main.update()
+        geometry = main.well_path_geometry()
+        geometry.reference_point = list(reference)
+        geometry.update()
+        for x, y, z in [
+            (3736.27, 4630.61, 733.5),
+            (3736.27, 4630.61, 4133.5),
+            (3896.64, 4657.71, 4140.22),
+            (4038.31, 4631.15, 4151.36),
+            (4281.36, 4709.82, 4158.3),
+            (4556.6, 4868.06, 4160.31),
+        ]:
+            geometry.append_well_target(
+                [x - reference[0], y - reference[1], z - reference[2]]
+            )
+        geometry.update()
+
+        tie_in_md = 3400.0
+        lateral = main.append_lateral(tie_in_md)
+        lateral.name = "LAT"
+        lateral.update()
+        lateral_geometry = lateral.well_path_geometry()
+        for x, y, z in [(3900.0, 4640.0, 4140.0), (4100.0, 4700.0, 4150.0)]:
+            lateral_geometry.append_well_target(
+                [x - reference[0], y - reference[1], z - reference[2]]
+            )
+        lateral_geometry.update()
+        main_name = next(
+            wp.name for wp in project.well_paths() if wp.name.startswith("MAIN")
+        )
+
+        document = parse_simulator_events(
+            "SIMEVENTS 1.2\n"
+            f'WELL "{main_name}"\n'
+            "  2024-01-01 SEGMENT      MDSTART=3600  MDEND=3610\n"
+            "  2024-01-01 PERFORATION  MDSTART=3600  MDEND=3610\n"
+            'WELL "LAT"\n'
+            "  2024-01-01 SEGMENT      MDSTART=3400  MDEND=3600\n"
+            "  2024-01-01 SEGMENT      MDSTART=3600  MDEND=3610  INNER_DIAMETER=0.1\n"
+            "  2024-01-01 PERFORATION  MDSTART=3600  MDEND=3610\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+
+        timeline.set_timestamp(timestamp="2024-01-15")
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[main]
+        )
+        block = schedule.split("WELSEGS\n", 1)[1].split("\n/", 1)[0]
+        lines = [
+            line.split()
+            for line in block.splitlines()
+            if line.strip() and not line.strip().startswith("--")
+        ]
+
+        # The well heel is moved up to the tie-in, and the lateral is connected to it
+        assert float(lines[0][2]) == tie_in_md
+        nodes = {}
+        lateral_outlet = None
+        for row in lines[1:]:
+            segment, branch, outlet, length = (
+                int(row[0]),
+                int(row[2]),
+                int(row[3]),
+                float(row[4]),
+            )
+            nodes[segment] = (branch, length)
+            if branch != 1 and lateral_outlet is None:
+                lateral_outlet = outlet
+        assert lateral_outlet == 1
+
+        main_mds = [md for branch, md in nodes.values() if branch == 1 and md <= 3610.0]
+        lateral_mds = [
+            md for branch, md in nodes.values() if branch != 1 and md <= 3610.0
+        ]
+        # Nodes are only placed at the depths from the events, not in the middle of the intervals
+        assert main_mds == [3600.0, 3610.0]
+        assert lateral_mds == [3600.0, 3610.0]
+
+    def test_laterals_above_first_segment_connect_at_their_tie_in(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+
+        reference = (3736.27, 4630.61, 733.5)
+
+        def relative(target):
+            return [t - r for t, r in zip(target, reference)]
+
+        main = project.well_path_collection().add_new_object(rips.ModeledWellPath)
+        main.name = "MAIN"
+        main.update()
+        geometry = main.well_path_geometry()
+        geometry.reference_point = list(reference)
+        geometry.update()
+        for target in [
+            (3736.27, 4630.61, 733.5),
+            (3736.27, 4630.61, 4133.5),
+            (3896.64, 4657.71, 4140.22),
+            (4038.31, 4631.15, 4151.36),
+            (4281.36, 4709.82, 4158.3),
+            (4556.6, 4868.06, 4160.31),
+        ]:
+            geometry.append_well_target(relative(target))
+        geometry.update()
+
+        def add_lateral(parent, name, tie_in_md, targets):
+            lateral = parent.append_lateral(tie_in_md)
+            lateral.name = name
+            lateral.update()
+            lateral_geometry = lateral.well_path_geometry()
+            for target in targets:
+                lateral_geometry.append_well_target(relative(target))
+            lateral_geometry.update()
+            return lateral
+
+        # LAT and NESTED share the junction at the heel, VALVED is tied in between the heel and the first segment
+        lateral = add_lateral(
+            main, "LAT", 3400.0, [(3900.0, 4640.0, 4140.0), (4100.0, 4700.0, 4150.0)]
+        )
+        add_lateral(
+            lateral,
+            "NESTED",
+            3400.0,
+            [(3900.0, 4610.0, 4145.0), (4100.0, 4580.0, 4155.0)],
+        )
+        valved = add_lateral(
+            main,
+            "VALVED",
+            3500.0,
+            [(3950.0, 4700.0, 4142.0), (4100.0, 4780.0, 4150.0)],
+        )
+
+        # The outlet valve is located on the lateral, and does not move the connection to the parent
+        icv_template = project.valve_templates().add_template(
+            completion_type="ICV",
+            orifice_diameter=12.5,
+            flow_coefficient=0.85,
+            user_label="ICV",
+        )
+        valved.enable_outlet_valve(
+            enable=True, icv_template=icv_template, use_custom_valve_md=True
+        )
+        tie_in = valved.tie_in()
+        tie_in.custom_outlet_valve_md = (True, 3550.0)
+        tie_in.update()
+
+        main_name = next(
+            wp.name for wp in project.well_paths() if wp.name.startswith("MAIN")
+        )
+        # The perforation starts above the first segment, which gives no node
+        document = parse_simulator_events(
+            "SIMEVENTS 1.2\n"
+            f'WELL "{main_name}"\n'
+            "  2024-01-01 SEGMENT      MDSTART=3600  MDEND=3610\n"
+            "  2024-01-01 PERFORATION  MDSTART=3550  MDEND=3610\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+
+        timeline.set_timestamp(timestamp="2024-01-15")
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[main]
+        )
+        block = schedule.split("WELSEGS\n", 1)[1].split("\n/", 1)[0]
+        lines = [
+            line.split()
+            for line in block.splitlines()
+            if line.strip() and not line.strip().startswith("--")
+        ]
+        assert float(lines[0][2]) == 3400.0
+
+        nodes = {}
+        branch_outlets = {}
+        for row in lines[1:]:
+            segment, branch, outlet, length = (
+                int(row[0]),
+                int(row[2]),
+                int(row[3]),
+                float(row[4]),
+            )
+            nodes[segment] = (branch, length)
+            branch_outlets.setdefault(branch, outlet)
+
+        # Branch 2 is LAT, 3 is NESTED and 4 is VALVED
+        assert branch_outlets[2] == 1
+        assert branch_outlets[3] == 1
+        assert nodes[branch_outlets[4]] == (1, 3500.0)
+
+        main_mds = [md for branch, md in nodes.values() if branch == 1 and md <= 3610.0]
+        assert main_mds == [3500.0, 3600.0, 3610.0]
+
     def test_apply_unknown_well_warns_and_applies_nothing(
         self, project_with_case_and_wells
     ):
