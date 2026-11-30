@@ -63,7 +63,56 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <set>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Axis side used for the same data role in the other orientation (left <-> bottom, right <-> top)
+//--------------------------------------------------------------------------------------------------
+RiaDefines::PlotAxis mirroredPlotAxis( RiaDefines::PlotAxis axis )
+{
+    switch ( axis )
+    {
+        case RiaDefines::PlotAxis::PLOT_AXIS_LEFT:
+            return RiaDefines::PlotAxis::PLOT_AXIS_BOTTOM;
+        case RiaDefines::PlotAxis::PLOT_AXIS_BOTTOM:
+            return RiaDefines::PlotAxis::PLOT_AXIS_LEFT;
+        case RiaDefines::PlotAxis::PLOT_AXIS_RIGHT:
+            return RiaDefines::PlotAxis::PLOT_AXIS_TOP;
+        case RiaDefines::PlotAxis::PLOT_AXIS_TOP:
+            return RiaDefines::PlotAxis::PLOT_AXIS_RIGHT;
+    }
+    return axis;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The default histogram axes are named by the ui text of their RiaDefines::PlotAxis ("Left", "Bottom", ...).
+/// The name identifies the data role of the axis also when the user has moved it to another side.
+//--------------------------------------------------------------------------------------------------
+std::optional<RiaDefines::PlotAxis> plotAxisFromDefaultAxisName( const QString& name )
+{
+    using PlotAxisEnum = caf::AppEnum<RiaDefines::PlotAxis>;
+    for ( size_t i = 0; i < PlotAxisEnum::size(); i++ )
+    {
+        if ( PlotAxisEnum::uiTextFromIndex( i ) == name ) return PlotAxisEnum::fromIndex( i );
+    }
+    return std::nullopt;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Axis name used for the same data role in the other orientation. Custom names are kept.
+//--------------------------------------------------------------------------------------------------
+QString mirroredAxisName( const QString& name )
+{
+    if ( auto plotAxis = plotAxisFromDefaultAxisName( name ) )
+    {
+        return caf::AppEnum<RiaDefines::PlotAxis>::uiText( mirroredPlotAxis( *plotAxis ) );
+    }
+    return name;
+}
+} // namespace
 
 namespace caf
 {
@@ -125,6 +174,8 @@ RimHistogramPlot::RimHistogramPlot()
 
     CAF_PDM_InitFieldNoDefault( &m_histogramFrequencyType, "HistogramFrequencyType", "Frequency" );
     CAF_PDM_InitFieldNoDefault( &m_graphType, "GraphType", "Graph Type" );
+    CAF_PDM_InitFieldNoDefault( &m_orientation, "HistogramOrientation", "Histogram Orientation" );
+    m_axesOrientation = m_orientation();
 
     CAF_PDM_InitFieldNoDefault( &m_fallbackPlotName, "AlternateName", "AlternateName" );
     m_fallbackPlotName.uiCapability()->setUiReadOnly( true );
@@ -149,6 +200,9 @@ RimHistogramPlot::~RimHistogramPlot()
 //--------------------------------------------------------------------------------------------------
 void RimHistogramPlot::initAfterRead()
 {
+    // The axes in the project file are already placed for the stored orientation
+    m_axesOrientation = m_orientation();
+
     for ( auto curve : histogramCurves() )
     {
         connectCurveSignals( curve );
@@ -626,6 +680,7 @@ void RimHistogramPlot::connectCurveToPlot( RimHistogramCurve* curve, bool update
     if ( plotWidget() )
     {
         plotWidget()->ensureAxisIsCreated( curve->axisY() );
+        plotWidget()->ensureAxisIsCreated( curve->axisX() );
 
         if ( update )
         {
@@ -707,7 +762,13 @@ void RimHistogramPlot::fieldChangedByUi( const caf::PdmFieldHandle* changedField
         }
     }
 
-    if ( changedField == &m_normalizeCurveYValues || changedField == &m_histogramFrequencyType || changedField == &m_graphType )
+    if ( changedField == &m_orientation )
+    {
+        updateAxesForOrientation();
+    }
+
+    if ( changedField == &m_orientation || changedField == &m_normalizeCurveYValues || changedField == &m_histogramFrequencyType ||
+         changedField == &m_graphType )
     {
         loadDataAndUpdate();
     }
@@ -1025,8 +1086,8 @@ void RimHistogramPlot::axisPositionChanged( const caf::SignalEmitter* emitter,
             if ( curve->axisY() == oldPlotAxis ) curve->setLeftOrRightAxisY( fixedUpPlotAxis );
         }
 
-        // Remove the now unused axis (but keep the default axis)
-        if ( oldPlotAxis != RiuPlotAxis::defaultLeft() && oldPlotAxis != RiuPlotAxis::defaultRight() )
+        // Remove the now unused axis (but keep the default frequency axes)
+        if ( oldPlotAxis != primaryFrequencyAxis() && oldPlotAxis != secondaryFrequencyAxis() )
         {
             auto oldAxisProperties = axisPropertiesForPlotAxis( oldPlotAxis );
             if ( oldAxisProperties ) m_axisPropertiesArray.removeChild( oldAxisProperties );
@@ -1119,6 +1180,7 @@ void RimHistogramPlot::defineUiOrdering( QString uiConfigName, caf::PdmUiOrderin
 
     uiOrdering.add( &m_histogramFrequencyType );
     uiOrdering.add( &m_graphType );
+    uiOrdering.add( &m_orientation );
 
     if ( isMainDockedWindow() )
     {
@@ -1358,8 +1420,107 @@ std::vector<RimPlotAxisProperties*> RimHistogramPlot::plotAxes( RimPlotAxisPrope
 //--------------------------------------------------------------------------------------------------
 void RimHistogramPlot::assignPlotAxis( RimHistogramCurve* destinationCurve )
 {
-    destinationCurve->setLeftOrRightAxisY( RiuPlotAxis::defaultLeft() );
-    destinationCurve->setTopOrBottomAxisX( RiuPlotAxis::defaultBottom() );
+    destinationCurve->setLeftOrRightAxisY( primaryFrequencyAxis() );
+    destinationCurve->setTopOrBottomAxisX( binAxis() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiaDefines::Orientation RimHistogramPlot::orientation() const
+{
+    return m_orientation();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimHistogramPlot::isHorizontal() const
+{
+    return m_orientation() == RiaDefines::Orientation::HORIZONTAL;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiuPlotAxis RimHistogramPlot::binAxis() const
+{
+    return isHorizontal() ? RiuPlotAxis::defaultLeft() : RiuPlotAxis::defaultBottom();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiuPlotAxis RimHistogramPlot::primaryFrequencyAxis() const
+{
+    return isHorizontal() ? RiuPlotAxis::defaultBottom() : RiuPlotAxis::defaultLeft();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiuPlotAxis RimHistogramPlot::secondaryFrequencyAxis() const
+{
+    return isHorizontal() ? RiuPlotAxis( RiaDefines::PlotAxis::PLOT_AXIS_TOP, 0 ) : RiuPlotAxis::defaultRight();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimHistogramPlot::orientationIndependentAxisName( const RimPlotAxisProperties* axisProperties ) const
+{
+    QString name = axisProperties->objectName();
+    if ( !isHorizontal() ) return name;
+
+    return mirroredAxisName( name );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Move the axis settings to the side matching the current orientation (left <-> bottom, right <-> top)
+/// so that they keep following the same data. Does nothing if the axes already match the orientation.
+//--------------------------------------------------------------------------------------------------
+void RimHistogramPlot::updateAxesForOrientation()
+{
+    if ( m_axesOrientation == m_orientation() ) return;
+    m_axesOrientation = m_orientation();
+
+    for ( RimPlotAxisProperties* axisProperties : plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
+    {
+        const RiuPlotAxis oldAxis = axisProperties->plotAxis();
+        axisProperties->setNameAndAxis( mirroredAxisName( axisProperties->objectName() ),
+                                        axisProperties->axisTitleText(),
+                                        mirroredPlotAxis( oldAxis.axis() ),
+                                        oldAxis.index() );
+    }
+
+    if ( plotWidget() )
+    {
+        std::set<RiuPlotAxis> usedPlotAxis;
+        for ( const auto& axisProperties : m_axisPropertiesArray )
+        {
+            plotWidget()->ensureAxisIsCreated( axisProperties->plotAxis() );
+            usedPlotAxis.insert( axisProperties->plotAxis() );
+        }
+        plotWidget()->pruneAxes( usedPlotAxis );
+
+        // The default axes (index 0) are never pruned and updateAxes() only touches axes with properties, so hide the
+        // default axes left behind on the other sides
+        for ( auto side : { RiaDefines::PlotAxis::PLOT_AXIS_LEFT,
+                            RiaDefines::PlotAxis::PLOT_AXIS_RIGHT,
+                            RiaDefines::PlotAxis::PLOT_AXIS_BOTTOM,
+                            RiaDefines::PlotAxis::PLOT_AXIS_TOP } )
+        {
+            const RiuPlotAxis defaultAxis( side, 0 );
+            if ( usedPlotAxis.count( defaultAxis ) == 0 ) plotWidget()->enableAxis( defaultAxis, false );
+        }
+    }
+
+    for ( RimHistogramCurve* curve : histogramCurves() )
+    {
+        curve->applyAxesToPlotCurve();
+    }
+
+    updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1374,7 +1535,7 @@ void RimHistogramPlot::onChildDeleted( caf::PdmChildArrayFieldHandle* childArray
             auto* curve = dynamic_cast<RimHistogramCurve*>( reffingObj );
             if ( curve )
             {
-                curve->setLeftOrRightAxisY( RiuPlotAxis::defaultLeft() );
+                curve->setLeftOrRightAxisY( primaryFrequencyAxis() );
             }
         }
 

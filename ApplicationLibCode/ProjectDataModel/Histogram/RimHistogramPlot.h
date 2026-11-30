@@ -108,8 +108,18 @@ public:
     std::vector<RiaReportSection> reportSections() const override;
     bool                          supportsLiveUpdate() const override;
 
-    FrequencyType frequencyType() const;
-    GraphType     graphType() const;
+    FrequencyType           frequencyType() const;
+    GraphType               graphType() const;
+    RiaDefines::Orientation orientation() const;
+    bool                    isHorizontal() const;
+
+    // Axes by data role. The bin axis shows the bins, the frequency axes show the frequency/count values.
+    RiuPlotAxis binAxis() const;
+    RiuPlotAxis primaryFrequencyAxis() const;
+    RiuPlotAxis secondaryFrequencyAxis() const;
+
+    // Axis name with the same data role regardless of plot orientation
+    QString orientationIndependentAxisName( const RimPlotAxisProperties* axisProperties ) const;
 
     void updatePlotTitle();
 
@@ -223,6 +233,9 @@ private:
 
     void updateStackedCurveData();
 
+    // Moves the axes to match m_orientation. No-op when they already match.
+    void updateAxesForOrientation();
+
 private:
     caf::PdmField<bool>    m_normalizeCurveYValues;
     caf::PdmField<bool>    m_useAutoPlotTitle;
@@ -233,8 +246,12 @@ private:
 
     caf::PdmChildArrayField<RimPlotAxisPropertiesInterface*> m_axisPropertiesArray;
 
-    caf::PdmField<caf::AppEnum<FrequencyType>> m_histogramFrequencyType;
-    caf::PdmField<caf::AppEnum<GraphType>>     m_graphType;
+    caf::PdmField<caf::AppEnum<FrequencyType>>           m_histogramFrequencyType;
+    caf::PdmField<caf::AppEnum<GraphType>>               m_graphType;
+    caf::PdmField<caf::AppEnum<RiaDefines::Orientation>> m_orientation;
+
+    // The orientation the axis properties are currently placed for. Not persisted.
+    RiaDefines::Orientation m_axesOrientation;
 
     QPointer<RiuPlotWidget> m_histogramPlot;
 

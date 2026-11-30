@@ -57,6 +57,7 @@ public:
     RiuPlotAxis                 axisX() const;
 
     void updatePlotAxis();
+    void applyAxesToPlotCurve();
     void updateLegendEntryVisibilityNoPlotUpdate() override;
 
     void setDataSource( RimHistogramDataSource* dataSource );

@@ -52,6 +52,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigStimPlanFractureDefinition-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigWellPathIntersectionTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimHistogramDataSource-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimHistogramPlot-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimPlotAxisTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryTableTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuAbstractLegendFrame-Test.cpp

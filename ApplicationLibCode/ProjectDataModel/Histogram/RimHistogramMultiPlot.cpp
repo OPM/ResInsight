@@ -391,7 +391,7 @@ void RimHistogramMultiPlot::syncAxisRanges()
             double maxVal = axis->visibleRangeMax();
             if ( axis->isAxisInverted() ) std::swap( minVal, maxVal );
 
-            auto key = axis->objectName();
+            auto key = plot->orientationIndependentAxisName( axis );
             if ( axisRanges.count( key ) == 0 )
             {
                 axisRanges[key] = std::make_pair( minVal, maxVal );
@@ -409,7 +409,7 @@ void RimHistogramMultiPlot::syncAxisRanges()
     {
         for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::ANY ) )
         {
-            auto [minVal, maxVal] = axisRanges[axis->objectName()];
+            auto [minVal, maxVal] = axisRanges[plot->orientationIndependentAxisName( axis )];
             if ( axis->isAxisInverted() ) std::swap( minVal, maxVal );
             axis->setAutoZoom( false );
 

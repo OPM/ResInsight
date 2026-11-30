@@ -60,6 +60,11 @@ public:
 
     virtual void setTitle( const QString& title ) = 0;
 
+    // When swapped, sample x values are placed on the vertical axis and y values on the horizontal axis.
+    // Applies to all sample setters (including error bars) called after this.
+    virtual void setXYSwapped( bool swapped );
+    bool         isXYSwapped() const;
+
     virtual void setSamplesValues( const std::vector<double>& xValues, const std::vector<double>& yValues );
 
     void setSamplesFromXValuesAndYValues( const std::vector<double>& xValues, const std::vector<double>& yValues, bool useLogarithmicScale );
@@ -127,10 +132,14 @@ public:
 protected:
     virtual void setSamplesInPlot( const std::vector<double>& xValues, const std::vector<double>& yValues ) = 0;
 
+    // Sets the samples in the plot, swapping x and y when isXYSwapped()
+    void setOrientedSamplesInPlot( const std::vector<double>& xValues, const std::vector<double>& yValues );
+
 private:
     void computeValidIntervalsAndSetCurveData( const std::vector<double>& xValues, const std::vector<double>& yValues, bool useLogarithmicScale );
 
 protected:
+    bool  m_isXYSwapped;
     float m_symbolSkipPixelDistance;
     bool  m_blackAndWhiteLegendIcon;
 
