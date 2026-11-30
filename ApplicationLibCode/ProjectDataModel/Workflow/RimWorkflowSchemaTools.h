@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
@@ -36,6 +37,7 @@ bool        isOpaque( const QJsonObject& schema, const QJsonObject& rootSchema )
 QString     objectPythonType( const QJsonObject& typeSchema, const QJsonObject& rootSchema );
 QString     jsonType( const QJsonObject& typeSchema );
 bool        isVec3Schema( const QJsonObject& typeSchema );
+QJsonArray  enumChoices( const QJsonObject& typeSchema );
 QString     dictValueType( const QJsonObject& typeSchema, const QJsonObject& rootSchema );
 QString     resinsightTypeFromPythonType( const QString& pythonType );
 QStringList requiredFields( const QJsonObject& modelSchema );
