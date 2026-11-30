@@ -39,6 +39,7 @@ RimWorkflow* newWorkflow();
 RimWorkflow* duplicateAsEditable( RimWorkflow* workflow );
 bool         saveWorkflow( RimWorkflow* workflow );
 bool         saveWorkflowAs( RimWorkflow* workflow );
+bool         deleteWorkflow( RimWorkflow* workflow );
 bool         rescanWorkflows();
 
 void runJob( RimWorkflowJob* job );

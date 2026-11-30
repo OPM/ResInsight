@@ -33,7 +33,11 @@
 
 #include "cafSelectionManagerTools.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QMessageBox>
+
+#include <algorithm>
 
 namespace
 {
@@ -194,6 +198,49 @@ bool RicWorkflowFeatureTools::saveWorkflowAs( RimWorkflow* workflow )
         return false;
     }
     workflow->updateConnectedEditors();
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Ask, then delete the workflow folder from disk and remove the workflow from the project tree.
+/// A folder that is a link, like those into a git checkout, loses only the link.
+//--------------------------------------------------------------------------------------------------
+bool RicWorkflowFeatureTools::deleteWorkflow( RimWorkflow* workflow )
+{
+    RimWorkflowCollection* collection = workflowCollection();
+    if ( !workflow || !collection || !workflow->isEditable() || workflow->isLocked() ) return false;
+
+    const auto items = collection->items();
+    if ( std::ranges::find( items, workflow ) == items.end() ) return false;
+
+    const QString directory   = workflow->workflowDirectory();
+    const bool    deleteFiles = !directory.isEmpty() && QFileInfo::exists( directory );
+
+    QString message = QString( "Delete the workflow '%1'?" ).arg( workflow->name() );
+    if ( deleteFiles )
+        message += QString( "\n\nThe workflow folder %1 and its files are deleted from disk. This cannot be undone." ).arg( directory );
+
+    const auto answer = QMessageBox::question( Riu3DMainWindowTools::mainWindowWidget(),
+                                               "Delete Workflow",
+                                               message,
+                                               QMessageBox::Yes | QMessageBox::No,
+                                               QMessageBox::No );
+    if ( answer != QMessageBox::Yes ) return false;
+
+    if ( deleteFiles )
+    {
+        const QFileInfo info( directory );
+        const bool      removed = info.isSymLink() ? QFile::remove( directory ) : QDir( directory ).removeRecursively();
+        if ( !removed )
+        {
+            showError( "Delete Workflow", QString( "Could not delete the folder '%1'." ).arg( directory ) );
+            return false;
+        }
+    }
+
+    collection->deleteItem( workflow );
+    collection->updateConnectedEditors();
+    if ( auto* window = RiuMainWindow::instance() ) window->workflowDefinitionChanged( nullptr );
     return true;
 }
 
