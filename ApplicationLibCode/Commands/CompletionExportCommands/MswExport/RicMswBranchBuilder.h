@@ -178,6 +178,9 @@ std::vector<NodeSpan> segmentSpans( const std::vector<std::pair<double, double>>
 /// Segment nodes are placed at cell centres and adjusted by the segmentation intervals (min/max
 /// segment length). A COMPSEGS entry is embedded for each grid-cell intersection overlapping a bare
 /// perforation (no active valve), on the segment whose node is nearest the entry centre.
+/// heelMD is the outlet of the first segment. branchStartMD is where the segmentation of the branch
+/// starts: equal to heelMD, unless the heel is moved up to the tie-in of a lateral above the branch
+/// start. Perforation and segment interval depths above branchStartMD give no nodes.
 /// Optionally fills cellSegMap for later valve outlet-segment lookups.
 //--------------------------------------------------------------------------------------------------
 RigMswBranch buildMainBoreBranch( const RimWellPath*                                wellPath,
@@ -189,6 +192,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                   const std::string&                                infoType,
                                   double                                            heelMD,
                                   double                                            heelTVD,
+                                  double                                            branchStartMD,
                                   int                                               branchNumber,
                                   int&                                              segmentNumber,
                                   int                                               outletSegmentNumber,

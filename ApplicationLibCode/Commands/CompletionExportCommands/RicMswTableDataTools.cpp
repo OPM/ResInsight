@@ -270,7 +270,8 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
                                                                double                                        lastMD,
                                                                const std::vector<SegmentationInterval>&      intervals,
                                                                const std::vector<std::pair<double, double>>& singleSegmentRegions,
-                                                               std::vector<size_t>*                          ruleNodeToNode )
+                                                               std::vector<size_t>*                          ruleNodeToNode,
+                                                               const std::vector<std::pair<double, double>>& cellPieces )
 {
     const double tolerance = 1.0e-3;
 
@@ -297,8 +298,16 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
     };
 
     // A rule node is dropped if a required depth is closer than the min length of its segmentation interval (the
-    // tolerance if there is no min length), or if its single segment region contains a required depth
-    std::vector<bool> keepRuleNode( nodes.size(), true );
+    // tolerance if there is no min length), if its single segment region contains a required depth, or if it is the
+    // centre of a cell piece with the outlet or a required depth at both ends
+    const auto isBoundary = [&]( double md )
+    {
+        return std::abs( md - outletMD ) <= tolerance ||
+               std::ranges::any_of( required, [&]( double r ) { return std::abs( r - md ) <= tolerance; } );
+    };
+
+    std::vector<bool>                  keepRuleNode( nodes.size(), true );
+    std::vector<std::optional<double>> centrelessPieceEndMD( nodes.size() );
     for ( size_t i = 0; i < nodes.size(); ++i )
     {
         const double nodeMD      = nodes[i];
@@ -307,7 +316,16 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
         const auto*  region      = regionContaining( nodeMD );
         const bool   closeToReq  = std::ranges::any_of( required, [&]( double md ) { return std::abs( md - nodeMD ) < minDistance; } );
         const bool regionHasReq  = region && std::ranges::any_of( required, [&]( double md ) { return regionContaining( md ) == region; } );
-        keepRuleNode[i]          = !closeToReq && !regionHasReq;
+        const auto pieceBetweenReq = interval ? cellPieces.end()
+                                              : std::ranges::find_if( cellPieces,
+                                                                      [&]( const std::pair<double, double>& piece )
+                                                                      {
+                                                                          return nodeMD > piece.first && nodeMD < piece.second &&
+                                                                                 isBoundary( piece.first ) && isBoundary( piece.second );
+                                                                      } );
+        if ( pieceBetweenReq != cellPieces.end() ) centrelessPieceEndMD[i] = pieceBetweenReq->second;
+
+        keepRuleNode[i] = !closeToReq && !regionHasReq && !centrelessPieceEndMD[i].has_value();
     }
 
     std::vector<double> result = required;
@@ -322,9 +340,17 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
         ruleNodeToNode->clear();
         for ( size_t i = 0; i < nodes.size(); ++i )
         {
-            // A dropped rule node is served by the nearest required depth, inside its single segment region if any
+            // A dropped rule node is served by the nearest required depth, inside its single segment region if any.
+            // The centre node of a cell piece is served by the node at the end of the piece, as the segment of that
+            // node covers the piece. The node at the start of the piece is the end of the segment above it.
             std::vector<double> candidates = result;
-            if ( !keepRuleNode[i] )
+            double              searchMD   = nodes[i];
+            if ( centrelessPieceEndMD[i] )
+            {
+                candidates = required;
+                searchMD   = *centrelessPieceEndMD[i];
+            }
+            else if ( !keepRuleNode[i] )
             {
                 const auto* region = regionContaining( nodes[i] );
                 candidates.clear();
@@ -335,7 +361,7 @@ std::vector<double> RicMswTableDataTools::insertRequiredNodes( const std::vector
                 if ( candidates.empty() ) candidates = result;
             }
 
-            const auto   nearest = nearestNodeIndex( candidates, nodes[i] );
+            const auto   nearest = nearestNodeIndex( candidates, searchMD );
             const double target  = nearest ? candidates[*nearest] : nodes[i];
             ruleNodeToNode->push_back( std::ranges::lower_bound( result, target ) - result.begin() );
         }
@@ -371,14 +397,26 @@ std::optional<size_t> RicMswTableDataTools::upstreamNodeIndex( const std::vector
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::optional<size_t> RicMswTableDataTools::nearestNodeIndex( const std::vector<double>& nodes, double md )
+std::optional<size_t> RicMswTableDataTools::nearestNodeIndex( const std::vector<double>& nodes, double md, bool downstreamNodeWinsTies )
 {
+    // Distances closer than this are a tie, so that the choice does not depend on rounding
+    const double tieTolerance = 1.0e-6;
+
     std::optional<size_t> nearest;
     double                minDistance = std::numeric_limits<double>::infinity();
     for ( size_t i = 0; i < nodes.size(); ++i )
     {
         const double distance = std::abs( md - nodes[i] );
-        if ( distance < minDistance )
+        if ( downstreamNodeWinsTies )
+        {
+            const bool isTie = nearest && std::abs( distance - minDistance ) <= tieTolerance;
+            if ( !nearest || ( isTie ? nodes[i] > nodes[*nearest] : distance < minDistance ) )
+            {
+                minDistance = distance;
+                nearest     = i;
+            }
+        }
+        else if ( distance < minDistance )
         {
             minDistance = distance;
             nearest     = i;

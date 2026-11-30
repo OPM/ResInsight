@@ -429,6 +429,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                   const std::string&                                infoType,
                                   double                                            heelMD,
                                   double                                            heelTVD,
+                                  double                                            branchStartMD,
                                   int                                               branchNumber,
                                   int&                                              segmentNumber,
                                   int                                               outletSegmentNumber,
@@ -526,11 +527,11 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         }
     }
 
-    std::vector<double> nodes = RicMswTableDataTools::placeSegmentNodes( heelMD,
-                                                                         candidateNodes,
-                                                                         segmentationSettings.intervals,
-                                                                         cellPieces.empty() ? heelMD : cellPieces.back().second,
-                                                                         cellPieces.empty() ? heelMD : cellPieces.front().first );
+    // The rules are applied from the start of the branch, also if the heel is moved up to a lateral tie-in above it
+    const double        firstPieceMD = cellPieces.empty() ? branchStartMD : cellPieces.front().first;
+    const double        lastPieceMD  = cellPieces.empty() ? branchStartMD : cellPieces.back().second;
+    std::vector<double> nodes =
+        RicMswTableDataTools::placeSegmentNodes( branchStartMD, candidateNodes, segmentationSettings.intervals, lastPieceMD, firstPieceMD );
 
     const double inf                = std::numeric_limits<double>::infinity();
     double       firstPerforationMD = inf;
@@ -570,17 +571,23 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
             if ( segmentationSettings.singleSegmentAfterLastPerforation ) singleSegmentRegions.push_back( { lastPerforationMD, inf } );
         }
 
+        // Only the tie-in of a lateral gives a node above the start of the branch, when the heel is moved up to it
         std::vector<double> requiredMDs;
+        const auto          addRequiredMD = [&]( double md )
+        {
+            if ( md >= branchStartMD - segmentLengthThreshold ) requiredMDs.push_back( md );
+        };
+
         for ( const auto* perf : perforationIntervals )
         {
             if ( exportDate && !perf->isActiveOnDate( *exportDate ) ) continue;
-            requiredMDs.push_back( perf->startMD() );
-            requiredMDs.push_back( perf->endMD() );
+            addRequiredMD( perf->startMD() );
+            addRequiredMD( perf->endMD() );
         }
         for ( const auto& [intervalStartMD, intervalEndMD] : customSegmentIntervals )
         {
-            requiredMDs.push_back( intervalStartMD );
-            requiredMDs.push_back( intervalEndMD );
+            addRequiredMD( intervalStartMD );
+            addRequiredMD( intervalEndMD );
         }
         for ( const auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
         {
@@ -595,7 +602,8 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                                            cellPieces.back().second,
                                                            segmentationSettings.intervals,
                                                            singleSegmentRegions,
-                                                           &ruleNodeToNode );
+                                                           &ruleNodeToNode,
+                                                           cellPieces );
 
         std::vector<bool> servesPiece( nodes.size(), false );
         for ( auto& span : spans )
@@ -670,12 +678,13 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         result.push_back( std::move( seg ) );
     }
 
-    // COMPSEGS rows go to the segment with the node nearest the row centre, as the simulator assigns them
+    // COMPSEGS rows go to the segment with the node nearest the row centre, as the simulator assigns them. A row
+    // equally near two nodes goes to the downstream node, as for the cell piece it is part of.
     for ( const auto& cellCompsegs : compsegsPerCell )
     {
         for ( const auto& ci : cellCompsegs )
         {
-            if ( auto nodeIndex = RicMswTableDataTools::nearestNodeIndex( nodes, 0.5 * ( ci.distanceStart + ci.distanceEnd ) ) )
+            if ( auto nodeIndex = RicMswTableDataTools::nearestNodeIndex( nodes, 0.5 * ( ci.distanceStart + ci.distanceEnd ), true ) )
             {
                 result[*nodeIndex].intersections.push_back( ci );
             }

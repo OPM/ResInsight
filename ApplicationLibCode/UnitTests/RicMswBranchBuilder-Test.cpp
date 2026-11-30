@@ -368,6 +368,19 @@ TEST( RicMswBranchBuilder, NearestNodeIndex_TieGoesToFirstNode )
     EXPECT_EQ( std::optional<size_t>( 0 ), RicMswTableDataTools::nearestNodeIndex( { 10.0, 20.0 }, 15.0 ) );
 }
 
+TEST( RicMswBranchBuilder, NearestNodeIndex_TieGoesToDownstreamNode )
+{
+    EXPECT_EQ( std::optional<size_t>( 1 ), RicMswTableDataTools::nearestNodeIndex( { 10.0, 20.0 }, 15.0, true ) );
+    EXPECT_EQ( std::optional<size_t>( 0 ), RicMswTableDataTools::nearestNodeIndex( { 20.0, 10.0 }, 15.0, true ) );
+
+    // A tie on depths that are not exactly represented
+    EXPECT_EQ( std::optional<size_t>( 1 ), RicMswTableDataTools::nearestNodeIndex( { 3600.1, 3610.3 }, 0.5 * ( 3600.1 + 3610.3 ), true ) );
+
+    // Not a tie
+    EXPECT_EQ( std::optional<size_t>( 0 ), RicMswTableDataTools::nearestNodeIndex( { 10.0, 20.0 }, 14.9, true ) );
+    EXPECT_FALSE( RicMswTableDataTools::nearestNodeIndex( {}, 10.0, true ).has_value() );
+}
+
 //==================================================================================================
 // Required node tests
 //==================================================================================================
@@ -420,6 +433,31 @@ TEST( RicMswBranchBuilder, InsertRequiredNodes_DropsRuleNodesOfSingleSegmentRegi
                                                           { { 0.0, 25.0 }, { 42.0, 60.0 } },
                                                           &mapping ) );
     EXPECT_EQ( ( std::vector<size_t>{ 0, 4, 5 } ), mapping );
+}
+
+TEST( RicMswBranchBuilder, InsertRequiredNodes_DropsCentreNodeOfCellPieceBetweenRequiredDepths )
+{
+    // Pieces 0-20, 20-30 and 30-80 have centre nodes. The first starts at the outlet and ends at a required depth, the second
+    // is between required depths, the third ends at a depth that is not required.
+    const std::vector<double>                    nodes  = { 10.0, 25.0, 55.0 };
+    const std::vector<std::pair<double, double>> pieces = { { 0.0, 20.0 }, { 20.0, 30.0 }, { 30.0, 80.0 } };
+
+    std::vector<size_t> mapping;
+    EXPECT_EQ( ( std::vector<double>{ 20.0, 30.0, 55.0 } ),
+               RicMswTableDataTools::insertRequiredNodes( nodes, { 20.0, 30.0 }, 0.0, 80.0, {}, {}, &mapping, pieces ) );
+    // A piece without its centre node is served by the node at its end, as the segment of the node at its start is above it
+    EXPECT_EQ( ( std::vector<size_t>{ 0, 1, 2 } ), mapping );
+
+    // The choice does not depend on the centre being exactly between the nodes
+    const std::vector<std::pair<double, double>> unevenPieces = { { 0.0, 20.1 }, { 20.1, 30.37 }, { 30.37, 80.0 } };
+    EXPECT_EQ( ( std::vector<double>{ 20.1, 30.37, 55.0 } ),
+               RicMswTableDataTools::insertRequiredNodes( { 10.0, 22.0, 55.0 }, { 20.1, 30.37 }, 0.0, 80.0, {}, {}, &mapping, unevenPieces ) );
+    EXPECT_EQ( ( std::vector<size_t>{ 0, 1, 2 } ), mapping );
+
+    // A segmentation interval governs its nodes, so the node is kept
+    const std::vector<RicMswTableDataTools::SegmentationInterval> intervals = { { 20.0, 30.0, std::nullopt, std::nullopt, 10.0 } };
+    EXPECT_EQ( ( std::vector<double>{ 20.0, 25.0, 30.0, 55.0 } ),
+               RicMswTableDataTools::insertRequiredNodes( { 25.0, 55.0 }, { 20.0, 30.0 }, 0.0, 80.0, intervals, {}, nullptr, pieces ) );
 }
 
 //==================================================================================================

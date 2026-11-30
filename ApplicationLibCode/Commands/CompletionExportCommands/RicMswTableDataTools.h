@@ -100,9 +100,13 @@ std::vector<double> collapseNodesOutsidePerforations( const std::vector<double>&
 ///  - a required depth is closer than the min length of the segmentation interval it is inside (the
 ///    tolerance if there is no min length)
 ///  - it is inside a single segment region (exclusive bounds) that contains a required depth
+///  - it is inside a cell piece (exclusive bounds) that starts and ends at the outlet or a required
+///    depth, and no segmentation interval applies to it. The piece is then covered by the nodes at
+///    its ends, instead of an extra node in the middle.
 /// If ruleNodeToNode is given, it is set to the index in the returned nodes of the node serving each
 /// rule node: the rule node itself, or for a dropped rule node the nearest required depth (inside its
-/// single segment region if it has one).
+/// single segment region if it has one). The centre node of a cell piece is served by the node at the
+/// end of the piece, as the segment of that node covers the piece.
 //--------------------------------------------------------------------------------------------------
 std::vector<double> insertRequiredNodes( const std::vector<double>&                    nodes,
                                          const std::vector<double>&                    requiredMDs,
@@ -110,7 +114,8 @@ std::vector<double> insertRequiredNodes( const std::vector<double>&             
                                          double                                        lastMD,
                                          const std::vector<SegmentationInterval>&      intervals            = {},
                                          const std::vector<std::pair<double, double>>& singleSegmentRegions = {},
-                                         std::vector<size_t>*                          ruleNodeToNode       = nullptr );
+                                         std::vector<size_t>*                          ruleNodeToNode       = nullptr,
+                                         const std::vector<std::pair<double, double>>& cellPieces           = {} );
 
 //--------------------------------------------------------------------------------------------------
 /// Index of the nearest node upstream of md, i.e. the node with the largest MD not greater than md.
@@ -121,9 +126,12 @@ std::optional<size_t> upstreamNodeIndex( const std::vector<double>& nodes, doubl
 
 //--------------------------------------------------------------------------------------------------
 /// Index of the node nearest to md, the first node wins ties. Mirrors the COMPSEGS connection to
-/// segment assignment in OPM (Compsegs.cpp). Returns std::nullopt if there are no nodes.
+/// segment assignment in OPM (Compsegs.cpp). If downstreamNodeWinsTies is set, the node with the
+/// largest MD wins when two nodes are equally near: the segment of a node covers the pipe above the
+/// node, so a cell between two nodes belongs to the segment of the downstream node.
+/// Returns std::nullopt if there are no nodes.
 //--------------------------------------------------------------------------------------------------
-std::optional<size_t> nearestNodeIndex( const std::vector<double>& nodes, double md );
+std::optional<size_t> nearestNodeIndex( const std::vector<double>& nodes, double md, bool downstreamNodeWinsTies = false );
 
 double tvdFromMeasuredDepth( const RimWellPath* wellPath, double measuredDepth );
 
