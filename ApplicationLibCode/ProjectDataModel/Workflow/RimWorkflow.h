@@ -131,6 +131,7 @@ public:
     std::expected<void, QString>      save();
     QStringList                       saveInPlaceWarnings() const;
     std::expected<void, QString>      saveAs( const QString& directory );
+    std::expected<void, QString>      rename( const QString& newName );
     std::expected<QString, QString>   editDirectory();
     QByteArray                        definitionJsonForSave() const;
     std::expected<RunSource, QString> prepareRunSource( const QString& runDirectory );
