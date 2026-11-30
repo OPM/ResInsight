@@ -73,6 +73,11 @@ RimPerforationInterval::RimPerforationInterval()
     // resolves to a CellFilter object (same pattern as `valve.template()`). The setter goes
     // through RimcPerforationInterval_addFilter ("AddFilter").
     CAF_PDM_InitFieldNoDefault( &m_cellFilter, "CellFilter", "Cell Filter" );
+    CAF_PDM_InitField( &m_showOnlyFilteredParts, "ShowOnlyFilteredParts", false, "Show Only Filtered Parts" );
+    m_showOnlyFilteredParts.uiCapability()->setUiToolTip(
+        "Hide the parts of the perforation in cells rejected by the cell filter. The filter is evaluated on the case\n"
+        "and time step shown in the view. Unlike the completion export, parts in inactive cells and outside the grid\n"
+        "are still shown." );
 
     nameField()->uiCapability()->setUiReadOnly( true );
 
@@ -271,6 +276,56 @@ RimCellFilter* RimPerforationInterval::cellFilter() const
 void RimPerforationInterval::setCellFilter( RimCellFilter* filter )
 {
     m_cellFilter = filter;
+
+    if ( m_showOnlyFilteredParts() )
+    {
+        // "Show Only Filtered Parts" has no meaning without a filter
+        if ( !filter ) setShowOnlyFilteredParts( false );
+
+        if ( auto* project = RimProject::current() ) project->scheduleCreateDisplayModelAndRedrawAllViews();
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimPerforationInterval::showOnlyFilteredParts() const
+{
+    return m_showOnlyFilteredParts();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimPerforationInterval::markCellFilterDeleted()
+{
+    m_cellFilterDeleted = true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The caller is responsible for recomputing the completions and redrawing the views.
+//--------------------------------------------------------------------------------------------------
+bool RimPerforationInterval::resetIfCellFilterDeleted()
+{
+    if ( !m_cellFilterDeleted ) return false;
+
+    m_cellFilterDeleted = false;
+
+    // A new filter may have been assigned after the deletion
+    if ( m_cellFilter() ) return false;
+
+    // "Show Only Filtered Parts" has no meaning without a filter
+    if ( m_showOnlyFilteredParts() ) setShowOnlyFilteredParts( false );
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Sets the value only. The caller is responsible for redrawing the views.
+//--------------------------------------------------------------------------------------------------
+void RimPerforationInterval::setShowOnlyFilteredParts( bool show )
+{
+    m_showOnlyFilteredParts = show;
+    updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -357,6 +412,18 @@ void RimPerforationInterval::applyOffset( double offsetMD )
 //--------------------------------------------------------------------------------------------------
 void RimPerforationInterval::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
+    if ( changedField == &m_showOnlyFilteredParts )
+    {
+        if ( auto* project = RimProject::current() ) project->scheduleCreateDisplayModelAndRedrawAllViews();
+        return;
+    }
+
+    if ( changedField == &m_cellFilter && !m_cellFilter() )
+    {
+        // "Show Only Filtered Parts" has no meaning without a filter
+        m_showOnlyFilteredParts = false;
+    }
+
     if ( changedField == &m_startMD || changedField == &m_endMD )
     {
         for ( RimWellPathValve* valve : m_valves() )
@@ -419,6 +486,8 @@ void RimPerforationInterval::defineUiOrdering( QString uiConfigName, caf::PdmUiO
 
     auto filterGrp = uiOrdering.addNewGroup( "Cell Filter" );
     filterGrp->add( &m_cellFilter );
+    filterGrp->add( &m_showOnlyFilteredParts );
+    m_showOnlyFilteredParts.uiCapability()->setUiReadOnly( !m_cellFilter() );
 
     auto dateGrp = uiOrdering.addNewGroup( "Date Settings" );
     dateGrp->setCollapsedByDefault();

@@ -81,6 +81,10 @@ public:
 
     static std::optional<QDateTime> exportDateForTimeStep( const RimEclipseCase* eclipseCase, size_t timeStepIndex );
 
+    // The last time step of the case at or before the export date. The first time step when no date is given,
+    // or when the date is before all time steps.
+    static size_t timeStepForExportDate( const RimEclipseCase* eclipseCase, const std::optional<QDateTime>& exportDate );
+
 private:
     static void exportWellPathFractureReport( RimEclipseCase*                                   sourceCase,
                                               QFilePtr                                          exportFile,

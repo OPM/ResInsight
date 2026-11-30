@@ -16,25 +16,26 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "RicPerforationCellFilterEvaluator.h"
+#include "RigPerforationCellFilterEvaluator.h"
 
 #include "RigCellFilterInterface.h"
 #include "RigEclipseCaseData.h"
 #include "RigGridBase.h"
 #include "RigMainGrid.h"
 
-#include "RimEclipseCase.h"
-
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RicPerforationCellFilterEvaluator::RicPerforationCellFilterEvaluator( RigCellFilterInterface* filter, const RimEclipseCase* eclipseCase )
+RigPerforationCellFilterEvaluator::RigPerforationCellFilterEvaluator( RigCellFilterInterface*   filter,
+                                                                      const RigEclipseCaseData* caseData,
+                                                                      size_t                    timeStepIndex )
     : m_filter( filter )
-    , m_eclipseCase( eclipseCase )
+    , m_caseData( caseData )
+    , m_timeStepIndex( timeStepIndex )
     , m_enabled( false )
     , m_rejectedCellCount( 0 )
 {
-    if ( m_filter && m_eclipseCase && m_eclipseCase->eclipseCaseData() && m_eclipseCase->eclipseCaseData()->mainGrid() )
+    if ( m_filter && m_caseData && m_caseData->mainGrid() )
     {
         m_enabled = m_filter->isActive();
     }
@@ -43,7 +44,7 @@ RicPerforationCellFilterEvaluator::RicPerforationCellFilterEvaluator( RigCellFil
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicPerforationCellFilterEvaluator::isEnabled() const
+bool RigPerforationCellFilterEvaluator::isEnabled() const
 {
     return m_enabled;
 }
@@ -51,11 +52,11 @@ bool RicPerforationCellFilterEvaluator::isEnabled() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicPerforationCellFilterEvaluator::includesGlobalCell( size_t globalCellIndex ) const
+bool RigPerforationCellFilterEvaluator::includesGlobalCell( size_t globalCellIndex ) const
 {
     if ( !m_enabled ) return true;
 
-    const RigMainGrid* mainGrid = m_eclipseCase->eclipseCaseData()->mainGrid();
+    const RigMainGrid* mainGrid = m_caseData->mainGrid();
 
     if ( globalCellIndex >= mainGrid->totalCellCount() )
     {
@@ -86,7 +87,7 @@ bool RicPerforationCellFilterEvaluator::includesGlobalCell( size_t globalCellInd
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-size_t RicPerforationCellFilterEvaluator::rejectedCellCount() const
+size_t RigPerforationCellFilterEvaluator::rejectedCellCount() const
 {
     return m_rejectedCellCount;
 }
@@ -94,20 +95,19 @@ size_t RicPerforationCellFilterEvaluator::rejectedCellCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const cvf::UByteArray* RicPerforationCellFilterEvaluator::maskForGrid( int gridIndex ) const
+const cvf::UByteArray* RigPerforationCellFilterEvaluator::maskForGrid( int gridIndex ) const
 {
     auto it = m_visibilityByGridIndex.find( gridIndex );
     if ( it != m_visibilityByGridIndex.end() ) return it->second.p();
 
-    const RigEclipseCaseData* caseData = m_eclipseCase->eclipseCaseData();
-    if ( !caseData || gridIndex < 0 || static_cast<size_t>( gridIndex ) >= caseData->gridCount() ) return nullptr;
+    if ( !m_caseData || gridIndex < 0 || static_cast<size_t>( gridIndex ) >= m_caseData->gridCount() ) return nullptr;
 
-    const RigGridBase* grid = caseData->grid( static_cast<size_t>( gridIndex ) );
+    const RigGridBase* grid = m_caseData->grid( static_cast<size_t>( gridIndex ) );
     if ( !grid ) return nullptr;
 
     cvf::ref<cvf::UByteArray> mask = new cvf::UByteArray( grid->cellCount() );
     mask->setAll( 1 );
-    m_filter->updateCellVisibility( mask.p(), grid, 0 );
+    m_filter->updateCellVisibility( mask.p(), grid, m_timeStepIndex, m_caseData->ownerCase() );
     auto inserted = m_visibilityByGridIndex.emplace( gridIndex, mask );
     return inserted.first->second.p();
 }

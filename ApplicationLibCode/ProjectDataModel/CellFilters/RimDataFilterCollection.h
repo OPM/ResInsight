@@ -42,6 +42,8 @@ class RimDataFilterCollection : public caf::PdmObjectCollection<RimCellFilter>
 
 public:
     caf::Signal<> filtersChanged; // add / remove / reorder / child changed
+    // A filter of the collection has changed, or has replaced the filters combined into it. Sent before filtersChanged.
+    caf::Signal<const RimCellFilter*> filterChanged;
 
     RimDataFilterCollection();
     ~RimDataFilterCollection() override;

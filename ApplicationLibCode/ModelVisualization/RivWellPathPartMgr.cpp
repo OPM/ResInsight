@@ -24,10 +24,14 @@
 
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
+#include "RigPerforationCellFilterEvaluator.h"
 #include "RigVirtualPerforationTransmissibilities.h"
+#include "Well/RigWellLogExtractor.h"
 #include "Well/RigWellPath.h"
+#include "Well/RigWellPathIntersectionTools.h"
 
 #include "Rim3dWellLogCurveCollection.h"
+#include "RimCellFilter.h"
 #include "RimEclipseCase.h"
 #include "RimEclipseView.h"
 #include "RimFishbones.h"
@@ -92,7 +96,57 @@
 #include "cvfTransform.h"
 #include "cvfqtUtils.h"
 
+#include <algorithm>
 #include <cmath>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// The parts of [startMD, endMD] outside the cells rejected by the evaluator. Parts of the interval
+/// not inside any grid cell are kept, as the filter only applies to cells.
+//--------------------------------------------------------------------------------------------------
+std::vector<std::pair<double, double>> perforationRangesOutsideRejectedCells( double                             startMD,
+                                                                              double                             endMD,
+                                                                              const RigWellPath&                 wellPathGeometry,
+                                                                              const QString&                     wellPathName,
+                                                                              const RigEclipseCaseData&          caseData,
+                                                                              RigPerforationCellFilterEvaluator& evaluator )
+{
+    const auto [points, measuredDepths] = wellPathGeometry.clippedPointSubset( startMD, endMD );
+    auto intersections = RigWellPathIntersectionTools::findCellIntersectionInfosAlongPath( &caseData, wellPathName, points, measuredDepths );
+    std::ranges::sort( intersections, {}, &WellPathCellIntersectionInfo::startMD );
+
+    // Merge rejected cells separated by tiny numerical gaps, and skip tiny visible slivers, to avoid
+    // seams and degenerate cylinders
+    constexpr double mergeToleranceMD = 1.0e-3;
+
+    std::vector<std::pair<double, double>> rejectedRanges;
+    for ( const auto& cell : intersections )
+    {
+        if ( cell.startMD >= cell.endMD || evaluator.includesGlobalCell( cell.globCellIndex ) ) continue;
+
+        if ( !rejectedRanges.empty() && cell.startMD <= rejectedRanges.back().second + mergeToleranceMD )
+        {
+            rejectedRanges.back().second = std::max( rejectedRanges.back().second, cell.endMD );
+        }
+        else
+        {
+            rejectedRanges.emplace_back( cell.startMD, cell.endMD );
+        }
+    }
+
+    std::vector<std::pair<double, double>> visibleRanges;
+    double                                 currentMD = startMD;
+    for ( const auto& [rejectedStartMD, rejectedEndMD] : rejectedRanges )
+    {
+        if ( rejectedStartMD - currentMD > mergeToleranceMD ) visibleRanges.emplace_back( currentMD, rejectedStartMD );
+        currentMD = std::max( currentMD, rejectedEndMD );
+    }
+    if ( endMD - currentMD > mergeToleranceMD ) visibleRanges.emplace_back( currentMD, endMD );
+
+    return visibleRanges;
+}
+} // namespace
 
 // MSW segment visualization scaling constants
 const double MSW_SEGMENT_RADIUS_SCALE = 1.1; // Segment radius relative to well path radius
@@ -396,23 +450,22 @@ void RivWellPathPartMgr::appendPerforationsToModel( cvf::ModelBasicList*        
     RigWellPath* wellPathGeometry = m_rimWellPath->wellPathGeometry();
     if ( !wellPathGeometry ) return;
 
-    QDateTime currentTimeStamp;
-    if ( m_rimView )
-    {
-        auto rimCase = m_rimView->ownerCase();
+    auto* rimCase     = m_rimView ? m_rimView->ownerCase() : nullptr;
+    auto* eclipseCase = dynamic_cast<RimEclipseCase*>( rimCase );
 
-        if ( rimCase )
-        {
-            std::vector<QDateTime> timeStamps = rimCase->timeStepDates();
-            if ( timeStepIndex < timeStamps.size() )
-            {
-                currentTimeStamp = timeStamps[timeStepIndex];
-            }
-        }
+    // Shared by perforations using the same filter, so each filter is evaluated once per grid and time step
+    std::map<RimCellFilter*, RigPerforationCellFilterEvaluator> filterEvaluators;
+
+    QDateTime currentTimeStamp;
+    if ( rimCase )
+    {
+        const auto timeStamps = rimCase->timeStepDates();
+        if ( timeStepIndex < timeStamps.size() ) currentTimeStamp = timeStamps[timeStepIndex];
     }
 
     // Since we're using the index of measured depths to find the index of a point, ensure they're equal
     CAF_ASSERT( wellPathGeometry->measuredDepths().size() == wellPathGeometry->wellPathPoints().size() );
+    if ( wellPathGeometry->measuredDepths().empty() ) return;
 
     double wellPathRadius    = this->wellPathRadius( characteristicCellSize, wellPathCollection );
     double perforationRadius = wellPathRadius * 1.2;
@@ -420,51 +473,44 @@ void RivWellPathPartMgr::appendPerforationsToModel( cvf::ModelBasicList*        
     std::vector<RimPerforationInterval*> perforations = m_rimWellPath->descendantsIncludingThisOfType<RimPerforationInterval>();
     for ( RimPerforationInterval* perforation : perforations )
     {
-        using namespace std;
-
         if ( !perforation->isChecked() ) continue;
         if ( perforation->startMD() > perforation->endMD() ) continue;
 
         if ( !perforation->isActiveOnDate( currentTimeStamp ) ) continue;
 
-        double             horizontalLengthAlongWellPath = 0.0;
-        vector<cvf::Vec3d> perfIntervalCL;
+        for ( const auto& [startMD, endMD] : visiblePerforationRanges( *perforation, eclipseCase, timeStepIndex, filterEvaluators ) )
         {
-            pair<vector<cvf::Vec3d>, vector<double>> perfintervalCoordsAndMD =
-                wellPathGeometry->clippedPointSubset( perforation->startMD(), perforation->endMD(), &horizontalLengthAlongWellPath );
-            perfIntervalCL = perfintervalCoordsAndMD.first;
-        }
+            double horizontalLengthAlongWellPath = 0.0;
+            const auto [centerLine, measuredDepths] = wellPathGeometry->clippedPointSubset( startMD, endMD, &horizontalLengthAlongWellPath );
+            if ( centerLine.size() < 2 ) continue;
 
-        if ( perfIntervalCL.size() < 2 ) continue;
-
-        vector<cvf::Vec3d> perfIntervalCLDiplayCS;
-        if ( doFlatten )
-        {
-            cvf::Vec3d         dummy;
-            vector<cvf::Mat4d> flatningCSs =
-                RivSectionFlattener::calculateFlatteningCSsForPolyline( perfIntervalCL,
-                                                                        cvf::Vec3d::Z_AXIS,
-                                                                        { horizontalLengthAlongWellPath, 0.0, perfIntervalCL[0].z() },
-                                                                        &dummy );
-
-            for ( size_t cIdx = 0; cIdx < perfIntervalCL.size(); ++cIdx )
+            std::vector<cvf::Vec3d> displayCenterLine;
+            if ( doFlatten )
             {
-                auto clpoint = perfIntervalCL[cIdx].getTransformedPoint( flatningCSs[cIdx] );
-                perfIntervalCLDiplayCS.push_back( displayCoordTransform->scaleToDisplaySize( clpoint ) );
+                cvf::Vec3d dummy;
+                const auto flatteningTransforms =
+                    RivSectionFlattener::calculateFlatteningCSsForPolyline( centerLine,
+                                                                            cvf::Vec3d::Z_AXIS,
+                                                                            { horizontalLengthAlongWellPath, 0.0, centerLine.front().z() },
+                                                                            &dummy );
+                for ( size_t i = 0; i < centerLine.size(); ++i )
+                {
+                    const auto point = centerLine[i].getTransformedPoint( flatteningTransforms[i] );
+                    displayCenterLine.push_back( displayCoordTransform->scaleToDisplaySize( point ) );
+                }
             }
-        }
-        else
-        {
-            for ( cvf::Vec3d& point : perfIntervalCL )
+            else
             {
-                perfIntervalCLDiplayCS.push_back( displayCoordTransform->transformToDisplayCoord( point ) );
+                for ( const auto& point : centerLine )
+                {
+                    displayCenterLine.push_back( displayCoordTransform->transformToDisplayCoord( point ) );
+                }
             }
-        }
-        {
+
             cvf::ref<RivObjectSourceInfo> objectSourceInfo = new RivObjectSourceInfo( perforation );
 
             cvf::Collection<cvf::Part> parts;
-            RivPipeGeometryGenerator::cylinderWithCenterLineParts( &parts, perfIntervalCLDiplayCS, cvf::Color3f::GREEN, perforationRadius );
+            RivPipeGeometryGenerator::cylinderWithCenterLineParts( &parts, displayCenterLine, cvf::Color3f::GREEN, perforationRadius );
             for ( auto part : parts )
             {
                 part->setSourceInfo( objectSourceInfo.p() );
@@ -476,6 +522,45 @@ void RivWellPathPartMgr::appendPerforationsToModel( cvf::ModelBasicList*        
     }
 
     appendValvesToModel( model, m_rimWellPath->valveCollection()->activeValves(), wellPathRadius, displayCoordTransform );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The MD ranges to draw for a perforation. With "Show Only Filtered Parts", the parts inside cells
+/// rejected by the perforation's cell filter at the given time step are removed, using the same
+/// evaluation as the export.
+//--------------------------------------------------------------------------------------------------
+RivWellPathPartMgr::MdRanges
+    RivWellPathPartMgr::visiblePerforationRanges( const RimPerforationInterval&                                perforation,
+                                                  RimEclipseCase*                                              eclipseCase,
+                                                  size_t                                                       timeStepIndex,
+                                                  std::map<RimCellFilter*, RigPerforationCellFilterEvaluator>& evaluators )
+{
+    const double startMD = perforation.startMD();
+    const double endMD   = perforation.endMD();
+
+    auto*       filter           = perforation.cellFilter();
+    const auto* caseData         = eclipseCase ? eclipseCase->eclipseCaseData() : nullptr;
+    const auto* wellPathGeometry = m_rimWellPath ? m_rimWellPath->wellPathGeometry() : nullptr;
+    if ( !perforation.showOnlyFilteredParts() || !filter || !filter->isActive() || !caseData || !caseData->mainGrid() || !wellPathGeometry )
+    {
+        return { { startMD, endMD } };
+    }
+
+    if ( auto it = m_perforationRangeCache.find( &perforation ); it != m_perforationRangeCache.end() )
+    {
+        const auto& entry = it->second;
+        if ( entry.perforation.p() == &perforation && entry.filter.p() == filter && entry.eclipseCase.p() == eclipseCase &&
+             entry.startMD == startMD && entry.endMD == endMD && ( entry.timeStepIndex == timeStepIndex || !filter->isDynamic() ) )
+        {
+            return entry.ranges;
+        }
+    }
+
+    auto& evaluator = evaluators.try_emplace( filter, filter, caseData, timeStepIndex ).first->second;
+    auto  ranges = perforationRangesOutsideRejectedCells( startMD, endMD, *wellPathGeometry, m_rimWellPath->name(), *caseData, evaluator );
+
+    m_perforationRangeCache[&perforation] = { &perforation, filter, eclipseCase, startMD, endMD, timeStepIndex, ranges };
+    return ranges;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1019,6 +1104,9 @@ void RivWellPathPartMgr::appendStaticGeometryPartsToModel( cvf::ModelBasicList* 
                                                            double                            characteristicCellSize,
                                                            const cvf::BoundingBox&           wellPathClipBoundingBox )
 {
+    // A static rebuild is scheduled whenever perforations or cell filters change
+    m_perforationRangeCache.clear();
+
     if ( !isWellPathEnabled( wellPathClipBoundingBox ) ) return;
 
     // The pipe geometry needs to be rebuilt on scale change to keep the pipes round
@@ -1072,6 +1160,9 @@ void RivWellPathPartMgr::appendFlattenedStaticGeometryPartsToModel( cvf::ModelBa
                                                                     double                            characteristicCellSize,
                                                                     const cvf::BoundingBox&           wellPathClipBoundingBox )
 {
+    // A static rebuild is scheduled whenever perforations or cell filters change
+    m_perforationRangeCache.clear();
+
     if ( !wellPathClipBoundingBox.isValid() ) return;
     if ( !isWellPathWithinBoundingBox( wellPathClipBoundingBox ) ) return;
 

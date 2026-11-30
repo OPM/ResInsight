@@ -72,6 +72,14 @@ public:
 
     RimCellFilter* cellFilter() const;
     void           setCellFilter( RimCellFilter* filter );
+    bool           showOnlyFilteredParts() const;
+    void           setShowOnlyFilteredParts( bool show );
+
+    // Deleting a cell filter clears the reference to it without notifying the perforation. The filter marks the
+    // perforations referring to it when deleted. resetIfCellFilterDeleted() returns true if the filter has been
+    // deleted since the last call, and resets the settings depending on the filter.
+    void markCellFilterDeleted();
+    bool resetIfCellFilterDeleted();
 
     // RimWellPathCompletionInterface overrides
     bool                              isEnabled() const override;
@@ -106,6 +114,8 @@ private:
     caf::PdmChildArrayField<RimWellPathValve*> m_valves;
 
     caf::PdmPtrField<RimCellFilter*> m_cellFilter;
+    caf::PdmField<bool>              m_showOnlyFilteredParts;
+    bool                             m_cellFilterDeleted = false;
 
     caf::PdmField<bool> m_startOfHistory_OBSOLETE;
 };

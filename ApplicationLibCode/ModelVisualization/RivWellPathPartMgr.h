@@ -24,6 +24,10 @@
 #include "cvfBoundingBox.h"
 #include "cvfCollection.h"
 
+#include <map>
+#include <utility>
+#include <vector>
+
 namespace cvf
 {
 class Part;
@@ -50,6 +54,9 @@ class Riv3dWellLogPlanePartMgr;
 class RivWellConnectionFactorPartMgr;
 class RimWellMeasurementInView;
 class RimWellPathValve;
+class RimCellFilter;
+class RimEclipseCase;
+class RigPerforationCellFilterEvaluator;
 
 class QDateTime;
 
@@ -140,7 +147,30 @@ private:
 
     bool isWellPathEnabled( const cvf::BoundingBox& wellPathClipBoundingBox ) const;
 
+    using MdRanges = std::vector<std::pair<double, double>>;
+    MdRanges visiblePerforationRanges( const RimPerforationInterval&                                perforation,
+                                       RimEclipseCase*                                              eclipseCase,
+                                       size_t                                                       timeStepIndex,
+                                       std::map<RimCellFilter*, RigPerforationCellFilterEvaluator>& evaluators );
+
 private:
+    // Visible MD ranges of perforations drawn with "Show Only Filtered Parts", cleared when static geometry is
+    // rebuilt. Ranges for filters that do not change with time are reused across time steps.
+    // The map is keyed on the perforation address. The entry tracks the perforation, filter and case with PDM
+    // pointers, which are nulled when the object is deleted, so a stale entry never matches a new object that
+    // reuses the address of a deleted one.
+    struct PerforationRangeCacheEntry
+    {
+        caf::PdmConstPointer<RimPerforationInterval> perforation;
+        caf::PdmConstPointer<RimCellFilter>          filter;
+        caf::PdmConstPointer<RimEclipseCase>         eclipseCase;
+        double                                       startMD       = 0.0;
+        double                                       endMD         = 0.0;
+        size_t                                       timeStepIndex = 0;
+        MdRanges                                     ranges;
+    };
+    std::map<const RimPerforationInterval*, PerforationRangeCacheEntry> m_perforationRangeCache;
+
     caf::PdmPointer<RimWellPath> m_rimWellPath;
     caf::PdmPointer<Rim3dView>   m_rimView;
 

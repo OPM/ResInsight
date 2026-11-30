@@ -50,6 +50,7 @@ class RigGridBase;
 class RigMainGrid;
 class RigVirtualPerforationTransmissibilities;
 class RimCaseCollection;
+class RimCellFilter;
 class RimDataFilterCollection;
 class RimEclipseContourMapView;
 class RimEclipseContourMapViewCollection;
@@ -199,6 +200,8 @@ protected:
 private:
     void                    createTimeStepFormatString();
     std::vector<Rim3dView*> allSpecialViews() const override;
+    void                    onDataFiltersChanged( const caf::SignalEmitter* emitter );
+    void                    onDataFilterChanged( const caf::SignalEmitter* emitter, const RimCellFilter* filter );
 
     void buildResultChildNodes();
 

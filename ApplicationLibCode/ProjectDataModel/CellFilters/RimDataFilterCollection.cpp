@@ -45,6 +45,7 @@ CAF_PDM_SOURCE_INIT( RimDataFilterCollection, "DataFilterCollection" );
 //--------------------------------------------------------------------------------------------------
 RimDataFilterCollection::RimDataFilterCollection()
     : filtersChanged( this )
+    , filterChanged( this )
 {
     CAF_PDM_InitScriptableObject( "Data Filters", ":/CellFilter.png" );
 
@@ -181,6 +182,8 @@ RimCombinedFilter* RimDataFilterCollection::combineFilters( const std::vector<Ri
         combined->addFilter( child );
     }
 
+    // The objects referring to the combined filters now refer to the combined filter
+    filterChanged.send( combined );
     onItemsChanged();
     updateConnectedEditors();
     return combined;
@@ -349,7 +352,8 @@ void RimDataFilterCollection::connectChildSignal( RimCellFilter* child )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimDataFilterCollection::onChildFilterChanged( const caf::SignalEmitter* /*emitter*/ )
+void RimDataFilterCollection::onChildFilterChanged( const caf::SignalEmitter* emitter )
 {
+    if ( auto* filter = dynamic_cast<const RimCellFilter*>( emitter ) ) filterChanged.send( filter );
     filtersChanged.send();
 }
