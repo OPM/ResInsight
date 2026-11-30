@@ -702,9 +702,7 @@ cvf::Vec3d RimStimPlanModel::computeFractureDirectionNormal( RimWellPath* wellPa
     CAF_ASSERT( wellPathGeometry );
 
     // Find the well path points closest to the anchor position
-    cvf::Vec3d p1;
-    cvf::Vec3d p2;
-    wellPathGeometry->twoClosestPoints( position, &p1, &p2 );
+    const auto [p1, p2] = wellPathGeometry->twoClosestPoints( position );
     RiaLogging::info( QString( "Closest points on well path: %1 %2" )
                           .arg( RigStimPlanModelTools::vecToString( p1 ) )
                           .arg( RigStimPlanModelTools::vecToString( p2 ) )

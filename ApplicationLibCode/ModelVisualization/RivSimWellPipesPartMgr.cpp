@@ -339,9 +339,7 @@ void RivSimWellPipesPartMgr::appendVirtualConnectionFactorGeo( const RimEclipseV
 
                         cvf::Vec3d domainCoord = wellPath->interpolatedPointAlongWellPath( middleMD );
 
-                        cvf::Vec3d p1;
-                        cvf::Vec3d p2;
-                        wellPath->twoClosestPoints( domainCoord, &p1, &p2 );
+                        const auto [p1, p2] = wellPath->twoClosestPoints( domainCoord );
 
                         cvf::Vec3d direction = ( p2 - p1 ).getNormalized();
 

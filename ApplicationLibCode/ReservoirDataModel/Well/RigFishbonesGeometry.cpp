@@ -83,9 +83,7 @@ void RigFisbonesGeometry::computeLateralPositionAndOrientation( size_t      subI
 
     {
         cvf::Vec3d lateralInitialDirection = cvf::Vec3d::Z_AXIS;
-        cvf::Vec3d p1                      = cvf::Vec3d::UNDEFINED;
-        cvf::Vec3d p2                      = cvf::Vec3d::UNDEFINED;
-        wellPathGeometry->twoClosestPoints( position, &p1, &p2 );
+        const auto [p1, p2]                = wellPathGeometry->twoClosestPoints( position );
 
         CAF_ASSERT( !p1.isUndefined() && !p2.isUndefined() );
 

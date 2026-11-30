@@ -146,9 +146,7 @@ void RivWellConnectionFactorPartMgr::appendDynamicGeometryPartsToModel( cvf::Mod
 
                     locationInDomainCoord = m_rimWellPath->wellPathGeometry()->interpolatedPointAlongWellPath( middleMD );
 
-                    cvf::Vec3d p1;
-                    cvf::Vec3d p2;
-                    m_rimWellPath->wellPathGeometry()->twoClosestPoints( locationInDomainCoord, &p1, &p2 );
+                    const auto [p1, p2] = m_rimWellPath->wellPathGeometry()->twoClosestPoints( locationInDomainCoord );
 
                     direction = ( p2 - p1 ).getNormalized();
 

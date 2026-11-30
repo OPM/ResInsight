@@ -1245,8 +1245,7 @@ cvf::Vec3d RigGeoMechWellLogExtractor::calculateWellPathTangent( int64_t interse
 {
     if ( calculationType == TangentFollowWellPathSegments )
     {
-        cvf::Vec3d segmentStart, segmentEnd;
-        m_wellPathGeometry->twoClosestPoints( intersections()[intersectionIdx], &segmentStart, &segmentEnd );
+        const auto [segmentStart, segmentEnd] = m_wellPathGeometry->twoClosestPoints( intersections()[intersectionIdx] );
         return ( segmentEnd - segmentStart ).getNormalized();
     }
     else
