@@ -23,6 +23,7 @@
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowDictEntry.h"
+#include "RimWorkflowEnumBinding.h"
 #include "RimWorkflowFieldBinding.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
@@ -424,6 +425,71 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
 
     binding->removeEntryByUi( binding->entries().front() );
     EXPECT_EQ( QJsonObject( { { "b", -2 } } ), input.jsonValues().value( "counts" ).toObject() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, enumFieldsAreSelectedFromChoices )
+{
+    const QJsonObject
+        inputSchema{ { "$defs", QJsonObject{ { "Color", QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "red", "blue" } } } } } },
+                     { "properties",
+                       QJsonObject{ { "result_type", QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "STATIC_NATIVE", "GENERATED" } } } },
+                                    { "level", QJsonObject{ { "type", "integer" }, { "enum", QJsonArray{ 1, 2 } } } },
+                                    { "color", QJsonObject{ { "$ref", "#/$defs/Color" }, { "default", "blue" } } },
+                                    { "single", QJsonObject{ { "type", "string" }, { "const", "only" } } },
+                                    { "optional_mode",
+                                      QJsonObject{ { "anyOf",
+                                                     QJsonArray{ QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "x", "y" } } },
+                                                                 QJsonObject{ { "type", "null" } } } },
+                                                   { "default", QJsonValue::Null } } } } } };
+
+    auto fieldSchema = [&]( const QString& name ) { return RimWorkflowSchemaTools::configFieldSchema( name, inputSchema, {}, {} ); };
+    EXPECT_EQ( QJsonArray( { "STATIC_NATIVE", "GENERATED" } ), fieldSchema( "result_type" ).value( "enum" ).toArray() );
+    EXPECT_EQ( QJsonArray( { 1, 2 } ), fieldSchema( "level" ).value( "enum" ).toArray() );
+    EXPECT_EQ( QJsonArray( { "red", "blue" } ), fieldSchema( "color" ).value( "enum" ).toArray() );
+    EXPECT_EQ( QJsonArray( { "only" } ), fieldSchema( "single" ).value( "enum" ).toArray() );
+    EXPECT_EQ( QJsonArray( { "x", "y" } ), fieldSchema( "optional_mode" ).value( "enum" ).toArray() );
+
+    QJsonObject level      = fieldSchema( "level" );
+    level["default"]       = 2;
+    QJsonObject resultType = fieldSchema( "result_type" );
+    resultType["default"]  = "NOT_A_CHOICE";
+    const QJsonArray fields{ resultType, level, fieldSchema( "color" ), fieldSchema( "optional_mode" ) };
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( fields );
+    ASSERT_EQ( 4u, input.items().size() );
+    for ( auto* binding : input.items() )
+        EXPECT_EQ( RimWorkflowEnumBinding::classKeywordStatic(), binding->classKeyword() );
+
+    // Integer choices keep their type, and a model default of None leaves the field unset
+    const QJsonObject expected{ { "result_type", "NOT_A_CHOICE" }, { "level", 2 }, { "color", "blue" } };
+    EXPECT_EQ( expected, input.jsonValues() );
+    EXPECT_EQ( "blue", input.items()[2]->displayValue() );
+    EXPECT_EQ( "(not set)", input.items()[3]->displayValue() );
+
+    auto optionTexts = []( RimWorkflowFieldBinding* binding )
+    {
+        QStringList texts;
+        for ( const auto& option : binding->valueField()->uiCapability()->valueOptions() )
+            texts.append( option.optionUiText() );
+        return texts;
+    };
+    EXPECT_EQ( QStringList( { "1", "2" } ), optionTexts( input.items()[1] ) );
+    EXPECT_EQ( QStringList( { "NOT_A_CHOICE (not a choice)", "STATIC_NATIVE", "GENERATED" } ), optionTexts( input.items()[0] ) );
+    EXPECT_EQ( QStringList( { "(not set)", "x", "y" } ), optionTexts( input.items()[3] ) );
+
+    // A selected choice is stored
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[0]->valueField()->uiCapability(), QString( "GENERATED" ) );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[3]->valueField()->uiCapability(), QString( "y" ) );
+    const QJsonObject edited{ { "result_type", "GENERATED" }, { "level", 2 }, { "color", "blue" }, { "optional_mode", "y" } };
+    EXPECT_EQ( edited, input.jsonValues() );
+
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( fields );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( edited, read.jsonValues() );
+    EXPECT_EQ( QStringList( { "STATIC_NATIVE", "GENERATED" } ), optionTexts( read.items()[0] ) );
 }
 
 //--------------------------------------------------------------------------------------------------
