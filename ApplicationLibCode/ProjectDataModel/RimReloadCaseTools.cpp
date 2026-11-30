@@ -246,6 +246,33 @@ bool RimReloadCaseTools::openOrImportGridModelFromSummaryCase( const RimSummaryC
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimReloadCaseTools::openOrImportGridModelFromSummaryCaseDeferred( const RimSummaryCase* summaryCase )
+{
+    if ( !summaryCase ) return;
+
+    // The case can be removed before the event is handled, so look it up by ID
+    const int summaryCaseId = summaryCase->caseId();
+
+    QTimer::singleShot( 0,
+                        [summaryCaseId]()
+                        {
+                            auto project = RimProject::current();
+                            if ( !project ) return;
+
+                            for ( auto sumCase : project->allSummaryCases() )
+                            {
+                                if ( sumCase->caseId() == summaryCaseId )
+                                {
+                                    openOrImportGridModelFromSummaryCase( sumCase );
+                                    return;
+                                }
+                            }
+                        } );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimReloadCaseTools::updateAllPlots()
 {
     RimMainPlotCollection::current()->loadDataAndUpdateAllPlots();

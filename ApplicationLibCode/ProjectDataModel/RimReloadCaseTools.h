@@ -40,7 +40,11 @@ public:
     static RimEclipseCase* gridModelFromSummaryCase( const RimSummaryCase* summaryCase );
     static RimSummaryCase* findSummaryCaseFromEclipseResultCase( const RimEclipseResultCase* eclResCase );
     static bool            openOrImportGridModelFromSummaryCase( const RimSummaryCase* summaryCase );
-    static void            clearAllGridData( RigEclipseCaseData* eclipseCaseData );
+
+    // Runs openOrImportGridModelFromSummaryCase once control is back in the event loop. Use this when called from a
+    // context menu, to avoid running a long import and showing progress while the menu is still open.
+    static void openOrImportGridModelFromSummaryCaseDeferred( const RimSummaryCase* summaryCase );
+    static void clearAllGridData( RigEclipseCaseData* eclipseCaseData );
 
 private:
     static void reloadEclipseData( RimEclipseCase* eclipseCase, bool reloadSummaryData );

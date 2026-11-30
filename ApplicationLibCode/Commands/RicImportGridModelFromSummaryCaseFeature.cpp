@@ -37,7 +37,7 @@ void RicImportGridModelFromSummaryCaseFeature::onActionTriggered( bool isChecked
 {
     auto* summaryCase = caf::SelectionManager::instance()->selectedItemOfType<RimFileSummaryCase>();
 
-    RimReloadCaseTools::openOrImportGridModelFromSummaryCase( summaryCase );
+    RimReloadCaseTools::openOrImportGridModelFromSummaryCaseDeferred( summaryCase );
 }
 
 //--------------------------------------------------------------------------------------------------
