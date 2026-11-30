@@ -79,6 +79,7 @@
 #include "RiuTreeViewEventFilter.h"
 #include "RiuViewer.h"
 #include "RiuWorkflowEditorWidget.h"
+#include "RiuWorkflowInstalledList.h"
 
 #include "cafAnimationToolBar.h"
 #include "cafCmdExecCommandManager.h"
@@ -1569,6 +1570,14 @@ void RiuMainWindow::selectedObjectsChanged()
             const auto jobs = workflow->jobs();
             showWorkflowGraph( workflow, jobs.empty() ? nullptr : jobs.front() );
         }
+        else if ( dynamic_cast<RimWorkflowCollection*>( firstSelectedObject ) )
+        {
+            // The editor lists the installed workflows, which are not in the tree
+            if ( m_workflowEditor )
+                showWorkflowGraph( m_workflowEditor->workflow(), m_workflowEditor->rootJob() );
+            else
+                showWorkflowGraph( nullptr, nullptr );
+        }
         else if ( auto* job = dynamic_cast<RimWorkflowJob*>( firstSelectedObject ) )
         {
             if ( auto* workflow = job->firstAncestorOrThisOfType<RimWorkflow>() ) showWorkflowGraph( workflow, job );
@@ -1697,6 +1706,18 @@ RiuWorkflowEditorWidget* RiuMainWindow::workflowEditor() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Show the workflow, which may not be in the project tree, with the properties of its first job
+//--------------------------------------------------------------------------------------------------
+void RiuMainWindow::showWorkflow( RimWorkflow* workflow )
+{
+    if ( !workflow ) return;
+
+    const auto jobs = workflow->jobs();
+    showWorkflowGraph( workflow, jobs.empty() ? nullptr : jobs.front() );
+    m_pdmUiPropertyView->showProperties( workflow );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void RiuMainWindow::showWorkflowGraph( RimWorkflow* workflow, RimWorkflowJob* job )
@@ -1712,6 +1733,7 @@ void RiuMainWindow::showWorkflowGraph( RimWorkflow* workflow, RimWorkflowJob* jo
         connect( m_workflowEditor, &RiuWorkflowEditorWidget::taskSelected, this, &RiuMainWindow::showWorkflowTaskProperties );
     }
 
+    m_workflowEditor->installedList()->reload();
     m_workflowEditor->setWorkflow( workflow, job );
     updateWorkflowDockTitle();
     m_workflowGraphDock->toggleView( true );

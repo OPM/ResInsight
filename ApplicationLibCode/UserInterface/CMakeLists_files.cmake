@@ -83,6 +83,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiuGroupNetworkGraphView.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuGroupNetworkWidget.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuWorkflowTaskPalette.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuWorkflowInstalledList.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuWorkflowEditorWidget.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuWorkflowValidationRunner.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuPlotObjectPicker.cpp

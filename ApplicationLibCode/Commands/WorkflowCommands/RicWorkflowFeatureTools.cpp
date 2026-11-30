@@ -29,6 +29,7 @@
 #include "Riu3DMainWindowTools.h"
 #include "RiuMainWindow.h"
 #include "RiuWorkflowEditorWidget.h"
+#include "RiuWorkflowInstalledList.h"
 #include "RiuWorkflowTaskPalette.h"
 
 #include "cafSelectionManagerTools.h"
@@ -318,7 +319,11 @@ bool RicWorkflowFeatureTools::rescanWorkflows()
     collection->rescanWorkflows();
 
     if ( auto* window = RiuMainWindow::instance() ) window->workflowDefinitionChanged( nullptr );
-    if ( auto* editor = workflowEditor() ) editor->palette()->reload();
+    if ( auto* editor = workflowEditor() )
+    {
+        editor->palette()->reload();
+        editor->installedList()->reload();
+    }
     return true;
 }
 

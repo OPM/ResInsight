@@ -36,6 +36,7 @@ class RimWorkflow;
 class RimWorkflowJob;
 struct RimWorkflowDefinition;
 struct RimWorkflowDefinitionEdge;
+class RiuWorkflowInstalledList;
 class RiuWorkflowTaskPalette;
 class RiuWorkflowValidationRunner;
 
@@ -64,8 +65,9 @@ public:
     void            updateTaskInputValues();
     void            updateTaskIssues();
 
-    RiuWorkflowGraphView*   graphView() const;
-    RiuWorkflowTaskPalette* palette() const;
+    RiuWorkflowGraphView*     graphView() const;
+    RiuWorkflowTaskPalette*   palette() const;
+    RiuWorkflowInstalledList* installedList() const;
 
     // Edit operations of the graph context menus. Errors are shown in the status line.
     bool applyEdit( const std::expected<RimWorkflowDefinition, QString>& result, const QMap<QString, QString>& renames = {} );
@@ -154,6 +156,7 @@ private:
     QAction*                        m_cancelAction;
     QSplitter*                      m_splitter;
     RiuWorkflowTaskPalette*         m_palette;
+    RiuWorkflowInstalledList*       m_installedList;
     RiuWorkflowGraphView*           m_graphView;
     QLabel*                         m_statusLabel;
     RiuWorkflowValidationRunner*    m_validationRunner;

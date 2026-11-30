@@ -27,8 +27,8 @@
 class RimWorkflowInstalledCollection;
 
 //==================================================================================================
-/// Workflow folders in the discovery folder, new unsaved workflows, and the workflows registered
-/// by installed packages (in the "Installed" sub folder)
+/// Workflow folders in the discovery folder and new unsaved workflows. The workflows registered
+/// by installed packages are not shown in the project tree; the workflow editor lists them.
 //==================================================================================================
 class RimWorkflowCollection : public caf::PdmObjectCollection<RimWorkflow>
 {
@@ -42,6 +42,7 @@ public:
     bool hasUnsavedChanges() const;
 
     std::vector<RimWorkflow*> allWorkflows() const;
+    std::vector<RimWorkflow*> installedWorkflows() const;
     RimWorkflow*              findWorkflowByDirectory( const QString& directory ) const;
 
     static QString discoveryDirectory();

@@ -139,6 +139,7 @@ public:
     void                     workflowDefinitionChanged( RimWorkflow* workflow );
     RimWorkflow*             displayedWorkflow() const;
     RiuWorkflowEditorWidget* workflowEditor() const;
+    void                     showWorkflow( RimWorkflow* workflow );
 
 protected:
     void        closeEvent( QCloseEvent* event ) override;
