@@ -122,8 +122,7 @@ void RicSetParentWellPathFeature::onActionTriggered( bool isChecked )
 
             auto headOfLateral = selectedWellPath->wellPathGeometry()->wellPathPoints().front();
 
-            cvf::Vec3d p1, p2;
-            parentWellPath->wellPathGeometry()->twoClosestPoints( headOfLateral, &p1, &p2 );
+            const auto [p1, p2] = parentWellPath->wellPathGeometry()->twoClosestPoints( headOfLateral );
 
             tieInMeasuredDepth = parentWellPath->wellPathGeometry()->closestMeasuredDepth( p1 );
         }

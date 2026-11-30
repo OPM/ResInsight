@@ -144,9 +144,7 @@ cvf::Vec3d RimWellPathFracture::computeFractureDirectionNormal() const
     if ( !wellPathGeometry ) return cvf::Vec3d::UNDEFINED;
 
     // Find the well path points closest to the anchor position
-    cvf::Vec3d p1;
-    cvf::Vec3d p2;
-    wellPathGeometry->twoClosestPoints( fracturePosition(), &p1, &p2 );
+    const auto [p1, p2] = wellPathGeometry->twoClosestPoints( fracturePosition() );
 
     // Create a well direction based on the two points
     cvf::Vec3d wellDirection = ( p2 - p1 ).getNormalized();

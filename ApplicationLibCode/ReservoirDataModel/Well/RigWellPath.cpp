@@ -307,9 +307,7 @@ double RigWellPath::wellPathAzimuthAngle( const cvf::Vec3d& position ) const
     // For vertical well (x-component of direction = 0) returned angle will be 90.
     double azimuthAngleDegrees = 90.0;
 
-    cvf::Vec3d p1 = cvf::Vec3d::UNDEFINED;
-    cvf::Vec3d p2 = cvf::Vec3d::UNDEFINED;
-    twoClosestPoints( position, &p1, &p2 );
+    const auto [p1, p2] = twoClosestPoints( position );
 
     if ( !p1.isUndefined() )
     {
@@ -329,16 +327,15 @@ double RigWellPath::wellPathAzimuthAngle( const cvf::Vec3d& position ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigWellPath::twoClosestPoints( const cvf::Vec3d& position, cvf::Vec3d* p1, cvf::Vec3d* p2 ) const
+std::pair<cvf::Vec3d, cvf::Vec3d> RigWellPath::twoClosestPoints( const cvf::Vec3d& position ) const
 {
-    CAF_ASSERT( p1 && p2 );
-
     auto closeIndices = closestIndices( position );
     if ( closeIndices.first != cvf::UNDEFINED_SIZE_T )
     {
-        *p1 = m_wellPathPoints[closeIndices.first];
-        *p2 = m_wellPathPoints[closeIndices.second];
+        return { m_wellPathPoints[closeIndices.first], m_wellPathPoints[closeIndices.second] };
     }
+
+    return { cvf::Vec3d::UNDEFINED, cvf::Vec3d::UNDEFINED };
 }
 
 //--------------------------------------------------------------------------------------------------
