@@ -1,0 +1,57 @@
+/////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright (C) 2026-     Equinor ASA
+//
+//  ResInsight is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  ResInsight is distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.
+//
+//  See the GNU General Public License at <http://www.gnu.org/licenses/gpl.html>
+//  for more details.
+//
+/////////////////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+#include "RimWorkflowFieldBinding.h"
+
+#include <QJsonArray>
+
+//==================================================================================================
+/// A list of Enum or Literal values (e.g. `list[Literal["a", "b"]]`), selected with check boxes.
+/// The selected values are listed in the order of the choices.
+//==================================================================================================
+class RimWorkflowEnumListBinding : public RimWorkflowFieldBinding
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    RimWorkflowEnumListBinding();
+
+    void       applySchema( const QJsonObject& fieldSchema ) override;
+    QJsonValue toJsonValue() const override;
+    QString    displayValue() const override;
+
+    caf::PdmFieldHandle* valueField() override;
+
+    QJsonArray choices() const;
+
+protected:
+    void initAfterRead() override;
+    void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
+    QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
+
+private:
+    void       setValues( const QJsonArray& values );
+    QJsonArray selectedValues() const;
+
+private:
+    caf::PdmField<QString>              m_choices;
+    caf::PdmField<QString>              m_value;
+    caf::PdmField<std::vector<QString>> m_selection;
+};

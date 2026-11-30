@@ -592,6 +592,9 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
         const QString     itemType   = underlyingSchema( itemSchema, inputSchema ).value( "type" ).toString();
         if ( ( itemType == "integer" || itemType == "number" || itemType == "string" ) && !isNullable( itemSchema, inputSchema ) )
             entry["item_type"] = itemType;
+
+        const QJsonArray itemChoices = enumChoices( underlyingSchema( itemSchema, inputSchema ) );
+        if ( !itemChoices.isEmpty() && !isNullable( itemSchema, inputSchema ) ) entry["item_enum"] = itemChoices;
     }
 
     const QString dictType = dictValueType( typeSchema, inputSchema );

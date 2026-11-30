@@ -24,6 +24,7 @@
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowDictEntry.h"
 #include "RimWorkflowEnumBinding.h"
+#include "RimWorkflowEnumListBinding.h"
 #include "RimWorkflowFieldBinding.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
@@ -491,6 +492,71 @@ TEST( RimWorkflowJobSync, enumFieldsAreSelectedFromChoices )
     readThroughProjectFile( input, read );
     EXPECT_EQ( edited, read.jsonValues() );
     EXPECT_EQ( QStringList( { "STATIC_NATIVE", "GENERATED" } ), optionTexts( read.items()[0] ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
+{
+    const QJsonObject
+        inputSchema{ { "$defs", QJsonObject{ { "Level", QJsonObject{ { "type", "integer" }, { "enum", QJsonArray{ 1, 2, 3 } } } } } },
+                     { "properties",
+                       QJsonObject{ { "tags",
+                                      QJsonObject{ { "type", "array" },
+                                                   { "items", QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "a", "b", "c" } } } },
+                                                   { "default", QJsonArray{ "c", "a" } } } },
+                                    { "levels", QJsonObject{ { "type", "array" }, { "items", QJsonObject{ { "$ref", "#/$defs/Level" } } } } },
+                                    { "optional_items",
+                                      QJsonObject{ { "type", "array" },
+                                                   { "items",
+                                                     QJsonObject{ { "anyOf",
+                                                                    QJsonArray{ QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "x" } } },
+                                                                                QJsonObject{ { "type", "null" } } } } } } } } } } };
+
+    auto fieldSchema = [&]( const QString& name ) { return RimWorkflowSchemaTools::configFieldSchema( name, inputSchema, {}, {} ); };
+    EXPECT_EQ( QJsonArray( { "a", "b", "c" } ), fieldSchema( "tags" ).value( "item_enum" ).toArray() );
+    EXPECT_EQ( QJsonArray( { 1, 2, 3 } ), fieldSchema( "levels" ).value( "item_enum" ).toArray() );
+    EXPECT_FALSE( fieldSchema( "optional_items" ).contains( "item_enum" ) );
+
+    QJsonObject levels = fieldSchema( "levels" );
+    levels["default"]  = QJsonArray{ 3, 7 };
+    const QJsonArray fields{ fieldSchema( "tags" ), levels };
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( fields );
+    ASSERT_EQ( 2u, input.items().size() );
+    for ( auto* binding : input.items() )
+        EXPECT_EQ( RimWorkflowEnumListBinding::classKeywordStatic(), binding->classKeyword() );
+
+    // The default is kept as given, including values that are not choices
+    EXPECT_EQ( ( QJsonObject{ { "tags", QJsonArray{ "c", "a" } }, { "levels", QJsonArray{ 3, 7 } } } ), input.jsonValues() );
+    EXPECT_EQ( "c, a", input.items()[0]->displayValue() );
+
+    auto optionTexts = []( RimWorkflowFieldBinding* binding )
+    {
+        QStringList texts;
+        for ( const auto& option : binding->valueField()->uiCapability()->valueOptions() )
+            texts.append( option.optionUiText() );
+        return texts;
+    };
+    EXPECT_EQ( QStringList( { "7 (not a choice)", "1", "2", "3" } ), optionTexts( input.items()[1] ) );
+
+    // A selection is listed in the order of the choices, with values that are not choices first
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[0]->valueField()->uiCapability(),
+                                                                 QStringList( { "c", "b", "a" } ) );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[1]->valueField()->uiCapability(),
+                                                                 QStringList( { "2", "7", "1" } ) );
+    const QJsonObject edited{ { "tags", QJsonArray{ "a", "b", "c" } }, { "levels", QJsonArray{ 7, 1, 2 } } };
+    EXPECT_EQ( edited, input.jsonValues() );
+
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( fields );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( edited, read.jsonValues() );
+    EXPECT_EQ( QStringList( { "7 (not a choice)", "1", "2", "3" } ), optionTexts( read.items()[1] ) );
+
+    // An empty selection is an empty list
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[0]->valueField()->uiCapability(), QStringList() );
+    EXPECT_EQ( QJsonArray(), read.jsonValues().value( "tags" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
