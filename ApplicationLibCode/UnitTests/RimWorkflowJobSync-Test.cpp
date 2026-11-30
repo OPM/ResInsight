@@ -21,6 +21,8 @@
 #include "RiaTestDataDirectory.h"
 #include "RimWorkflow.h"
 #include "RimWorkflowDefinitionTools.h"
+#include "RimWorkflowDictBinding.h"
+#include "RimWorkflowDictEntry.h"
 #include "RimWorkflowFieldBinding.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
@@ -352,6 +354,76 @@ TEST( RimWorkflowJobSync, listValuesAreKeptExactly )
     typing.syncFromSchema( fieldsWithoutDefaults, detached );
     EXPECT_EQ( "Value", typing.items()[0]->valueField()->keyword() );
     EXPECT_EQ( QJsonValue( "[1, 2" ), typing.jsonValues().value( "ints" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
+{
+    auto dictOf = []( const QJsonObject& valueSchema )
+    { return QJsonObject{ { "type", "object" }, { "additionalProperties", valueSchema } }; };
+    const QJsonObject inputSchema{ { "$defs", QJsonObject{ { "Item", QJsonObject{ { "type", "object" }, { "properties", QJsonObject{} } } } } },
+                                   { "properties",
+                                     QJsonObject{ { "paths", dictOf( QJsonObject{ { "type", "string" }, { "format", "path" } } ) },
+                                                  { "counts", dictOf( QJsonObject{ { "type", "integer" } } ) },
+                                                  { "optional_names",
+                                                    QJsonObject{ { "anyOf",
+                                                                   QJsonArray{ dictOf( QJsonObject{ { "type", "string" } } ),
+                                                                               QJsonObject{ { "type", "null" } } } } } },
+                                                  { "items", dictOf( QJsonObject{ { "$ref", "#/$defs/Item" } } ) },
+                                                  { "optional_values",
+                                                    dictOf( QJsonObject{ { "anyOf",
+                                                                           QJsonArray{ QJsonObject{ { "type", "integer" } },
+                                                                                       QJsonObject{ { "type", "null" } } } } } ) } } } };
+    const QJsonObject properties = inputSchema.value( "properties" ).toObject();
+
+    auto fieldSchema = [&]( const QString& name ) { return RimWorkflowSchemaTools::configFieldSchema( name, inputSchema, {}, {} ); };
+    EXPECT_EQ( "path", fieldSchema( "paths" ).value( "dict_value_type" ).toString() );
+    EXPECT_EQ( "object", fieldSchema( "paths" ).value( "type" ).toString() );
+    EXPECT_EQ( "integer", fieldSchema( "counts" ).value( "dict_value_type" ).toString() );
+    EXPECT_EQ( "string", fieldSchema( "optional_names" ).value( "dict_value_type" ).toString() );
+    EXPECT_TRUE( RimWorkflowSchemaTools::isConfigurable( properties.value( "paths" ).toObject(), inputSchema ) );
+
+    // Dicts of models and of optional values are connected, not entered
+    EXPECT_FALSE( fieldSchema( "items" ).contains( "dict_value_type" ) );
+    EXPECT_FALSE( fieldSchema( "optional_values" ).contains( "dict_value_type" ) );
+    EXPECT_FALSE( RimWorkflowSchemaTools::isConfigurable( properties.value( "items" ).toObject(), inputSchema ) );
+
+    QJsonObject paths  = fieldSchema( "paths" );
+    paths["default"]   = QJsonObject{ { "grid", "/data/grid.roff" }, { "wells", "/data/wells" } };
+    QJsonObject counts = fieldSchema( "counts" );
+    counts["default"]  = QJsonObject{ { "a", 1 }, { "b", -2 } };
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( QJsonArray{ paths, counts } );
+    const QJsonObject expected{ { "paths", paths["default"] }, { "counts", counts["default"] } };
+    EXPECT_EQ( expected, input.jsonValues() );
+    EXPECT_EQ( "{\"a\":1,\"b\":-2}", input.items()[1]->displayValue() );
+
+    // The values survive the project file format, a sync and a duplication
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) } );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( expected, read.jsonValues() );
+
+    QMap<QString, QJsonValue> detached;
+    read.syncFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) }, detached );
+    EXPECT_EQ( expected, read.jsonValues() );
+
+    RimWorkflowTaskInput copy;
+    copy.buildFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) } );
+    copy.copyValuesFrom( input );
+    EXPECT_EQ( expected, copy.jsonValues() );
+
+    // Rows without a key are kept, but not part of the value; a removed row is
+    auto* binding = dynamic_cast<RimWorkflowDictBinding*>( input.items()[1] );
+    ASSERT_TRUE( binding );
+    binding->addEntry( QString(), 5 );
+    input.syncFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) }, detached );
+    EXPECT_EQ( 3u, binding->entries().size() );
+    EXPECT_EQ( expected, input.jsonValues() );
+
+    binding->removeEntryByUi( binding->entries().front() );
+    EXPECT_EQ( QJsonObject( { { "b", -2 } } ), input.jsonValues().value( "counts" ).toObject() );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -1,0 +1,172 @@
+/////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright (C) 2026-     Equinor ASA
+//
+//  ResInsight is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  ResInsight is distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.
+//
+//  See the GNU General Public License at <http://www.gnu.org/licenses/gpl.html>
+//  for more details.
+//
+/////////////////////////////////////////////////////////////////////////////////
+
+#include "RimWorkflowDictEntry.h"
+
+#include "RimWorkflowDictBinding.h"
+
+#include "cafPdmPointer.h"
+#include "cafPdmUiFilePathEditor.h"
+#include "cafPdmUiOrdering.h"
+#include "cafPdmUiPushButtonEditor.h"
+#include "cafPdmUiTableViewEditor.h"
+
+#include <QTimer>
+
+CAF_PDM_SOURCE_INIT( RimWorkflowDictEntry, "WorkflowDictEntry" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWorkflowDictEntry::RimWorkflowDictEntry()
+{
+    CAF_PDM_InitObject( "Entry" );
+
+    CAF_PDM_InitFieldNoDefault( &m_key, "Key", "Key" );
+
+    CAF_PDM_InitField( &m_valueType, "ValueType", QString( "string" ), "Value Type" );
+    m_valueType.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitFieldNoDefault( &m_stringValue, "StringValue", "Value" );
+    CAF_PDM_InitFieldNoDefault( &m_pathValue, "PathValue", "Value" );
+    m_pathValue.uiCapability()->setUiEditorTypeName( caf::PdmUiFilePathEditor::uiEditorTypeName() );
+    CAF_PDM_InitField( &m_intValue, "IntValue", 0, "Value" );
+    CAF_PDM_InitField( &m_doubleValue, "DoubleValue", 0.0, "Value" );
+    CAF_PDM_InitField( &m_boolValue, "BoolValue", false, "Value" );
+
+    CAF_PDM_InitField( &m_remove, "Remove", false, "" );
+    m_remove.xmlCapability()->disableIO();
+    caf::PdmUiPushButtonEditor::configureEditorLabelHidden( &m_remove );
+    m_remove.uiCapability()->setAttribute( caf::PdmUiTableViewEditor::CellKeys::PUSH_BUTTON_TEXT, "Remove" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowDictEntry::key() const
+{
+    return m_key();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setKey( const QString& key )
+{
+    m_key = key;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowDictEntry::valueType() const
+{
+    return m_valueType();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setValueType( const QString& valueType )
+{
+    m_valueType = valueType;
+    m_pathValue.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::SELECT_DIRECTORY, valueType == "directory-path" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QJsonValue RimWorkflowDictEntry::value() const
+{
+    const QString type = m_valueType();
+    if ( type == "path" || type == "directory-path" ) return m_pathValue().path();
+    if ( type == "integer" ) return m_intValue();
+    if ( type == "number" ) return m_doubleValue();
+    if ( type == "boolean" ) return m_boolValue();
+    return m_stringValue();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setValue( const QJsonValue& value )
+{
+    const QString type = m_valueType();
+    if ( type == "path" || type == "directory-path" )
+        m_pathValue = value.toString();
+    else if ( type == "integer" )
+        m_intValue = value.toInt();
+    else if ( type == "number" )
+        m_doubleValue = value.toDouble();
+    else if ( type == "boolean" )
+        m_boolValue = value.toBool();
+    else
+        m_stringValue = value.isString() ? value.toString() : value.toVariant().toString();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* RimWorkflowDictEntry::valueField()
+{
+    const QString type = m_valueType();
+    if ( type == "path" || type == "directory-path" ) return &m_pathValue;
+    if ( type == "integer" ) return &m_intValue;
+    if ( type == "number" ) return &m_doubleValue;
+    if ( type == "boolean" ) return &m_boolValue;
+    return &m_stringValue;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
+{
+    uiOrdering.add( &m_key );
+    uiOrdering.add( valueField() );
+    uiOrdering.add( &m_remove );
+    uiOrdering.skipRemainingFields( true );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
+{
+    if ( changedField != &m_remove ) return;
+
+    m_remove = false;
+
+    // The push button of this row is the sender, so the row is deleted after the button is done
+    caf::PdmPointer<RimWorkflowDictEntry> entry( this );
+    QTimer::singleShot( 0,
+                        [entry]()
+                        {
+                            if ( !entry ) return;
+                            if ( auto* binding = entry->firstAncestorOrThisOfType<RimWorkflowDictBinding>() )
+                                binding->removeEntryByUi( entry.p() );
+                        } );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::initAfterRead()
+{
+    setValueType( m_valueType() );
+}
