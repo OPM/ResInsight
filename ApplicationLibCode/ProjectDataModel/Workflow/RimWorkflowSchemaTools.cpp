@@ -422,6 +422,25 @@ bool RimWorkflowSchemaTools::isVec3Schema( const QJsonObject& typeSchema )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The values of an Enum or Literal type: the `enum` list, or the `const` of a single-value Literal.
+/// Empty when a choice is not a string or number.
+//--------------------------------------------------------------------------------------------------
+QJsonArray RimWorkflowSchemaTools::enumChoices( const QJsonObject& typeSchema )
+{
+    QJsonArray choices;
+    if ( typeSchema.value( "enum" ).isArray() )
+        choices = typeSchema.value( "enum" ).toArray();
+    else if ( typeSchema.contains( "const" ) )
+        choices = QJsonArray{ typeSchema.value( "const" ) };
+
+    for ( const QJsonValue& choice : choices )
+    {
+        if ( !choice.isString() && !choice.isDouble() ) return {};
+    }
+    return choices;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// The value type of a dict with plain values, e.g. dict[str, Path]: `string`, `path`,
 /// `directory-path`, `integer`, `number` or `boolean`. Empty for other schemas, including dicts of
 /// models and optional values.
@@ -561,6 +580,9 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
 
     const QString format = typeSchema.value( "format" ).toString();
     if ( !format.isEmpty() ) entry["format"] = format;
+
+    const QJsonArray choices = enumChoices( typeSchema );
+    if ( !choices.isEmpty() ) entry["enum"] = choices;
 
     // Lists of plain values are edited as lists, other lists as JSON text. The list editors cannot
     // hold null, so lists of optional values are also edited as JSON text.

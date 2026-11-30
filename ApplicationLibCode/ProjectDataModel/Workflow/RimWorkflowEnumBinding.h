@@ -1,0 +1,52 @@
+/////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright (C) 2026-     Equinor ASA
+//
+//  ResInsight is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  ResInsight is distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.
+//
+//  See the GNU General Public License at <http://www.gnu.org/licenses/gpl.html>
+//  for more details.
+//
+/////////////////////////////////////////////////////////////////////////////////
+
+#pragma once
+
+#include "RimWorkflowFieldBinding.h"
+
+#include <QJsonArray>
+
+//==================================================================================================
+/// An Enum or Literal config field, selected in a combo box. The value is stored as the literal
+/// text of the choice (see RimWorkflowSchemaTools::textFromLiteral), so integer choices keep their type.
+//==================================================================================================
+class RimWorkflowEnumBinding : public RimWorkflowFieldBinding
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    RimWorkflowEnumBinding();
+
+    void       applySchema( const QJsonObject& fieldSchema ) override;
+    QJsonValue toJsonValue() const override;
+    QString    displayValue() const override;
+
+    caf::PdmFieldHandle* valueField() override;
+
+    QJsonArray choices() const;
+
+    static QString choiceLabel( const QJsonValue& choice );
+
+protected:
+    QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
+
+private:
+    caf::PdmField<QString> m_choices;
+    caf::PdmField<QString> m_value;
+};
