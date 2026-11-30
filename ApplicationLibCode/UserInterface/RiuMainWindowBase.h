@@ -108,6 +108,8 @@ public:
     bool    restoreDockWidgetState( QString dockStateString );
     bool    restoreLastDockWidgetState();
 
+    void setUndoRedoShortcutsEnabled( bool enable );
+
 public slots:
     void tileViewWindows();
 

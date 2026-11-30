@@ -545,6 +545,16 @@ void RiuMainWindowBase::slotUndo()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Let a focused editor with its own undo/redo use Ctrl+Z and Ctrl+Y. Two actions with the same
+/// shortcut are ambiguous, and Qt triggers neither.
+//--------------------------------------------------------------------------------------------------
+void RiuMainWindowBase::setUndoRedoShortcutsEnabled( bool enable )
+{
+    m_undoAction->setShortcut( enable ? QKeySequence( QKeySequence::Undo ) : QKeySequence() );
+    m_redoAction->setShortcut( enable ? QKeySequence( QKeySequence::Redo ) : QKeySequence() );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void RiuMainWindowBase::slotRefreshUndoRedoActions()
