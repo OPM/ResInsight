@@ -84,7 +84,6 @@ def test_well_path_ensemble(rips_instance, initialize_test):
 
     well_path.perforation_filter = zone
     well_path.update()
-    well_path.compute()
     well_path = rips_instance.project.well_path_by_name("Ensemble Well")
     assert well_path.is_computed
 
@@ -155,16 +154,19 @@ def test_well_path_ensemble_save_and_reopen(rips_instance, initialize_test):
             assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
 
         ensemble = project.descendants(rips.ReservoirGridEnsemble)[0]
-        for case in ensemble.descendants(rips.EclipseCase):
+        cases = ensemble.descendants(rips.EclipseCase)
+        for case in cases:
             for depth in _depths_at_targets(well_path, case):
                 assert 5940.0 < depth < 6130.0
 
-        # Editing the cell filter invalidates the computed geometries
+        # Editing the zone recomputes trajectories without an explicit compute().
+        previous_depths = _depths_at_targets(well_path, cases[0])
         range_filter = project.descendants(rips.CellRangeFilter)[0]
         range_filter.start_index_k = 5
         range_filter.update()
         well_path = project.well_path_by_name("Ensemble Well")
-        assert not well_path.is_computed
+        assert well_path.is_computed
+        assert _depths_at_targets(well_path, cases[0]) != pytest.approx(previous_depths)
 
 
 def test_fraction_moves_targets(rips_instance, initialize_test):
@@ -176,7 +178,6 @@ def test_fraction_moves_targets(rips_instance, initialize_test):
     def depths_for_fraction(fraction):
         well_path.fraction = fraction
         well_path.update()
-        well_path.compute()
         return _depths_at_targets(well_path, case)
 
     bottom = depths_for_fraction(0.0)
@@ -235,6 +236,26 @@ def test_no_filter_hit_fails(rips_instance, initialize_test):
     well_path = rips_instance.project.well_path_by_name("Ensemble Well")
     assert not well_path.is_computed
     case = ensemble.descendants(rips.EclipseCase)[0]
+    for depth in _depths_at_targets(well_path, case):
+        assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
+
+
+def test_deleting_cell_filter_uses_default_geometry(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.compute()
+
+    case = ensemble.descendants(rips.EclipseCase)[0]
+    assert any(
+        abs(depth - TARGET_DEPTH) > 1.0 for depth in _depths_at_targets(well_path, case)
+    )
+
+    # Deleting the filter clears the reference without a field change notification
+    zone.delete()
+
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert not well_path.is_computed
     for depth in _depths_at_targets(well_path, case):
         assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
 
