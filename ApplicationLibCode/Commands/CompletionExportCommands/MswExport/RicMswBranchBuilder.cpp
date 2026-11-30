@@ -20,7 +20,7 @@
 
 #include "RicExportFractureCompletionsImpl.h"
 #include "RicMswTableDataTools.h"
-#include "RicPerforationCellFilterEvaluator.h"
+#include "RicWellPathExportCompletionDataFeatureImpl.h"
 #include "RicWellPathExportMswTableData.h"
 
 #include "RimCellFilter.h"
@@ -29,6 +29,7 @@
 #include "RigEclipseCaseData.h"
 #include "RigGridBase.h"
 #include "RigMainGrid.h"
+#include "RigPerforationCellFilterEvaluator.h"
 #include "Well/RigWellPathIntersectionTools.h"
 
 #include "RimEclipseCase.h"
@@ -362,7 +363,7 @@ namespace
         const RigMainGrid*                                                          mainGrid;
         const RigActiveCellInfo*                                                    activeCellInfo;
         std::map<const RimPerforationInterval*, std::set<size_t>>&                  perforationCompletionCells;
-        std::map<const RimPerforationInterval*, RicPerforationCellFilterEvaluator>& filterEvaluators;
+        std::map<const RimPerforationInterval*, RigPerforationCellFilterEvaluator>& filterEvaluators;
         std::map<const RimPerforationInterval*, size_t>&                            overlapCountPerInterval;
         std::map<const RimPerforationInterval*, size_t>&                            emittedCountPerInterval;
     };
@@ -449,14 +450,17 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
     int    prevSegNum = outletSegmentNumber;
     bool   firstSeg   = true;
 
-    std::map<const RimPerforationInterval*, RicPerforationCellFilterEvaluator> filterEvaluators;
+    std::map<const RimPerforationInterval*, RigPerforationCellFilterEvaluator> filterEvaluators;
     std::map<const RimPerforationInterval*, size_t>                            overlapCountPerInterval;
     std::map<const RimPerforationInterval*, size_t>                            emittedCountPerInterval;
+    const size_t filterTimeStep = RicWellPathExportCompletionDataFeatureImpl::timeStepForExportDate( eclipseCase, exportDate );
     for ( const auto* perf : perforationIntervals )
     {
         filterEvaluators.emplace( std::piecewise_construct,
                                   std::forward_as_tuple( perf ),
-                                  std::forward_as_tuple( perf->cellFilter(), eclipseCase ) );
+                                  std::forward_as_tuple( perf->cellFilter(),
+                                                         eclipseCase ? eclipseCase->eclipseCaseData() : nullptr,
+                                                         filterTimeStep ) );
         overlapCountPerInterval[perf] = 0;
         emittedCountPerInterval[perf] = 0;
     }
@@ -738,11 +742,12 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
     const auto linerDiameter   = wellPath->segmentCollection()->linerDiameter( unitSystem );
     const auto roughnessFactor = wellPath->segmentCollection()->roughnessFactor( unitSystem );
 
+    const size_t filterTimeStep = RicWellPathExportCompletionDataFeatureImpl::timeStepForExportDate( eclipseCase, exportDate );
     for ( const auto* perf : perforationIntervals )
     {
         if ( exportDate.has_value() && !perf->isActiveOnDate( exportDate.value() ) ) continue;
 
-        RicPerforationCellFilterEvaluator filterEval( perf->cellFilter(), eclipseCase );
+        RigPerforationCellFilterEvaluator filterEval( perf->cellFilter(), eclipseCase ? eclipseCase->eclipseCaseData() : nullptr, filterTimeStep );
 
         auto valves = perf->descendantsIncludingThisOfType<RimWellPathValve>();
         for ( const auto* valve : valves )

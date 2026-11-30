@@ -25,19 +25,22 @@
 #include <map>
 
 class RigCellFilterInterface;
-class RimEclipseCase;
+class RigEclipseCaseData;
 
 //==================================================================================================
 ///
 /// Adapter that evaluates a single cell filter against global Eclipse cell indices on behalf of
-/// the COMPDAT and MSW perforation exporters. Per-grid visibility masks are built lazily and
+/// the COMPDAT and MSW perforation exporters and the perforation visualization. Per-grid visibility masks are built lazily and
 /// cached, so repeated lookups inside a per-cell loop are a single byte test.
 ///
+/// The filter is evaluated against the results of the case owning `caseData`, also when the filter
+/// belongs to another case. Time-dependent filters are evaluated at `timeStepIndex`.
+///
 //==================================================================================================
-class RicPerforationCellFilterEvaluator
+class RigPerforationCellFilterEvaluator
 {
 public:
-    RicPerforationCellFilterEvaluator( RigCellFilterInterface* filter, const RimEclipseCase* eclipseCase );
+    RigPerforationCellFilterEvaluator( RigCellFilterInterface* filter, const RigEclipseCaseData* caseData, size_t timeStepIndex );
 
     // True if a non-null and active filter is attached. When false, includesGlobalCell()
     // always returns true and callers can skip the per-cell test entirely.
@@ -52,9 +55,10 @@ public:
 private:
     const cvf::UByteArray* maskForGrid( int gridIndex ) const;
 
-    RigCellFilterInterface* m_filter;
-    const RimEclipseCase*   m_eclipseCase;
-    bool                    m_enabled;
+    RigCellFilterInterface*   m_filter;
+    const RigEclipseCaseData* m_caseData;
+    size_t                    m_timeStepIndex;
+    bool                      m_enabled;
 
     mutable std::map<int, cvf::ref<cvf::UByteArray>> m_visibilityByGridIndex;
     mutable size_t                                   m_rejectedCellCount;

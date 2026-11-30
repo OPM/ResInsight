@@ -28,6 +28,7 @@
 #include "RimDataFilterCollection.h"
 #include "RimEclipseCase.h"
 #include "RimGeoMechCase.h"
+#include "RimPerforationInterval.h"
 #include "RimTools.h"
 #include "RimViewController.h"
 
@@ -85,6 +86,12 @@ RimCellFilter::RimCellFilter( FilterDefinitionType defType )
 //--------------------------------------------------------------------------------------------------
 RimCellFilter::~RimCellFilter()
 {
+    // The references of perforations to this filter are cleared without notification. Mark the perforations, so
+    // that their completions are recomputed when the filter collection reports the change.
+    for ( auto* perforation : objectsWithReferringPtrFieldsOfType<RimPerforationInterval>() )
+    {
+        perforation->markCellFilterDeleted();
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

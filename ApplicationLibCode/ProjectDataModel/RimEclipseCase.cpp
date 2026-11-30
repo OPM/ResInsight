@@ -53,6 +53,7 @@
 #include "Rim2dIntersectionViewCollection.h"
 #include "RimCaseCollection.h"
 #include "RimCellEdgeColors.h"
+#include "RimCellFilter.h"
 #include "RimDataAnalyticsCollection.h"
 #include "RimDataFilterCollection.h"
 #include "RimEclipseCellColors.h"
@@ -74,6 +75,7 @@
 #include "RimMainPlotCollection.h"
 #include "RimOilField.h"
 #include "RimPerforationCollection.h"
+#include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimReloadCaseTools.h"
 #include "RimReservoirCellResultsStorage.h"
@@ -97,6 +99,7 @@
 #include "cafUtils.h"
 #include <QFileInfo>
 
+#include <algorithm>
 #include <format>
 
 CAF_PDM_XML_ABSTRACT_SOURCE_INIT( RimEclipseCase, "RimReservoir" );
@@ -139,6 +142,8 @@ RimEclipseCase::RimEclipseCase()
     CAF_PDM_InitScriptableFieldNoDefault( &m_dataFilterCollection, "DataFilterCollection", "Data Filters" );
     m_dataFilterCollection = new RimDataFilterCollection;
     m_dataFilterCollection->setCase( this );
+    m_dataFilterCollection->filtersChanged.connect( this, &RimEclipseCase::onDataFiltersChanged );
+    m_dataFilterCollection->filterChanged.connect( this, &RimEclipseCase::onDataFilterChanged );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_dataAnalyticsCollection, "DataAnalyticsCollection", "Data Analytics" );
     m_dataAnalyticsCollection = new RimDataAnalyticsCollection;
@@ -336,6 +341,73 @@ void RimEclipseCase::initAfterRead()
     m_wellTargetMappings_OBSOLETE.clearWithoutDelete();
 
     m_dataFilterCollection()->setCase( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Any change to the data filters of this case. Views using the filters directly are updated through
+/// their view filter wrappers. Here, the perforations using the filters are updated. A filter may be
+/// applied in views of any case, so all views are updated.
+//--------------------------------------------------------------------------------------------------
+void RimEclipseCase::onDataFiltersChanged( const caf::SignalEmitter* /*emitter*/ )
+{
+    auto* project = RimProject::current();
+    if ( !project ) return;
+
+    bool needsRedraw            = false;
+    bool needsCompletionsReload = false;
+    for ( auto* wellPath : project->allWellPaths() )
+    {
+        for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
+        {
+            // A deleted filter clears the reference to it, but marks the perforation. The completions computed
+            // using the filter are recomputed, and "Show Only Filtered Parts" is reset.
+            if ( perforation->resetIfCellFilterDeleted() )
+            {
+                needsRedraw = true;
+                if ( perforation->isChecked() ) needsCompletionsReload = true;
+                continue;
+            }
+
+            auto* filter = perforation->cellFilter();
+            if ( filter && perforation->showOnlyFilteredParts() &&
+                 filter->firstAncestorOfType<RimDataFilterCollection>() == m_dataFilterCollection() )
+            {
+                needsRedraw = true;
+            }
+        }
+    }
+
+    if ( needsCompletionsReload )
+    {
+        // Also redraws all views
+        project->reloadCompletionTypeResultsInAllViews();
+    }
+    else if ( needsRedraw )
+    {
+        project->scheduleCreateDisplayModelAndRedrawAllViews();
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A data filter of this case has changed. The completion type results and virtual perforation
+/// transmissibilities, computed using the perforation filters, are recomputed if a perforation uses the filter.
+//--------------------------------------------------------------------------------------------------
+void RimEclipseCase::onDataFilterChanged( const caf::SignalEmitter* /*emitter*/, const RimCellFilter* filter )
+{
+    auto* project = RimProject::current();
+    if ( !project || !filter ) return;
+
+    for ( auto* wellPath : project->allWellPaths() )
+    {
+        for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
+        {
+            if ( perforation->isChecked() && perforation->cellFilter() == filter )
+            {
+                project->reloadCompletionTypeResultsInAllViews();
+                return;
+            }
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

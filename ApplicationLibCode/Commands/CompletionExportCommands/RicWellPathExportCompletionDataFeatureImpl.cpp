@@ -914,3 +914,16 @@ std::optional<QDateTime> RicWellPathExportCompletionDataFeatureImpl::exportDateF
     if ( timeStepIndex < timeSteps.size() ) return timeSteps[timeStepIndex];
     return std::nullopt;
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+size_t RicWellPathExportCompletionDataFeatureImpl::timeStepForExportDate( const RimEclipseCase*           eclipseCase,
+                                                                          const std::optional<QDateTime>& exportDate )
+{
+    if ( !eclipseCase || !exportDate.has_value() ) return 0;
+
+    const auto timeSteps = eclipseCase->timeStepDates();
+    const auto it        = std::upper_bound( timeSteps.begin(), timeSteps.end(), *exportDate );
+    return it == timeSteps.begin() ? 0 : static_cast<size_t>( std::distance( timeSteps.begin(), it ) - 1 );
+}

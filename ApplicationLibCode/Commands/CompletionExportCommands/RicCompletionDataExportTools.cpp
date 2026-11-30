@@ -23,7 +23,6 @@
 #include "RiaWeightedMeanCalculator.h"
 #include "RigStatisticsTools.h"
 
-#include "RicPerforationCellFilterEvaluator.h"
 #include "RicTransmissibilityCalculator.h"
 #include "RicWellPathExportCompletionDataFeatureImpl.h"
 
@@ -32,6 +31,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
+#include "RigPerforationCellFilterEvaluator.h"
 #include "Well/RigWellLogExtractor.h"
 #include "Well/RigWellPath.h"
 #include "Well/RigWellPathIntersectionTools.h"
@@ -514,6 +514,12 @@ std::vector<RigCompletionData>
 
     const RimNonDarcyPerforationParameters* nonDarcyParameters = wellPath->perforationIntervalCollection()->nonDarcyParameters();
 
+    // Evaluate time dependent filters at the export date when given, as for the MSW export. The schedule export passes the
+    // date only, leaving the time step of the settings at its default.
+    const size_t filterTimeStep = exportDate.has_value()
+                                      ? RicWellPathExportCompletionDataFeatureImpl::timeStepForExportDate( settings.caseToApply(), exportDate )
+                                      : static_cast<size_t>( std::max( 0, settings.timeStep() ) );
+
     if ( wellPath->perforationIntervalCollection()->isChecked() )
     {
         for ( const RimPerforationInterval* interval : intervals )
@@ -530,7 +536,7 @@ std::vector<RigCompletionData>
                                                                                   perforationPointsAndMD.first,
                                                                                   perforationPointsAndMD.second );
 
-            RicPerforationCellFilterEvaluator filterEval( interval->cellFilter(), settings.caseToApply );
+            RigPerforationCellFilterEvaluator filterEval( interval->cellFilter(), settings.caseToApply->eclipseCaseData(), filterTimeStep );
 
             const size_t completionCountBefore = completionData.size();
 

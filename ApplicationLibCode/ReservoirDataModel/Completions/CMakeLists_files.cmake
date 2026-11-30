@@ -8,6 +8,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigWellPathStimplanIntersector.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigVirtualPerforationTransmissibilities.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigEclipseToStimPlanCalculator.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigPerforationCellFilterEvaluator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigPerforationTransmissibilityEquations.cpp
 )
 
