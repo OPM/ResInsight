@@ -9,6 +9,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicSaveWorkflowFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicSaveWorkflowAsFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicDeleteWorkflowFeature.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RicRenameWorkflowFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicRescanWorkflowsFeature.cpp
 )
 

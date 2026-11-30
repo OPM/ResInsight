@@ -35,6 +35,8 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QInputDialog>
+#include <QLineEdit>
 #include <QMessageBox>
 
 #include <algorithm>
@@ -199,6 +201,50 @@ bool RicWorkflowFeatureTools::saveWorkflowAs( RimWorkflow* workflow )
     }
     workflow->updateConnectedEditors();
     return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Ask for a new name; the workflow folder gets the same name
+//--------------------------------------------------------------------------------------------------
+bool RicWorkflowFeatureTools::renameWorkflow( RimWorkflow* workflow )
+{
+    if ( !workflow || !workflow->isEditable() || workflow->isLocked() ) return false;
+
+    QWidget* parent = Riu3DMainWindowTools::mainWindowWidget();
+    while ( true )
+    {
+        bool          ok      = false;
+        const QString newName = QInputDialog::getText( parent,
+                                                       "Rename Workflow",
+                                                       "Workflow name (letters, digits and underscores):",
+                                                       QLineEdit::Normal,
+                                                       workflow->name(),
+                                                       &ok )
+                                    .trimmed();
+        if ( !ok || newName == workflow->name() ) return false;
+
+        if ( !RimWorkflowDefinitionTools::isIdentifier( newName ) )
+        {
+            showError( "Rename Workflow",
+                       QString( "'%1' is not a valid workflow name; use letters, digits and underscores, and do not start with a digit." )
+                           .arg( newName ) );
+            continue;
+        }
+
+        // The workflow may have changed or be deleted while the dialog was open
+        if ( !workflow->isEditable() || workflow->isLocked() ) return false;
+
+        auto result = workflow->rename( newName );
+        if ( !result )
+        {
+            showError( "Rename Workflow", result.error() );
+            return false;
+        }
+
+        workflow->updateConnectedEditors();
+        if ( auto* window = RiuMainWindow::instance() ) window->workflowDefinitionChanged( workflow );
+        return true;
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

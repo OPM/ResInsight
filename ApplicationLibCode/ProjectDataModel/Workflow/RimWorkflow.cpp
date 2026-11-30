@@ -314,6 +314,7 @@ void RimWorkflow::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) con
     menuBuilder << "RicSaveWorkflowAsFeature";
     menuBuilder << "RicDuplicateWorkflowAsEditableFeature";
     menuBuilder << "Separator";
+    menuBuilder << "RicRenameWorkflowFeature";
     menuBuilder << "RicDeleteWorkflowFeature";
 }
 
@@ -1076,6 +1077,65 @@ std::expected<void, QString> RimWorkflow::saveAs( const QString& directory )
     notifyDefinitionChanged();
 
     RiaLogging::info( QString( "Saved workflow '%1' to %2" ).arg( m_name(), target.absolutePath() ).toStdString() );
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Rename the workflow. A saved workflow gets a new folder name, next to the old folder, and is
+/// saved with the new name. The workflow must have no unsaved changes, as they would be saved too.
+//--------------------------------------------------------------------------------------------------
+std::expected<void, QString> RimWorkflow::rename( const QString& newName )
+{
+    if ( newName == m_name() ) return {};
+
+    const bool onDisk = m_source == Source::YamlDirectory && !workflowDirectory().isEmpty();
+    if ( onDisk && isDirty() ) return std::unexpected( "Save the workflow before renaming it" );
+
+    const QString oldDirectory    = workflowDirectory();
+    const QString newDirectory    = oldDirectory.isEmpty() ? QString() : QFileInfo( oldDirectory ).dir().absoluteFilePath( newName );
+    const bool    useNewDirectory = onDisk || ( !oldDirectory.isEmpty() && !QFileInfo::exists( oldDirectory ) );
+    if ( useNewDirectory && QFileInfo::exists( newDirectory ) )
+        return std::unexpected( QString( "The folder '%1' already exists" ).arg( newDirectory ) );
+
+    if ( auto edited = applyEdit( RimWorkflowDefinitionTools::renameWorkflow( m_definition, newName ) ); !edited ) return edited;
+
+    if ( onDisk )
+    {
+        auto restore = [&]( bool renamedFolder )
+        {
+            undo();
+            if ( renamedFolder )
+            {
+                QDir().rename( newDirectory, oldDirectory );
+                m_workflowDirectory = oldDirectory;
+                m_sourceDirectory   = oldDirectory;
+            }
+            updateUiName();
+        };
+
+        if ( !QDir().rename( oldDirectory, newDirectory ) )
+        {
+            restore( false );
+            return std::unexpected( QString( "Could not rename the folder '%1'" ).arg( oldDirectory ) );
+        }
+        m_workflowDirectory = newDirectory;
+        m_sourceDirectory   = newDirectory;
+
+        if ( auto saved = save(); !saved )
+        {
+            restore( true );
+            return saved;
+        }
+    }
+    else if ( useNewDirectory )
+    {
+        // An unsaved workflow is saved to the folder of its new name
+        m_workflowDirectory = newDirectory;
+    }
+
+    m_undoStack.clear();
+    m_redoStack.clear();
+    updateUiName();
     return {};
 }
 
