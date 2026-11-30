@@ -164,11 +164,30 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
     m_largerTextAction->setShortcuts( { QKeySequence::ZoomIn, QKeySequence( Qt::CTRL | Qt::Key_Equal ) } );
     m_smallerTextAction->setShortcuts( QKeySequence::ZoomOut );
     m_resetTextAction->setShortcut( QKeySequence( Qt::CTRL | Qt::Key_0 ) );
-    for ( QAction* action : { m_largerTextAction, m_smallerTextAction, m_resetTextAction } )
+
+    m_undoAction->setShortcut( QKeySequence::Undo );
+    m_redoAction->setShortcuts( { QKeySequence::Redo, QKeySequence( Qt::CTRL | Qt::SHIFT | Qt::Key_Z ) } );
+    for ( QAction* action : { m_largerTextAction, m_smallerTextAction, m_resetTextAction, m_undoAction, m_redoAction } )
     {
         action->setShortcutContext( Qt::WidgetWithChildrenShortcut );
         QWidget::addAction( action );
     }
+
+    // The main window Undo/Redo use the same keys; suspend them while this editor has focus
+    connect( qApp,
+             &QApplication::focusChanged,
+             this,
+             [this]( QWidget*, QWidget* now )
+             {
+                 auto* window = RiuMainWindow::instance();
+                 if ( !window ) return;
+                 const bool inEditor = now && ( now == this || isAncestorOf( now ) );
+                 if ( inEditor != m_mainUndoRedoSuspended )
+                 {
+                     m_mainUndoRedoSuspended = inEditor;
+                     window->setUndoRedoShortcutsEnabled( !inEditor );
+                 }
+             } );
 
     m_runAction = addAction( "Run",
                              ":/Play.svg",
@@ -257,6 +276,10 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
 RiuWorkflowEditorWidget::~RiuWorkflowEditorWidget()
 {
     m_validationRunner->cancel();
+    if ( m_mainUndoRedoSuspended )
+    {
+        if ( auto* window = RiuMainWindow::instance() ) window->setUndoRedoShortcutsEnabled( true );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

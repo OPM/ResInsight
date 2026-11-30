@@ -90,6 +90,8 @@ signals:
     void taskSelected( const QString& taskName );
 
 private:
+    bool m_mainUndoRedoSuspended = false;
+
     struct Tab
     {
         caf::PdmPointer<RimWorkflow>                   workflow;
