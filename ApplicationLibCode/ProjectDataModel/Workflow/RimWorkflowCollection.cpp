@@ -127,6 +127,14 @@ std::vector<RimWorkflow*> RimWorkflowCollection::allWorkflows() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The workflows registered by installed packages. They are listed in the workflow editor.
+//--------------------------------------------------------------------------------------------------
+std::vector<RimWorkflow*> RimWorkflowCollection::installedWorkflows() const
+{
+    return m_installed->items();
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 RimWorkflow* RimWorkflowCollection::findWorkflowByDirectory( const QString& directory ) const
@@ -155,6 +163,5 @@ void RimWorkflowCollection::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTree
 {
     for ( RimWorkflow* workflow : items() )
         uiTreeOrdering.add( workflow );
-    if ( m_installed->count() > 0 ) uiTreeOrdering.add( m_installed() );
     uiTreeOrdering.skipRemainingChildren( true );
 }

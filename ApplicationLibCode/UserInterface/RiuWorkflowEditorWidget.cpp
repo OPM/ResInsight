@@ -18,6 +18,8 @@
 
 #include "RiuWorkflowEditorWidget.h"
 
+#include "RiuMainWindow.h"
+#include "RiuWorkflowInstalledList.h"
 #include "RiuWorkflowTaskPalette.h"
 #include "RiuWorkflowValidationRunner.h"
 
@@ -221,11 +223,20 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
     connect( m_tabBar, &QTabBar::currentChanged, this, [this]( int index ) { activateTab( index, true ); } );
     connect( m_tabBar, &QTabBar::tabCloseRequested, this, &RiuWorkflowEditorWidget::closeTab );
 
-    m_splitter  = new QSplitter( Qt::Horizontal, this );
-    m_palette   = new RiuWorkflowTaskPalette( m_splitter );
-    m_graphView = new RiuWorkflowGraphView( m_splitter );
+    m_splitter      = new QSplitter( Qt::Horizontal, this );
+    m_palette       = new RiuWorkflowTaskPalette( m_splitter );
+    m_graphView     = new RiuWorkflowGraphView( m_splitter );
+    m_installedList = new RiuWorkflowInstalledList( this );
+
+    auto* rightPanel = new QSplitter( Qt::Vertical, m_splitter );
+    rightPanel->addWidget( m_palette );
+    rightPanel->addWidget( m_installedList );
+    rightPanel->setStretchFactor( 0, 3 );
+    rightPanel->setStretchFactor( 1, 1 );
+    rightPanel->setChildrenCollapsible( false );
+
     m_splitter->addWidget( m_graphView );
-    m_splitter->addWidget( m_palette );
+    m_splitter->addWidget( rightPanel );
     m_splitter->setStretchFactor( 0, 1 );
     m_splitter->setStretchFactor( 1, 0 );
     m_splitter->setSizes( { 800, 220 } );
@@ -265,6 +276,13 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
         [this]( const QString& taskName ) { setTaskCollapsed( taskName, m_workflow && !m_workflow->isTaskCollapsed( taskName ) ); },
         Qt::QueuedConnection );
     connect( m_graphView, &RiuWorkflowGraphView::openNestedRequested, this, &RiuWorkflowEditorWidget::openNestedWorkflow, Qt::QueuedConnection );
+    connect( m_installedList,
+             &RiuWorkflowInstalledList::workflowActivated,
+             this,
+             []( RimWorkflow* workflow )
+             {
+                 if ( auto* window = RiuMainWindow::instance() ) window->showWorkflow( workflow );
+             } );
     connect( m_palette, &RiuWorkflowTaskPalette::taskActivated, this, [this]( const QString& taskId ) { addTask( taskId ); } );
 
     updateActions();
@@ -780,6 +798,14 @@ RiuWorkflowGraphView* RiuWorkflowEditorWidget::graphView() const
 RiuWorkflowTaskPalette* RiuWorkflowEditorWidget::palette() const
 {
     return m_palette;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiuWorkflowInstalledList* RiuWorkflowEditorWidget::installedList() const
+{
+    return m_installedList;
 }
 
 //--------------------------------------------------------------------------------------------------

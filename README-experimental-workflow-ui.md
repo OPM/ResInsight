@@ -50,8 +50,9 @@ python -m pip install --upgrade "git+https://github.com/OPM/taskmaestro.git@main
 ## 2. Register the workflows
 
 Workflows that installed packages register, such as
-`resinsight.completions`, appear automatically in the **Installed** folder
-under **Workflows**. They are read-only, but they can be run and duplicated.
+`resinsight.completions`, appear automatically in the **Installed Workflows**
+list in the workflow editor, below the task palette. They are read-only, but
+they can be run and duplicated.
 
 ResInsight also discovers workflow folders in `~/.taskmaestro/workflows`. To
 use the example folders from `taskmaestro-resinsight` directly, link them in:
@@ -85,13 +86,18 @@ tree. Select a workflow job, provide its inputs, and click **Run**.
 ## 4. Create and edit workflows
 
 Selecting a workflow opens the workflow editor in a tab next to the 3D views.
-It shows the workflow graph, a palette of all installed tasks on the right,
-and a status line with validation results. Right-click the graph background
-for Undo, Redo, Save, Save As, and Duplicate as Editable.
+It shows the workflow graph, a palette of all installed tasks on the right
+with the list of installed workflows below it, and a status line with validation results. Right-click the graph background
+for Undo, Redo, Save, Save As, and Duplicate as Editable. Undo and Redo also
+have the shortcuts Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z).
 
 - **New workflow:** right-click **Workflows** and choose **New Workflow**.
 - **Copy a workflow:** choose **Duplicate as Editable** on any workflow,
-  including installed ones.
+  including installed ones (double-click an installed workflow to show it,
+  right-click it to duplicate it).
+- **Rename or delete a workflow:** right-click it in the project tree and
+  choose **Rename Workflow...** or **Delete Workflow...**. Both change the
+  workflow folder on disk, and deleting asks for confirmation first.
 - **Add a task:** drag it from the palette onto the graph, double-click it in
   the palette, or right-click the graph and use **Add Task**. Tasks that need
   a ResInsight connection are connected to a *connect* task automatically.
@@ -170,7 +176,7 @@ explains why. They can still be run.
 - **The Workflows node is empty:** Check that each directory under
   `~/.taskmaestro/workflows` contains `workflow.yaml`, then use **Rescan
   Workflows**.
-- **The task palette is empty or the Installed folder is missing:** The task
+- **The task palette is empty or the installed workflows are missing:** The task
   catalog failed to load. Hover over *Task catalog not available* in the
   palette to see why. Check that
   `taskmaestro` and the task packages are installed in the configured Python

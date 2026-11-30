@@ -25,7 +25,7 @@ flowchart LR
     subgraph RI["ResInsight (C++)"]
         direction TB
         Catalog["RimWorkflowTaskCatalog"]
-        Coll["RimWorkflowCollection<br/>(Installed: RimWorkflowInstalledCollection)"]
+        Coll["RimWorkflowCollection<br/>(Installed: RimWorkflowInstalledCollection, listed in the editor)"]
         WF["RimWorkflow<br/>RimWorkflowDefinition (value struct)<br/>edits → applyEdit → undo/redo, dirty"]
         Valid["RiuWorkflowValidationRunner"]
         Job["RimWorkflowJob (one or more)<br/>RimWorkflowTaskInput (one per task)<br/>RimWorkflow&lt;Type&gt;Binding (one per config field)"]
