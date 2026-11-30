@@ -15,6 +15,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicNewCellIndexFilterFeature-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicExportScheduleFeature-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuQwtPlotWidget-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuQwtPlotCurve-Test.cpp
 )
 
 list(APPEND SOURCE_FEATURETEST_FILES ${SOURCE_GROUP_SOURCE_FILES})

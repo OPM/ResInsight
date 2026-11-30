@@ -32,6 +32,7 @@ RiuPlotCurve::RiuPlotCurve( RimPlotCurve* ownerRimCurve, const QString& title )
 {
     m_ownerRimCurve = ownerRimCurve;
 
+    m_isXYSwapped             = false;
     m_symbolSkipPixelDistance = 10.0f;
 
     m_blackAndWhiteLegendIcon = false;
@@ -49,7 +50,7 @@ RiuPlotCurve::~RiuPlotCurve()
 //--------------------------------------------------------------------------------------------------
 void RiuPlotCurve::setSamplesValues( const std::vector<double>& xValues, const std::vector<double>& yValues )
 {
-    setSamplesInPlot( xValues, yValues );
+    setOrientedSamplesInPlot( xValues, yValues );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -129,9 +130,36 @@ void RiuPlotCurve::computeValidIntervalsAndSetCurveData( const std::vector<doubl
     RiaCurveDataTools::getValuesByIntervals( yValues, intervalsOfValidValues, &validYValues );
     RiaCurveDataTools::getValuesByIntervals( xValues, intervalsOfValidValues, &validXValues );
 
-    setSamplesInPlot( validXValues, validYValues );
+    setOrientedSamplesInPlot( validXValues, validYValues );
 
     setLineSegmentStartStopIndices( RiaCurveDataTools::computePolyLineStartStopIndices( intervalsOfValidValues ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuPlotCurve::setXYSwapped( bool swapped )
+{
+    m_isXYSwapped = swapped;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RiuPlotCurve::isXYSwapped() const
+{
+    return m_isXYSwapped;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuPlotCurve::setOrientedSamplesInPlot( const std::vector<double>& xValues, const std::vector<double>& yValues )
+{
+    if ( m_isXYSwapped )
+        setSamplesInPlot( yValues, xValues );
+    else
+        setSamplesInPlot( xValues, yValues );
 }
 
 //--------------------------------------------------------------------------------------------------

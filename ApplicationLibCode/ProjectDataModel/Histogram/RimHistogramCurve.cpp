@@ -29,6 +29,7 @@
 #include "RimProject.h"
 #include "RimTools.h"
 
+#include "RiuGuiTheme.h"
 #include "RiuPlotAnnotationTool.h"
 #include "RiuPlotAxis.h"
 #include "RiuPlotCurve.h"
@@ -99,8 +100,6 @@ void RimHistogramCurve::initAfterRead()
 //--------------------------------------------------------------------------------------------------
 void RimHistogramCurve::setTopOrBottomAxisX( RiuPlotAxis plotAxis )
 {
-    CAF_ASSERT( plotAxis.isHorizontal() );
-
     RimHistogramPlot* plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
     m_xPlotAxisProperties  = plot->axisPropertiesForPlotAxis( plotAxis );
 }
@@ -268,8 +267,6 @@ std::vector<double> RimHistogramCurve::valuesX() const
 //--------------------------------------------------------------------------------------------------
 void RimHistogramCurve::setLeftOrRightAxisY( RiuPlotAxis plotAxis )
 {
-    CAF_ASSERT( plotAxis.isVertical() );
-
     RimHistogramPlot* plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
     m_yPlotAxisProperties  = plot->axisPropertiesForPlotAxis( plotAxis );
 }
@@ -297,7 +294,9 @@ QList<caf::PdmOptionItemInfo> RimHistogramCurve::calculateValueOptions( const ca
     {
         auto plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
 
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::VERTICAL ) )
+        auto yOrientation = plot->isHorizontal() ? RimPlotAxisProperties::Orientation::HORIZONTAL
+                                                 : RimPlotAxisProperties::Orientation::VERTICAL;
+        for ( auto axis : plot->plotAxes( yOrientation ) )
         {
             options.push_back( caf::PdmOptionItemInfo( axis->objectName(), axis ) );
         }
@@ -306,7 +305,9 @@ QList<caf::PdmOptionItemInfo> RimHistogramCurve::calculateValueOptions( const ca
     {
         auto plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
 
-        for ( auto axis : plot->plotAxes( RimPlotAxisProperties::Orientation::HORIZONTAL ) )
+        auto xOrientation = plot->isHorizontal() ? RimPlotAxisProperties::Orientation::VERTICAL
+                                                 : RimPlotAxisProperties::Orientation::HORIZONTAL;
+        for ( auto axis : plot->plotAxes( xOrientation ) )
         {
             options.push_back( caf::PdmOptionItemInfo( axis->objectName(), axis ) );
         }
@@ -395,6 +396,12 @@ void RimHistogramCurve::onLoadDataAndUpdate( bool updateParentPlot )
             if ( m_showP90Curve ) percentiles[makeCurveName( "P90", dataSource(), result.p90, m_showValue() )] = result.p90;
             if ( m_showMeanCurve ) percentiles[makeCurveName( "Mean", dataSource(), result.mean, m_showValue() )] = result.mean;
 
+            // The statistics are values along the bin axis
+            const auto lineOrientation = plot->isHorizontal() ? RiaDefines::Orientation::HORIZONTAL : RiaDefines::Orientation::VERTICAL;
+
+            // Use the theme text color for the labels in both orientations
+            const QColor labelTextColor = RiuGuiTheme::getColorByVariableName( "textColor" );
+
             for ( const auto& [name, value] : percentiles )
             {
                 if ( !std::isinf( value ) )
@@ -404,15 +411,20 @@ void RimHistogramCurve::onLoadDataAndUpdate( bool updateParentPlot )
                                                             name,
                                                             Qt::PenStyle::DashDotDotLine,
                                                             value,
-                                                            RiaDefines::Orientation::VERTICAL,
+                                                            lineOrientation,
                                                             Qt::AlignmentFlag::AlignLeft,
                                                             3,
-                                                            RiaDefines::Orientation::VERTICAL );
+                                                            lineOrientation,
+                                                            labelTextColor );
                 }
             }
         }
 
-        if ( isChecked() ) setSamplesFromXYValues( result.valuesX, result.valuesY, useLogarithmicScale );
+        if ( isChecked() )
+        {
+            if ( m_plotCurve ) m_plotCurve->setXYSwapped( plot->isHorizontal() );
+            setSamplesFromXYValues( result.valuesX, result.valuesY, useLogarithmicScale );
+        }
     }
 
     if ( updateParentPlot && hasParentPlot() )
@@ -489,8 +501,28 @@ void RimHistogramCurve::defineUiOrdering( QString uiConfigName, caf::PdmUiOrderi
 //--------------------------------------------------------------------------------------------------
 void RimHistogramCurve::updatePlotAxis()
 {
-    updateYAxisInPlot( axisY() );
-    updateXAxisInPlot( axisX() );
+    applyAxesToPlotCurve();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// In a horizontal histogram the bins (x data) are shown on a vertical axis and the frequencies (y data) on a horizontal axis
+//--------------------------------------------------------------------------------------------------
+void RimHistogramCurve::applyAxesToPlotCurve()
+{
+    auto plot = firstAncestorOrThisOfTypeAsserted<RimHistogramPlot>();
+
+    if ( m_plotCurve ) m_plotCurve->setXYSwapped( plot->isHorizontal() );
+
+    if ( plot->isHorizontal() )
+    {
+        updateXAxisInPlot( axisY() );
+        updateYAxisInPlot( axisX() );
+    }
+    else
+    {
+        updateXAxisInPlot( axisX() );
+        updateYAxisInPlot( axisY() );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -523,13 +555,13 @@ void RimHistogramCurve::fieldChangedByUi( const caf::PdmFieldHandle* changedFiel
     }
     else if ( changedField == &m_yPlotAxisProperties )
     {
-        updateYAxisInPlot( axisY() );
+        applyAxesToPlotCurve();
         plot->updateAxes();
         dataChanged.send();
     }
     else if ( changedField == &m_xPlotAxisProperties )
     {
-        updateXAxisInPlot( axisX() );
+        applyAxesToPlotCurve();
         plot->updateAxes();
         dataChanged.send();
     }
@@ -668,13 +700,14 @@ void RimHistogramCurve::updateCumulativeCurve()
 
         plot->addCurveNoUpdate( newCurve, false );
 
-        if ( !plot->axisPropertiesForPlotAxis( RiuPlotAxis::defaultRight() ) )
+        const RiuPlotAxis cumulativeAxis = plot->secondaryFrequencyAxis();
+        if ( !plot->axisPropertiesForPlotAxis( cumulativeAxis ) )
         {
-            plot->addNewAxisProperties( RiuPlotAxis::defaultRight(), "Right" );
+            plot->addNewAxisProperties( cumulativeAxis, caf::AppEnum<RiaDefines::PlotAxis>::uiText( cumulativeAxis.axis() ) );
         }
-        if ( plot->plotWidget() ) plot->plotWidget()->ensureAxisIsCreated( RiuPlotAxis::defaultRight() );
-        newCurve->setLeftOrRightAxisY( RiuPlotAxis::defaultRight() );
-        newCurve->setTopOrBottomAxisX( RiuPlotAxis::defaultBottom() );
+        if ( plot->plotWidget() ) plot->plotWidget()->ensureAxisIsCreated( cumulativeAxis );
+        newCurve->setLeftOrRightAxisY( cumulativeAxis );
+        newCurve->setTopOrBottomAxisX( plot->binAxis() );
 
         newCurve->loadDataAndUpdate( true );
 

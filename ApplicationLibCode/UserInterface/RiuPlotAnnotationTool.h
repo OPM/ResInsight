@@ -25,6 +25,7 @@
 #include "qwt_plot_marker.h"
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include <QColor>
@@ -61,7 +62,8 @@ public:
                                RiaDefines::Orientation orientation,
                                Qt::Alignment           horizontalAlignment,
                                int                     lineWidth        = 1,
-                               RiaDefines::Orientation labelOrientation = RiaDefines::Orientation::HORIZONTAL );
+                               RiaDefines::Orientation labelOrientation = RiaDefines::Orientation::HORIZONTAL,
+                               std::optional<QColor>   labelTextColor   = std::nullopt );
 
     void attachAnnotationRange( QwtPlot*                plot,
                                 const QColor&           color,

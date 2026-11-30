@@ -441,6 +441,17 @@ void RiuQwtPlotCurve::setSamplesInPlot( const std::vector<double>& xValues, cons
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RiuQwtPlotCurve::setXYSwapped( bool swapped )
+{
+    RiuPlotCurve::setXYSwapped( swapped );
+
+    // The fill baseline is drawn along the axis holding the original y values
+    QwtPlotCurve::setOrientation( swapped ? Qt::Horizontal : Qt::Vertical );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RiuQwtPlotCurve::setZ( int z )
 {
     QwtPlotCurve::setZ( z );
@@ -550,14 +561,17 @@ void RiuQwtPlotCurve::setSamplesFromXYErrorValues( const std::vector<double>&   
         }
     }
 
-    setSamplesInPlot( filteredXValues, filteredYValues );
+    setOrientedSamplesInPlot( filteredXValues, filteredYValues );
 
     setLineSegmentStartStopIndices( intervalsOfValidValues );
 
     if ( m_qwtCurveErrorBars )
     {
+        // The interval samples are positioned along the axis holding the other data value, so swapping the data axes
+        // only changes the orientation the error bars are drawn in
         m_qwtCurveErrorBars->setSamples( errorIntervals );
-        if ( errorAxis == RiaCurveDataTools::ErrorAxis::ERROR_ALONG_Y_AXIS )
+        const bool isErrorAlongYData = errorAxis == RiaCurveDataTools::ErrorAxis::ERROR_ALONG_Y_AXIS;
+        if ( isErrorAlongYData != isXYSwapped() )
         {
             m_qwtCurveErrorBars->setOrientation( Qt::Vertical );
         }

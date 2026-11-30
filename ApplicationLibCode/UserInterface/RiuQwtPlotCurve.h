@@ -60,6 +60,7 @@ public:
     void showInPlot() override;
 
     void setZ( int z ) override;
+    void setXYSwapped( bool swapped ) override;
 
     void updateErrorBarsAppearance( bool showErrorBars, const QColor& curveColor ) override;
     void clearErrorBars() override;

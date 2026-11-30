@@ -196,7 +196,8 @@ void RiuPlotAnnotationTool::attachAnnotationLine( QwtPlot*                plot,
                                                   RiaDefines::Orientation orientation,
                                                   Qt::Alignment           horizontalAlignment,
                                                   int                     lineWidth,
-                                                  RiaDefines::Orientation labelOrientation )
+                                                  RiaDefines::Orientation labelOrientation,
+                                                  std::optional<QColor>   labelTextColor )
 {
     m_plot = plot;
 
@@ -207,6 +208,7 @@ void RiuPlotAnnotationTool::attachAnnotationLine( QwtPlot*                plot,
     {
         textColor = RiuGuiTheme::getColorByVariableName( "textColor" );
     }
+    if ( labelTextColor ) textColor = *labelTextColor;
 
     RiuPlotAnnotationTool::setLineProperties( line,
                                               annotationText,
