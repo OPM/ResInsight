@@ -47,6 +47,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
@@ -824,6 +825,14 @@ void RiuWorkflowEditorWidget::deleteItem( const RiuWorkflowGraphView::ItemRef& i
 
     if ( item.kind == RiuWorkflowGraphView::ItemRef::Kind::Task )
     {
+        const auto answer = QMessageBox::question( this,
+                                                   "Delete Task",
+                                                   QString( "Delete the task '%1' and its connections?" ).arg( item.task ),
+                                                   QMessageBox::Yes | QMessageBox::No,
+                                                   QMessageBox::No );
+        // The workflow may have changed or be deleted while the dialog was open
+        if ( answer != QMessageBox::Yes || !canEdit() ) return;
+
         applyEdit( RimWorkflowDefinitionTools::removeTask( m_workflow->definition(), item.task ) );
     }
     else if ( item.kind == RiuWorkflowGraphView::ItemRef::Kind::Edge )
