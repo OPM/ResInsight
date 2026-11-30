@@ -21,6 +21,7 @@
 #include "RiuMainWindow.h"
 
 #include "cafPdmUiFieldHandle.h"
+#include "cafPdmUiOrdering.h"
 
 #include <QDate>
 #include <QJsonArray>
@@ -103,11 +104,24 @@ QString RimWorkflowFieldBinding::displayValue() const
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowFieldBinding::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
-    if ( changedField == valueField() )
-    {
-        m_hasValue = true;
-        if ( auto* mainWindow = RiuMainWindow::instance() ) mainWindow->workflowBindingChanged( this );
-    }
+    if ( changedField == valueField() ) notifyValueChangedByUi();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowFieldBinding::notifyValueChangedByUi()
+{
+    m_hasValue = true;
+    if ( auto* mainWindow = RiuMainWindow::instance() ) mainWindow->workflowBindingChanged( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The UI of the binding in the property editor of the task
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowFieldBinding::appendUiItems( caf::PdmUiOrdering& uiOrdering )
+{
+    if ( auto* field = valueField() ) uiOrdering.add( field );
 }
 
 //--------------------------------------------------------------------------------------------------

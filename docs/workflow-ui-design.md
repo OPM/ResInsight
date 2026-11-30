@@ -339,6 +339,7 @@ unrecognised falls through to the string binding.
 | `bool`                                                           | `type: boolean`                       | `RimWorkflowBoolBinding`     | `PdmField<bool>`                    | Checkbox                                 |
 | `int`                                                            | `type: integer`                       | `RimWorkflowIntBinding`      | `PdmField<int>`                     | Spinbox                                  |
 | `float`                                                          | `type: number`                        | `RimWorkflowFloatBinding`    | `PdmField<double>`                  | Decimal text field                       |
+| `dict[str, T]`, `T` = `str` / `Path` / `int` / `float` / `bool`  | `type: object`, `dict_value_type`     | `RimWorkflowDictBinding`     | `PdmChildArrayField<RimWorkflowDictEntry*>` | Table of keys and values, Add Entry / Remove buttons |
 | `str` (or anything unrecognised)                                 | `type: string`                        | `RimWorkflowStringBinding`   | `PdmField<QString>`                 | Plain text field                         |
 
 \*`format` extraction goes through `pydantic.TypeAdapter(field).json_schema()`
@@ -350,6 +351,11 @@ its `dir` marker.
 `RimWorkflowFilePathBinding` is one class with an `m_selectDirectory` bool
 toggled at `defineEditorAttribute` time; the same `caf::PdmField<caf::FilePath>`
 flips between file-open and folder-pick dialogs based on the schema's format.
+
+`dict_value_type` is `string`, `path`, `directory-path`, `integer`, `number`
+or `boolean`. Dicts of models (e.g. `dict[str, WellPath]`) and of optional
+values are not configurable and stay connectable ports. Rows without a key
+are kept in the table but left out of the value.
 
 ## Pre-filling from `input.yaml`
 
