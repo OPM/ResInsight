@@ -63,7 +63,7 @@ RimWellPathEnsemble::RimWellPathEnsemble()
                                                     "reservoir grid ensemble. The well targets define the default trajectory. Only targets "
                                                     "located inside the bounding box of the grid, including depth, are moved into the "
                                                     "zone. "
-                                                    "Call compute() after changing fields or targets." );
+                                                    "Changes to the configuration or targets recompute the ensemble automatically." );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_gridEnsemble, "GridEnsemble", "Grid Ensemble" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_cellFilter,
@@ -92,8 +92,26 @@ RimWellPathEnsemble::RimWellPathEnsemble()
     m_perforationInterval.uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitScriptableField( &m_isComputed, "IsComputed", false, "Computed" );
-    m_isComputed.uiCapability()->setUiReadOnly( true );
+    m_isComputed.uiCapability()->setUiHidden( true );
     m_isComputed.capability<caf::PdmAbstractFieldScriptingCapability>()->setIOWriteable( false );
+
+    m_recomputeTimer.setSingleShot( true );
+    QObject::connect( &m_recomputeTimer,
+                      &QTimer::timeout,
+                      &m_recomputeTimer,
+                      [this]()
+                      {
+                          if ( !validateInput() )
+                          {
+                              // Incomplete configuration (e.g. while adding targets): show the default geometry.
+                              updateWellPathVisualization();
+                              scheduleUpdateOfDependentVisualization();
+                              updateConnectedEditors();
+                              return;
+                          }
+
+                          if ( auto result = compute(); !result ) RiaLogging::warning( result.error().toStdString() );
+                      } );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -110,7 +128,7 @@ RimWellPathEnsemble::~RimWellPathEnsemble()
 void RimWellPathEnsemble::setGridEnsemble( RimReservoirGridEnsemble* gridEnsemble )
 {
     m_gridEnsemble = gridEnsemble;
-    invalidateRealizationGeometries();
+    scheduleRecompute();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -143,7 +161,7 @@ void RimWellPathEnsemble::setDefaults()
         }
     }
 
-    connectCellFilterSignal();
+    connectFilterSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -153,7 +171,8 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
 {
     if ( auto valid = validateInput(); !valid ) return valid;
 
-    connectCellFilterSignal();
+    m_recomputeTimer.stop();
+    connectFilterSignals();
 
     m_gridEnsemble()->ensureAllCasesAreOpen();
 
@@ -338,19 +357,30 @@ void RimWellPathEnsemble::storeRealizationGeometry( const RimEclipseCase* eclips
 void RimWellPathEnsemble::initAfterRead()
 {
     RimModeledWellPath::initAfterRead();
-    connectCellFilterSignal();
+    connectFilterSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Editing the cell filter changes the zone, so the realization geometries must be computed again
+/// Editing the cell filter changes the zone, so the realization geometries must be computed again. The data filter
+/// collection of the grid ensemble reports deleted and combined filters, which change the cell filter reference
+/// without a field change notification.
 //--------------------------------------------------------------------------------------------------
-void RimWellPathEnsemble::connectCellFilterSignal()
+void RimWellPathEnsemble::connectFilterSignals()
 {
-    if ( m_connectedCellFilter.p() == m_cellFilter() ) return;
+    if ( m_connectedCellFilter.p() != m_cellFilter() )
+    {
+        if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.disconnect( this );
+        m_connectedCellFilter = m_cellFilter();
+        if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.connect( this, &RimWellPathEnsemble::onCellFilterChanged );
+    }
 
-    if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.disconnect( this );
-    m_connectedCellFilter = m_cellFilter();
-    if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.connect( this, &RimWellPathEnsemble::onCellFilterChanged );
+    if ( auto collection = dataFilterCollection(); m_connectedFilterCollection.p() != collection )
+    {
+        if ( m_connectedFilterCollection ) m_connectedFilterCollection->filtersChanged.disconnect( this );
+        m_connectedFilterCollection = collection;
+        if ( m_connectedFilterCollection )
+            m_connectedFilterCollection->filtersChanged.connect( this, &RimWellPathEnsemble::onDataFiltersChanged );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -358,12 +388,21 @@ void RimWellPathEnsemble::connectCellFilterSignal()
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::onCellFilterChanged( const caf::SignalEmitter* emitter )
 {
-    if ( !m_isComputed() && m_realizationGeometries.empty() ) return;
+    scheduleRecompute();
+}
 
-    invalidateRealizationGeometries();
-    updateWellPathVisualization();
-    scheduleUpdateOfDependentVisualization();
-    updateConnectedEditors();
+//--------------------------------------------------------------------------------------------------
+/// Recompute when the cell filter was deleted or replaced by a combined filter. A filter deleted from the UI is
+/// already cleared from the reference, while a filter deleted through gRPC is removed from the collection before
+/// it is deleted.
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onDataFiltersChanged( const caf::SignalEmitter* emitter )
+{
+    const bool replaced = m_cellFilter() != m_connectedCellFilter.p();
+    const bool removed  = m_cellFilter() ? !isFilterInEnsemble( m_cellFilter() ) : m_isComputed();
+    if ( !replaced && !removed ) return;
+
+    scheduleRecompute();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -371,7 +410,7 @@ void RimWellPathEnsemble::onCellFilterChanged( const caf::SignalEmitter* emitter
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::updateGeometry( bool fullUpdate )
 {
-    invalidateRealizationGeometries();
+    scheduleRecompute();
     RimModeledWellPath::updateGeometry( fullUpdate );
 }
 
@@ -380,27 +419,19 @@ void RimWellPathEnsemble::updateGeometry( bool fullUpdate )
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
-    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep )
+    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep ||
+         changedField == &m_perforationFilter )
     {
         if ( changedField == &m_gridEnsemble )
         {
             if ( !isFilterInEnsemble( m_cellFilter() ) ) m_cellFilter = nullptr;
             if ( !isFilterInEnsemble( m_perforationFilter() ) ) m_perforationFilter = nullptr;
-            if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
-            setDefaults();
+            if ( m_gridEnsemble() ) setDefaults();
         }
 
-        connectCellFilterSignal();
-        invalidateRealizationGeometries();
-        updateWellPathVisualization();
-        scheduleUpdateOfDependentVisualization();
-        return;
-    }
-
-    if ( changedField == &m_perforationFilter )
-    {
         if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
-        scheduleUpdateOfDependentVisualization();
+        connectFilterSignals();
+        scheduleRecompute();
         return;
     }
 
@@ -412,16 +443,14 @@ void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
+    RimModeledWellPath::defineUiOrdering( uiConfigName, uiOrdering );
+
     auto ensembleGroup = uiOrdering.addNewGroup( "Well Path Ensemble" );
-    ensembleGroup->addNewButton( "Compute", [this]() { onComputeButtonClicked(); } );
-    ensembleGroup->add( &m_isComputed );
     ensembleGroup->add( &m_gridEnsemble );
     ensembleGroup->add( &m_cellFilter );
     ensembleGroup->add( &m_fraction );
     ensembleGroup->add( &m_timeStep );
     ensembleGroup->add( &m_perforationFilter );
-
-    RimModeledWellPath::defineUiOrdering( uiConfigName, uiOrdering );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -611,10 +640,14 @@ void RimWellPathEnsemble::updatePerforationInterval()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWellPathEnsemble::invalidateRealizationGeometries()
+void RimWellPathEnsemble::scheduleRecompute()
 {
     clearRealizationGeometries();
     m_isComputed = false;
+    connectFilterSignals();
+
+    // Coalesce field notifications from the same edit before opening cases and rebuilding every realization.
+    m_recomputeTimer.start( 0 );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -634,15 +667,4 @@ void RimWellPathEnsemble::clearRealizationGeometries() const
     }
 
     m_realizationGeometries.clear();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimWellPathEnsemble::onComputeButtonClicked()
-{
-    if ( auto result = compute(); !result )
-    {
-        RiaLogging::error( result.error().toStdString() );
-    }
 }

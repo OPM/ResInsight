@@ -28,6 +28,7 @@
 #include "cvfVector3.h"
 
 #include <QString>
+#include <QTimer>
 
 #include <expected>
 #include <map>
@@ -86,13 +87,13 @@ private:
     RimDataFilterCollection* dataFilterCollection() const;
 
     void storeRealizationGeometry( const RimEclipseCase* eclipseCase, cvf::ref<RigWellPath> geometry, const QString& error = {} ) const;
-    void connectCellFilterSignal();
+    void connectFilterSignals();
     void onCellFilterChanged( const caf::SignalEmitter* emitter );
+    void onDataFiltersChanged( const caf::SignalEmitter* emitter );
 
     void updatePerforationInterval();
-    void invalidateRealizationGeometries();
+    void scheduleRecompute();
     void clearRealizationGeometries() const;
-    void onComputeButtonClicked();
 
 private:
     caf::PdmPtrField<RimReservoirGridEnsemble*> m_gridEnsemble;
@@ -103,7 +104,9 @@ private:
     caf::PdmPtrField<RimPerforationInterval*>   m_perforationInterval;
     caf::PdmField<bool>                         m_isComputed;
 
-    caf::PdmPointer<RimCellFilter> m_connectedCellFilter;
+    caf::PdmPointer<RimCellFilter>           m_connectedCellFilter;
+    caf::PdmPointer<RimDataFilterCollection> m_connectedFilterCollection;
+    QTimer                                   m_recomputeTimer;
 
     // Computed on demand. A null geometry marks a realization where the computation failed. The case, its data and
     // a fingerprint of the grid are stored to detect a deleted case whose address is reused, and a reloaded grid
