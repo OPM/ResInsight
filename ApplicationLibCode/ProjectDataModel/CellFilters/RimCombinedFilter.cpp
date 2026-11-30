@@ -306,7 +306,12 @@ QString RimCombinedFilter::deriveName() const
     QStringList parts;
     for ( RimCellFilter* child : m_filters )
     {
-        if ( child ) parts.append( child->name() );
+        if ( !child ) continue;
+
+        QString part = child->name();
+        if ( dynamic_cast<RimCombinedFilter*>( child ) ) part = "(" + part + ")";
+        if ( child->filterMode() == RimCellFilter::EXCLUDE ) part = "NOT " + part;
+        parts.append( part );
     }
     if ( parts.isEmpty() ) return "Combined Filter";
 

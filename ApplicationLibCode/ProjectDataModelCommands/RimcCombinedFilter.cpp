@@ -100,8 +100,9 @@ RimcCombinedFilter_addCombinedFilter::RimcCombinedFilter_addCombinedFilter( caf:
 {
     CAF_PDM_InitObject( "Add Combined Filter", "", "", "Add a nested combined filter as a child of this combined filter" );
 
-    CAF_PDM_InitScriptableField( &m_combineMode, "CombineMode", QString( "AND" ), "Combine Mode (AND/OR)" );
-    CAF_PDM_InitScriptableField( &m_filterMode, "FilterMode", QString( "INCLUDE" ), "Filter Mode (INCLUDE/EXCLUDE)" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_name, "Name", "Name" );
+    CAF_PDM_InitScriptableField( &m_combineMode, "CombineMode", caf::AppEnum( RimCellFilterCollection::AND ), "Combine Mode" );
+    CAF_PDM_InitScriptableField( &m_filterMode, "FilterMode", caf::AppEnum( RimCellFilter::INCLUDE ), "Filter Mode" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -115,8 +116,13 @@ std::expected<caf::PdmObjectHandle*, QString> RimcCombinedFilter_addCombinedFilt
     auto* nested = combined->addNewFilter<RimCombinedFilter>(
         [&]( RimCombinedFilter* f )
         {
-            f->setCombineMode( m_combineMode().trimmed().toUpper() == "OR" ? RimCellFilterCollection::OR : RimCellFilterCollection::AND );
-            f->setFilterMode( m_filterMode().trimmed().toUpper() == "EXCLUDE" ? RimCellFilter::EXCLUDE : RimCellFilter::INCLUDE );
+            f->setCombineMode( m_combineMode().value() );
+            f->setFilterMode( m_filterMode().value() );
+            if ( !m_name().isEmpty() )
+            {
+                f->setName( m_name() );
+                f->setAutoDeriveName( false );
+            }
         } );
 
     nested->updateConnectedEditors();

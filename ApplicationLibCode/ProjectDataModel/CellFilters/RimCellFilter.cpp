@@ -225,6 +225,7 @@ caf::AppEnum<RimCellFilter::FilterModeType> RimCellFilter::filterMode() const
 void RimCellFilter::setFilterMode( FilterModeType filterMode )
 {
     m_filterMode = filterMode;
+    updateIconState();
 }
 
 //--------------------------------------------------------------------------------------------------

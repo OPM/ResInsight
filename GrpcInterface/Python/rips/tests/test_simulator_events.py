@@ -1550,8 +1550,14 @@ class TestFilterParsing:
             parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro = 0.4"\n')
 
     def test_function_style_result_name_raises(self):
-        with pytest.raises(SimulatorEventsParseError):
+        with pytest.raises(SimulatorEventsParseError, match="Malformed filter term"):
             parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "SOIL(0) > 0.8"\n')
+
+    def test_unterminated_multiline_filter_does_not_swallow_later_lines(self):
+        text = 'SIMEVENTS 1.2\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
+        with pytest.raises(SimulatorEventsParseError) as error:
+            parse_simulator_events(text)
+        assert [issue.loc.line for issue in error.value.errors] == [2]
 
     def test_non_numeric_value_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Malformed filter term"):

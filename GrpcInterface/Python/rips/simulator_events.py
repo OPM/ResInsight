@@ -747,6 +747,10 @@ _LEGACY_INSERT_DATE_RE = re.compile(
 _FILTER_DECL_RE = re.compile(rf'^FILTER\s+(?P<name>{_IDENT})\s*=\s*"(?P<expr>[^"]*)"$')
 # A FILTER declaration or attribute whose quoted value is still open at end of line.
 _OPEN_FILTER_QUOTE_RE = re.compile(r'(?:^|\s)FILTER\b[^"=]*=\s*"[^"]*$', re.IGNORECASE)
+# A blank line or a new declaration ends the scan for a missing closing quote.
+_CONTINUATION_STOP_RE = re.compile(
+    rf"^\s*(?:$|(?:{'|'.join(_KEYWORDS)})\b)", re.IGNORECASE
+)
 _FILTER_TOKEN_RE = re.compile(r"(\(|\)|(?<![\w.])(?:AND|OR|NOT)(?![\w.])(?!\s*[<>]))")
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _FILTER_TERM_RE = re.compile(
@@ -943,7 +947,11 @@ def parse_simulator_events(
             # A quoted filter expression may continue over several lines.
             end_index = line_index
             in_quote = True
-            while end_index < len(source_lines) and in_quote:
+            while (
+                end_index < len(source_lines)
+                and in_quote
+                and not _CONTINUATION_STOP_RE.match(source_lines[end_index])
+            ):
                 in_quote = _ends_in_quote(source_lines[end_index], in_quote)
                 end_index += 1
             if not in_quote:
@@ -951,6 +959,9 @@ def parse_simulator_events(
                     " ".join(source_lines[line_index - 1 : end_index])
                 )
                 line = line.strip()
+                loc = replace(
+                    loc, text=" ".join(source_lines[loc.line - 1 : end_index])
+                )
                 line_index = end_index
         if not line:
             continue
@@ -1784,6 +1795,12 @@ def _parse_filter_expr(
             advance()
             return inner
         if re.fullmatch(_IDENT, token):
+            if peek() == "(":
+                raise SimulatorEventsParseError(
+                    f"Malformed filter term {token + '(...)'!r}: result names "
+                    "cannot be followed by '('",
+                    loc,
+                )
             referenced = _lookup_var(token, "FILTER", variables, loc).value
             assert isinstance(referenced, FilterExpr)
             return referenced.root

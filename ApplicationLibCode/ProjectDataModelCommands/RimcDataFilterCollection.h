@@ -18,6 +18,10 @@
 
 #pragma once
 
+#include "RimCellFilter.h"
+#include "RimCellFilterCollection.h"
+
+#include "cafAppEnum.h"
 #include "cafPdmField.h"
 #include "cafPdmObjectHandle.h"
 #include "cafPdmObjectMethod.h"
@@ -38,7 +42,7 @@ public:
     QString                                       classKeywordReturnedType() const override;
 
 private:
-    caf::PdmField<QString> m_name;
-    caf::PdmField<QString> m_combineMode;
-    caf::PdmField<QString> m_filterMode;
+    caf::PdmField<QString>                                                      m_name;
+    caf::PdmField<caf::AppEnum<RimCellFilterCollection::CombineFilterModeType>> m_combineMode;
+    caf::PdmField<caf::AppEnum<RimCellFilter::FilterModeType>>                  m_filterMode;
 };
