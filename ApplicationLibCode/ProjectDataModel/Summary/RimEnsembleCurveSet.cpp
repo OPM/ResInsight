@@ -161,6 +161,7 @@ RimEnsembleCurveSet::RimEnsembleCurveSet()
     m_xAddressSelector->setAxisOrientation( RimPlotAxisProperties::Orientation::HORIZONTAL );
     m_xAddressSelector->setShowResampling( false );
     m_xAddressSelector.uiCapability()->setUiTreeChildrenHidden( true );
+    m_xAddressSelector->addressChanged.connect( this, &RimEnsembleCurveSet::onXAddressChanged );
 
     CAF_PDM_InitField( &m_colorMode, "ColorMode", caf::AppEnum<ColorMode>( ColorMode::SINGLE_COLOR ), "Coloring Mode" );
 
@@ -1287,29 +1288,33 @@ std::vector<caf::PdmUiTreeViewItemTag> RimEnsembleCurveSet::treeItemTags()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::onXAddressChanged( const caf::SignalEmitter* emitter )
+{
+    updateAllCurves();
+
+    // The recommended way to trigger update in a parent object is by using caf::Signal. Here we need to update two parent classes, and
+    // they are multiple levels away. To avoid a long signal path that is hard to debug, we use firstAncestorOrThisOfType()
+
+    if ( auto summaryPlot = firstAncestorOrThisOfType<RimSummaryPlot>() )
+    {
+        summaryPlot->updateAll();
+        summaryPlot->zoomAll();
+    }
+
+    if ( auto multiPlot = firstAncestorOrThisOfType<RimSummaryMultiPlot>() )
+    {
+        multiPlot->updatePlotTitles();
+    }
+
+    // Trigger update, as the axis object name might have changed. Will update the axis object of the curve set.
+    updateConnectedEditors();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimEnsembleCurveSet::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
-    if ( changedChildField == &m_xAddressSelector )
-    {
-        updateAllCurves();
-
-        // The recommended way to trigger update in a parent object is by using caf::Signal. Here we need to update two parent classes, and
-        // they are multiple levels away. To avoid a long signal path that is hard to debug, we use firstAncestorOrThisOfType()
-
-        if ( auto summaryPlot = firstAncestorOrThisOfType<RimSummaryPlot>() )
-        {
-            summaryPlot->updateAll();
-            summaryPlot->zoomAll();
-        }
-
-        if ( auto multiPlot = firstAncestorOrThisOfType<RimSummaryMultiPlot>() )
-        {
-            multiPlot->updatePlotTitles();
-        }
-
-        // Trigger update, as the axis object name might have changed. Will update the axis object of the curve set.
-        updateConnectedEditors();
-    }
     if ( changedChildField == &m_statistics )
     {
         computeRealizationColor();

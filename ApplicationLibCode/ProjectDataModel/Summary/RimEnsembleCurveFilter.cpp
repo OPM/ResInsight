@@ -125,6 +125,7 @@ RimEnsembleCurveFilter::RimEnsembleCurveFilter()
     m_addressSelector->setShowResampling( false );
     m_addressSelector->setShowAxis( false );
     m_addressSelector.uiCapability()->setUiTreeChildrenHidden( true );
+    m_addressSelector->addressChanged.connect( this, &RimEnsembleCurveFilter::onAddressChanged );
 
     setDeletable( true );
 }
@@ -694,10 +695,15 @@ caf::PdmFieldHandle* RimEnsembleCurveFilter::objectToggleField()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimEnsembleCurveFilter::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
+void RimEnsembleCurveFilter::onAddressChanged( const caf::SignalEmitter* emitter )
 {
     updateMaxMinAndDefaultValues( true );
     updateCurves();
+
+    // The address selector is embedded in the UI ordering of this object, so this object's editors must be refreshed
+    updateConnectedEditors();
+
+    if ( auto collection = parentCurveFilterCollection() ) collection->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -724,7 +730,7 @@ RimEnsembleCurveSet* RimEnsembleCurveFilter::parentCurveSet() const
 //--------------------------------------------------------------------------------------------------
 void RimEnsembleCurveFilter::onObjectionFunctionChanged( const caf::SignalEmitter* emitter )
 {
-    updateMaxMinAndDefaultValues( false );
+    updateMaxMinAndDefaultValues( true );
     updateCurves();
 }
 

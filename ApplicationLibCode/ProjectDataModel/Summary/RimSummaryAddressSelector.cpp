@@ -370,18 +370,17 @@ void RimSummaryAddressSelector::onSummaryAddressButtonClicked()
         dlg.setCaseAndAddress( m_summaryCase(), m_summaryAddress->address() );
     }
 
-    if ( dlg.exec() == QDialog::Accepted )
-    {
-        auto curveSelection = dlg.curveSelection();
-        if ( !curveSelection.empty() )
-        {
-            m_summaryCase           = curveSelection[0].summaryCaseY();
-            m_summaryCaseCollection = curveSelection[0].ensemble();
-            auto addr               = curveSelection[0].summaryAddressY();
-            m_summaryAddress->setAddress( addr );
-            m_summaryAddressUiField = addr;
-        }
-    }
+    if ( dlg.exec() != QDialog::Accepted ) return;
 
+    auto curveSelection = dlg.curveSelection();
+    if ( curveSelection.empty() ) return;
+
+    m_summaryCase           = curveSelection[0].summaryCaseY();
+    m_summaryCaseCollection = curveSelection[0].ensemble();
+    auto addr               = curveSelection[0].summaryAddressY();
+    m_summaryAddress->setAddress( addr );
+    m_summaryAddressUiField = addr;
+
+    updateConnectedEditors();
     addressChanged.send();
 }
