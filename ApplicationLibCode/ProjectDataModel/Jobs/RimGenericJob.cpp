@@ -176,7 +176,7 @@ void RimGenericJob::onRefreshTimer( const SignalEmitter* emitter )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimGenericJob::onBatchJobStart( int stage, int totalStages )
+void RimGenericJob::onBatchJobStart()
 {
     setStarted();
 }

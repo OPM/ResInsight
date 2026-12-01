@@ -25,9 +25,9 @@ class RimBatchCallbackInterface
 public:
     virtual ~RimBatchCallbackInterface() = default;
 
-    virtual void onBatchJobStart( int stage, int totalStages ) = 0;
-    virtual void onFinished( bool runOk )                      = 0;
-    virtual void onStdOut( const QString& logLine )            = 0;
-    virtual void onStdErr( const QString& logLine )            = 0;
-    virtual void clearStdOutErr()                              = 0;
+    virtual void onBatchJobStart()                  = 0;
+    virtual void onFinished( bool runOk )           = 0;
+    virtual void onStdOut( const QString& logLine ) = 0;
+    virtual void onStdErr( const QString& logLine ) = 0;
+    virtual void clearStdOutErr()                   = 0;
 };

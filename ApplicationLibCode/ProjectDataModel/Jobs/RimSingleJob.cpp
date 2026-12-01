@@ -142,7 +142,14 @@ bool RimSingleJob::execute()
 //--------------------------------------------------------------------------------------------------
 void RimSingleJob::setFinished( bool runOk )
 {
-    if ( !m_stdErr.isEmpty() ) runOk = false;
+    if ( !m_stdErr.isEmpty() )
+    {
+        for ( auto& line : m_stdErr )
+        {
+            RiaLogging::error( line.toStdString() );
+        }
+        runOk = false;
+    }
 
     RimGenericJob::setFinished( runOk );
 

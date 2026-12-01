@@ -44,7 +44,7 @@ protected:
     QString launchScriptDirective() const override;
 
     // batch callback interface
-    void onBatchJobStart( int stage, int totalStages ) override;
+    void onBatchJobStart() override;
     void onFinished( bool runOk ) override;
     void onStdOut( const QString& logLine ) override;
     void onStdErr( const QString& logLine ) override;

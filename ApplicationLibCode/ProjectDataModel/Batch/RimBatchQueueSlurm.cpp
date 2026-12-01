@@ -126,7 +126,7 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
         else
         {
             // notify that we have started
-            m_batchCallback->onBatchJobStart( 1, 1 );
+            m_batchCallback->onBatchJobStart();
             m_batchProcess = std::move( batchProcess );
             m_submitTime   = QDateTime::currentDateTime();
             if ( prefs->logMonitoringEnabled() )
@@ -143,7 +143,7 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
         if ( result )
         {
             // notify that we have started
-            m_batchCallback->onBatchJobStart( 1, 1 );
+            m_batchCallback->onBatchJobStart();
             // get job id from submit command output
             m_jobId = RiaHpcTools::findJobId( schedulerType(), stdOut );
             if ( m_jobId.isEmpty() )

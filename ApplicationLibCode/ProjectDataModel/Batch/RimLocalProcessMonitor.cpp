@@ -44,7 +44,7 @@ void RimLocalProcessMonitor::finished( int exitCode, QProcess::ExitStatus exitSt
     RimProcessMonitor::finished( exitCode, exitStatus );
     if ( m_batchCallback != nullptr )
     {
-        m_batchCallback->onFinished( exitStatus == QProcess::NormalExit && exitCode == 0 );
+        m_batchCallback->onFinished( ( exitStatus == QProcess::NormalExit ) && ( exitCode == 0 ) );
     }
 }
 
@@ -55,7 +55,7 @@ void RimLocalProcessMonitor::started()
 {
     if ( m_batchCallback != nullptr )
     {
-        m_batchCallback->onBatchJobStart( 0, 1 );
+        m_batchCallback->onBatchJobStart();
     }
 
     RimProcessMonitor::started();

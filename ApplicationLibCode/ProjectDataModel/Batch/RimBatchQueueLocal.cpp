@@ -116,9 +116,9 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimBatchQueueLocal::onBatchJobStart( int stage, int totalStages )
+void RimBatchQueueLocal::onBatchJobStart()
 {
-    if ( m_batchCallback ) m_batchCallback->onBatchJobStart( (int)m_currentProcessIdx, (int)m_processes.size() );
+    if ( m_batchCallback ) m_batchCallback->onBatchJobStart();
 }
 
 //--------------------------------------------------------------------------------------------------

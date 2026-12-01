@@ -1228,10 +1228,11 @@ bool RimOpmFlowJob::setupSectorModelIfNeeded()
         m_eclipseCase->ensureReservoirCaseIsOpen();
     }
 
+    //  use last available timestep
     auto   timeSteps   = m_eclipseCase()->timeStepDates();
-    size_t timeStepIdx = timeSteps.size() - 1; // use last available timestep
+    size_t timeStepIdx = timeSteps.size() - 1;
 
-    // calculcate fluxnum result using RigWellRegionResultTools::createWellRegionResult
+    // generate fluxnum result
 
     RigWellPath*              wellPathGeo = nullptr;
     std::optional<RigMdRange> mdRange;
@@ -1255,7 +1256,7 @@ bool RimOpmFlowJob::setupSectorModelIfNeeded()
         return false;
     }
 
-    // export result to grdecl file in output working folder using RicEclipseCellResultToFileImpl::writePropertyToTextFile
+    // export result to grdecl file in output working folder
     QString errorMsg;
     QString outputFluxFileName = m_fileHelper->fluxnumFileName( false /* use full path */ );
     if ( !RicEclipseCellResultToFileImpl::writePropertyToTextFile( outputFluxFileName,
