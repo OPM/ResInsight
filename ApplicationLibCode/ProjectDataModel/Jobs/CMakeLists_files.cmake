@@ -9,7 +9,6 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimKeywordFactory.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimKeywordWconprod.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimKeywordWconinje.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/RimJobMonitor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimKeywordBcprop.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimEnsembleJob.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSingleJob.cpp

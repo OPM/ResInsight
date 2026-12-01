@@ -18,9 +18,14 @@
 
 #include "RimBatchQueueLocal.h"
 
+#include "RiaLogging.h"
+
 #include "ProcessControl/RimProcess.h"
 #include "ProcessControl/RimProcessList.h"
 #include "ProcessControl/RimProcessQueuedRunner.h"
+#include "RimLocalProcessMonitor.h"
+
+#include <QMutexLocker>
 
 CAF_PDM_SOURCE_INIT( RimBatchQueueLocal, "BatchQueueLocal" );
 
@@ -42,19 +47,20 @@ RimBatchQueueLocal::~RimBatchQueueLocal()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimBatchQueueLocal::queueProcess( std::shared_ptr<RimProcess> process, int )
+void RimBatchQueueLocal::queueCommands( std::shared_ptr<RimProcessList> procList, int )
 {
-    m_process = process;
-    RimProcessQueuedRunner::queueProcess( process.get() );
-}
+    if ( procList == nullptr ) return;
+    if ( m_batchCallback == nullptr )
+    {
+        RiaLogging::error( "Batch callback is missing!" );
+        return;
+    }
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimBatchQueueLocal::queueCommands( std::unique_ptr<RimProcessList> procList )
-{
-    m_processList = std::move( procList );
-    for ( auto proc : m_processList->createProcesses() )
+    createProcesses( procList );
+
+    // TODO - launch one process at the time, wait for it to complete before launching next one
+
+    for ( auto& proc : m_processes )
     {
         RimProcessQueuedRunner::queueProcess( proc.get() );
     }
@@ -65,7 +71,10 @@ void RimBatchQueueLocal::queueCommands( std::unique_ptr<RimProcessList> procList
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::stopProcess()
 {
-    if ( m_process != nullptr ) RimProcessQueuedRunner::stopProcess( m_process->ID() );
+    for ( auto& proc : m_processes )
+    {
+        RimProcessQueuedRunner::stopProcess( proc->ID() );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -74,4 +83,31 @@ void RimBatchQueueLocal::stopProcess()
 QString RimBatchQueueLocal::launchScriptDirective() const
 {
     return "";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procList )
+{
+    m_processes.clear();
+
+    auto monitor = std::make_shared<RimLocalProcessMonitor>( m_batchCallback );
+
+    for ( auto cmdline : procList->commands() )
+    {
+        auto proc = std::make_shared<RimProcess>( true /*log output*/, monitor );
+        auto cmd  = cmdline.takeFirst();
+        proc->setCommand( cmd );
+        proc->addParameters( cmdline );
+        proc->setWslOptions( procList->wslOptions() );
+        for ( auto& [var, val] : procList->environment() )
+        {
+            proc->addEnvironmentVariable( var, val );
+        }
+        proc->setWorkingDirectory( procList->workingDirectory() );
+        proc->setDescription( procList->name() );
+
+        m_processes.push_back( proc );
+    }
 }

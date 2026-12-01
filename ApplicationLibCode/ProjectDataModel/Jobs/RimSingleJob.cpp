@@ -26,8 +26,6 @@
 
 #include "Batch/RimBatchCallbackInterface.h"
 #include "Batch/RimBatchQueue.h"
-#include "RimJobMonitor.h"
-#include "RimProcess.h"
 #include "RimProcessList.h"
 
 #include "RiuGuiTheme.h"
@@ -123,7 +121,7 @@ bool RimSingleJob::execute()
     setDeletable( false );
     setState( JobState::Queued );
 
-    m_processList = std::make_shared<RimProcessList>( std::make_shared<RimJobMonitor>( this ) );
+    m_processList = std::make_shared<RimProcessList>();
     m_processList->setWslOptions( RiaPreferencesOpm::current()->wslOptions() );
     m_processList->setName( name() );
     m_processList->setWorkingDirectory( workingDirectory() );
@@ -163,6 +161,15 @@ void RimSingleJob::setStarted()
     setState( RimSingleJob::JobState::Running );
     onProgress( m_percentageDone );
     RimGenericJob::setStarted();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSingleJob::clearStdOutErr()
+{
+    RimGenericJob::clearStdOutErr();
+    resetErrors();
 }
 
 //--------------------------------------------------------------------------------------------------

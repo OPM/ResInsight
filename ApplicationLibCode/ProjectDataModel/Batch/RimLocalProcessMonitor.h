@@ -22,23 +22,23 @@
 
 #include "cafPdmPointer.h"
 
-class RimGenericJob;
+class RimBatchCallbackInterface;
 
-class RimJobMonitor : public RimProcessMonitor
+class RimLocalProcessMonitor : public RimProcessMonitor
 {
     Q_OBJECT
 
 public:
-    RimJobMonitor( RimGenericJob* job );
-    ~RimJobMonitor() override;
+    RimLocalProcessMonitor( RimBatchCallbackInterface* callback );
+    ~RimLocalProcessMonitor() override;
 
 protected:
-    void readyReadStandardOutput() override;
     void finished( int exitCode, QProcess::ExitStatus exitStatus ) override;
     void started() override;
     void appendStdOut( QString line ) override;
+    void appendStdErr( QString line ) override;
     void clearStdOutErr() override;
 
 private:
-    caf::PdmPointer<RimGenericJob> m_job;
+    RimBatchCallbackInterface* m_batchCallback;
 };

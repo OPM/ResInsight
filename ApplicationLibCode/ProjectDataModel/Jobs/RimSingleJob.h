@@ -55,6 +55,8 @@ public:
     void setStarted() override;
     void resetErrors() override;
 
+    void clearStdOutErr() override;
+
 protected:
     std::vector<caf::PdmUiTreeViewItemTag> treeItemTags() override;
 

@@ -16,66 +16,46 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "RimJobMonitor.h"
+#include "RimLocalProcessMonitor.h"
 
-#include "RimGenericJob.h"
+#include "RimBatchCallbackInterface.h"
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RimJobMonitor::RimJobMonitor( RimGenericJob* job )
+RimLocalProcessMonitor::RimLocalProcessMonitor( RimBatchCallbackInterface* callback )
     : RimProcessMonitor( 0, true )
-    , m_job( job )
+    , m_batchCallback( callback )
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RimJobMonitor::~RimJobMonitor()
+RimLocalProcessMonitor::~RimLocalProcessMonitor()
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimJobMonitor::readyReadStandardOutput()
+void RimLocalProcessMonitor::finished( int exitCode, QProcess::ExitStatus exitStatus )
 {
-    if ( QProcess* p = qobject_cast<QProcess*>( sender() ) )
-    {
-        p->setReadChannel( QProcess::StandardOutput );
-        while ( p->canReadLine() )
-        {
-            QString line = p->readLine();
-            line         = line.trimmed();
-            if ( line.size() == 0 ) continue;
-
-            appendStdOut( line );
-        }
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimJobMonitor::finished( int exitCode, QProcess::ExitStatus exitStatus )
-{
-    if ( m_job.notNull() )
-    {
-        m_job->setFinished( exitStatus == QProcess::NormalExit && exitCode == 0 );
-    }
-
     RimProcessMonitor::finished( exitCode, exitStatus );
+    if ( m_batchCallback != nullptr )
+    {
+        m_batchCallback->onFinished( exitStatus == QProcess::NormalExit && exitCode == 0 );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimJobMonitor::started()
+void RimLocalProcessMonitor::started()
 {
-    if ( m_job.notNull() )
+    if ( m_batchCallback != nullptr )
     {
-        m_job->setStarted();
+        m_batchCallback->onBatchJobStart( 0, 1 );
     }
 
     RimProcessMonitor::started();
@@ -84,23 +64,33 @@ void RimJobMonitor::started()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimJobMonitor::appendStdOut( QString line )
+void RimLocalProcessMonitor::appendStdOut( QString line )
 {
-    if ( m_job != nullptr )
+    if ( m_batchCallback != nullptr )
     {
-        m_job->processLogOutput( line );
+        m_batchCallback->onStdOut( line );
     }
-    m_stdOut.append( line );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimJobMonitor::clearStdOutErr()
+void RimLocalProcessMonitor::appendStdErr( QString line )
 {
-    if ( m_job != nullptr )
+    if ( m_batchCallback != nullptr )
     {
-        m_job->resetErrors();
+        m_batchCallback->onStdErr( line );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimLocalProcessMonitor::clearStdOutErr()
+{
+    if ( m_batchCallback != nullptr )
+    {
+        m_batchCallback->clearStdOutErr();
     }
     RimProcessMonitor::clearStdOutErr();
 }

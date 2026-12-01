@@ -73,20 +73,19 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
         return;
     }
 
-    m_processList = procList;
-    m_batchMonitor     = std::make_shared<RimBatchProcessMonitor>( this );
-    m_jobId       = "";
-    m_submitTime  = QDateTime();
+    m_batchMonitor = std::make_shared<RimBatchProcessMonitor>( this );
+    m_jobId        = "";
+    m_submitTime   = QDateTime();
 
     auto useWsl = RiaPreferencesOpm::current()->useWsl();
     auto prefs  = RiaPreferencesBatch::current();
 
     bool blockingWait = prefs->jobMonitoring() == RiaDefines::BatchJobMonitoringType::BLOCKING_WAIT;
 
-    QString workDir = m_processList->workingDirectory();
+    QString workDir = procList->workingDirectory();
 
     // build launch script
-    auto [builtOk, script] = buildLaunchScript( workDir );
+    auto [builtOk, script] = buildLaunchScript( procList.get() );
     if ( !builtOk )
     {
         m_batchCallback->onFinished( false );
@@ -94,7 +93,7 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
         return;
     }
 
-    QString jobName  = generateJobName();
+    QString jobName  = generateJobName( procList->name() );
     m_stdOutFileName = QString( "%1/%2.out" ).arg( workDir ).arg( jobName );
     m_stdErrFileName = QString( "%1/%2.err" ).arg( workDir ).arg( jobName );
     cleanUpOldLogFiles();
@@ -130,6 +129,11 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
             m_batchCallback->onBatchJobStart( 1, 1 );
             m_batchProcess = std::move( batchProcess );
             m_submitTime   = QDateTime::currentDateTime();
+            if ( prefs->logMonitoringEnabled() )
+            {
+                RiaLogMonitorService::start( m_stdOutFileName.toStdString() );
+                m_isLogMonitorActivated = true;
+            }
         }
     }
     else

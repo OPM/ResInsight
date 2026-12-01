@@ -113,11 +113,7 @@ void RimProcessMonitor::readyReadStandardError()
             QString line = p->readLine();
             line         = line.trimmed();
             if ( line.size() == 0 ) continue;
-            m_stdErr.append( line );
-            if ( m_logStdOutErr )
-            {
-                RiaLogging::error( addPrefix( line ).toStdString() );
-            }
+            appendStdErr( line );
         }
     }
 }
@@ -135,11 +131,7 @@ void RimProcessMonitor::readyReadStandardOutput()
             QString line = p->readLine();
             line         = line.trimmed();
             if ( line.size() == 0 ) continue;
-            m_stdOut.append( line );
-            if ( m_logStdOutErr )
-            {
-                RiaLogging::info( addPrefix( line ).toStdString() );
-            }
+            appendStdOut( line );
         }
     }
 }

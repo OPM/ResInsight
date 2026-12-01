@@ -57,16 +57,14 @@ protected:
     std::pair<std::unique_ptr<RimProcess>, QString> runCommand( QStringList command, std::shared_ptr<RimProcessMonitor> monitor );
     std::pair<bool, QStringList>                    runCommand( QStringList command );
 
-    std::pair<bool, QString> buildLaunchScript( QString workDir );
-    QString                  generateJobName();
+    std::pair<bool, QString> buildLaunchScript( RimProcessList* procList );
+    QString                  generateJobName( QString candidate );
     void                     readStdOutErrIntoProcessLog();
     void                     cleanUpOldLogFiles();
     virtual QString          launchScriptDirective() const = 0;
 
     QString m_stdOutFileName;
     QString m_stdErrFileName;
-
-    std::shared_ptr<RimProcessList> m_processList;
 
     RimBatchCallbackInterface* m_batchCallback;
 

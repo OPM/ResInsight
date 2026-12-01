@@ -18,8 +18,8 @@
 
 #include "RimProcessList.h"
 
+#include "Batch/RimLocalProcessMonitor.h"
 #include "RimProcess.h"
-#include "RimProcessMonitor.h"
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -34,33 +34,6 @@ RimProcessList::RimProcessList()
 //--------------------------------------------------------------------------------------------------
 RimProcessList::~RimProcessList()
 {
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-std::vector<std::shared_ptr<RimProcess>> RimProcessList::createProcesses()
-{
-    std::vector<std::shared_ptr<RimProcess>> retList;
-
-    for ( auto cmdline : m_commandList )
-    {
-        auto proc = std::make_shared<RimProcess>();
-        auto cmd  = cmdline.takeFirst();
-        proc->setCommand( cmd );
-        proc->addParameters( cmdline );
-        proc->setWslOptions( m_wslOptions );
-        for ( auto& [var, val] : m_environment )
-        {
-            proc->addEnvironmentVariable( var, val );
-        }
-        proc->setWorkingDirectory( m_workingDirectory );
-        proc->setDescription( m_name );
-
-        retList.push_back( proc );
-    }
-
-    return retList;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -101,6 +74,14 @@ QString RimProcessList::name() const
 QString RimProcessList::workingDirectory() const
 {
     return m_workingDirectory;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+const std::map<QString, QString>& RimProcessList::environment() const
+{
+    return m_environment;
 }
 
 //--------------------------------------------------------------------------------------------------

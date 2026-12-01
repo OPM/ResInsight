@@ -40,10 +40,9 @@ public:
     void setWorkingDirectory( QString filePath );
     void setName( QString name );
 
-    QString name() const;
-    QString workingDirectory() const;
-
-    std::vector<std::shared_ptr<RimProcess>> createProcesses();
+    QString                           name() const;
+    QString                           workingDirectory() const;
+    const std::map<QString, QString>& environment() const;
 
     const std::vector<QStringList>& commands() const;
 

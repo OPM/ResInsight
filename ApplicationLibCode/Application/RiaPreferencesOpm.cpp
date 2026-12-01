@@ -47,6 +47,8 @@ RiaPreferencesOpm::RiaPreferencesOpm()
     CAF_PDM_InitField( &m_makeFluxCommand, "makefluxCommand", QString( "/usr/bin/make_flux" ), "Path to OPM Flow make_flux executable" );
     m_makeFluxCommand.uiCapability()->setUiEditorTypeName( caf::PdmUiFilePathEditor::uiEditorTypeName() );
 
+    CAF_PDM_InitField( &m_makeFluxArgument, "makefluxArgument", QString( "" ), "Optional argument for make_flux" );
+
     CAF_PDM_InitFieldNoDefault( &m_wslDistribution, "wslDistribution", "WSL Distribution to use:" );
     m_wslDistribution.uiCapability()->setUiEditorTypeName( caf::PdmUiComboBoxEditor::uiEditorTypeName() );
 
@@ -77,6 +79,7 @@ void RiaPreferencesOpm::appendItems( caf::PdmUiOrdering& uiOrdering )
     caf::PdmUiGroup* opmGrp = uiOrdering.addNewGroup( "General Settings" );
     opmGrp->add( &m_opmFlowCommand );
     opmGrp->add( &m_makeFluxCommand );
+    opmGrp->add( &m_makeFluxArgument );
     auto wslCmd = RiaWslTools::wslCommand();
     if ( !wslCmd.isEmpty() )
     {
@@ -137,6 +140,14 @@ QString RiaPreferencesOpm::mpirunCommand() const
 QString RiaPreferencesOpm::makeFluxCommand() const
 {
     return m_makeFluxCommand;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiaPreferencesOpm::makeFluxArgument() const
+{
+    return m_makeFluxArgument().trimmed();
 }
 
 //--------------------------------------------------------------------------------------------------

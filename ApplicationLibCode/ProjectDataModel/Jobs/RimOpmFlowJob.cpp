@@ -745,6 +745,10 @@ std::vector<QStringList> RimOpmFlowJob::commands()
         cmd << "--fluxnum=" + fluxnum;
         cmd << "--regions=1";
         cmd << "--output=" + output;
+        if ( !opmPref->makeFluxArgument().isEmpty() )
+        {
+            cmd << opmPref->makeFluxArgument();
+        }
 
         commands.push_back( cmd );
     }

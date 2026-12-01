@@ -20,6 +20,11 @@
 
 #include "RimBatchQueue.h"
 
+#include <QMutex>
+
+#include <list>
+#include <vector>
+
 //==================================================================================================
 ///
 ///
@@ -32,10 +37,14 @@ public:
     RimBatchQueueLocal();
     ~RimBatchQueueLocal() override;
 
-    void queueCommands( std::unique_ptr<RimProcessList> procList ) override;
-    void queueProcess( std::shared_ptr<RimProcess> process, int nProcessesPerTask ) override;
+    void queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
     void stopProcess() override;
 
-private:
+protected:
     QString launchScriptDirective() const override;
+
+private:
+    void createProcesses( std::shared_ptr<RimProcessList> procList );
+
+    std::vector<std::shared_ptr<RimProcess>> m_processes;
 };

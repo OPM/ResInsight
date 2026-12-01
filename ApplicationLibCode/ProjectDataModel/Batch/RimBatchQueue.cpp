@@ -55,6 +55,7 @@ RimBatchQueue* RimBatchQueue::createBatchQueue( RimBatchCallbackInterface* callb
 
         case RiaDefines::BatchSchedulerType::SLURM:
             retVal = new RimBatchQueueSlurm();
+            break;
 
         default:
         case RiaDefines::BatchSchedulerType::LOCAL_COMPUTER:
@@ -62,6 +63,8 @@ RimBatchQueue* RimBatchQueue::createBatchQueue( RimBatchCallbackInterface* callb
             break;
     }
     if ( retVal ) retVal->m_batchCallback = callbackInterface;
+
+    return retVal;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -113,8 +116,15 @@ std::pair<bool, QStringList> RimBatchQueue::runCommand( QStringList command )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
+std::pair<bool, QString> RimBatchQueue::buildLaunchScript( RimProcessList* procList )
 {
+    if ( ( procList == nullptr ) || procList->commands().empty() )
+    {
+        return { false, "No valid command lines!" };
+    }
+
+    QString workDir = procList->workingDirectory();
+
     // write launch script to the working directory
     QString filename = workDir + "/launch_job.sh";
 
@@ -135,13 +145,10 @@ std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
         out << launchScriptDirective() << " " << additionalOptions << "\n\n";
     }
 
-    if ( m_processList != nullptr )
+    for ( auto& cmdline : procList->commands() )
     {
-        for ( auto& cmdline : m_processList->commands() )
-        {
-            QString cmdStr = cmdline.join( " " );
-            out << cmdStr << "\n";
-        }
+        QString cmdStr = cmdline.join( " " );
+        out << cmdStr << "\n";
     }
     out << "\n";
 
@@ -155,11 +162,8 @@ std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QString RimBatchQueue::generateJobName()
+QString RimBatchQueue::generateJobName( QString candidate )
 {
-    if ( m_processList == nullptr ) return "ResInsight_Job";
-
-    QString candidate = m_processList->name();
     candidate.replace( " ", "" );
     candidate = candidate.left( 10 );
     candidate = "RI_" + candidate;
