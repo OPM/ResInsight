@@ -29,7 +29,7 @@
 ///
 ///
 //==================================================================================================
-class RimBatchQueueLocal : public RimBatchQueue
+class RimBatchQueueLocal : public RimBatchQueue, public RimBatchCallbackInterface
 {
     CAF_PDM_HEADER_INIT;
 
@@ -42,6 +42,13 @@ public:
 
 protected:
     QString launchScriptDirective() const override;
+
+    // batch callback interface
+    void onBatchJobStart( int stage, int totalStages ) override;
+    void onFinished( bool runOk ) override;
+    void onStdOut( const QString& logLine ) override;
+    void onStdErr( const QString& logLine ) override;
+    void clearStdOutErr() override;
 
 private:
     void createProcesses( std::shared_ptr<RimProcessList> procList );

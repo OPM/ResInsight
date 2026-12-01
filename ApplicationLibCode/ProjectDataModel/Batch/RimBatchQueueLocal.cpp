@@ -92,7 +92,7 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 {
     m_processes.clear();
 
-    auto monitor = std::make_shared<RimLocalProcessMonitor>( m_batchCallback );
+    auto monitor = std::make_shared<RimLocalProcessMonitor>( this );
 
     for ( auto cmdline : procList->commands() )
     {
@@ -110,4 +110,47 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 
         m_processes.push_back( proc );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::onBatchJobStart( int stage, int totalStages )
+{
+    if ( m_batchCallback ) m_batchCallback->onBatchJobStart( stage, totalStages );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::onFinished( bool runOk )
+{
+    if ( m_batchCallback ) m_batchCallback->onFinished( runOk );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::onStdOut( const QString& logLine )
+{
+    // just pass on to job
+    if ( m_batchCallback ) m_batchCallback->onStdOut( logLine );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::onStdErr( const QString& logLine )
+{
+    // just pass on to job
+    if ( m_batchCallback ) m_batchCallback->onStdErr( logLine );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimBatchQueueLocal::clearStdOutErr()
+{
+    // just pass on to job
+    if ( m_batchCallback ) m_batchCallback->clearStdOutErr();
 }
