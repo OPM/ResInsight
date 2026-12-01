@@ -98,3 +98,30 @@ def test_filtered_cells_null_filter_rejected(rips_instance, initialize_test):
         case.filtered_cells_internal(
             filter=None, mask_key="ignored", time_step=0, grid_index=0
         )
+
+
+def test_filtered_cells_nested_exclude_filter(rips_instance, initialize_test):
+    """'A AND NOT B' keeps count(A) - count(A AND B) cells."""
+    case = _open_case(rips_instance)
+    filters = case.data_filter_collection()
+
+    def slab_count(*slabs):
+        combined = filters.add_combined_filter(combine_mode="AND")
+        for start_k, cell_count_k in slabs:
+            combined.add_range_filter(
+                start_k=start_k, cell_count_k=cell_count_k
+            ).update()
+        return sum(case.filtered_cells(filter=combined, grid_index=0))
+
+    a_count = slab_count((3, 3))
+    a_and_b_count = slab_count((3, 3), (5, 1))
+    assert 0 < a_and_b_count < a_count
+
+    combined = filters.add_combined_filter(combine_mode="AND")
+    combined.add_range_filter(start_k=3, cell_count_k=3).update()
+    negated = combined.add_combined_filter(combine_mode="AND", filter_mode="EXCLUDE")
+    negated.add_range_filter(start_k=5, cell_count_k=1).update()
+
+    assert sum(case.filtered_cells(filter=combined, grid_index=0)) == (
+        a_count - a_and_b_count
+    )

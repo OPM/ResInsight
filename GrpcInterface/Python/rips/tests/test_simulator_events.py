@@ -1559,6 +1559,11 @@ class TestFilterParsing:
             parse_simulator_events(text)
         assert [issue.loc.line for issue in error.value.errors] == [2]
 
+    def test_unterminated_filter_error_names_cause(self):
+        text = 'SIMEVENTS 1.2\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
+        with pytest.raises(SimulatorEventsParseError, match="Unterminated multi-line"):
+            parse_simulator_events(text)
+
     def test_non_numeric_value_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Malformed filter term"):
             parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro > high"\n')
@@ -2562,13 +2567,13 @@ class TestFilterApplying:
         assert (negated.combine_mode, negated.filter_mode) == ("OR", "EXCLUDE")
         assert len(negated.property_filters) == 2
 
-    def test_not_term_wraps_term_in_excluding_combined_filter(self):
+    def test_top_level_not_makes_the_top_filter_excluding(self):
         text = self._perf_text("", '"NOT PORO > 0.1"')
         _, project, _ = self._apply(text)
         top = project.cases()[0].data_filter_collection().combined_filters[0]
-        (negated,) = top.combined_filters
-        assert negated.filter_mode == "EXCLUDE"
-        assert negated.property_filters[0].result_variable == "PORO"
+        assert top.filter_mode == "EXCLUDE"
+        assert top.combined_filters == []
+        assert top.property_filters[0].result_variable == "PORO"
 
     def test_identical_inline_filters_shared_distinct_not(self):
         text = self._perf_text("", '"poro>0.4"', '"poro>0.4"', '"poro>0.5"')

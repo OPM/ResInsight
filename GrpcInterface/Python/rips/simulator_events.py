@@ -954,7 +954,21 @@ def parse_simulator_events(
             ):
                 in_quote = _ends_in_quote(source_lines[end_index], in_quote)
                 end_index += 1
-            if not in_quote:
+            if in_quote:
+                stop = (
+                    f"at line {end_index + 1}"
+                    if end_index < len(source_lines)
+                    else "at end of file"
+                )
+                errors.append(
+                    ParseIssue(
+                        f"Unterminated multi-line FILTER: no closing quote found "
+                        f"before the scan stopped {stop} (blank line or keyword)",
+                        loc,
+                    )
+                )
+                continue
+            else:
                 line = _strip_comment(
                     " ".join(source_lines[line_index - 1 : end_index])
                 )
@@ -1385,7 +1399,9 @@ def _parse_line(
         if match is None:
             raise SimulatorEventsParseError(
                 f"Malformed FILTER declaration: {line!r} "
-                '(expected FILTER NAME = "<result> <op> <number> [AND|OR ...]")',
+                '(expected FILTER NAME = "<expression>", where terms are '
+                '"<result> <op> <number>" combined with AND, OR, NOT, '
+                "parentheses and names of declared FILTERs)",
                 loc,
             )
         expr = _parse_filter_expr(match.group("expr"), loc, variables)
@@ -2677,12 +2693,17 @@ def _materialize_filter(ctx: _FilterContext, event_filter: EventFilter) -> Any:
         return existing
 
     root = event_filter.expr.root
+    exclude = False
+    while isinstance(root, FilterNode) and root.op == "NOT":
+        root, exclude = root.children[0], not exclude
     group_op = "AND"
     children: Tuple[Union[FilterNode, FilterTerm], ...] = (root,)
     if isinstance(root, FilterNode) and root.op in ("AND", "OR"):
         group_op, children = root.op, root.children
     combined = ctx.case.data_filter_collection().add_combined_filter(
-        name=event_filter.name or "", combine_mode=group_op
+        name=event_filter.name or "",
+        combine_mode=group_op,
+        filter_mode="EXCLUDE" if exclude else "INCLUDE",
     )
     for child in children:
         _add_filter_node(ctx, combined, child)
