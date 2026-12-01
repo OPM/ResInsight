@@ -233,15 +233,12 @@ QString RimBatchQueueSlurm::jobId()
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueSlurm::stopProcess()
 {
-    if ( m_batchProcess && m_batchProcess->isRunning() )
-    {
-        auto id = jobId();
+    auto id = jobId();
 
-        if ( !id.isEmpty() )
-        {
-            RiaLogging::info( QString( "Stopping batch job %1" ).arg( id ).toStdString() );
-            RiaHpcTools::stopJob( schedulerType(), id, RiaPreferencesOpm::current()->wslOptions() );
-        }
+    if ( !id.isEmpty() )
+    {
+        RiaLogging::info( QString( "Stopping batch job %1" ).arg( id ).toStdString() );
+        RiaHpcTools::stopJob( schedulerType(), id, RiaPreferencesOpm::current()->wslOptions() );
     }
 }
 
