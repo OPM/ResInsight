@@ -54,4 +54,5 @@ private:
     void createProcesses( std::shared_ptr<RimProcessList> procList );
 
     std::vector<std::shared_ptr<RimProcess>> m_processes;
+    size_t                                   m_currentProcessIdx;
 };

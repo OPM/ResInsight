@@ -34,6 +34,7 @@ CAF_PDM_SOURCE_INIT( RimBatchQueueLocal, "BatchQueueLocal" );
 //--------------------------------------------------------------------------------------------------
 RimBatchQueueLocal::RimBatchQueueLocal()
     : RimBatchQueue( RiaDefines::BatchSchedulerType::LOCAL_COMPUTER )
+    , m_currentProcessIdx( 0 )
 {
 }
 
@@ -56,12 +57,13 @@ void RimBatchQueueLocal::queueCommands( std::shared_ptr<RimProcessList> procList
         return;
     }
 
+    m_currentProcessIdx = 0;
+
     createProcesses( procList );
 
-    // TODO - launch one process at the time, wait for it to complete before launching next one
-
-    for ( auto& proc : m_processes )
+    if ( m_currentProcessIdx < m_processes.size() )
     {
+        auto& proc = m_processes[m_currentProcessIdx];
         RimProcessQueuedRunner::queueProcess( proc.get() );
     }
 }
@@ -92,12 +94,11 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 {
     m_processes.clear();
 
-    auto monitor = std::make_shared<RimLocalProcessMonitor>( this );
-
     for ( auto cmdline : procList->commands() )
     {
-        auto proc = std::make_shared<RimProcess>( true /*log output*/, monitor );
-        auto cmd  = cmdline.takeFirst();
+        auto monitor = std::make_shared<RimLocalProcessMonitor>( this );
+        auto proc    = std::make_shared<RimProcess>( true /*log output*/, monitor );
+        auto cmd     = cmdline.takeFirst();
         proc->setCommand( cmd );
         proc->addParameters( cmdline );
         proc->setWslOptions( procList->wslOptions() );
@@ -117,7 +118,7 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::onBatchJobStart( int stage, int totalStages )
 {
-    if ( m_batchCallback ) m_batchCallback->onBatchJobStart( stage, totalStages );
+    if ( m_batchCallback ) m_batchCallback->onBatchJobStart( (int)m_currentProcessIdx, (int)m_processes.size() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -125,7 +126,16 @@ void RimBatchQueueLocal::onBatchJobStart( int stage, int totalStages )
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::onFinished( bool runOk )
 {
-    if ( m_batchCallback ) m_batchCallback->onFinished( runOk );
+    if ( runOk && ( m_currentProcessIdx < m_processes.size() - 1 ) )
+    {
+        m_currentProcessIdx++;
+        auto& proc = m_processes[m_currentProcessIdx];
+        RimProcessQueuedRunner::queueProcess( proc.get() );
+    }
+    else
+    {
+        if ( m_batchCallback ) m_batchCallback->onFinished( runOk );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -151,6 +161,6 @@ void RimBatchQueueLocal::onStdErr( const QString& logLine )
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::clearStdOutErr()
 {
-    // just pass on to job
-    if ( m_batchCallback ) m_batchCallback->clearStdOutErr();
+    // only clear for first process
+    if ( ( m_currentProcessIdx == 0 ) && m_batchCallback ) m_batchCallback->clearStdOutErr();
 }
