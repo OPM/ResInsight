@@ -241,6 +241,7 @@ private:
     void updateTimeAnnotations();
     void updateAddressesUiField();
 
+    void onXAddressChanged( const caf::SignalEmitter* emitter );
     void onObjectiveFunctionChanged( const caf::SignalEmitter* emitter );
     void onCustomObjectiveFunctionChanged( const caf::SignalEmitter* emitter );
 
