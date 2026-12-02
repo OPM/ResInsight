@@ -32,9 +32,11 @@
 #include "RiuWorkflowInstalledList.h"
 #include "RiuWorkflowTaskPalette.h"
 
+#include "cafPdmPointer.h"
 #include "cafSelectionManagerTools.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QLineEdit>
@@ -207,8 +209,10 @@ bool RicWorkflowFeatureTools::saveWorkflowAs( RimWorkflow* workflow )
 //--------------------------------------------------------------------------------------------------
 /// Ask for a new name; the workflow folder gets the same name
 //--------------------------------------------------------------------------------------------------
-bool RicWorkflowFeatureTools::renameWorkflow( RimWorkflow* workflow )
+bool RicWorkflowFeatureTools::renameWorkflow( RimWorkflow* workflowToRename )
 {
+    // The workflow may be deleted while a dialog is open
+    caf::PdmPointer<RimWorkflow> workflow = workflowToRename;
     if ( !workflow || !workflow->isEditable() || workflow->isLocked() ) return false;
 
     QWidget* parent = Riu3DMainWindowTools::mainWindowWidget();
@@ -222,20 +226,34 @@ bool RicWorkflowFeatureTools::renameWorkflow( RimWorkflow* workflow )
                                                        workflow->name(),
                                                        &ok )
                                     .trimmed();
-        if ( !ok || newName == workflow->name() ) return false;
+        if ( !ok || !workflow || newName == workflow->name() ) return false;
 
         if ( !RimWorkflowDefinitionTools::isIdentifier( newName ) )
         {
             showError( "Rename Workflow",
                        QString( "'%1' is not a valid workflow name; use letters, digits and underscores, and do not start with a digit." )
                            .arg( newName ) );
+            if ( !workflow ) return false;
             continue;
         }
 
         // The workflow may have changed or be deleted while the dialog was open
         if ( !workflow->isEditable() || workflow->isLocked() ) return false;
 
-        auto result = workflow->rename( newName );
+        bool acceptWarnings = false;
+        if ( const QStringList warnings = workflow->saveInPlaceWarnings(); !warnings.isEmpty() )
+        {
+            const auto answer = QMessageBox::question( parent,
+                                                       "Rename Workflow",
+                                                       warnings.join( "\n\n" ) + "\n\nRename anyway?",
+                                                       QMessageBox::Yes | QMessageBox::Cancel,
+                                                       QMessageBox::Cancel );
+            // The workflow may have changed or be deleted while the question was open
+            if ( answer != QMessageBox::Yes || !workflow || !workflow->isEditable() || workflow->isLocked() ) return false;
+            acceptWarnings = true;
+        }
+
+        auto result = workflow->rename( newName, acceptWarnings );
         if ( !result )
         {
             showError( "Rename Workflow", result.error() );
@@ -249,23 +267,36 @@ bool RicWorkflowFeatureTools::renameWorkflow( RimWorkflow* workflow )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Ask, then delete the workflow folder from disk and remove the workflow from the project tree.
-/// A folder that is a link, like those into a git checkout, loses only the link.
+/// Ask, then move the workflow folder to the trash and remove the workflow from the project tree.
+/// Only a saved workflow folder, one holding workflow.yaml, is touched on disk; an unsaved
+/// workflow has written nothing, and its target folder may belong to someone else. A folder that
+/// is a link or a junction, like those into a git checkout, loses only the link.
 //--------------------------------------------------------------------------------------------------
-bool RicWorkflowFeatureTools::deleteWorkflow( RimWorkflow* workflow )
+bool RicWorkflowFeatureTools::deleteWorkflow( RimWorkflow* workflowToDelete )
 {
-    RimWorkflowCollection* collection = workflowCollection();
-    if ( !workflow || !collection || !workflow->isEditable() || workflow->isLocked() ) return false;
+    // The workflow may be deleted while the dialog is open
+    caf::PdmPointer<RimWorkflow> workflow   = workflowToDelete;
+    RimWorkflowCollection*       collection = workflowCollection();
 
-    const auto items = collection->items();
-    if ( std::ranges::find( items, workflow ) == items.end() ) return false;
+    auto canDelete = [&]()
+    {
+        if ( !workflow || !collection || !workflow->isEditable() || workflow->isLocked() ) return false;
+        const auto items = collection->items();
+        return std::ranges::find( items, workflow.p() ) != items.end();
+    };
+    if ( !canDelete() ) return false;
 
-    const QString directory   = workflow->workflowDirectory();
-    const bool    deleteFiles = !directory.isEmpty() && QFileInfo::exists( directory );
+    const QString   directory = workflow->workflowDirectory();
+    const QFileInfo info( directory );
+    const bool      isLink       = info.isSymLink() || info.isJunction();
+    const bool      removeFolder = workflow->source() == RimWorkflow::Source::YamlDirectory && !directory.isEmpty() &&
+                              ( isLink || ( info.isDir() && QFileInfo( QDir( directory ).absoluteFilePath( "workflow.yaml" ) ).isFile() ) );
 
     QString message = QString( "Delete the workflow '%1'?" ).arg( workflow->name() );
-    if ( deleteFiles )
-        message += QString( "\n\nThe workflow folder %1 and its files are deleted from disk. This cannot be undone." ).arg( directory );
+    if ( removeFolder && isLink )
+        message += QString( "\n\nThe link %1 is removed. The folder it points to is kept." ).arg( directory );
+    else if ( removeFolder )
+        message += QString( "\n\nThe workflow folder %1 is moved to the trash." ).arg( directory );
 
     const auto answer = QMessageBox::question( Riu3DMainWindowTools::mainWindowWidget(),
                                                "Delete Workflow",
@@ -274,13 +305,31 @@ bool RicWorkflowFeatureTools::deleteWorkflow( RimWorkflow* workflow )
                                                QMessageBox::No );
     if ( answer != QMessageBox::Yes ) return false;
 
-    if ( deleteFiles )
+    // The workflow may have changed or be deleted while the dialog was open
+    if ( !canDelete() || workflow->workflowDirectory() != directory ) return false;
+
+    if ( removeFolder )
     {
-        const QFileInfo info( directory );
-        const bool      removed = info.isSymLink() ? QFile::remove( directory ) : QDir( directory ).removeRecursively();
+        bool removed = false;
+        if ( isLink )
+        {
+#ifdef Q_OS_WIN
+            // Directory links and junctions are removed as directories, without following them
+            removed = QDir().rmdir( directory );
+#else
+            removed = QFile::remove( directory );
+#endif
+        }
+        else
+        {
+            removed = QFile::moveToTrash( directory );
+        }
+
         if ( !removed )
         {
-            showError( "Delete Workflow", QString( "Could not delete the folder '%1'." ).arg( directory ) );
+            showError( "Delete Workflow",
+                       isLink ? QString( "Could not remove the link '%1'." ).arg( directory )
+                              : QString( "Could not move the folder '%1' to the trash. Delete it manually." ).arg( directory ) );
             return false;
         }
     }

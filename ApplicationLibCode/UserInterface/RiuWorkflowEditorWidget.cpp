@@ -169,7 +169,14 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
     m_resetTextAction->setShortcut( QKeySequence( Qt::CTRL | Qt::Key_0 ) );
 
     m_undoAction->setShortcut( QKeySequence::Undo );
-    m_redoAction->setShortcuts( { QKeySequence::Redo, QKeySequence( Qt::CTRL | Qt::SHIFT | Qt::Key_Z ) } );
+    // Offer both Ctrl+Y and Ctrl+Shift+Z, without duplicates: a key bound twice is an ambiguous
+    // shortcut that Qt does not trigger
+    QList<QKeySequence> redoKeys = QKeySequence::keyBindings( QKeySequence::Redo );
+    for ( const QKeySequence& key : { QKeySequence( Qt::CTRL | Qt::Key_Y ), QKeySequence( Qt::CTRL | Qt::SHIFT | Qt::Key_Z ) } )
+    {
+        if ( !redoKeys.contains( key ) ) redoKeys.push_back( key );
+    }
+    m_redoAction->setShortcuts( redoKeys );
     for ( QAction* action : { m_largerTextAction, m_smallerTextAction, m_resetTextAction, m_undoAction, m_redoAction } )
     {
         action->setShortcutContext( Qt::WidgetWithChildrenShortcut );
