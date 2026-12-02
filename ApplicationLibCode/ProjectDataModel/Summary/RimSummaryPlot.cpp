@@ -1222,6 +1222,17 @@ void RimSummaryPlot::applyDefaultCurveAppearances( std::vector<RimEnsembleCurveS
         }
     }
 
+    // Reserve the colors of the ensembles with a custom color, so no other ensemble is given the same default color
+    for ( auto curveSet : ensembleCurvesToUpdate )
+    {
+        if ( curveSet->summaryAddressY().isHistoryVector() ) continue;
+
+        if ( auto ensemble = curveSet->summaryEnsemble() )
+        {
+            if ( auto ensembleColor = ensemble->customColor() ) usedColors.push_back( RiaColorTools::toQColor( *ensembleColor ) );
+        }
+    }
+
     for ( auto curveSet : ensembleCurvesToUpdate )
     {
         cvf::Color3f curveColor = cvf::Color3f::ORANGE;
@@ -1235,14 +1246,30 @@ void RimSummaryPlot::applyDefaultCurveAppearances( std::vector<RimEnsembleCurveS
         {
             if ( RimEnsembleCurveSetColorManager::hasSameColorForAllRealizationCurves( curveSet->colorMode() ) )
             {
+                // An explicit color rule override wins over the ensemble color, which in turn wins over the
+                // generated colors of the color rules
                 if ( globalColorIndexer )
                 {
-                    const auto caseName = curveSet->summaryEnsemble() ? curveSet->summaryEnsemble()->name().toStdString() : std::string();
                     if ( auto overrideColor = overriddenEnsembleColor( curveSet ) )
                     {
                         curveSet->setColorAndUpdateCurves( *overrideColor );
+                        continue;
                     }
-                    else if ( auto color = globalColor( *globalColorIndexer, adr, caseName ) )
+                }
+
+                if ( curveSet->summaryEnsemble() )
+                {
+                    if ( auto ensembleColor = curveSet->summaryEnsemble()->customColor() )
+                    {
+                        curveSet->setColorAndUpdateCurves( *ensembleColor );
+                        continue;
+                    }
+                }
+
+                if ( globalColorIndexer )
+                {
+                    const auto caseName = curveSet->summaryEnsemble() ? curveSet->summaryEnsemble()->name().toStdString() : std::string();
+                    if ( auto color = globalColor( *globalColorIndexer, adr, caseName ) )
                     {
                         curveSet->setColorAndUpdateCurves( *color );
                     }

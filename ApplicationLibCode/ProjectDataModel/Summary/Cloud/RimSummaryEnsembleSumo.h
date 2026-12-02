@@ -67,7 +67,8 @@ public:
     // Aborts any transfers this ensemble still has in flight, see RiaSumoConnector::cancelGroup.
     ~RimSummaryEnsembleSumo() override;
 
-    void setSumoDataSource( RimSumoDataSource* sumoDataSource );
+    void               setSumoDataSource( RimSumoDataSource* sumoDataSource );
+    RimSumoDataSource* sumoDataSource() const;
 
     void onRealizationSelectionChanged();
 
@@ -81,14 +82,14 @@ public:
     void                                updateName( const std::set<QString>& existingEnsembleNames ) override;
     void                                prefetchSummaryData( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) override;
     bool                                isSummaryDataPending( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) const override;
+    std::optional<cvf::Color3f>         customColor() const override;
+    void                                editCustomColor() override;
 
 protected:
     void onLoadDataAndUpdate() override;
 
 private:
-    void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
-    QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
-    void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
+    void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
     void updateResultAddresses();
     void clearCachedData();

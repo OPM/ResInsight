@@ -345,6 +345,8 @@ void RimEnsembleCurveSet::setColorAndUpdateCurves( cvf::Color3f color )
 {
     setColor( color );
     updateCurveColors();
+    updateAllTextInPlot();
+    updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -884,6 +886,18 @@ void RimEnsembleCurveSet::setSummaryEnsemble( RimSummaryEnsemble* sumCaseCollect
 {
     m_yValuesSummaryEnsemble = sumCaseCollection;
     m_xAddressSelector->setEnsemble( sumCaseCollection );
+
+    applyEnsembleCustomColor();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// History vectors keep the history contrast color, as set by RimSummaryPlot::applyDefaultCurveAppearances
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::applyEnsembleCustomColor()
+{
+    if ( !m_yValuesSummaryEnsemble() || summaryAddressY().isHistoryVector() ) return;
+
+    if ( auto color = m_yValuesSummaryEnsemble()->customColor() ) setColor( *color );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1065,6 +1079,7 @@ void RimEnsembleCurveSet::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
     }
     else if ( changedField == &m_yValuesSummaryEnsemble )
     {
+        applyEnsembleCustomColor();
         updateAllCurves();
 
         updateTextInPlot = true;
@@ -3031,6 +3046,7 @@ void RimEnsembleCurveSet::onYValuesSummaryAddressButtonClicked()
         {
             m_yValuesSummaryEnsemble = curveSelection[0].ensemble();
             m_yValuesSummaryAddress->setAddress( curveSelection[0].summaryAddressY() );
+            applyEnsembleCustomColor();
 
             loadDataAndUpdate( true );
 
