@@ -738,8 +738,6 @@ std::vector<QStringList> RimOpmFlowJob::commands()
             output  = RiaWslTools::convertToWslPath( output );
         }
 
-        QStringList arguments;
-
         cmd.append( opmPref->makeFluxCommand() );
         cmd << "--parent=" + parent;
         cmd << "--fluxnum=" + fluxnum;
@@ -1054,6 +1052,7 @@ void RimOpmFlowJob::loadResults()
         }
 
         m_currentRunId = m_currentRunId + 1;
+        m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
     }
     else
     {
@@ -1120,6 +1119,7 @@ void RimOpmFlowJob::resetEnsembleRunId()
                                    QMessageBox::Yes | QMessageBox::No ) == QMessageBox::Yes )
     {
         m_currentRunId = 0;
+        m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
     }
 }
 
@@ -1131,6 +1131,7 @@ void RimOpmFlowJob::initAfterCopy()
     m_currentRunId    = 0;
     m_gridEnsemble    = nullptr;
     m_summaryEnsemble = nullptr;
+    m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1229,7 +1230,14 @@ bool RimOpmFlowJob::setupSectorModelIfNeeded()
     }
 
     //  use last available timestep
-    auto   timeSteps   = m_eclipseCase()->timeStepDates();
+    auto timeSteps = m_eclipseCase()->timeStepDates();
+    if ( timeSteps.empty() )
+    {
+        if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
+        RiaLogging::error( "No time steps available in the input case to create FLUXNUM result." );
+        return false;
+    }
+
     size_t timeStepIdx = timeSteps.size() - 1;
 
     // generate fluxnum result

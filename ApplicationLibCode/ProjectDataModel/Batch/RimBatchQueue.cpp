@@ -38,6 +38,7 @@ CAF_PDM_ABSTRACT_SOURCE_INIT( RimBatchQueue, "BatchQueue" );
 //--------------------------------------------------------------------------------------------------
 RimBatchQueue::RimBatchQueue( RiaDefines::BatchSchedulerType schedulerType )
     : m_schedulerType( schedulerType )
+    , m_batchCallback( nullptr )
 {
 }
 

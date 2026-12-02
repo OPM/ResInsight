@@ -85,10 +85,9 @@ bool RimSingleJob::execute()
 {
     if ( isRunning() ) return false;
 
-    m_errorsDetected   = 0;
-    m_warningsDetected = 0;
-    m_percentageDone   = 0.0;
-    m_processList      = nullptr;
+    m_percentageDone = 0.0;
+    m_processList    = nullptr;
+    clearStdOutErr();
 
     setState( JobState::Idle );
 
@@ -131,7 +130,11 @@ bool RimSingleJob::execute()
     }
 
     m_queue.reset( RimBatchQueue::createBatchQueue( this ) );
-    m_queue->queueCommands( m_processList, numberOfProcesses() );
+    if ( !m_queue->queueCommands( m_processList, numberOfProcesses() ) )
+    {
+        setFinished( false );
+        return false;
+    }
     onProgress( m_percentageDone );
 
     return true;

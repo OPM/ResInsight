@@ -20,9 +20,6 @@
 
 #include "RimBatchQueue.h"
 
-#include <QMutex>
-
-#include <list>
 #include <vector>
 
 //==================================================================================================
@@ -37,7 +34,7 @@ public:
     RimBatchQueueLocal();
     ~RimBatchQueueLocal() override;
 
-    void queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
+    bool queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
     void stopProcess() override;
 
 protected:

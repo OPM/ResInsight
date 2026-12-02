@@ -24,6 +24,7 @@
 ///
 //--------------------------------------------------------------------------------------------------
 RimOpmFlowJobFileHelper::RimOpmFlowJobFileHelper()
+    : m_currentEnsembleId( -1 )
 {
 }
 

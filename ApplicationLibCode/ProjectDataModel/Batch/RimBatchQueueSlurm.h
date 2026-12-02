@@ -40,7 +40,7 @@ public:
     RimBatchQueueSlurm( RiaDefines::BatchSchedulerType schedulerType = RiaDefines::BatchSchedulerType::SLURM );
     ~RimBatchQueueSlurm() override;
 
-    void queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
+    bool queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
     void stopProcess() override;
 
 protected:

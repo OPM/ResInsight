@@ -64,13 +64,13 @@ RimBatchQueueSlurm::~RimBatchQueueSlurm()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask )
+bool RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask )
 {
-    if ( procList == nullptr ) return;
+    if ( procList == nullptr ) return false;
     if ( m_batchCallback == nullptr )
     {
         RiaLogging::error( "Batch callback is missing!" );
-        return;
+        return false;
     }
 
     m_batchMonitor = std::make_shared<RimBatchProcessMonitor>( this );
@@ -90,7 +90,7 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
     {
         m_batchCallback->onFinished( false );
         RiaLogging::warning( QString( script ).toStdString() );
-        return;
+        return false;
     }
 
     QString jobName  = generateJobName( procList->name() );
@@ -168,6 +168,7 @@ void RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
             m_batchCallback->onFinished( false );
         }
     }
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------

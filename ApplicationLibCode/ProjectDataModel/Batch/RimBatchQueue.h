@@ -45,7 +45,7 @@ class RimBatchQueue : public caf::PdmObject
 public:
     static RimBatchQueue* createBatchQueue( RimBatchCallbackInterface* callbackInterface );
 
-    virtual void queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) = 0;
+    virtual bool queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) = 0;
     virtual void stopProcess()                                                                    = 0;
     virtual void setFinished( bool runOk ) {};
 

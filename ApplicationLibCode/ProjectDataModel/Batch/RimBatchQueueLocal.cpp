@@ -25,8 +25,6 @@
 #include "ProcessControl/RimProcessQueuedRunner.h"
 #include "RimLocalProcessMonitor.h"
 
-#include <QMutexLocker>
-
 CAF_PDM_SOURCE_INIT( RimBatchQueueLocal, "BatchQueueLocal" );
 
 //--------------------------------------------------------------------------------------------------
@@ -48,24 +46,32 @@ RimBatchQueueLocal::~RimBatchQueueLocal()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimBatchQueueLocal::queueCommands( std::shared_ptr<RimProcessList> procList, int )
+bool RimBatchQueueLocal::queueCommands( std::shared_ptr<RimProcessList> procList, int )
 {
-    if ( procList == nullptr ) return;
+    if ( procList == nullptr ) return false;
     if ( m_batchCallback == nullptr )
     {
         RiaLogging::error( "Batch callback is missing!" );
-        return;
+        return false;
     }
 
     m_currentProcessIdx = 0;
 
     createProcesses( procList );
+    if ( m_processes.empty() )
+    {
+        RiaLogging::error( "No processes to queue!" );
+        m_batchCallback->onFinished( false );
+        return false;
+    }
 
     if ( m_currentProcessIdx < m_processes.size() )
     {
         auto& proc = m_processes[m_currentProcessIdx];
         RimProcessQueuedRunner::queueProcess( proc.get() );
     }
+
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -96,6 +102,8 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 
     for ( auto cmdline : procList->commands() )
     {
+        if ( cmdline.empty() ) continue;
+
         auto monitor = std::make_shared<RimLocalProcessMonitor>( this );
         auto proc    = std::make_shared<RimProcess>( true /*log output*/, monitor );
         auto cmd     = cmdline.takeFirst();
@@ -118,7 +126,7 @@ void RimBatchQueueLocal::createProcesses( std::shared_ptr<RimProcessList> procLi
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::onBatchJobStart()
 {
-    if ( m_batchCallback ) m_batchCallback->onBatchJobStart();
+    if ( m_batchCallback && m_currentProcessIdx == 0 ) m_batchCallback->onBatchJobStart();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -126,7 +134,7 @@ void RimBatchQueueLocal::onBatchJobStart()
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueueLocal::onFinished( bool runOk )
 {
-    if ( runOk && ( m_currentProcessIdx < m_processes.size() - 1 ) )
+    if ( runOk && ( m_processes.size() > 0 ) && ( m_currentProcessIdx < m_processes.size() - 1 ) )
     {
         m_currentProcessIdx++;
         auto& proc = m_processes[m_currentProcessIdx];
