@@ -31,7 +31,7 @@ CAF_CMD_SOURCE_INIT( RicSumoEnsembleManagementFeature, "RicSumoEnsembleManagemen
 bool RicSumoEnsembleManagementFeature::isCommandEnabled() const
 {
     auto* collection = RimCloudDataSourceCollection::instance();
-    return collection && collection->sumoConnector() && collection->sumoConnector()->isGranted();
+    return collection && collection->sumoConnector();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -39,7 +39,15 @@ bool RicSumoEnsembleManagementFeature::isCommandEnabled() const
 //--------------------------------------------------------------------------------------------------
 void RicSumoEnsembleManagementFeature::onActionTriggered( bool isChecked )
 {
-    if ( auto* collection = RimCloudDataSourceCollection::instance() ) collection->manageEnsemblesInDialog();
+    auto* collection = RimCloudDataSourceCollection::instance();
+    if ( !collection || !collection->sumoConnector() ) return;
+
+    // Sign in first when needed. The dialog has nothing to show without a token.
+    if ( !collection->sumoConnector()->isGranted() ) collection->sumoConnector()->requestTokenWithCancelButton();
+    if ( !collection->sumoConnector()->isGranted() ) return;
+
+    // Starts the cloud API server if it is not running, and opens the dialog once it answers.
+    RimCloudDataSourceCollection::manageEnsemblesWhenServerResponds();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -49,6 +57,6 @@ void RicSumoEnsembleManagementFeature::setupActionLook( QAction* actionToSetup )
 {
     actionToSetup->setText( "Manage SUMO Ensembles..." + RiaDefines::betaFeaturePostfix() );
     actionToSetup->setIcon( QIcon( ":/SummaryEnsemble.svg" ) );
-    actionToSetup->setToolTip( "Requires being signed in to SUMO" );
-    actionToSetup->setStatusTip( "Requires being signed in to SUMO" );
+    actionToSetup->setToolTip( "Signs in to SUMO and starts the cloud API server when needed" );
+    actionToSetup->setStatusTip( "Signs in to SUMO and starts the cloud API server when needed" );
 }
