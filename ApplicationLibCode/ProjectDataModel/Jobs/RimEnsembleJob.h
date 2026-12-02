@@ -104,6 +104,7 @@ private:
     caf::PdmField<bool> m_createGridEnsemble;
     caf::PdmField<bool> m_createSummaryEnsemble;
     caf::PdmField<bool> m_createSectorEnsemble;
+    caf::PdmField<bool> m_addFluxallKeyword;
 
     caf::PdmPtrField<RimPolygon*> m_sectorPolygon;
 

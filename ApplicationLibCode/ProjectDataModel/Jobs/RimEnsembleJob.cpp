@@ -94,6 +94,7 @@ RimEnsembleJob::RimEnsembleJob()
 
     CAF_PDM_InitField( &m_createGridEnsemble, "CreateGridEnsemble", false, "Create Grid Ensemble (if missing)" );
     CAF_PDM_InitField( &m_createSummaryEnsemble, "CreateSummaryEnsemble", true, "Create Summary Ensemble (if missing)" );
+    CAF_PDM_InitField( &m_addFluxallKeyword, "AddFluxallKeyword", false, "Add FLUXALL Keyword" );
 
     CAF_PDM_InitFieldNoDefault( &m_outputEnsembleFileSet, "OutputEnsembleFileSet", "Output Ensemble File Set" );
     m_outputEnsembleFileSet = nullptr;
@@ -101,6 +102,7 @@ RimEnsembleJob::RimEnsembleJob()
 
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createGridEnsemble );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createSummaryEnsemble );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_addFluxallKeyword );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createSectorEnsemble );
 
     setDeletable( true );
@@ -309,6 +311,7 @@ bool RimEnsembleJob::execute()
         subJob->setJobSettings( m_jobSettings.value() );
         subJob->setAutoLoadResults( false );
         subJob->setIsChildJob( true );
+        subJob->addFluxallKeyword( m_addFluxallKeyword() );
         if ( m_createSectorEnsemble() && m_sectorPolygon() != nullptr )
         {
             subJob->setSectorPolygon( m_sectorPolygon() );
@@ -504,6 +507,7 @@ void RimEnsembleJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
     auto advGrp = uiOrdering.addNewGroup( "Advanced" );
     advGrp->setCollapsedByDefault();
     advGrp->add( &m_outputIterationNumber );
+    advGrp->add( &m_addFluxallKeyword );
 
     uiOrdering.skipRemainingFields();
 }

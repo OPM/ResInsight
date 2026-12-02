@@ -211,6 +211,14 @@ void RimOpmFlowJob::setName( const QString& name )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimOpmFlowJob::addFluxallKeyword( bool addFluxallKeyword )
+{
+    m_insertFluxall = addFluxallKeyword;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimOpmFlowJob::processLogOutput( const QString& logLine )
 {
     // progress output parsing

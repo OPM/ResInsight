@@ -67,6 +67,7 @@ public:
     void setJobWellSettings( RimJobWellSettings* jobWellSettings );
     void setSectorPolygon( RimPolygon* sectorPolygon );
     void setName( const QString& name ) override;
+    void addFluxallKeyword( bool addFluxallKeyword );
 
     void initAfterCopy();
 
