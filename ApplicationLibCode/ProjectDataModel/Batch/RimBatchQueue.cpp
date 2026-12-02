@@ -23,6 +23,7 @@
 #include "RiaWslTools.h"
 
 #include "ProcessControl/RimProcess.h"
+#include "ProcessControl/RimProcessList.h"
 #include "RimBatchQueueLocal.h"
 #include "RimBatchQueueLsf.h"
 #include "RimBatchQueueSlurm.h"
@@ -37,27 +38,34 @@ CAF_PDM_ABSTRACT_SOURCE_INIT( RimBatchQueue, "BatchQueue" );
 //--------------------------------------------------------------------------------------------------
 RimBatchQueue::RimBatchQueue( RiaDefines::BatchSchedulerType schedulerType )
     : m_schedulerType( schedulerType )
+    , m_batchCallback( nullptr )
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RimBatchQueue* RimBatchQueue::createBatchQueue()
+RimBatchQueue* RimBatchQueue::createBatchQueue( RimBatchCallbackInterface* callbackInterface )
 {
+    RimBatchQueue* retVal = nullptr;
     switch ( RiaPreferencesBatch::current()->batchScheduler() )
     {
         case RiaDefines::BatchSchedulerType::LSF:
-            return new RimBatchQueueLsf();
+            retVal = new RimBatchQueueLsf();
+            break;
 
         case RiaDefines::BatchSchedulerType::SLURM:
-            return new RimBatchQueueSlurm();
+            retVal = new RimBatchQueueSlurm();
+            break;
 
         default:
         case RiaDefines::BatchSchedulerType::LOCAL_COMPUTER:
+            retVal = new RimBatchQueueLocal();
             break;
     }
-    return new RimBatchQueueLocal();
+    if ( retVal ) retVal->m_batchCallback = callbackInterface;
+
+    return retVal;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -109,8 +117,15 @@ std::pair<bool, QStringList> RimBatchQueue::runCommand( QStringList command )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
+std::pair<bool, QString> RimBatchQueue::buildLaunchScript( RimProcessList* procList )
 {
+    if ( ( procList == nullptr ) || procList->commands().empty() )
+    {
+        return { false, "No valid command lines!" };
+    }
+
+    QString workDir = procList->workingDirectory();
+
     // write launch script to the working directory
     QString filename = workDir + "/launch_job.sh";
 
@@ -131,15 +146,10 @@ std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
         out << launchScriptDirective() << " " << additionalOptions << "\n\n";
     }
 
-    if ( m_process != nullptr )
+    for ( auto& cmdline : procList->commands() )
     {
-        QString cmdLine = m_process->command();
-
-        for ( auto& p : m_process->parameters() )
-        {
-            cmdLine += " " + p;
-        }
-        out << cmdLine << "\n";
+        QString cmdStr = cmdline.join( " " );
+        out << cmdStr << "\n";
     }
     out << "\n";
 
@@ -153,11 +163,8 @@ std::pair<bool, QString> RimBatchQueue::buildLaunchScript( QString workDir )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QString RimBatchQueue::generateJobName()
+QString RimBatchQueue::generateJobName( QString candidate )
 {
-    if ( m_process == nullptr ) return "ResInsight_Job";
-
-    QString candidate = m_process->description();
     candidate.replace( " ", "" );
     candidate = candidate.left( 10 );
     candidate = "RI_" + candidate;
@@ -170,9 +177,9 @@ QString RimBatchQueue::generateJobName()
 //--------------------------------------------------------------------------------------------------
 void RimBatchQueue::readStdOutErrIntoProcessLog()
 {
-    if ( m_process == nullptr ) return;
+    if ( m_batchCallback == nullptr ) return;
 
-    m_process->clearStdOutErr();
+    m_batchCallback->clearStdOutErr();
 
     if ( !m_stdOutFileName.isEmpty() )
     {
@@ -182,7 +189,7 @@ void RimBatchQueue::readStdOutErrIntoProcessLog()
             QTextStream in( &file );
             while ( !in.atEnd() )
             {
-                m_process->appendStdOut( in.readLine() );
+                m_batchCallback->onStdOut( in.readLine() );
             }
             file.close();
         }
@@ -196,7 +203,7 @@ void RimBatchQueue::readStdOutErrIntoProcessLog()
             QTextStream in( &file );
             while ( !in.atEnd() )
             {
-                m_process->appendStdErr( in.readLine() );
+                m_batchCallback->onStdErr( in.readLine() );
             }
             file.close();
         }

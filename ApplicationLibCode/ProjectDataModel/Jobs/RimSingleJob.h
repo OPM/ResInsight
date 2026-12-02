@@ -28,9 +28,10 @@
 
 #include <map>
 #include <memory>
+#include <vector>
 
-class RimProcess;
 class RimBatchQueue;
+class RimProcessList;
 
 //==================================================================================================
 ///
@@ -54,17 +55,18 @@ public:
     void setStarted() override;
     void resetErrors() override;
 
+    void clearStdOutErr() override;
+
 protected:
     std::vector<caf::PdmUiTreeViewItemTag> treeItemTags() override;
 
-    virtual QStringList command()                           = 0;
-    virtual QString     workingDirectory() const            = 0;
-    virtual bool        onPrepare()                         = 0;
-    virtual bool        onRun()                             = 0;
-    virtual void        onCompleted( bool success )         = 0;
-    virtual void        onProgress( double percentageDone ) = 0;
-    virtual bool        shouldUseWsl()                      = 0;
-    virtual int         numberOfProcesses()                 = 0;
+    virtual std::vector<QStringList> commands()                          = 0;
+    virtual QString                  workingDirectory() const            = 0;
+    virtual bool                     onPrepare()                         = 0;
+    virtual bool                     onRun()                             = 0;
+    virtual void                     onCompleted( bool success )         = 0;
+    virtual void                     onProgress( double percentageDone ) = 0;
+    virtual int                      numberOfProcesses()                 = 0;
 
 protected:
     double m_percentageDone;
@@ -72,6 +74,6 @@ protected:
     int    m_errorsDetected;
 
 private:
-    std::shared_ptr<RimProcess>    m_process;
-    std::shared_ptr<RimBatchQueue> m_queue;
+    std::shared_ptr<RimBatchQueue>  m_queue;
+    std::shared_ptr<RimProcessList> m_processList;
 };

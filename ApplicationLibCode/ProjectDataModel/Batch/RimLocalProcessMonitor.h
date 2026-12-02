@@ -1,6 +1,6 @@
 /////////////////////////////////////////////////////////////////////////////////
 //
-//  Copyright (C) 2026    Equinor ASA
+//  Copyright (C) 2025 Equinor ASA
 //
 //  ResInsight is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -15,34 +15,30 @@
 //  for more details.
 //
 /////////////////////////////////////////////////////////////////////////////////
+
 #pragma once
 
-#include <list>
+#include "RimProcessMonitor.h"
 
-#include <QMutex>
+#include "cafPdmPointer.h"
 
-class RimProcess;
+class RimBatchCallbackInterface;
 
-class RimProcessQueue
+class RimLocalProcessMonitor : public RimProcessMonitor
 {
+    Q_OBJECT
+
 public:
-    static size_t queueProcess( RimProcess* process );
-    static void   stopProcess( size_t processId );
-    static void   onProcessFinished( size_t processId );
+    RimLocalProcessMonitor( RimBatchCallbackInterface* callback );
+    ~RimLocalProcessMonitor() override;
 
 protected:
-    RimProcessQueue();
-    static RimProcessQueue* instance();
-
-    size_t internalQueueProcess( RimProcess* process );
-    void   internalOnProcessFinished( size_t processId );
-    void   internalStopProcess( size_t processId );
+    void finished( int exitCode, QProcess::ExitStatus exitStatus ) override;
+    void started() override;
+    void appendStdOut( QString line ) override;
+    void appendStdErr( QString line ) override;
+    void clearStdOutErr() override;
 
 private:
-    void launchNextProcessIfPossible();
-
-    std::list<RimProcess*> m_waitingProcesses;
-    std::list<RimProcess*> m_runningProcesses;
-
-    QMutex m_mutex;
+    RimBatchCallbackInterface* m_batchCallback;
 };

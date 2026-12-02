@@ -31,6 +31,7 @@
 
 #include "EnsembleFileSet/RimEnsembleFileSet.h"
 #include "EnsembleFileSet/RimEnsembleFileSetTools.h"
+#include "Polygons/RimPolygon.h"
 #include "RimEclipseCase.h"
 #include "RimJobWellSettings.h"
 #include "RimOpmFlowJob.h"
@@ -74,6 +75,9 @@ RimEnsembleJob::RimEnsembleJob()
     CAF_PDM_InitFieldNoDefault( &m_subJobs, "SubJobs", "Jobs" );
     m_subJobs.xmlCapability()->disableIO();
 
+    CAF_PDM_InitFieldNoDefault( &m_sectorPolygon, "SectorPolygon", "Sector Polygon" );
+    CAF_PDM_InitField( &m_createSectorEnsemble, "CreateSectorEnsemble", false, "Use Sector Model Defined by Polygon" );
+
     CAF_PDM_InitFieldNoDefault( &m_jobSettings, "JobSettings", "Opm Flow Settings" );
     m_jobSettings = RiaPreferencesOpm::current()->createDefaultJobSettings();
     m_jobSettings.uiCapability()->setUiTreeChildrenHidden( true );
@@ -90,6 +94,7 @@ RimEnsembleJob::RimEnsembleJob()
 
     CAF_PDM_InitField( &m_createGridEnsemble, "CreateGridEnsemble", false, "Create Grid Ensemble (if missing)" );
     CAF_PDM_InitField( &m_createSummaryEnsemble, "CreateSummaryEnsemble", true, "Create Summary Ensemble (if missing)" );
+    CAF_PDM_InitField( &m_addFluxallKeyword, "AddFluxallKeyword", false, "Add FLUXALL Keyword" );
 
     CAF_PDM_InitFieldNoDefault( &m_outputEnsembleFileSet, "OutputEnsembleFileSet", "Output Ensemble File Set" );
     m_outputEnsembleFileSet = nullptr;
@@ -97,6 +102,8 @@ RimEnsembleJob::RimEnsembleJob()
 
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createGridEnsemble );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createSummaryEnsemble );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_addFluxallKeyword );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createSectorEnsemble );
 
     setDeletable( true );
 }
@@ -210,7 +217,7 @@ void RimEnsembleJob::setInputEnsemble( RimReservoirGridEnsemble* ensemble )
     m_datesInInputDeck = RifOpmDeckFileTools::datesInDeckFile( deckName );
 
     std::vector<QString> newWellGroups;
-    for ( auto grp : RifOpmDeckFileTools::wellGroupsInFileDeck( deckName ) )
+    for ( auto& grp : RifOpmDeckFileTools::wellGroupsInFileDeck( deckName ) )
     {
         newWellGroups.push_back( QString::fromStdString( grp ) );
     }
@@ -237,6 +244,10 @@ QList<caf::PdmOptionItemInfo> RimEnsembleJob::calculateValueOptions( const caf::
     else if ( fieldNeedingOptions == &m_inputEnsemble )
     {
         RimTools::reservoirGridEnsembleOptionItems( &options );
+    }
+    else if ( fieldNeedingOptions == &m_sectorPolygon )
+    {
+        RimTools::polygonOptionItems( &options );
     }
 
     return options;
@@ -300,6 +311,11 @@ bool RimEnsembleJob::execute()
         subJob->setJobSettings( m_jobSettings.value() );
         subJob->setAutoLoadResults( false );
         subJob->setIsChildJob( true );
+        subJob->addFluxallKeyword( m_addFluxallKeyword() );
+        if ( m_createSectorEnsemble() && m_sectorPolygon() != nullptr )
+        {
+            subJob->setSectorPolygon( m_sectorPolygon() );
+        }
         m_subJobs.push_back( subJob );
 
         m_expectedOutputFiles.push_back( real.realizationOutputDir + "/" + real.outputDeckName + ".DATA" );
@@ -463,6 +479,13 @@ void RimEnsembleJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
     genGrp->add( &m_createSummaryEnsemble );
     genGrp->add( &m_createGridEnsemble );
 
+    auto sectorGrp = genGrp->addNewGroup( "Sector Model" );
+    sectorGrp->add( &m_createSectorEnsemble );
+    if ( m_createSectorEnsemble() )
+    {
+        sectorGrp->add( &m_sectorPolygon );
+    }
+
     auto runButton = genGrp->addNewButton( "Run", [this]() { RicRunJobFeature::runJob( this ); } );
     runButton->setUiIconFromResourceString( ":/Play.svg" );
     runButton->setAlignment( Qt::AlignCenter );
@@ -484,6 +507,7 @@ void RimEnsembleJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
     auto advGrp = uiOrdering.addNewGroup( "Advanced" );
     advGrp->setCollapsedByDefault();
     advGrp->add( &m_outputIterationNumber );
+    advGrp->add( &m_addFluxallKeyword );
 
     uiOrdering.skipRemainingFields();
 }

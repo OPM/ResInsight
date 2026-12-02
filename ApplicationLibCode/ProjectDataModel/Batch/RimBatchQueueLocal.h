@@ -20,11 +20,13 @@
 
 #include "RimBatchQueue.h"
 
+#include <vector>
+
 //==================================================================================================
 ///
 ///
 //==================================================================================================
-class RimBatchQueueLocal : public RimBatchQueue
+class RimBatchQueueLocal : public RimBatchQueue, public RimBatchCallbackInterface
 {
     CAF_PDM_HEADER_INIT;
 
@@ -32,9 +34,22 @@ public:
     RimBatchQueueLocal();
     ~RimBatchQueueLocal() override;
 
-    void queueProcess( std::shared_ptr<RimProcess> process, int nProcessesPerTask ) override;
+    bool queueCommands( std::shared_ptr<RimProcessList> procList, int nProcessesPerTask ) override;
     void stopProcess() override;
 
-private:
+protected:
     QString launchScriptDirective() const override;
+
+    // batch callback interface
+    void onBatchJobStart() override;
+    void onFinished( bool runOk ) override;
+    void onStdOut( const QString& logLine ) override;
+    void onStdErr( const QString& logLine ) override;
+    void clearStdOutErr() override;
+
+private:
+    void createProcesses( std::shared_ptr<RimProcessList> procList );
+
+    std::vector<std::shared_ptr<RimProcess>> m_processes;
+    size_t                                   m_currentProcessIdx;
 };

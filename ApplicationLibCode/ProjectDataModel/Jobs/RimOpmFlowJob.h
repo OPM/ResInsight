@@ -25,6 +25,7 @@
 #include "cafPdmPtrField.h"
 #include "cafSignal.h"
 
+#include <memory>
 #include <string>
 
 class RimEclipseCase;
@@ -35,6 +36,8 @@ class RimSummaryEnsemble;
 class RimKeywordWconprod;
 class RimKeywordWconinje;
 class RimOpmFlowJobSettings;
+class RimPolygon;
+class RimOpmFlowJobFileHelper;
 
 //==================================================================================================
 ///
@@ -62,12 +65,14 @@ public:
     void setInputDataFile( QString filename );
     void setJobSettings( RimOpmFlowJobSettings* jobSettings );
     void setJobWellSettings( RimJobWellSettings* jobWellSettings );
+    void setSectorPolygon( RimPolygon* sectorPolygon );
+    void setName( const QString& name ) override;
+    void addFluxallKeyword( bool addFluxallKeyword );
 
     void initAfterCopy();
 
     void setAutoLoadResults( bool autoLoad );
 
-    QString deckName();
     QString mainWorkingDirectory() const;
 
     static QString jobInputFileKey();
@@ -81,14 +86,13 @@ protected:
     bool matchesKeyValue( const QString& key, const QString& value ) const override;
     void processLogOutput( const QString& logLine ) override;
 
-    QStringList command() override;
-    QString     workingDirectory() const override;
-    bool        onPrepare() override;
-    bool        onRun() override;
-    void        onCompleted( bool success ) override;
-    void        onProgress( double percentageDone ) override;
-    bool        shouldUseWsl() override;
-    int         numberOfProcesses() override;
+    std::vector<QStringList> commands() override;
+    QString                  workingDirectory() const override;
+    bool                     onPrepare() override;
+    bool                     onRun() override;
+    void                     onCompleted( bool success ) override;
+    void                     onProgress( double percentageDone ) override;
+    int                      numberOfProcesses() override;
 
     bool openDeckFile();
     void closeDeckFile();
@@ -97,11 +101,10 @@ protected:
     void loadResults();
 
 private:
-    RimEclipseCase* findExistingCase( QString filename );
-    QString         deckExtension() const;
-    QString         baseDeckName();
-    QString         restartDeckName();
-    QString         inputDeckName() const;
+    QString inputDeckName() const;
+
+    bool addWellIfNeeded();
+    bool setupSectorModelIfNeeded();
 
     std::vector<QDateTime> datesInFileDeck();
     std::vector<QString>   wellgroupsInFileDeck();
@@ -110,12 +113,12 @@ private:
     std::vector<QDateTime> dateTimes();
     std::vector<QDateTime> addedDateTimes();
 
-    int  mergeBasicWellSettings();
-    int  mergeMswData( int mergePosition );
     void selectOpenWellPosition();
     void resetEnsembleRunId();
 
 private:
+    std::unique_ptr<RimOpmFlowJobFileHelper> m_fileHelper;
+
     caf::PdmField<caf::FilePath> m_deckFileName;
     caf::PdmField<caf::FilePath> m_workDir;
     caf::PdmField<int>           m_openWellDeckPosition;
@@ -124,11 +127,14 @@ private:
     caf::PdmField<bool> m_addToEnsemble;
     caf::PdmField<int>  m_currentRunId;
     caf::PdmField<bool> m_useRestart;
+    caf::PdmField<bool> m_insertFluxall;
+    caf::PdmField<bool> m_createSectorModel;
 
     caf::PdmPtrField<RimWellPath*>            m_wellPath;
     caf::PdmPtrField<RimEclipseCase*>         m_eclipseCase;
     caf::PdmPtrField<RimEclipseCaseEnsemble*> m_gridEnsemble;
     caf::PdmPtrField<RimSummaryEnsemble*>     m_summaryEnsemble;
+    caf::PdmPtrField<RimPolygon*>             m_sectorPolygon;
 
     caf::PdmField<int>                                            m_openTimeStep;
     caf::PdmField<bool>                                           m_endTimeStepEnabled;

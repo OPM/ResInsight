@@ -20,7 +20,7 @@
 
 #include "RiaLogging.h"
 
-#include "RimProcessQueue.h"
+#include "RimProcessQueuedRunner.h"
 
 #include <QProcess>
 #include <QtCore/QtCore>
@@ -97,7 +97,7 @@ void RimProcessMonitor::finished( int exitCode, QProcess::ExitStatus exitStatus 
         RiaLogging::debug( addPrefix( finishStr ).toStdString() );
     }
 
-    RimProcessQueue::onProcessFinished( m_processId );
+    RimProcessQueuedRunner::onProcessFinished( m_processId );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -113,11 +113,7 @@ void RimProcessMonitor::readyReadStandardError()
             QString line = p->readLine();
             line         = line.trimmed();
             if ( line.size() == 0 ) continue;
-            m_stdErr.append( line );
-            if ( m_logStdOutErr )
-            {
-                RiaLogging::error( addPrefix( line ).toStdString() );
-            }
+            appendStdErr( line );
         }
     }
 }
@@ -135,11 +131,7 @@ void RimProcessMonitor::readyReadStandardOutput()
             QString line = p->readLine();
             line         = line.trimmed();
             if ( line.size() == 0 ) continue;
-            m_stdOut.append( line );
-            if ( m_logStdOutErr )
-            {
-                RiaLogging::info( addPrefix( line ).toStdString() );
-            }
+            appendStdOut( line );
         }
     }
 }
@@ -183,6 +175,14 @@ const QStringList& RimProcessMonitor::stdErr() const
 void RimProcessMonitor::setProcessId( size_t processId )
 {
     m_processId = processId;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+size_t RimProcessMonitor::processId() const
+{
+    return m_processId;
 }
 
 //--------------------------------------------------------------------------------------------------

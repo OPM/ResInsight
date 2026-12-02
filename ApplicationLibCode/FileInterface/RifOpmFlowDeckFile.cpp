@@ -1183,7 +1183,7 @@ int RifOpmFlowDeckFile::removeKeywords( const std::string& keywordName )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifOpmFlowDeckFile::addIncludeKeyword( std::string section, std::string keyword, std::string filePath )
+bool RifOpmFlowDeckFile::addIncludeKeyword( std::string section, std::string filePath )
 {
     if ( m_fileDeck.get() == nullptr ) return false;
 
@@ -1193,8 +1193,6 @@ bool RifOpmFlowDeckFile::addIncludeKeyword( std::string section, std::string key
 
     // Create the INCLUDE keyword
     Opm::DeckKeyword includeKw( ( Opm::ParserKeywords::INCLUDE() ) );
-    m_fileDeck->erase( insertIdx.value() );
-
     includeKw.addRecord( Opm::DeckRecord{ { RifOpmDeckTools::item( Opm::ParserKeywords::INCLUDE::IncludeFile::itemName, filePath ) } } );
 
     m_fileDeck->insert( insertIdx.value(), includeKw );
@@ -1276,6 +1274,21 @@ bool RifOpmFlowDeckFile::insertKeywordAtSectionStart( const std::string& section
     if ( !insertPos.has_value() ) return false;
 
     m_fileDeck->insert( insertPos.value(), keyword );
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RifOpmFlowDeckFile::insertKeywordInSection( const std::string& section, const Opm::DeckKeyword& keyword )
+{
+    if ( m_fileDeck.get() == nullptr ) return false;
+
+    // Find insertion point within the section
+    auto insertIdx = internal::findSectionInsertionPoint( m_fileDeck, section );
+    if ( !insertIdx.has_value() ) return false; // Section not found
+
+    m_fileDeck->insert( insertIdx.value(), keyword );
     return true;
 }
 

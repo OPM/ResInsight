@@ -25,20 +25,19 @@
 #include "RiaQStringFormatter.h"
 #include "RiaWslTools.h"
 
-#include "CompletionExportCommands/RicExportCompletionDataSettingsUi.h"
-#include "CompletionExportCommands/RicWellPathExportCompletionDataFeatureImpl.h"
-#include "CompletionExportCommands/RicWellPathExportMswTableData.h"
 #include "EclipseCommands/RicCreateGridCaseEnsemblesFromFilesFeature.h"
+#include "ExportCommands/RicEclipseCellResultToFileImpl.h"
 #include "JobCommands/RicRunJobFeature.h"
 #include "JobCommands/RicStopJobFeature.h"
 
 #include "RifOpmFlowDeckFile.h"
 
-#include "CompletionsMsw/RigMswTableData.h"
+#include "RigWellRegionResultTools.h"
 
 #include "Ensemble/RimSummaryFileSetEnsemble.h"
 #include "EnsembleFileSet/RimEnsembleFileSet.h"
 #include "EnsembleFileSet/RimEnsembleFileSetTools.h"
+#include "Polygons/RimPolygon.h"
 #include "RimCase.h"
 #include "RimDeckPositionDlg.h"
 #include "RimEclipseCase.h"
@@ -50,7 +49,10 @@
 #include "RimKeywordWconinje.h"
 #include "RimKeywordWconprod.h"
 #include "RimOilField.h"
+#include "RimOpmFlowJobFileHelper.h"
 #include "RimOpmFlowJobSettings.h"
+#include "RimOpmFlowJobTools.h"
+#include "RimPerforationCollection.h"
 #include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimReloadCaseTools.h"
@@ -98,6 +100,7 @@ RimOpmFlowJob::RimOpmFlowJob()
     , m_fileDeckIsRestart( false )
     , m_startStepForProgress( -1 )
     , jobCompleted( this )
+    , m_fileHelper( std::make_unique<RimOpmFlowJobFileHelper>() )
 {
     CAF_PDM_InitObject( "Opm Flow Simulation", ":/opm.png" );
 
@@ -110,6 +113,7 @@ RimOpmFlowJob::RimOpmFlowJob()
     CAF_PDM_InitFieldNoDefault( &m_eclipseCase, "EclipseCase", "Eclipse Case for Well Data", "", "Eclipse Case to use for Well Data" );
     CAF_PDM_InitFieldNoDefault( &m_gridEnsemble, "GridEnsemble", "Grid Ensemble" );
     CAF_PDM_InitFieldNoDefault( &m_summaryEnsemble, "SummaryEnsemble", "Summary Ensemble" );
+    CAF_PDM_InitFieldNoDefault( &m_sectorPolygon, "SectorPolygon", "Sector Polygon" );
 
     CAF_PDM_InitField( &m_pauseBeforeRun, "PauseBeforeRun", false, "Pause before running OPM Flow" );
     CAF_PDM_InitField( &m_addNewWell, "AddNewWell", true, "Add New Well" );
@@ -158,6 +162,9 @@ RimOpmFlowJob::RimOpmFlowJob()
     CAF_PDM_InitField( &m_autoLoadResults, "AutoLoadResults", true, "Automatic loading of results from job" );
     m_autoLoadResults.uiCapability()->setUiHidden( true );
 
+    CAF_PDM_InitField( &m_insertFluxall, "InsertFluxall", false, "Insert FLUXALL Keyword" );
+    CAF_PDM_InitField( &m_createSectorModel, "CreateSectorModel", false, "Create Sector Model" );
+
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_addToEnsemble );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_pauseBeforeRun );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_useRestart );
@@ -165,8 +172,12 @@ RimOpmFlowJob::RimOpmFlowJob()
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_addNewWell );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_endTimeStepEnabled );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_appendNewDates );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_insertFluxall );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_createSectorModel );
 
     setDeletable( true );
+
+    m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -181,7 +192,28 @@ RimOpmFlowJob::~RimOpmFlowJob()
 //--------------------------------------------------------------------------------------------------
 void RimOpmFlowJob::initAfterRead()
 {
+    m_fileHelper->setName( name() );
+    m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
+    m_fileHelper->setWorkingDirectory( m_workDir().path() );
+
     openDeckFile();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimOpmFlowJob::setName( const QString& name )
+{
+    RimNamedObject::setName( name );
+    m_fileHelper->setName( name );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimOpmFlowJob::addFluxallKeyword( bool addFluxallKeyword )
+{
+    m_insertFluxall = addFluxallKeyword;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -283,6 +315,13 @@ void RimOpmFlowJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& 
     genGrp->add( &m_workDir );
     genGrp->add( &m_addToEnsemble );
 
+    auto sectorGrp = uiOrdering.addNewGroup( "Sector Model" );
+    sectorGrp->add( &m_createSectorModel );
+    if ( m_createSectorModel() )
+    {
+        sectorGrp->add( &m_sectorPolygon );
+    }
+
     auto runButton = genGrp->addNewButton( "Run", [this]() { RicRunJobFeature::runJob( this ); } );
     runButton->setUiIconFromResourceString( ":/Play.svg" );
     runButton->setAlignment( Qt::AlignCenter );
@@ -383,6 +422,7 @@ void RimOpmFlowJob::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& 
 
     auto advGrp = uiOrdering.addNewGroup( "Advanced" );
     advGrp->setCollapsedByDefault();
+    advGrp->add( &m_insertFluxall );
     advGrp->add( &m_currentRunId );
     advGrp->addNewButton( "Reset Ensemble Run Id", [this]() { resetEnsembleRunId(); } );
 
@@ -426,6 +466,10 @@ QList<caf::PdmOptionItemInfo> RimOpmFlowJob::calculateValueOptions( const caf::P
     else if ( fieldNeedingOptions == &m_eclipseCase )
     {
         RimTools::eclipseCaseOptionItems( &options );
+    }
+    else if ( fieldNeedingOptions == &m_sectorPolygon )
+    {
+        RimTools::polygonOptionItems( &options );
     }
 
     return options;
@@ -501,6 +545,21 @@ void RimOpmFlowJob::fieldChangedByUi( const caf::PdmFieldHandle* changedField, c
             }
         }
     }
+    else if ( changedField == nameField() )
+    {
+        m_fileHelper->setName( name() );
+    }
+    else if ( changedField == &m_workDir )
+    {
+        m_fileHelper->setWorkingDirectory( m_workDir().path() );
+    }
+    else if ( changedField == &m_addToEnsemble )
+    {
+        if ( m_addToEnsemble() )
+            m_fileHelper->setUseEnsembleNames( m_currentRunId() );
+        else
+            m_fileHelper->setUseEnsembleNames( -1 );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -508,6 +567,7 @@ void RimOpmFlowJob::fieldChangedByUi( const caf::PdmFieldHandle* changedField, c
 //--------------------------------------------------------------------------------------------------
 void RimOpmFlowJob::setWorkingDirectory( QString workDir )
 {
+    m_fileHelper->setWorkingDirectory( workDir );
     m_workDir = workDir;
 }
 
@@ -532,7 +592,7 @@ void RimOpmFlowJob::setEclipseCase( RimEclipseCase* eCase )
     }
 
     QFileInfo fi( eCase->gridFileName() );
-    m_deckFileName.setValue( fi.absolutePath() + "/" + fi.completeBaseName() + deckExtension() );
+    m_deckFileName.setValue( fi.absolutePath() + "/" + fi.completeBaseName() + m_fileHelper->deckExtension() );
     m_eclipseCase = eCase;
     closeDeckFile();
     openDeckFile();
@@ -618,7 +678,7 @@ bool RimOpmFlowJob::copyUnrstFileToWorkDir()
     QString unrstName = fi.absolutePath() + "/" + fi.baseName() + ".UNRST";
     if ( QFile::exists( unrstName ) )
     {
-        QString dstName = workingDirectory() + "/" + restartDeckName() + ".UNRST";
+        QString dstName = workingDirectory() + "/" + m_fileHelper->restartDeckName( inputDeckName() ) + ".UNRST";
         if ( dstName != unrstName )
         {
             QFile::copy( unrstName, dstName );
@@ -634,47 +694,7 @@ bool RimOpmFlowJob::copyUnrstFileToWorkDir()
 //--------------------------------------------------------------------------------------------------
 QString RimOpmFlowJob::workingDirectory() const
 {
-    if ( !m_addToEnsemble() )
-    {
-        return m_workDir().path();
-    }
-    else
-    {
-        return QString( "%1/run-%2" ).arg( m_workDir().path() ).arg( m_currentRunId() );
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RimOpmFlowJob::deckName()
-{
-    auto deckName = baseDeckName();
-    if ( m_addToEnsemble() )
-    {
-        deckName = deckName + "-" + QString::number( m_currentRunId() );
-    }
-
-    return deckName;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RimOpmFlowJob::baseDeckName()
-{
-    auto baseName = name();
-    baseName.replace( ' ', '_' );
-    baseName = baseName.toUpper();
-    return baseName;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RimOpmFlowJob::restartDeckName()
-{
-    return inputDeckName() + "_RST";
+    return m_fileHelper->workingDirectory();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -689,14 +709,6 @@ QString RimOpmFlowJob::inputDeckName() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QString RimOpmFlowJob::deckExtension() const
-{
-    return ".DATA";
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 int RimOpmFlowJob::numberOfProcesses()
 {
     if ( !RiaPreferencesOpm::current()->useMpi() ) return 1;
@@ -706,17 +718,50 @@ int RimOpmFlowJob::numberOfProcesses()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QStringList RimOpmFlowJob::command()
+std::vector<QStringList> RimOpmFlowJob::commands()
 {
-    QStringList cmd;
-
-    QString workDir = workingDirectory();
-    if ( workDir.isEmpty() ) return cmd;
-
-    QString dataFile = workDir + "/" + deckName();
-    if ( !QFile::exists( dataFile + deckExtension() ) ) return cmd;
+    std::vector<QStringList> commands;
 
     auto opmPref = RiaPreferencesOpm::current();
+
+    QString workDir = workingDirectory();
+    if ( workDir.isEmpty() ) return commands;
+
+    QString dataFile = workDir + "/" + m_fileHelper->deckName();
+    if ( !QFile::exists( dataFile + m_fileHelper->deckExtension() ) ) return commands;
+
+    // optional make flux
+    if ( m_createSectorModel() )
+    {
+        QStringList cmd;
+
+        QString parent  = m_deckFileName().path();
+        QString fluxnum = m_fileHelper->fluxnumFileName( false /*not relative*/ );
+        QString output  = m_fileHelper->fluxFileName();
+
+        if ( opmPref->useWsl() )
+        {
+            parent  = RiaWslTools::convertToWslPath( parent );
+            fluxnum = RiaWslTools::convertToWslPath( fluxnum );
+            output  = RiaWslTools::convertToWslPath( output );
+        }
+
+        cmd.append( opmPref->makeFluxCommand() );
+        cmd << "--parent=" + parent;
+        cmd << "--fluxnum=" + fluxnum;
+        cmd << "--regions=1";
+        cmd << "--output=" + output;
+        if ( !opmPref->makeFluxArgument().isEmpty() )
+        {
+            cmd << opmPref->makeFluxArgument();
+        }
+
+        commands.push_back( cmd );
+    }
+
+    // opm flow
+    QStringList cmd;
+
     if ( opmPref->useWsl() )
     {
         workDir  = RiaWslTools::convertToWslPath( workDir );
@@ -736,7 +781,9 @@ QStringList RimOpmFlowJob::command()
 
     cmd.append( m_jobSettings->commandLineOptions( workingDirectory(), workDir ) );
 
-    return cmd;
+    commands.push_back( cmd );
+
+    return commands;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -769,6 +816,62 @@ bool RimOpmFlowJob::onPrepare()
         m_deckFile->appendDateKeywords( newDates );
     }
 
+    if ( !addWellIfNeeded() ) return false;
+
+    if ( !setupSectorModelIfNeeded() ) return false;
+
+    if ( m_useRestart() )
+    {
+        if ( !copyUnrstFileToWorkDir() )
+        {
+            RiaLogging::error( "Unable to locate UNRST file from input case." );
+            return false;
+        }
+
+        if ( !m_deckFile->restartAtTimeStep( m_openTimeStep(), m_fileHelper->restartDeckName( inputDeckName() ).toStdString() ) )
+        {
+            RiaLogging::error( "Unable to insert restart keywords in DATA file." );
+            return false;
+        }
+    }
+
+    if ( m_endTimeStepEnabled() )
+    {
+        if ( !m_deckFile->stopAtTimeStep( m_endTimeStep() ) )
+        {
+            RiaLogging::error( "Unable to insert END keyword in DATA file." );
+            return false;
+        }
+    }
+
+    if ( m_insertFluxall() )
+    {
+        if ( !m_deckFile->findKeyword( "FLUXALL" ).has_value() )
+        {
+            if ( !m_deckFile->insertKeywordInSection( "SUMMARY", RimKeywordFactory::fluxallKeyword() ) )
+            {
+                RiaLogging::error( "Unable to insert FLUXALL keyword in DATA file." );
+                return false;
+            }
+        }
+    }
+
+    caf::ProgressInfo saveProgress( 1, "Saving updated information to DATA file.", false );
+
+    // save DATA file to working folder
+    bool saveOk = m_deckFile->saveDeck( workingDirectory().toStdString(),
+                                        m_fileHelper->deckName().toStdString() + m_fileHelper->deckExtension().toStdString() );
+
+    closeDeckFile();
+
+    return saveOk;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimOpmFlowJob::addWellIfNeeded()
+{
     // add a new well?
     if ( m_addNewWell() )
     {
@@ -805,7 +908,13 @@ bool RimOpmFlowJob::onPrepare()
             m_eclipseCase->ensureReservoirCaseIsOpen();
         }
 
-        int mergePosition = mergeBasicWellSettings();
+        int mergePosition = RimOpmFlowJobTools::mergeBasicWellSettings( m_deckFile.get(),
+                                                                        m_openWellDeckPosition(),
+                                                                        m_eclipseCase(),
+                                                                        m_wellPath(),
+                                                                        m_wellOpenType(),
+                                                                        m_openTimeStep(),
+                                                                        m_wellOpenKeyword() );
         if ( mergePosition < 0 )
         {
             if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
@@ -815,7 +924,12 @@ bool RimOpmFlowJob::onPrepare()
 
         if ( ( m_includeMSWData ) && ( m_wellOpenType == RimJobWellSettings::WellOpenType::OPEN_AT_DATE ) )
         {
-            mergePosition = mergeMswData( mergePosition );
+            mergePosition = RimOpmFlowJobTools::mergeMswData( m_deckFile.get(),
+                                                              mergePosition,
+                                                              m_eclipseCase(),
+                                                              m_wellPath(),
+                                                              m_wellOpenType(),
+                                                              m_openTimeStep() );
             if ( mergePosition < 0 )
             {
                 if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
@@ -849,38 +963,7 @@ bool RimOpmFlowJob::onPrepare()
         }
     }
 
-    if ( m_useRestart() )
-    {
-        if ( !copyUnrstFileToWorkDir() )
-        {
-            RiaLogging::error( "Unable to locate UNRST file from input case." );
-            return false;
-        }
-
-        if ( !m_deckFile->restartAtTimeStep( m_openTimeStep(), restartDeckName().toStdString() ) )
-        {
-            RiaLogging::error( "Unable to insert restart keywords in DATA file." );
-            return false;
-        }
-    }
-
-    if ( m_endTimeStepEnabled() )
-    {
-        if ( !m_deckFile->stopAtTimeStep( m_endTimeStep() ) )
-        {
-            RiaLogging::error( "Unable to insert END keyword in DATA file." );
-            return false;
-        }
-    }
-
-    caf::ProgressInfo saveProgress( 1, "Saving updated information to DATA file.", false );
-
-    // save DATA file to working folder
-    bool saveOk = m_deckFile->saveDeck( workingDirectory().toStdString(), deckName().toStdString() + deckExtension().toStdString() );
-
-    closeDeckFile();
-
-    return saveOk;
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -915,14 +998,6 @@ void RimOpmFlowJob::onProgress( double percentageDone )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RimOpmFlowJob::shouldUseWsl()
-{
-    return RiaPreferencesOpm::current()->useWsl();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 void RimOpmFlowJob::onCompleted( bool success )
 {
     if ( success && m_autoLoadResults() )
@@ -938,7 +1013,7 @@ void RimOpmFlowJob::onCompleted( bool success )
 //--------------------------------------------------------------------------------------------------
 void RimOpmFlowJob::loadResults()
 {
-    QString outputEgridFileName = workingDirectory() + "/" + deckName() + ".EGRID";
+    QString outputEgridFileName = workingDirectory() + "/" + m_fileHelper->deckName() + ".EGRID";
     if ( !QFile::exists( outputEgridFileName ) ) return;
 
     if ( m_addToEnsemble() )
@@ -971,7 +1046,7 @@ void RimOpmFlowJob::loadResults()
         // summary ensemble
         if ( m_summaryEnsemble() == nullptr )
         {
-            QString pattern   = m_workDir().path() + "/run-*/" + baseDeckName() + "-*";
+            QString pattern   = m_workDir().path() + "/run-*/" + m_fileHelper->baseDeckName() + "-*";
             auto    fileSet   = RimEnsembleFileSetTools::createEnsembleFileSetFromOpm( pattern, name() );
             auto    ensembles = RimEnsembleFileSetTools::createSummaryEnsemblesFromFileSets( { fileSet } );
             if ( !ensembles.empty() )
@@ -985,10 +1060,11 @@ void RimOpmFlowJob::loadResults()
         }
 
         m_currentRunId = m_currentRunId + 1;
+        m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
     }
     else
     {
-        if ( auto existingCase = findExistingCase( outputEgridFileName ) )
+        if ( auto existingCase = RimOpmFlowJobTools::findExistingCase( outputEgridFileName ) )
         {
             RimReloadCaseTools::reloadEclipseGridAndSummary( existingCase );
             existingCase->setCustomCaseName( name() );
@@ -1001,7 +1077,7 @@ void RimOpmFlowJob::loadResults()
             RiaImportEclipseCaseTools::FileCaseIdMap newCaseFiles;
             if ( RiaImportEclipseCaseTools::openEclipseCasesFromFile( files, true /*create view*/, &newCaseFiles, false /* dialog */ ) )
             {
-                if ( auto newCase = findExistingCase( outputEgridFileName ) )
+                if ( auto newCase = RimOpmFlowJobTools::findExistingCase( outputEgridFileName ) )
                 {
                     newCase->setCustomCaseName( name() );
                     newCase->updateConnectedEditors();
@@ -1016,208 +1092,6 @@ void RimOpmFlowJob::loadResults()
             }
         }
     }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-RimEclipseCase* RimOpmFlowJob::findExistingCase( QString filename )
-{
-    if ( RimProject* proj = RimProject::current() )
-    {
-        for ( RimCase* c : proj->allGridCases() )
-        {
-            RimEclipseCase* eclipseCase = dynamic_cast<RimEclipseCase*>( c );
-            if ( eclipseCase && ( eclipseCase->gridFileName() == filename ) )
-            {
-                return eclipseCase;
-            }
-        }
-    }
-
-    return nullptr;
-}
-
-//--------------------------------------------------------------------------------------------------
-///  Returns value < 0 if failure to merge
-//--------------------------------------------------------------------------------------------------
-int RimOpmFlowJob::mergeBasicWellSettings()
-{
-    const int failure = -1;
-
-    if ( m_eclipseCase() == nullptr || m_wellPath() == nullptr || m_wellPath()->completionSettings() == nullptr ||
-         m_eclipseCase()->eclipseCaseData() == nullptr )
-    {
-        RiaLogging::error( "Cannot create COMPDAT keyword - check case, wellpath and completion settings data." );
-        return failure;
-    }
-
-    auto compdata = RicWellPathExportCompletionDataFeatureImpl::completionDataForWellPath( m_wellPath(), m_eclipseCase() );
-    auto wellName = m_wellPath()->completionSettings()->wellNameForExport().toStdString();
-
-    int mergePosition = m_openWellDeckPosition();
-
-    auto compdatKw  = RimKeywordFactory::compdatKeyword( compdata, wellName );
-    auto wpimultKw  = RimKeywordFactory::wpimultKeyword( compdata, wellName );
-    auto complumpKw = RimKeywordFactory::complumpKeyword( compdata, wellName );
-    auto welspecsKw = RimKeywordFactory::welspecsKeyword( m_wellGroupName().toStdString(), m_eclipseCase(), m_wellPath() );
-
-    if ( compdatKw.empty() )
-    {
-        RiaLogging::warning( "Failed to create COMPDAT keyword for selected well path. Do you have a valid case selected?" );
-    }
-
-    if ( welspecsKw.empty() )
-    {
-        RiaLogging::error( "Failed to create WELSPECS keyword for selected well path. Do you have a valid case selected?" );
-        return failure;
-    }
-
-    if ( m_wellOpenType == RimJobWellSettings::WellOpenType::OPEN_AT_DATE )
-    {
-        // reverse order for correct insertion order
-        if ( !complumpKw.empty() )
-        {
-            if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), complumpKw ) ) return failure;
-        }
-        if ( !wpimultKw.empty() )
-        {
-            if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), wpimultKw ) ) return failure;
-        }
-        if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), compdatKw ) ) return failure;
-        if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), welspecsKw ) ) return failure;
-        mergePosition = 0;
-    }
-    else
-    {
-        mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, welspecsKw );
-        if ( mergePosition < 0 ) return failure;
-        mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, compdatKw );
-        if ( mergePosition < 0 ) return failure;
-        if ( !wpimultKw.empty() )
-        {
-            mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, wpimultKw );
-            if ( mergePosition < 0 ) return failure;
-        }
-        if ( !complumpKw.empty() )
-        {
-            mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, complumpKw );
-            if ( mergePosition < 0 ) return failure;
-        }
-    }
-
-    // increase wells and connections in welldims to make sure they are big enough
-    auto additionalConnections = (int)compdatKw.size();
-    auto welldims              = m_deckFile->welldims();
-    if ( ( welldims.size() < 4 ) ||
-         !m_deckFile->setWelldims( (int)welldims[0] + 1, (int)( welldims[1] + additionalConnections ), (int)welldims[2] + 1, (int)welldims[3] + 1 ) )
-    {
-        RiaLogging::error( "Failed to update WELLDIMS keyword in DATA file, is it missing?" );
-        return failure;
-    }
-    return mergePosition;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-int RimOpmFlowJob::mergeMswData( int mergePosition )
-{
-    const int failure = -1;
-
-    auto exportDate    = RicWellPathExportCompletionDataFeatureImpl::exportDateForTimeStep( m_eclipseCase(), 0 );
-    auto mswDataResult = RicWellPathExportMswTableData::extractSingleWellMswData( m_eclipseCase(),
-                                                                                  m_wellPath(),
-                                                                                  true,
-                                                                                  RicWellPathExportMswTableData::CompletionType::ALL,
-                                                                                  exportDate );
-    if ( !mswDataResult.has_value() )
-    {
-        RiaLogging::error( mswDataResult.error() );
-        return failure;
-    }
-
-    int  maxSegNum   = 0;
-    int  maxBranches = 0;
-    auto welsegsKw   = RimKeywordFactory::welsegsKeyword( mswDataResult.value(), maxSegNum, maxBranches );
-    auto compsegsKw  = RimKeywordFactory::compsegsKeyword( mswDataResult.value() );
-    auto wsegvalvKw  = RimKeywordFactory::wsegvalvKeyword( mswDataResult.value() );
-    auto wsegaicdKw  = RimKeywordFactory::wsegaicdKeyword( mswDataResult.value() );
-    auto wsegsicdKw  = RimKeywordFactory::wsegsicdKeyword( mswDataResult.value() );
-
-    if ( compsegsKw.empty() )
-    {
-        RiaLogging::warning( "Unable to create COMPSEGS keyword from MSW data, skipping MSW export. Is the wellpath outside the grid?" );
-        return ( m_wellOpenType() == RimJobWellSettings::WellOpenType::OPEN_AT_DATE ) ? 0 : mergePosition;
-    }
-
-    if ( welsegsKw.empty() )
-    {
-        RiaLogging::warning( "Unable to create WELSEGS keyword from MSW data. Is the wellpath outside the grid?" );
-    }
-
-    if ( m_wellOpenType() == RimJobWellSettings::WellOpenType::OPEN_AT_DATE )
-    {
-        // make sure we insert after COMPDAT kw
-        if ( !m_deckFile->addKeywordAtTimeStep( m_openTimeStep(), welsegsKw, "COMPDAT" ) ) return failure;
-        if ( !m_deckFile->addKeywordAtTimeStep( m_openTimeStep(), compsegsKw, welsegsKw.name() ) ) return failure;
-        if ( !wsegvalvKw.empty() )
-        {
-            if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), wsegvalvKw, compsegsKw.name() ) ) return failure;
-        }
-        if ( !wsegaicdKw.empty() )
-        {
-            if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), wsegaicdKw, compsegsKw.name() ) ) return failure;
-        }
-        if ( !wsegsicdKw.empty() )
-        {
-            if ( !m_deckFile->mergeKeywordAtTimeStep( m_openTimeStep(), wsegsicdKw, compsegsKw.name() ) ) return failure;
-        }
-
-        mergePosition = 0;
-    }
-    else
-    {
-        mergePosition = m_deckFile->addKeywordAtPosition( mergePosition, welsegsKw );
-        if ( mergePosition < 0 ) return failure;
-        mergePosition++;
-        mergePosition = m_deckFile->addKeywordAtPosition( mergePosition, compsegsKw );
-        if ( mergePosition < 0 ) return failure;
-        mergePosition++;
-        if ( !wsegvalvKw.empty() )
-        {
-            mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, wsegvalvKw );
-            if ( mergePosition < 0 ) return failure;
-            mergePosition++;
-        }
-        if ( !wsegaicdKw.empty() )
-        {
-            mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, wsegaicdKw );
-            if ( mergePosition < 0 ) return failure;
-            mergePosition++;
-        }
-        if ( !wsegsicdKw.empty() )
-        {
-            mergePosition = m_deckFile->mergeKeywordAtPosition( mergePosition, wsegsicdKw );
-            if ( mergePosition < 0 ) return failure;
-            mergePosition++;
-        }
-    }
-
-    int branches = (int)m_wellPath->allWellPathLaterals().size() + 1;
-
-    // wsegdims contains: max segmented wells, max segments, max branches
-    auto wsegdims    = m_deckFile->wsegdims();
-    int  maxSegWells = wsegdims[0] + 1; // we have added one well
-    maxSegNum        = std::max( wsegdims[1], maxSegNum );
-    maxBranches      = std::max( branches, maxBranches );
-    maxBranches      = std::max( wsegdims[2], maxBranches );
-    if ( !m_deckFile->setWsegdims( maxSegWells, maxSegNum, maxBranches ) )
-    {
-        RiaLogging::error( "Failed to update WSEGDIMS keyword in DATA file." );
-        return failure;
-    }
-    return mergePosition;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1253,6 +1127,7 @@ void RimOpmFlowJob::resetEnsembleRunId()
                                    QMessageBox::Yes | QMessageBox::No ) == QMessageBox::Yes )
     {
         m_currentRunId = 0;
+        m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
     }
 }
 
@@ -1264,6 +1139,7 @@ void RimOpmFlowJob::initAfterCopy()
     m_currentRunId    = 0;
     m_gridEnsemble    = nullptr;
     m_summaryEnsemble = nullptr;
+    m_fileHelper->setUseEnsembleNames( m_addToEnsemble() ? m_currentRunId() : -1 );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1335,4 +1211,103 @@ void RimOpmFlowJob::setJobWellSettings( RimJobWellSettings* jobWellSettings )
 void RimOpmFlowJob::setAutoLoadResults( bool autoLoadResults )
 {
     m_autoLoadResults = autoLoadResults;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimOpmFlowJob::setSectorPolygon( RimPolygon* polygon )
+{
+    m_sectorPolygon     = polygon;
+    m_createSectorModel = ( polygon != nullptr );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimOpmFlowJob::setupSectorModelIfNeeded()
+{
+    if ( !m_createSectorModel() ) return true;
+    if ( ( m_eclipseCase() == nullptr ) || ( m_sectorPolygon() == nullptr ) ) return false;
+
+    // we need the case to be open, this is not necessarily true for ensembles
+    bool needToOpenCase = !m_eclipseCase->isReservoirCaseOpen();
+    if ( needToOpenCase )
+    {
+        m_eclipseCase->ensureReservoirCaseIsOpen();
+    }
+
+    //  use last available timestep
+    auto timeSteps = m_eclipseCase()->timeStepDates();
+    if ( timeSteps.empty() )
+    {
+        if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
+        RiaLogging::error( "No time steps available in the input case to create FLUXNUM result." );
+        return false;
+    }
+
+    size_t timeStepIdx = timeSteps.size() - 1;
+
+    // generate fluxnum result
+
+    RigWellPath*              wellPathGeo = nullptr;
+    std::optional<RigMdRange> mdRange;
+    if ( m_wellPath() != nullptr )
+    {
+        wellPathGeo = m_wellPath()->wellPathGeometry();
+
+        mdRange = m_wellPath->perforationIntervalCollection()->activePerforationMdRange( timeSteps[timeStepIdx] );
+    }
+
+    if ( !RigWellRegionResultTools::createWellRegionResult( m_eclipseCase()->eclipseCaseData(),
+                                                            m_sectorPolygon()->pointsInDomainCoords(),
+                                                            wellPathGeo,
+                                                            mdRange,
+                                                            timeStepIdx,
+                                                            "FLUXNUM",
+                                                            2 ) )
+    {
+        if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
+        RiaLogging::error( "Failed to create FLUXNUM result for sector model." );
+        return false;
+    }
+
+    // export result to grdecl file in output working folder
+    QString errorMsg;
+    QString outputFluxFileName = m_fileHelper->fluxnumFileName( false /* use full path */ );
+    if ( !RicEclipseCellResultToFileImpl::writePropertyToTextFile( outputFluxFileName,
+                                                                   m_eclipseCase()->eclipseCaseData(),
+                                                                   0, // result is available in timestep 0
+                                                                   "FLUXNUM",
+                                                                   "FLUXNUM",
+                                                                   0, // undef value is 0
+                                                                   false /*no echo */,
+                                                                   &errorMsg ) )
+    {
+        if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
+        RiaLogging::error( "Failed to export FLUXNUM result to file: " + outputFluxFileName.toStdString() + "\n" + errorMsg.toStdString() );
+        return false;
+    }
+
+    // close case to save memory
+    if ( needToOpenCase ) m_eclipseCase->closeReservoirCase();
+
+    // add new keywords to deck file
+    if ( !m_deckFile->insertKeywordInSection( "GRID", RimKeywordFactory::fluxregKeyword( 1 ) ) )
+    {
+        RiaLogging::error( "Unable to insert FLUXREG keyword in DATA file." );
+        return false;
+    }
+    if ( !m_deckFile->insertKeywordInSection( "GRID", RimKeywordFactory::usefluxKeyword( m_fileHelper->deckName().toStdString() ) ) )
+    {
+        RiaLogging::error( "Unable to insert USEFLUX keyword in DATA file." );
+        return false;
+    }
+    if ( !m_deckFile->addIncludeKeyword( "GRID", m_fileHelper->fluxnumFileName().toStdString() ) )
+    {
+        RiaLogging::error( "Unable to insert INCLUDE keyword for FLUXNUM in DATA file." );
+        return false;
+    }
+
+    return true;
 }

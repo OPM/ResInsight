@@ -24,10 +24,9 @@
 #include "RiaPreferencesOpm.h"
 #include "RiaQStringFormatter.h"
 
+#include "Batch/RimBatchCallbackInterface.h"
 #include "Batch/RimBatchQueue.h"
-#include "RimJobMonitor.h"
-#include "RimProcess.h"
-#include "RimProcessQueue.h"
+#include "RimProcessList.h"
 
 #include "RiuGuiTheme.h"
 
@@ -45,7 +44,7 @@ RimSingleJob::RimSingleJob()
     : m_percentageDone( 0.0 )
     , m_errorsDetected( 0 )
     , m_warningsDetected( 0 )
-    , m_process( nullptr )
+    , m_processList( nullptr )
     , m_queue( nullptr )
 {
     CAF_PDM_InitObject( "Generic Single Job" );
@@ -86,10 +85,9 @@ bool RimSingleJob::execute()
 {
     if ( isRunning() ) return false;
 
-    m_errorsDetected   = 0;
-    m_warningsDetected = 0;
-    m_percentageDone   = 0.0;
-    m_process          = nullptr;
+    m_percentageDone = 0.0;
+    m_processList    = nullptr;
+    clearStdOutErr();
 
     setState( JobState::Idle );
 
@@ -111,8 +109,8 @@ bool RimSingleJob::execute()
     // check if we should run
     if ( !onRun() ) return false;
 
-    QStringList cmdLine = command();
-    if ( cmdLine.isEmpty() )
+    auto cmdLines = commands();
+    if ( cmdLines.size() == 0 )
     {
         setFinished( false );
         return false;
@@ -122,23 +120,21 @@ bool RimSingleJob::execute()
     setDeletable( false );
     setState( JobState::Queued );
 
-    m_process = std::make_shared<RimProcess>( true /*log output*/, std::make_shared<RimJobMonitor>( this ) );
+    m_processList = std::make_shared<RimProcessList>();
+    m_processList->setWslOptions( RiaPreferencesOpm::current()->wslOptions() );
+    m_processList->setName( name() );
+    m_processList->setWorkingDirectory( workingDirectory() );
+    for ( auto& cmdline : cmdLines )
+    {
+        m_processList->addProcessCommand( cmdline );
+    }
 
-    // on windows, should run using wsl?
-    m_process->setWslOptions( RiaPreferencesOpm::current()->wslOptions() );
-
-    m_process->setDescription( name() );
-
-    // build process to run
-    QString cmd = cmdLine.takeFirst();
-    m_process->setCommand( cmd );
-
-    if ( !cmdLine.isEmpty() ) m_process->addParameters( cmdLine );
-    m_process->setWorkingDirectory( workingDirectory() );
-
-    m_queue.reset( RimBatchQueue::createBatchQueue() );
-
-    m_queue->queueProcess( m_process, numberOfProcesses() );
+    m_queue.reset( RimBatchQueue::createBatchQueue( this ) );
+    if ( !m_queue->queueCommands( m_processList, numberOfProcesses() ) )
+    {
+        setFinished( false );
+        return false;
+    }
     onProgress( m_percentageDone );
 
     return true;
@@ -149,10 +145,15 @@ bool RimSingleJob::execute()
 //--------------------------------------------------------------------------------------------------
 void RimSingleJob::setFinished( bool runOk )
 {
-    if ( m_process && m_process->monitor() )
+    if ( !m_stdErr.isEmpty() )
     {
-        if ( !m_process->monitor()->stdErr().isEmpty() ) runOk = false;
+        for ( auto& line : m_stdErr )
+        {
+            RiaLogging::error( line.toStdString() );
+        }
+        runOk = false;
     }
+
     RimGenericJob::setFinished( runOk );
 
     m_percentageDone = 100.0;
@@ -170,6 +171,15 @@ void RimSingleJob::setStarted()
     setState( RimSingleJob::JobState::Running );
     onProgress( m_percentageDone );
     RimGenericJob::setStarted();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSingleJob::clearStdOutErr()
+{
+    RimGenericJob::clearStdOutErr();
+    resetErrors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -264,6 +274,5 @@ std::vector<caf::PdmUiTreeViewItemTag> RimSingleJob::treeItemTags()
 //--------------------------------------------------------------------------------------------------
 const QStringList RimSingleJob::jobLog() const
 {
-    if ( m_process == nullptr ) return QStringList();
-    return m_process->stdOut();
+    return m_stdOut;
 }

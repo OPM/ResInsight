@@ -1,6 +1,6 @@
 /////////////////////////////////////////////////////////////////////////////////
 //
-//  Copyright (C) 2025 Equinor ASA
+//  Copyright (C) 2026 Equinor ASA
 //
 //  ResInsight is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -18,27 +18,16 @@
 
 #pragma once
 
-#include "RimProcessMonitor.h"
+#include <QString>
 
-#include "cafPdmPointer.h"
-
-class RimGenericJob;
-
-class RimJobMonitor : public RimProcessMonitor
+class RimBatchCallbackInterface
 {
-    Q_OBJECT
-
 public:
-    RimJobMonitor( RimGenericJob* job );
-    ~RimJobMonitor() override;
+    virtual ~RimBatchCallbackInterface() = default;
 
-protected:
-    void readyReadStandardOutput() override;
-    void finished( int exitCode, QProcess::ExitStatus exitStatus ) override;
-    void started() override;
-    void appendStdOut( QString line ) override;
-    void clearStdOutErr() override;
-
-private:
-    caf::PdmPointer<RimGenericJob> m_job;
+    virtual void onBatchJobStart()                  = 0;
+    virtual void onFinished( bool runOk )           = 0;
+    virtual void onStdOut( const QString& logLine ) = 0;
+    virtual void onStdErr( const QString& logLine ) = 0;
+    virtual void clearStdOutErr()                   = 0;
 };
