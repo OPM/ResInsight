@@ -40,6 +40,8 @@
 #include <QTemporaryDir>
 
 #include <algorithm>
+#include <map>
+#include <optional>
 
 CAF_PDM_SOURCE_INIT( RimWorkflow, "Workflow" );
 
@@ -1024,8 +1026,9 @@ QStringList RimWorkflow::saveInPlaceWarnings() const
         {
             if ( dir.exists( ".git" ) )
             {
-                warnings
-                    << QString( "The workflow folder links into the git checkout '%1'. Saving changes files there." ).arg( dir.absolutePath() );
+                warnings << QString( "The workflow folder is a link to the folder '%1', which is shared with other files. Saving changes "
+                                     "files there." )
+                                .arg( dir.absolutePath() );
                 break;
             }
         } while ( dir.cdUp() );
@@ -1084,46 +1087,89 @@ std::expected<void, QString> RimWorkflow::saveAs( const QString& directory )
 /// Rename the workflow. A saved workflow gets a new folder name, next to the old folder, and is
 /// saved with the new name. The workflow must have no unsaved changes, as they would be saved too.
 //--------------------------------------------------------------------------------------------------
-std::expected<void, QString> RimWorkflow::rename( const QString& newName )
+std::expected<void, QString> RimWorkflow::rename( const QString& newName, bool acceptSaveWarnings )
 {
     if ( newName == m_name() ) return {};
 
     const bool onDisk = m_source == Source::YamlDirectory && !workflowDirectory().isEmpty();
     if ( onDisk && isDirty() ) return std::unexpected( "Save the workflow before renaming it" );
+    if ( onDisk && !acceptSaveWarnings && !saveInPlaceWarnings().isEmpty() )
+        return std::unexpected(
+            "The workflow folder has changed since it was loaded, or is a link to another folder; resolve this before renaming" );
 
     const QString oldDirectory    = workflowDirectory();
     const QString newDirectory    = oldDirectory.isEmpty() ? QString() : QFileInfo( oldDirectory ).dir().absoluteFilePath( newName );
     const bool    useNewDirectory = onDisk || ( !oldDirectory.isEmpty() && !QFileInfo::exists( oldDirectory ) );
-    if ( useNewDirectory && QFileInfo::exists( newDirectory ) )
+
+    // The folder may already have the new name, without being a different folder
+    const bool sameDirectory = onDisk && QFileInfo( oldDirectory ) == QFileInfo( newDirectory );
+    if ( useNewDirectory && !sameDirectory && QFileInfo::exists( newDirectory ) )
         return std::unexpected( QString( "The folder '%1' already exists" ).arg( newDirectory ) );
 
     if ( auto edited = applyEdit( RimWorkflowDefinitionTools::renameWorkflow( m_definition, newName ) ); !edited ) return edited;
 
     if ( onDisk )
     {
-        auto restore = [&]( bool renamedFolder )
+        // Revert the name edit. It is dropped from the redo stack too, as redoing it would rename
+        // the workflow without its folder. applyEdit() cleared the redo stack, so it holds only
+        // the rename after undo().
+        auto revertName = [&]()
         {
             undo();
-            if ( renamedFolder )
-            {
-                QDir().rename( newDirectory, oldDirectory );
-                m_workflowDirectory = oldDirectory;
-                m_sourceDirectory   = oldDirectory;
-            }
+            m_redoStack.clear();
             updateUiName();
         };
 
-        if ( !QDir().rename( oldDirectory, newDirectory ) )
+        if ( !sameDirectory )
         {
-            restore( false );
-            return std::unexpected( QString( "Could not rename the folder '%1'" ).arg( oldDirectory ) );
+            if ( !QDir().rename( oldDirectory, newDirectory ) )
+            {
+                revertName();
+                return std::unexpected( QString( "Could not rename the folder '%1'" ).arg( oldDirectory ) );
+            }
+            m_workflowDirectory = newDirectory;
+            m_sourceDirectory   = newDirectory;
         }
-        m_workflowDirectory = newDirectory;
-        m_sourceDirectory   = newDirectory;
+
+        // Saving may write the YAML files before it fails, so keep them to restore on failure
+        const QStringList                            yamlNames{ "workflow.yaml", "input.yaml" };
+        std::map<QString, std::optional<QByteArray>> originalFiles;
+        for ( const QString& name : yamlNames )
+        {
+            QFile file( QDir( workflowDirectory() ).absoluteFilePath( name ) );
+            if ( file.open( QIODevice::ReadOnly ) )
+                originalFiles[name] = file.readAll();
+            else
+                originalFiles[name] = std::nullopt;
+        }
 
         if ( auto saved = save(); !saved )
         {
-            restore( true );
+            for ( const auto& [name, content] : originalFiles )
+            {
+                const QString path = QDir( workflowDirectory() ).absoluteFilePath( name );
+                if ( !content )
+                {
+                    QFile::remove( path );
+                    continue;
+                }
+                QFile file( path );
+                if ( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) ) file.write( *content );
+            }
+            recordModificationTime();
+
+            if ( !sameDirectory && !QDir().rename( newDirectory, oldDirectory ) )
+            {
+                // Keep the name, so that it matches the folder the files are in now
+                m_undoStack.clear();
+                m_redoStack.clear();
+                updateUiName();
+                return std::unexpected(
+                    QString( "%1. The folder was renamed to '%2', but could not be renamed back" ).arg( saved.error(), newDirectory ) );
+            }
+            m_workflowDirectory = oldDirectory;
+            m_sourceDirectory   = oldDirectory;
+            revertName();
             return saved;
         }
     }

@@ -97,7 +97,8 @@ have the shortcuts Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z).
   right-click it to duplicate it).
 - **Rename or delete a workflow:** right-click it in the project tree and
   choose **Rename Workflow...** or **Delete Workflow...**. Both change the
-  workflow folder on disk, and deleting asks for confirmation first.
+  workflow folder on disk. Deleting asks for confirmation first and moves the
+  folder to the trash; a linked folder loses only the link.
 - **Add a task:** drag it from the palette onto the graph, double-click it in
   the palette, or right-click the graph and use **Add Task**. Tasks that need
   a ResInsight connection are connected to a *connect* task automatically.
