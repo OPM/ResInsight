@@ -36,7 +36,8 @@ RimcDataFilterCollection_addCombinedFilter::RimcDataFilterCollection_addCombined
     CAF_PDM_InitObject( "Add Combined Filter", "", "", "Add a new combined filter to the data filter collection" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_name, "Name", "Name" );
-    CAF_PDM_InitScriptableFieldNoDefault( &m_combineMode, "CombineMode", "Combine Mode (AND/OR)" );
+    CAF_PDM_InitScriptableField( &m_combineMode, "CombineMode", caf::AppEnum( RimCellFilterCollection::AND ), "Combine Mode" );
+    CAF_PDM_InitScriptableField( &m_filterMode, "FilterMode", caf::AppEnum( RimCellFilter::INCLUDE ), "Filter Mode" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -56,15 +57,8 @@ std::expected<caf::PdmObjectHandle*, QString> RimcDataFilterCollection_addCombin
         combined->setAutoDeriveName( false );
     }
 
-    const QString modeStr = m_combineMode().trimmed().toUpper();
-    if ( modeStr == "AND" )
-    {
-        combined->setCombineMode( RimCellFilterCollection::AND );
-    }
-    else if ( modeStr == "OR" )
-    {
-        combined->setCombineMode( RimCellFilterCollection::OR );
-    }
+    combined->setCombineMode( m_combineMode().value() );
+    combined->setFilterMode( m_filterMode().value() );
 
     coll->updateConnectedEditors();
 

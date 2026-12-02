@@ -18,6 +18,10 @@
 
 #pragma once
 
+#include "RimCellFilter.h"
+#include "RimCellFilterCollection.h"
+
+#include "cafAppEnum.h"
 #include "cafPdmField.h"
 #include "cafPdmObjectHandle.h"
 #include "cafPdmObjectMethod.h"
@@ -40,6 +44,25 @@ public:
 private:
     caf::PdmField<QString> m_resultVariable;
     caf::PdmField<QString> m_resultType;
+};
+
+//==================================================================================================
+/// Adds a nested combined filter as a child of a RimCombinedFilter.
+//==================================================================================================
+class RimcCombinedFilter_addCombinedFilter : public caf::PdmObjectCreationMethod
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    RimcCombinedFilter_addCombinedFilter( caf::PdmObjectHandle* self );
+
+    std::expected<caf::PdmObjectHandle*, QString> execute() override;
+    QString                                       classKeywordReturnedType() const override;
+
+private:
+    caf::PdmField<QString>                                                      m_name;
+    caf::PdmField<caf::AppEnum<RimCellFilterCollection::CombineFilterModeType>> m_combineMode;
+    caf::PdmField<caf::AppEnum<RimCellFilter::FilterModeType>>                  m_filterMode;
 };
 
 //==================================================================================================
