@@ -23,6 +23,7 @@
 #include <QByteArray>
 #include <QString>
 
+#include <functional>
 #include <vector>
 
 class RiaSumoConnector;
@@ -41,6 +42,15 @@ struct SumoCase
 
     QString kind;
     QString name;
+
+    // Metadata from the cloud service. All of it is optional, an older service leaves it empty.
+    QString author;
+    QString status;
+    QString description;
+    QString latestDate;
+    QString modelName;
+    QString modelRevision;
+    int     ensembleCount = -1; // -1 when the service does not report it
 };
 
 //==================================================================================================
@@ -59,7 +69,23 @@ public:
     std::vector<QString>   ensembleNames( const SumoCaseId& caseId );
     std::vector<QString>   realizationIds( const SumoCaseId& caseId, const QString& ensembleName );
 
-private:
+    // The signed-in user, empty when unknown. Needs a service that has the whoami endpoint.
+    QString userName();
+
+    // Asynchronous variants for dialogs that must stay responsive. onFinished is called once, on the connector
+    // thread. Requests made with the same cancelGroup are aborted by RiaSumoConnector::cancelGroup, in which
+    // case onFinished receives an empty result.
+    void casesAsync( const QString&                                             assetName,
+                     const std::function<void( const std::vector<SumoCase>& )>& onFinished,
+                     const void*                                                cancelGroup = nullptr );
+    void ensembleNamesAsync( const SumoCaseId&                                         caseId,
+                             const std::function<void( const std::vector<QString>& )>& onFinished,
+                             const void*                                               cancelGroup = nullptr );
+    void userNameAsync( const std::function<void( const QString& )>& onFinished, const void* cancelGroup = nullptr );
+    void assetsAsync( const std::function<void( const std::vector<SumoAsset>& )>& onFinished, const void* cancelGroup = nullptr );
+
+    static QString parseUserName( const QByteArray& body );
+
     static std::vector<SumoAsset> parseAssets( const QByteArray& body );
     static std::vector<SumoCase>  parseCases( const QByteArray& body );
     static std::vector<QString>   parseEnsembleNames( const QByteArray& body );
