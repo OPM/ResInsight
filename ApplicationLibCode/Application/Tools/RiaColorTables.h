@@ -64,6 +64,7 @@ public:
     static const caf::ColorTable& correlationPaletteColors();
     static const caf::ColorTable& heatMapPaletteColors();
     static const caf::ColorTable& curveSetPaletteColors();
+    static const caf::ColorTable& ensemblePaletteColors();
 
     static cvf::Color3f undefinedCellColor();
 

@@ -32,9 +32,12 @@
 #include "cafPdmObject.h"
 #include "cafPdmProxyValueField.h"
 
+#include "cvfColor3.h"
+
 #include <QString>
 
 #include <memory>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -97,6 +100,16 @@ public:
     void setEnsembleId( int ensembleId );
     int  ensembleId() const;
     bool hasEnsembleParameters() const;
+
+    // Color for the curve sets showing the ensemble. Nullopt unless the ensemble gets its color from elsewhere,
+    // as an ensemble made from a Sumo data source does.
+    virtual std::optional<cvf::Color3f> customColor() const;
+
+    // Asks the user for a color and applies it, for ensembles that get their color from elsewhere
+    virtual void editCustomColor();
+
+    // Refreshes the editors and the curve sets showing the ensemble after its custom color changed
+    void onCustomColorChanged();
 
     std::vector<RigEnsembleParameter> variationSortedEnsembleParameters( bool excludeNoVariation = false ) const;
     std::vector<std::pair<RigEnsembleParameter, double>> correlationSortedEnsembleParameters( const RifEclipseSummaryAddress& address ) const;

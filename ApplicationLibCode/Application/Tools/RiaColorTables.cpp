@@ -569,6 +569,31 @@ const caf::ColorTable& RiaColorTables::curveSetPaletteColors()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Colors for ensembles shown together in a plot. The start of the table is the "bright" qualitative
+/// scheme by Paul Tol (https://sronpersonalpages.nl/~pault/), made to tell lines apart also with a color
+/// vision deficiency. The first five differ in both hue and lightness.
+//--------------------------------------------------------------------------------------------------
+const caf::ColorTable& RiaColorTables::ensemblePaletteColors()
+{
+    static std::vector<cvf::Color3ub> colors{
+        cvf::Color3ub( 68, 119, 170 ), // Blue
+        cvf::Color3ub( 238, 102, 119 ), // Red
+        cvf::Color3ub( 34, 136, 51 ), // Green
+        cvf::Color3ub( 204, 187, 68 ), // Yellow
+        cvf::Color3ub( 170, 51, 119 ), // Purple
+        cvf::Color3ub( 102, 204, 238 ), // Cyan
+        cvf::Color3ub( 238, 119, 51 ), // Orange
+        cvf::Color3ub( 0, 153, 136 ), // Teal
+        cvf::Color3ub( 136, 84, 51 ), // Brown
+        cvf::Color3ub( 136, 136, 136 ), // Grey
+    };
+
+    static caf::ColorTable colorTable = caf::ColorTable( colors );
+
+    return colorTable;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 cvf::Color3f RiaColorTables::undefinedCellColor()

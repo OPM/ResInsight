@@ -25,11 +25,14 @@
 
 #include "EnsembleFileSet/RimEnsembleFileSet.h"
 #include "EnsembleFileSet/RimEnsembleFileSetCollection.h"
-#include "EnsembleFileSet/RimEnsembleFileSetTools.h"
 #include "RimFileSummaryCase.h"
 #include "RimProject.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsembleTools.h"
+
+#include "RiuPlotMainWindowTools.h"
+
+#include "cafPdmUiLabel.h"
 
 #include <QDir>
 #include <QFile>
@@ -172,18 +175,6 @@ void RimSummaryFileSetEnsemble::reloadCases()
     {
         m_ensembleFileSet()->reload();
     }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QList<caf::PdmOptionItemInfo> RimSummaryFileSetEnsemble::calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions )
-{
-    if ( fieldNeedingOptions == &m_ensembleFileSet )
-    {
-        return RimEnsembleFileSetTools::ensembleFileSetOptions();
-    }
-    return {};
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -404,33 +395,20 @@ void RimSummaryFileSetEnsemble::defineUiOrdering( QString uiConfigName, caf::Pdm
 {
     if ( m_ensembleFileSet() )
     {
+        auto* label = uiOrdering.addNewLabel(
+            QString( "Ensemble Data Source: <a href=\"dummy\">%1</a>" ).arg( m_ensembleFileSet()->name().toHtmlEscaped() ) );
+        label->setLinkActivatedCallback(
+            [this]( const QString& )
+            {
+                if ( m_ensembleFileSet() ) RiuPlotMainWindowTools::selectAsCurrentItem( m_ensembleFileSet() );
+            } );
+
         auto group = uiOrdering.addNewGroup( "Ensemble Definition" );
         m_ensembleFileSet()->uiOrdering( uiConfigName, *group );
     }
     uiOrdering.add( &m_includeInAutoReload );
 
-    auto developersGroup = uiOrdering.addNewGroup( " -- Developers --" );
-    developersGroup->setCollapsedByDefault();
-    developersGroup->add( &m_ensembleFileSet );
-
     uiOrdering.skipRemainingFields( true );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryFileSetEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
-{
-    RimSummaryEnsemble::fieldChangedByUi( changedField, oldValue, newValue );
-
-    if ( changedField == &m_ensembleFileSet )
-    {
-        connectSignals();
-        bool notifyChange = true;
-        createSummaryCasesFromEnsembleFileSet( notifyChange );
-        RiaSummaryTools::updateConnectedPlots( this );
-        caseNameChanged.send();
-    }
 }
 
 //--------------------------------------------------------------------------------------------------
