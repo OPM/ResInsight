@@ -18,6 +18,10 @@
 
 #include "RicAppendSummaryCurvesForSummaryCasesFeature.h"
 
+#include "RicHistogramPlotTools.h"
+
+#include "Histogram/RimHistogramMultiPlot.h"
+#include "Histogram/RimHistogramPlot.h"
 #include "Summary/RiaSummaryPlotTools.h"
 
 #include "RimSummaryCase.h"
@@ -29,6 +33,8 @@
 
 #include <QAction>
 
+#include <algorithm>
+
 CAF_CMD_SOURCE_INIT( RicAppendSummaryCurvesForSummaryCasesFeature, "RicAppendSummaryCurvesForSummaryCasesFeature" );
 
 //--------------------------------------------------------------------------------------------------
@@ -36,7 +42,18 @@ CAF_CMD_SOURCE_INIT( RicAppendSummaryCurvesForSummaryCasesFeature, "RicAppendSum
 //--------------------------------------------------------------------------------------------------
 bool RicAppendSummaryCurvesForSummaryCasesFeature::isCommandEnabled() const
 {
-    return !dragDropObjects().empty();
+    auto objectsForDrop = dragDropObjects();
+    if ( objectsForDrop.empty() ) return false;
+
+    if ( !RiaSummaryPlotTools::selectedSummaryMultiPlots().empty() ) return true;
+
+    // Histogram plots accept ensemble file sets and ignore other object types
+    if ( !RicHistogramPlotTools::selectedHistogramMultiPlots().empty() )
+    {
+        return std::ranges::any_of( objectsForDrop, []( auto object ) { return RimHistogramPlot::isDroppableObject( object ); } );
+    }
+
+    return false;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -51,6 +68,14 @@ void RicAppendSummaryCurvesForSummaryCasesFeature::onActionTriggered( bool isChe
     for ( auto summaryMultiPlot : selectedMultiPlots )
     {
         for ( auto plot : summaryMultiPlot->summaryPlots() )
+        {
+            plot->handleDroppedObjects( objectsForDrop );
+        }
+    }
+
+    for ( auto histogramMultiPlot : RicHistogramPlotTools::selectedHistogramMultiPlots() )
+    {
+        for ( auto plot : histogramMultiPlot->histogramPlots() )
         {
             plot->handleDroppedObjects( objectsForDrop );
         }
