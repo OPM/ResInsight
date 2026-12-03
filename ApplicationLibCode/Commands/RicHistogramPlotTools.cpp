@@ -34,10 +34,12 @@
 #include "RiaColorTables.h"
 #include "RiaGuiApplication.h"
 
+#include "RiuDockWidgetTools.h"
 #include "RiuPlotMainWindow.h"
 #include "RiuPlotMainWindowTools.h"
 
 #include <algorithm>
+#include <memory>
 
 namespace caf
 {
@@ -193,21 +195,24 @@ std::vector<RimHistogramDataSource*> RicHistogramPlotTools::existingDataSources(
 //--------------------------------------------------------------------------------------------------
 void RicHistogramPlotTools::appendEnsembleParameterHistogramCurve( RimHistogramPlot* plot, RimEnsembleParameterHistogramDataSource* dataSource )
 {
-    if ( !plot || !dataSource ) return;
+    // Takes ownership of the data source, which is deleted unless it is used by a new curve
+    std::unique_ptr<RimEnsembleParameterHistogramDataSource> ownedDataSource( dataSource );
+    if ( !plot || !ownedDataSource ) return;
 
     for ( auto source : existingDataSources( plot ) )
     {
         if ( auto histSource = dynamic_cast<RimEnsembleParameterHistogramDataSource*>( source ) )
         {
             // check for duplicate
-            if ( ( histSource->ensemble() == dataSource->ensemble() ) && ( histSource->ensembleParameter() == dataSource->ensembleParameter() ) )
+            if ( ( histSource->ensemble() == ownedDataSource->ensemble() ) &&
+                 ( histSource->ensembleParameter() == ownedDataSource->ensembleParameter() ) )
             {
                 return;
             }
         }
     }
 
-    createHistogramCurve( plot, dataSource );
+    createHistogramCurve( plot, ownedDataSource.release() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -288,6 +293,28 @@ std::set<std::pair<RifEclipseSummaryAddress, QDateTime>> RicHistogramPlotTools::
     }
 
     return foundVectors;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::set<RimHistogramMultiPlot*> RicHistogramPlotTools::selectedHistogramMultiPlots()
+{
+    std::set<RimHistogramMultiPlot*> plots;
+
+    auto selectedTreeViewItems = RiuDockWidgetTools::selectedItemsInTreeView( RiuDockWidgetTools::plotMainWindowPlotsTreeName() );
+    for ( auto item : selectedTreeViewItems )
+    {
+        if ( auto object = dynamic_cast<caf::PdmObjectHandle*>( item ) )
+        {
+            if ( auto multiPlot = object->firstAncestorOrThisOfType<RimHistogramMultiPlot>() )
+            {
+                plots.insert( multiPlot );
+            }
+        }
+    }
+
+    return plots;
 }
 
 //--------------------------------------------------------------------------------------------------
