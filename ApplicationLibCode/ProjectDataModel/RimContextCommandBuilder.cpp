@@ -59,7 +59,6 @@
 #include "RimEclipseResultAddress.h"
 #include "RimEclipseResultCase.h"
 #include "RimEclipseStatisticsCase.h"
-#include "RimEclipseView.h"
 #include "RimEclipseViewCollection.h"
 #include "RimElasticProperties.h"
 #include "RimEllipseFractureTemplate.h"
@@ -208,29 +207,6 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder << "Separator";
             menuBuilder << "RicCopyReferencesToClipboardFeature";
             menuBuilder << "RicExportContourMapToTextFeature";
-        }
-        else if ( dynamic_cast<RimEclipseView*>( firstUiItem ) )
-        {
-            menuBuilder << "RicPasteEclipseViewsFeature";
-            menuBuilder << "Separator";
-            menuBuilder << "RicNewViewFeature";
-            menuBuilder << "Separator";
-            menuBuilder << "RicNewStatisticsContourMapFeature";
-            menuBuilder << "RicNewContourMapViewFeature";
-            menuBuilder << "Separator";
-            menuBuilder << "RicCreateGridCrossPlotFeature";
-            menuBuilder << "RicCreateSaturationPressurePlotsFeature";
-            menuBuilder << "RicNewRefinementRegionFeature";
-            menuBuilder << "Separator";
-            menuBuilder << "RicCopyReferencesToClipboardFeature";
-            menuBuilder.subMenuStart( "Export" );
-            menuBuilder << "RicExportSectorModelFeature";
-            menuBuilder << "RicExportEclipseInputGridFeature";
-            menuBuilder << "RicSaveEclipseResultAsInputPropertyFeature";
-            menuBuilder << "RicExportContourMapToTextFeature";
-            menuBuilder << "RicSaveEclipseInputVisibleCellsFeature";
-            menuBuilder.subMenuEnd();
-            menuBuilder << "RicAddEclipseInputPropertyFeature";
         }
         else if ( dynamic_cast<RimEclipseContourMapViewCollection*>( firstUiItem ) )
         {
@@ -991,15 +967,6 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
         else if ( dynamic_cast<RimEclipseResultAddress*>( firstUiItem ) )
         {
             menuBuilder << "RicAddGridCalculationFeature";
-        }
-
-        if ( dynamic_cast<Rim3dView*>( firstUiItem ) )
-        {
-            menuBuilder << "Separator";
-            menuBuilder << "RicLinkVisibleViewsFeature";
-            menuBuilder << "RicShowLinkOptionsFeature";
-            menuBuilder << "RicSetMasterViewFeature";
-            menuBuilder << "RicUnLinkViewFeature";
         }
     }
 

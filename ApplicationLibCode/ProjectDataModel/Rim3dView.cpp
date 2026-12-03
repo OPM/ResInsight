@@ -1974,6 +1974,12 @@ void Rim3dView::synchronizeLocalAnnotationsFromGlobal()
 //--------------------------------------------------------------------------------------------------
 void Rim3dView::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const
 {
+    menuBuilder << "Separator";
+    menuBuilder << "RicLinkVisibleViewsFeature";
+    menuBuilder << "RicShowLinkOptionsFeature";
+    menuBuilder << "RicSetMasterViewFeature";
+    menuBuilder << "RicUnLinkViewFeature";
+
     menuBuilder << "RicDockIn3dViewFeature";
     menuBuilder << "RicDockInPlotViewFeature";
 }
