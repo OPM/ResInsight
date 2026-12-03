@@ -41,6 +41,8 @@ public:
     void setEnsembleId( int ensembleId );
     int  ensembleId() const;
 
+    void appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
+
 private:
     caf::PdmField<QString> m_name;
     caf::PdmField<int>     m_ensembleId;
