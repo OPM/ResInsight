@@ -684,6 +684,7 @@ void RiuViewerCommands::displayContextMenu( QMouseEvent* event )
             menuBuilder << "RicCreateContourMapPolygonAdvancedFeature";
             menuBuilder.addSeparator();
             menuBuilder << "RicExportContourMapToTextFeature";
+            menuBuilder << "RicExportContourMapToIrapFeature";
 
             menuBuilder.addSeparator();
             menuBuilder << "RicComputeContourMapPeaksFeature";
