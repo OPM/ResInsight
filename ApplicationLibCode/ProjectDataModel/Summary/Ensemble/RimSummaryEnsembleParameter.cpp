@@ -83,4 +83,6 @@ int RimSummaryEnsembleParameter::ensembleId() const
 void RimSummaryEnsembleParameter::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const
 {
     menuBuilder << "RicCreateHistogramForEnsembleParameterFeature";
+    menuBuilder << "RicAppendHistogramForEnsembleParameterFeature";
+    menuBuilder << "RicAppendHistogramPlotForEnsembleParameterFeature";
 }
