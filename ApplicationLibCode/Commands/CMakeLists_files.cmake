@@ -54,6 +54,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicNewRefinementRegionFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicExportContourMapToTextFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicExportContourMapToTextUi.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RicExportContourMapToIrapFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicExportStimPlanModelToFileFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicStackSelectedCurvesFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicUnstackSelectedCurvesFeature.cpp
