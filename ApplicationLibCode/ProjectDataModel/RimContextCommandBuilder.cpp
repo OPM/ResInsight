@@ -208,6 +208,7 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder << "Separator";
             menuBuilder << "RicCopyReferencesToClipboardFeature";
             menuBuilder << "RicExportContourMapToTextFeature";
+            menuBuilder << "RicExportContourMapToIrapFeature";
         }
         else if ( dynamic_cast<RimEclipseView*>( firstUiItem ) )
         {
@@ -228,6 +229,7 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder << "RicExportEclipseInputGridFeature";
             menuBuilder << "RicSaveEclipseResultAsInputPropertyFeature";
             menuBuilder << "RicExportContourMapToTextFeature";
+            menuBuilder << "RicExportContourMapToIrapFeature";
             menuBuilder << "RicSaveEclipseInputVisibleCellsFeature";
             menuBuilder.subMenuEnd();
             menuBuilder << "RicAddEclipseInputPropertyFeature";
