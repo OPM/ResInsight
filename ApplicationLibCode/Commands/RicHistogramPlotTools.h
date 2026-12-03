@@ -62,6 +62,9 @@ public:
 
     static void appendEnsembleToHistogram( RimHistogramPlot* plot, RimSummaryEnsemble* ensemble );
 
+    // Histogram multi plots with selected items in the plot tree. Used when appending data selected in another tree.
+    static std::set<RimHistogramMultiPlot*> selectedHistogramMultiPlots();
+
     static std::set<QString>                                        existingEnsembleParameters( RimHistogramPlot* plot );
     static std::set<std::pair<RifEclipseSummaryAddress, QDateTime>> existingSummaryVectors( RimHistogramPlot* plot );
 
