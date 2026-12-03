@@ -40,7 +40,10 @@ bool RicAppendSummaryPlotsForSummaryCasesFeature::isCommandEnabled() const
     auto cases     = selectedCases();
     auto ensembles = selectedEnsembles();
 
-    return !( cases.empty() && ensembles.empty() );
+    if ( cases.empty() && ensembles.empty() ) return false;
+
+    // New summary plots can only be appended to summary multi plots, not to other plot types like histogram
+    return !RiaSummaryPlotTools::selectedSummaryMultiPlots().empty();
 }
 
 //--------------------------------------------------------------------------------------------------
