@@ -24,6 +24,7 @@
 
 #include "ContourMap/RigContourMapCalculator.h"
 #include "ContourMap/RigContourMapGrid.h"
+#include "RifReaderInterface.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
@@ -105,6 +106,7 @@ std::unique_ptr<RimReservoirGridEnsemble> createBruggeEnsemble( GridModeType gri
 // which only supports unified restart files, so a dynamic (e.g. SWAT) filter needs this fixture instead.
 // Real1-3 have their PORO and SWAT values scaled by a distinct per-realization factor relative to Real0,
 // so the ensemble also exercises real inter-realization variability, not just identical copies.
+template <typename CaseType = RimEclipseResultCase>
 std::unique_ptr<RimReservoirGridEnsemble> createSyntheticDynamicFilterEnsemble()
 {
     auto ensemble = std::make_unique<RimReservoirGridEnsemble>();
@@ -120,7 +122,7 @@ std::unique_ptr<RimReservoirGridEnsemble> createSyntheticDynamicFilterEnsemble()
         QString filePath = realizationFolder.absoluteFilePath( "SYNTH.EGRID" );
         if ( !QFile::exists( filePath ) ) return nullptr;
 
-        auto eclipseCase = std::make_unique<RimEclipseResultCase>();
+        auto eclipseCase = std::make_unique<CaseType>();
         eclipseCase->setCaseInfo( folder, filePath );
         if ( !eclipseCase->openEclipseGridFile() ) return nullptr;
 
@@ -468,6 +470,99 @@ TEST( RimStatisticsContourMapTest, EnsureResultsComputedMakesGeneratedResultDyna
     EXPECT_GT( countValidValues( resultAtLastStep ), 0u );
 
     project->gridCalculationCollection()->deleteCalculation( calculation );
+}
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Stands in for a cloud-backed case such as RimRoffCaseSumo, where reading a dynamic result time step is a
+/// download. Records what the statistics ask to prefetch, and stores only those time steps in the case results,
+/// the way RifReaderSumoGridProperty::prefetchDynamicResult does.
+//--------------------------------------------------------------------------------------------------
+class PrefetchingCase : public RimEclipseResultCase
+{
+public:
+    bool prefetchDynamicResult( const QString& resultName, const std::vector<size_t>& stepIndices ) override
+    {
+        prefetchedSteps[resultName].insert( prefetchedSteps[resultName].end(), stepIndices.begin(), stepIndices.end() );
+
+        auto* cellResults = results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+        if ( !cellResults ) return false;
+
+        const RigEclipseResultAddress address( RiaDefines::ResultCatType::DYNAMIC_NATIVE, resultName );
+        if ( !cellResults->hasResultEntry( address ) ) return false;
+
+        auto* timeStepValues = cellResults->modifiableCellScalarResultTimesteps( address );
+        timeStepValues->resize( cellResults->timeStepDates( address ).size() );
+
+        auto* reader = const_cast<RifReaderInterface*>( cellResults->readerInterface() );
+        for ( size_t step : stepIndices )
+        {
+            if ( step < timeStepValues->size() )
+            {
+                reader->dynamicResult( resultName, RiaDefines::PorosityModelType::MATRIX_MODEL, step, &( *timeStepValues )[step] );
+            }
+        }
+
+        return true;
+    }
+
+    std::map<QString, std::vector<size_t>> prefetchedSteps;
+};
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// Computing statistics for a cloud-backed ensemble must only request the selected time steps of a dynamic
+/// result. Loading the result before prefetching makes the reader read, i.e. download, every time step of it.
+//--------------------------------------------------------------------------------------------------
+TEST( RimStatisticsContourMapTest, OnlySelectedTimeStepsAreRequestedFromCloudBackedCases )
+{
+    auto ensemble = createSyntheticDynamicFilterEnsemble<PrefetchingCase>();
+    ASSERT_TRUE( ensemble != nullptr );
+
+    auto* map = addPoroContourMap( ensemble.get(), GridImportMode::SHARED_GRID );
+    ASSERT_TRUE( map != nullptr );
+
+    auto* resultDefinitionField = dynamic_cast<caf::PdmChildField<RimEclipseResultDefinition*>*>( map->findField( "ResultDefinition" ) );
+    ASSERT_TRUE( resultDefinitionField != nullptr );
+    ( *resultDefinitionField )()->setResultType( RiaDefines::ResultCatType::DYNAMIC_NATIVE );
+    ( *resultDefinitionField )()->setResultVariable( RiaResultNames::swat() );
+
+    const std::vector<int> selectedSteps = { 2, 7 };
+
+    auto* selectedTimeStepsField = dynamic_cast<caf::PdmField<std::vector<int>>*>( map->findField( "SelectedTimeSteps" ) );
+    ASSERT_TRUE( selectedTimeStepsField != nullptr );
+    selectedTimeStepsField->setValue( selectedSteps );
+
+    RimStatisticsContourMap::computeStatisticsForMaps( { map } );
+
+    const RigEclipseResultAddress swatAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
+
+    for ( auto* eclipseCase : ensemble->cases() )
+    {
+        auto* prefetchingCase = dynamic_cast<PrefetchingCase*>( eclipseCase );
+        ASSERT_TRUE( prefetchingCase != nullptr );
+
+        auto requested = prefetchingCase->prefetchedSteps[RiaResultNames::swat()];
+        std::sort( requested.begin(), requested.end() );
+        EXPECT_EQ( ( std::vector<size_t>{ 2, 7 } ), requested ) << eclipseCase->caseUserDescription().toStdString();
+
+        auto* cellResults = eclipseCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+        ASSERT_TRUE( cellResults != nullptr );
+
+        const auto& values = cellResults->cellScalarResults( swatAddress );
+        ASSERT_GT( values.size(), 7u );
+
+        for ( size_t step = 0; step < values.size(); step++ )
+        {
+            const bool isSelected = std::find( selectedSteps.begin(), selectedSteps.end(), static_cast<int>( step ) ) != selectedSteps.end();
+            EXPECT_EQ( isSelected, !values[step].empty() )
+                << "time step " << step << " of " << eclipseCase->caseUserDescription().toStdString();
+        }
+    }
+
+    EXPECT_GT( countValidValues( map->result( 0, RiaDefines::StatisticsType::MEAN ) ), 0u );
+    EXPECT_GT( countValidValues( map->result( 1, RiaDefines::StatisticsType::MEAN ) ), 0u );
 }
 
 namespace
