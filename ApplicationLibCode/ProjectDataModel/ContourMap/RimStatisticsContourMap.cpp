@@ -748,6 +748,10 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
         bool                                            active = false;
     };
 
+    // Each realization is opened only to read the grid and one result, so skip optional imports (faults, NNCs, etc.)
+    // and only load active cells to keep time and memory use per realization low. The OPM_COMMON reader is forced
+    // because it is the one supporting onlyLoadActiveCells. The override and the case reader settings are restored
+    // after the computation.
     auto readerSettings                = RiaPreferencesGrid::gridOnlyReaderSettings();
     readerSettings.onlyLoadActiveCells = true;
 
@@ -850,27 +854,16 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
                     ensureGeneratedResultIsComputed( ctx.map->m_resultDefinition(), eCase );
                 }
 
-                // Make sure at least one dynamic result this case needs is loaded before asking for its time step
-                // dates: allTimeStepDatesFromEclipseReader() and the loaded-result based fallback below both only
-                // report the full time step count once such a result is known.
-                for ( auto& ctx : contexts )
-                {
-                    if ( !ctx.active ) continue;
-                    if ( ctx.map->m_resultDefinition()->hasDynamicResult() )
-                        resultData->ensureKnownResultLoaded( ctx.map->m_resultDefinition()->eclipseResultAddress() );
-                    if ( auto* filter = ctx.map->m_dataFilter() )
-                    {
-                        if ( auto address = filter->dynamicResultAddress() ) resultData->ensureKnownResultLoaded( *address );
-                    }
-                }
-
                 // The case's own time step dates, read directly from the reader rather than from already-loaded
                 // results: a realization case may not have any dynamic result loaded yet, in which case
                 // eCase->timeStepDates() would incorrectly report only a single (or zero) time step.
-                auto caseTimeStepDates = resultData->allTimeStepDatesFromEclipseReader( eCase->gridFileName() );
-                if ( caseTimeStepDates.empty() ) caseTimeStepDates = eCase->timeStepDates();
+                auto       caseTimeStepDates = resultData->allTimeStepDatesFromEclipseReader( eCase->gridFileName() );
+                const bool datesFromReader   = !caseTimeStepDates.empty();
+                if ( !datesFromReader ) caseTimeStepDates = eCase->timeStepDates();
 
                 // Prefetch every dynamic result time step this case needs before reading any of it for real.
+                // This must happen before ensureKnownResultLoaded() below: loading a dynamic result reads every
+                // time step of it, which for a cloud-backed case means downloading the whole time series.
                 // This case has no view of its own, so it is the only chance a cloud-backed reader gets to
                 // fetch exactly the time steps needed before the case is closed again - see
                 // RimEclipseCase::prefetchDynamicResult. A no-op for a case that reads from disk. Grouped by
@@ -885,9 +878,17 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
 
                     auto localToGlobalTimeSteps = ctx.map->mapLocalToGlobalTimeSteps( caseTimeStepDates );
 
+                    std::vector<QString> dynamicResultNames;
                     if ( ctx.map->m_resultDefinition()->hasDynamicResult() )
+                        dynamicResultNames.push_back( ctx.map->m_resultDefinition()->eclipseResultAddress().resultName() );
+                    if ( auto* filter = ctx.map->m_dataFilter() )
                     {
-                        auto& steps = stepsToPrefetchByResult[ctx.map->m_resultDefinition()->eclipseResultAddress().resultName()];
+                        if ( auto address = filter->dynamicResultAddress() ) dynamicResultNames.push_back( address->resultName() );
+                    }
+
+                    for ( const auto& resultName : dynamicResultNames )
+                    {
+                        auto& steps = stepsToPrefetchByResult[resultName];
                         for ( auto [localTs, globalTs] : localToGlobalTimeSteps )
                             steps.push_back( static_cast<size_t>( localTs ) );
                     }
@@ -900,6 +901,22 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
 
                     eCase->prefetchDynamicResult( resultName, steps );
                 }
+
+                // Make sure the dynamic results this case needs are loaded. Cases backed by a cloud reader already
+                // hold the prefetched time steps, so this does not fetch anything more for them.
+                for ( auto& ctx : contexts )
+                {
+                    if ( !ctx.active ) continue;
+                    if ( ctx.map->m_resultDefinition()->hasDynamicResult() )
+                        resultData->ensureKnownResultLoaded( ctx.map->m_resultDefinition()->eclipseResultAddress() );
+                    if ( auto* filter = ctx.map->m_dataFilter() )
+                    {
+                        if ( auto address = filter->dynamicResultAddress() ) resultData->ensureKnownResultLoaded( *address );
+                    }
+                }
+
+                // The loaded-result based dates only report the full time step count once a dynamic result is known.
+                if ( !datesFromReader ) caseTimeStepDates = eCase->timeStepDates();
 
                 for ( auto& ctx : contexts )
                 {
