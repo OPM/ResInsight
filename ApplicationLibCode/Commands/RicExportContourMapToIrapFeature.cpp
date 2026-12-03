@@ -137,6 +137,9 @@ std::expected<void, QString> RicExportContourMapToIrapFeature::exportContourMapT
 
     if ( !contourMapProjection ) return std::unexpected( "The contour map view has no projection" );
 
+    // Make sure the results for the current time step are available, as they can be cleared when the view is not updated
+    contourMapProjection->generateResultsIfNecessary( view->currentTimeStep() );
+
     const RigContourMapProjection* mapProjection = contourMapProjection->mapProjection();
     if ( !mapProjection ) return std::unexpected( "The contour map has no data to export" );
 
@@ -158,24 +161,25 @@ std::expected<void, QString> RicExportContourMapToIrapFeature::exportContourMapT
 
     // Values are stored with x running fastest (index = j * nx + i). Undefined values in the contour map are infinite,
     // and are exported as NaN which is written as the undefined value of the IRAP format.
-    std::vector<float> values( static_cast<size_t>( gridData.nx ) * gridData.ny );
-    for ( int j = 0; j < gridData.ny; j++ )
-    {
-        for ( int i = 0; i < gridData.nx; i++ )
-        {
-            const double value = mapProjection->valueAtVertex( i, j );
-
-            values[static_cast<size_t>( j ) * gridData.nx + i] =
-                std::isfinite( value ) ? static_cast<float>( value ) : std::numeric_limits<float>::quiet_NaN();
-        }
-    }
-
     const std::string fileName = exportFileName.toStdString();
 
     const bool isBinary = QFileInfo( exportFileName ).suffix().compare( "gri", Qt::CaseInsensitive ) == 0;
 
     try
     {
+        // valueAtVertex() throws if the vertex results have not been computed
+        std::vector<float> values( static_cast<size_t>( gridData.nx ) * gridData.ny );
+        for ( int j = 0; j < gridData.ny; j++ )
+        {
+            for ( int i = 0; i < gridData.nx; i++ )
+            {
+                const double value = mapProjection->valueAtVertex( i, j );
+
+                values[static_cast<size_t>( j ) * gridData.nx + i] =
+                    std::isfinite( value ) ? static_cast<float>( value ) : std::numeric_limits<float>::quiet_NaN();
+            }
+        }
+
         const bool ok = isBinary ? RifSurfio::exportToGri( fileName, gridData, values ) : RifSurfio::exportToIrap( fileName, gridData, values );
         if ( ok ) return {};
     }
