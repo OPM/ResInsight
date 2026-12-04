@@ -31,11 +31,13 @@ class RicDeleteSummaryCaseCollectionFeature : public caf::CmdFeature
 {
     CAF_CMD_HEADER_INIT;
 
+public:
+    static void deleteSummaryCaseCollection( RimSummaryEnsemble* caseCollection );
+
 private:
     bool isCommandEnabled() const override;
     void onActionTriggered( bool isChecked ) override;
     void setupActionLook( QAction* actionToSetup ) override;
 
-    static void deleteSummaryCaseCollection( RimSummaryEnsemble* caseCollection );
     static void moveAllCasesToMainSummaryCollection( RimSummaryEnsemble* summaryCaseCollection );
 };

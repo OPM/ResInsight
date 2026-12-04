@@ -238,6 +238,7 @@ private:
 
     void updateMaxMinAndDefaultValues();
     void updateCurveColors();
+    void applyEnsembleCustomColor();
     void updateTimeAnnotations();
     void updateAddressesUiField();
 

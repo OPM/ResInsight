@@ -21,7 +21,13 @@
 
 #include "Cloud/RiaSumoConnector.h"
 
+#include "cafPdmField.h"
 #include "cafPdmProxyValueField.h"
+#include "cafPdmUiTreeAttributes.h"
+
+#include "cvfColor3.h"
+
+#include <optional>
 
 //==================================================================================================
 //
@@ -53,6 +59,9 @@ public:
     QString ensembleName() const;
     void    setEnsembleName( const QString& ensembleName );
 
+    QString customName() const;
+    void    setCustomName( const QString& customName );
+
     // All realizations available for the ensemble (the source of truth).
     std::vector<QString> availableRealizationIds() const;
     void                 setAvailableRealizationIds( const std::vector<QString>& realizationIds );
@@ -81,12 +90,21 @@ public:
 
     bool doComputeMobileVolumeWeightedMean() const;
 
+    // The color shared by the ensembles made from this data source
+    cvf::Color3f color() const;
+
+    // The color, only when the custom color is enabled. This is the color the summary plots use.
+    std::optional<cvf::Color3f> customColor() const;
+    void                        setCustomColor( const cvf::Color3f& color );
+    void                        editCustomColor();
+
     void updateName();
 
 private:
-    void                          appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
-    void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
-    QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
+    void                                   appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
+    std::vector<caf::PdmUiTreeViewItemTag> treeItemTags() override;
+    void                                   defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
+    QList<caf::PdmOptionItemInfo>          calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
     void onRealizationFilterChanged();
@@ -115,4 +133,7 @@ private:
     caf::PdmField<std::vector<QString>> m_gridNames;
     caf::PdmField<QString>              m_selectedGridName;
     caf::PdmField<bool>                 m_doComputeMobileVolumeWeightedMean;
+
+    caf::PdmField<cvf::Color3f> m_color;
+    caf::PdmField<bool>         m_useCustomColor;
 };
