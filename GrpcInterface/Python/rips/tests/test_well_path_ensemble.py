@@ -330,3 +330,51 @@ def test_completion_export_per_realization(rips_instance, initialize_test, tmp_p
         exported.append(lines)
 
     assert any(lines != exported[0] for lines in exported[1:])
+
+
+def test_perforation_extended_by_realization_computed_on_demand(
+    rips_instance, initialize_test, tmp_path
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.perforation_filter = zone
+    well_path.update()
+    well_path.compute()
+
+    case = ensemble.descendants(rips.EclipseCase)[0]
+    expected_folder = tmp_path / "expected"
+    expected_folder.mkdir()
+    case.export_completions(
+        well_paths=[well_path], export_folder=str(expected_folder), include_msw=False
+    )
+    expected_lines = _compdat_lines(str(expected_folder))
+    assert len(expected_lines) > 0
+
+    # After reopening the project, the realization geometries are computed on demand. Reduce the perforation
+    # interval to the start of the well, as for a realization added or reloaded after compute().
+    project_file = str(tmp_path / "well_path_ensemble.rsp")
+    rips_instance.project.save(project_file)
+    project = rips_instance.project.open(project_file)
+
+    well_path = project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    perforation = well_path.completions().perforations().perforations()[0]
+    perforation.end_measured_depth = perforation.start_measured_depth + 1.0
+    perforation.update()
+
+    case = project.descendants(rips.ReservoirGridEnsemble)[0].descendants(
+        rips.EclipseCase
+    )[0]
+    folder = tmp_path / "on_demand"
+    folder.mkdir()
+    case.export_completions(
+        well_paths=[well_path], export_folder=str(folder), include_msw=False
+    )
+    assert _compdat_lines(str(folder)) == expected_lines
+
+    md = well_path.trajectory_properties(resampling_interval=20.0, case=case)[
+        "measured_depth"
+    ]
+    perforation = well_path.completions().perforations().perforations()[0]
+    assert perforation.end_measured_depth == pytest.approx(md[-1])

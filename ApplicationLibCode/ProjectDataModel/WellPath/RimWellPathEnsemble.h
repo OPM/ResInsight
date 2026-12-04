@@ -92,6 +92,7 @@ private:
     void onDataFiltersChanged( const caf::SignalEmitter* emitter );
 
     void updatePerforationInterval();
+    void includeInPerforationInterval( const RigWellPath& geometry ) const;
     void scheduleRecompute();
     void clearRealizationGeometries() const;
 
