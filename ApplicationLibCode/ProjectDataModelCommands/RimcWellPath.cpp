@@ -44,8 +44,10 @@
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
 #include "RimWellPathCompletionSettings.h"
+#include "RimWellPathEnsemble.h"
 #include "RimWellPathFracture.h"
 #include "RimWellPathTieIn.h"
+#include "RimWellPathTools.h"
 #include "RimWellPathValve.h"
 
 #include "RigDoglegTools.h"
@@ -313,6 +315,12 @@ RimcWellPath_extractWellPathPropertiesInternal::RimcWellPath_extractWellPathProp
     CAF_PDM_InitObject( "Extract Well Path Properties", "", "", "Extract Well Path Properties" );
 
     CAF_PDM_InitScriptableField( &m_resamplingInterval, "ResamplingInterval", 10.0, "ResamplingInterval" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_case,
+                                          "Case",
+                                          "Case",
+                                          "",
+                                          "",
+                                          "Optional case. For a well path ensemble, the geometry for this realization is used" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_coordinateX, "CoordinateX", "CoordinateX" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_coordinateY, "CoordinateY", "CoordinateY" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_coordinateZ, "CoordinateZ", "CoordinateZ" );
@@ -334,7 +342,13 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellPath_extractWellPathProper
     std::vector<double> tvdValues;
     std::vector<double> mdValues;
 
-    auto wellPathGeom = wellPath->wellPathGeometry();
+    // Realization geometries are only computed for loaded cases. The geometry of other well paths does not depend on the case.
+    if ( m_case() && dynamic_cast<RimWellPathEnsemble*>( wellPath ) && !m_case()->ensureReservoirCaseIsOpen() )
+    {
+        return std::unexpected( QString( "Could not open the case %1" ).arg( m_case()->caseUserDescription() ) );
+    }
+
+    auto wellPathGeom = RimWellPathTools::wellPathGeometry( wellPath, m_case() );
     if ( !wellPathGeom ) return std::unexpected( QString( "Well path has no geometry" ) );
 
     double mdStepSize = m_resamplingInterval();

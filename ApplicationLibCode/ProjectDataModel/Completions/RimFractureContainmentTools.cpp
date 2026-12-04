@@ -191,7 +191,9 @@ void RimFractureContainmentTools::appendNeighborCells( const std::set<size_t>& a
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::set<size_t> RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( const RimEclipseCase* eclipseCase, const RimFracture* fracture )
+std::set<size_t> RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( const RimEclipseCase* eclipseCase,
+                                                                               const RimFracture*    fracture,
+                                                                               const cvf::Mat4d&     fractureTransform )
 {
     std::set<size_t> cellsOpenForFlow;
 
@@ -204,7 +206,7 @@ std::set<size_t> RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( c
 
             if ( mainGrid )
             {
-                std::set<size_t> cellsIntersectingFracturePlane = getCellsIntersectingFracturePlane( mainGrid, fracture );
+                std::set<size_t> cellsIntersectingFracturePlane = getCellsIntersectingFracturePlane( mainGrid, fracture, fractureTransform );
 
                 // Negative faultThrow disables test on faultThrow
                 double maximumFaultThrow = -1.0;
@@ -215,7 +217,7 @@ std::set<size_t> RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( c
 
                 if ( maximumFaultThrow > -1.0 )
                 {
-                    size_t anchorCellGlobalIndex = mainGrid->findReservoirCellIndexFromPoint( fracture->anchorPosition() );
+                    size_t anchorCellGlobalIndex = mainGrid->findReservoirCellIndexFromPoint( fractureTransform.translation() );
                     appendNeighborCells( cellsIntersectingFracturePlane, mainGrid, anchorCellGlobalIndex, cellsOpenForFlow, maximumFaultThrow );
                 }
                 else
@@ -241,20 +243,21 @@ std::set<size_t> RimFractureContainmentTools::reservoirCellIndicesOpenForFlow( c
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::set<size_t> RimFractureContainmentTools::getCellsIntersectingFracturePlane( const RigMainGrid* mainGrid, const RimFracture* fracture )
+std::set<size_t> RimFractureContainmentTools::getCellsIntersectingFracturePlane( const RigMainGrid* mainGrid,
+                                                                                 const RimFracture* fracture,
+                                                                                 const cvf::Mat4d&  fractureTransform )
 {
     std::set<size_t> eclipseCellIndices;
 
     {
-        const auto indicesToPotentiallyFracturedCells = fracture->getPotentiallyFracturedCells( mainGrid );
+        const auto indicesToPotentiallyFracturedCells = fracture->getPotentiallyFracturedCells( mainGrid, fractureTransform );
 
         for ( const auto& globalCellIndex : indicesToPotentiallyFracturedCells )
         {
             std::array<cvf::Vec3d, 8>            hexCorners = mainGrid->cellCornerVertices( globalCellIndex );
             std::vector<std::vector<cvf::Vec3d>> planeCellPolygons;
 
-            bool isPlanIntersected =
-                RigHexIntersectionTools::planeHexIntersectionPolygons( hexCorners, fracture->transformMatrix(), planeCellPolygons );
+            bool isPlanIntersected = RigHexIntersectionTools::planeHexIntersectionPolygons( hexCorners, fractureTransform, planeCellPolygons );
             if ( isPlanIntersected || !planeCellPolygons.empty() )
             {
                 eclipseCellIndices.insert( globalCellIndex );

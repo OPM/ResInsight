@@ -8,7 +8,7 @@ import PdmObject_pb2
 
 from .pdmobject import add_method
 from .project import Project
-from .resinsight_classes import WellPath
+from .resinsight_classes import Reservoir, WellPath
 
 from typing import Dict, List, Optional
 
@@ -24,14 +24,20 @@ def __custom_init__(
 def trajectory_properties(
     self: WellPath,
     resampling_interval: float,
+    case: Optional[Reservoir] = None,
 ) -> Dict[str, List[float]]:
     """Extracts properties from a well path trajectory.
 
     Arguments:
         resampling_interval (float): Interval in measured depth.
+        case (Optional[Reservoir]): For a well path ensemble, extract the geometry used
+            for this realization. The default well geometry is used if not given.
 
     Returns:
         Dict of properties.
+
+    Raises:
+        RipsError: If the case of a well path ensemble realization cannot be opened.
     """
 
     if resampling_interval <= 0.0:
@@ -52,11 +58,16 @@ def trajectory_properties(
     shared_uuid = uuid.uuid4()
     temp_keys = {prop: f"{shared_uuid}_{prop}" for prop in properties}
 
-    # Extract properties with temporary keys using **kwargs unpacking.
-    # extract_well_path_properties puts results in the key-value store using
-    # the specified keys.
     self.extract_well_path_properties_internal(
-        resampling_interval=resampling_interval, **temp_keys
+        resampling_interval=resampling_interval,
+        case=case,
+        coordinate_x=temp_keys["coordinate_x"],
+        coordinate_y=temp_keys["coordinate_y"],
+        coordinate_z=temp_keys["coordinate_z"],
+        measured_depth=temp_keys["measured_depth"],
+        azimuth=temp_keys["azimuth"],
+        inclination=temp_keys["inclination"],
+        dogleg=temp_keys["dogleg"],
     )
 
     # Get the results from the key-value store.

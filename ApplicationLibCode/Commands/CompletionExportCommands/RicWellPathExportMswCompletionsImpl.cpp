@@ -27,6 +27,7 @@
 
 #include "RimEclipseCase.h"
 #include "RimWellPath.h"
+#include "RimWellPathTools.h"
 
 #include "CompletionsMsw/RigMswDataFormatter.h"
 #include "CompletionsMsw/RigMswTableData.h"
@@ -52,6 +53,11 @@ RigMswUnifiedData
 
     for ( RimWellPath* wellPath : wellPaths )
     {
+        for ( auto lateral : wellPath->allWellPathLaterals() )
+        {
+            RimWellPathTools::warnIfDefaultGeometryIsUsed( lateral, eclipseCase, "Export Well Segments" );
+        }
+
         bool exportAfterMainbore = true;
         auto wellData =
             RicWellPathExportMswTableData::extractSingleWellMswData( eclipseCase, wellPath, exportAfterMainbore, completionType, exportDate );
@@ -141,6 +147,11 @@ void exportSplitMswData( const RicExportCompletionDataSettingsUi& exportSettings
 {
     for ( const auto& wellPath : wellPaths )
     {
+        for ( auto lateral : wellPath->allWellPathLaterals() )
+        {
+            RimWellPathTools::warnIfDefaultGeometryIsUsed( lateral, exportSettings.caseToApply(), "Export Well Segments" );
+        }
+
         auto completionType = RicWellPathExportMswTableData::convertFromExportSettings( exportSettings );
         auto exportDate =
             RicWellPathExportCompletionDataFeatureImpl::exportDateForTimeStep( exportSettings.caseToApply, exportSettings.timeStep );

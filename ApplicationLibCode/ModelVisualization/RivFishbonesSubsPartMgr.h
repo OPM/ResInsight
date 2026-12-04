@@ -37,6 +37,7 @@ namespace caf
 class DisplayCoordTransform;
 }
 
+class RigWellPath;
 class RimFishbones;
 
 //--------------------------------------------------------------------------------------------------
@@ -50,11 +51,12 @@ public:
 
     void appendGeometryPartsToModel( cvf::ModelBasicList*              model,
                                      const caf::DisplayCoordTransform* displayCoordTransform,
-                                     double                            characteristicCellSize );
+                                     double                            characteristicCellSize,
+                                     const RigWellPath&                geometry );
     void clearGeometryCache();
 
 private:
-    void buildParts( const caf::DisplayCoordTransform* displayCoordTransform, double characteristicCellSize );
+    void buildParts( const caf::DisplayCoordTransform* displayCoordTransform, double characteristicCellSize, const RigWellPath& geometry );
 
 private:
     caf::PdmPointer<RimFishbones> m_rimFishbonesSubs;

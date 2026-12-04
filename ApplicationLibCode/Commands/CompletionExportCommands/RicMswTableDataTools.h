@@ -25,7 +25,7 @@
 #include <utility>
 #include <vector>
 
-class RimWellPath;
+class RigWellPath;
 class RimSegmentCollection;
 
 //--------------------------------------------------------------------------------------------------
@@ -133,7 +133,7 @@ std::optional<size_t> upstreamNodeIndex( const std::vector<double>& nodes, doubl
 //--------------------------------------------------------------------------------------------------
 std::optional<size_t> nearestNodeIndex( const std::vector<double>& nodes, double md, bool downstreamNodeWinsTies = false );
 
-double tvdFromMeasuredDepth( const RimWellPath* wellPath, double measuredDepth );
+double tvdFromMeasuredDepth( const RigWellPath& wellPathGeometry, double measuredDepth );
 
 inline constexpr double valveSegmentLength = 0.1;
 

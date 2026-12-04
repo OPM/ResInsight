@@ -21,6 +21,8 @@
 
 #include "RimFracture.h"
 
+class RigWellPath;
+
 namespace caf
 {
 class PdmFieldHandle;
@@ -45,7 +47,8 @@ public:
     void       updateAzimuthBasedOnWellAzimuthAngle() override;
     cvf::Vec3d computeFractureDirectionNormal() const;
 
-    double wellAzimuthAtFracturePosition() const override;
+    double     wellAzimuthAtFracturePosition() const override;
+    cvf::Mat4d transformForWellPath( const RigWellPath& geometry ) const;
 
     void placeUsingTemplateData() override;
 
@@ -65,7 +68,8 @@ protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
-    void updatePositionFromMeasuredDepth();
+    void   updatePositionFromMeasuredDepth();
+    double fractureAzimuthForWellAzimuth( double wellAzimuth ) const;
 
 private:
     caf::PdmField<float> m_measuredDepth;

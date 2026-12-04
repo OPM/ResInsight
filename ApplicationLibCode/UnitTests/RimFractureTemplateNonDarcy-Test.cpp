@@ -22,6 +22,8 @@
 #include "RiaFractureDefines.h"
 
 #include "RimEllipseFractureTemplate.h"
+#include "RimWellPathFracture.h"
+#include "Well/RigWellPath.h"
 
 #include <cmath>
 #include <limits>
@@ -72,6 +74,32 @@ public:
     double gasDensity() const { return m_relativeGasDensity; }
     double gasViscosityValue() const { return m_gasViscosity; }
 };
+
+TEST( RimWellPathFracture, RealizationTransformUsesTemplateOrientation )
+{
+    TestEllipseFractureTemplate tmpl( RiaDefines::EclipseUnitSystem::UNITS_METRIC );
+    RimWellPathFracture         fracture;
+    fracture.setFractureTemplateNoUpdate( &tmpl );
+    fracture.setAzimuth( 30.0 );
+    fracture.setDip( 10.0 );
+    fracture.setTilt( 20.0 );
+    fracture.setMeasuredDepth( 5.0 );
+
+    const RigWellPath eastward( { { 100.0, 0.0, -50.0 }, { 110.0, 0.0, -50.0 } }, { 0.0, 10.0 } );
+    const cvf::Vec3d  center( 105.0, 0.0, -50.0 );
+    for ( const auto& [orientation, azimuth] : { std::pair{ RimFractureTemplate::ALONG_WELL_PATH, 90.0 },
+                                                 std::pair{ RimFractureTemplate::TRANSVERSE_WELL_PATH, 180.0 },
+                                                 std::pair{ RimFractureTemplate::AZIMUTH, 30.0 } } )
+    {
+        tmpl.setOrientation( orientation );
+        const auto actual   = fracture.transformForWellPath( eastward );
+        const auto expected = fracture.transformMatrix( center, azimuth );
+        for ( int r = 0; r < 4; ++r )
+            for ( int c = 0; c < 4; ++c )
+                EXPECT_NEAR( actual( r, c ), expected( r, c ), 1e-10 );
+        EXPECT_DOUBLE_EQ( 30.0, fracture.azimuth() );
+    }
+}
 
 //--------------------------------------------------------------------------------------------------
 /// Ellipse templates report the user entered width and permeability as intersection data

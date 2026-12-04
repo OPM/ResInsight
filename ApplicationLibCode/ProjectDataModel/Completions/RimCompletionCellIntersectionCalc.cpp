@@ -31,6 +31,7 @@
 #include "RimProject.h"
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
+#include "RimWellPathTools.h"
 
 #include "cafAssert.h"
 
@@ -92,9 +93,11 @@ void RimCompletionCellIntersectionCalc::calculateCompletionTypeResult( RimEclips
     // types
     for ( const RimWellPath* wellPath : visibleWells )
     {
-        if ( !wellPath || !wellPath->wellPathGeometry() ) continue;
+        if ( !wellPath ) continue;
+        auto wellPathGeometry = RimWellPathTools::wellPathGeometry( wellPath, eclipseCase );
+        if ( !wellPathGeometry ) continue;
         auto intersectedCells =
-            RigWellPathIntersectionTools::findIntersectedGlobalCellIndices( eclipseCaseData, wellPath->wellPathGeometry()->wellPathPoints() );
+            RigWellPathIntersectionTools::findIntersectedGlobalCellIndices( eclipseCaseData, wellPathGeometry->wellPathPoints() );
 
         for ( auto& intersection : intersectedCells )
         {

@@ -194,11 +194,11 @@ void RimFracture::setStimPlanTimeIndexToPlot( int timeIndex )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<size_t> RimFracture::getPotentiallyFracturedCells( const RigMainGrid* mainGrid ) const
+std::vector<size_t> RimFracture::getPotentiallyFracturedCells( const RigMainGrid* mainGrid, const cvf::Mat4d& fractureTransform ) const
 {
     if ( !mainGrid ) return {};
 
-    cvf::BoundingBox fractureBBox = boundingBoxInDomainCoords();
+    cvf::BoundingBox fractureBBox = boundingBoxInDomainCoords( fractureTransform );
     return mainGrid->findIntersectingCells( fractureBBox );
 }
 
@@ -443,14 +443,22 @@ QString RimFracture::wellAzimuthAtFracturePositionText() const
 //--------------------------------------------------------------------------------------------------
 cvf::BoundingBox RimFracture::boundingBoxInDomainCoords() const
 {
+    return boundingBoxInDomainCoords( transformMatrix() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::BoundingBox RimFracture::boundingBoxInDomainCoords( const cvf::Mat4d& fractureTransform ) const
+{
     std::vector<cvf::Vec3f> nodeCoordVec;
     std::vector<cvf::uint>  triangleIndices;
 
-    triangleGeometryTransformed( &triangleIndices, &nodeCoordVec, true );
+    RimFracture::triangleGeometry( &nodeCoordVec, &triangleIndices );
 
     cvf::BoundingBox fractureBBox;
     for ( const auto& nodeCoord : nodeCoordVec )
-        fractureBBox.add( nodeCoord );
+        fractureBBox.add( cvf::Vec3d( nodeCoord ).getTransformedPoint( fractureTransform ) );
 
     return fractureBBox;
 }
@@ -485,8 +493,14 @@ cvf::Vec3d RimFracture::anchorPosition() const
 //--------------------------------------------------------------------------------------------------
 cvf::Mat4d RimFracture::transformMatrix() const
 {
-    cvf::Vec3d center = anchorPosition();
+    return transformMatrix( anchorPosition(), azimuth() );
+}
 
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Mat4d RimFracture::transformMatrix( const cvf::Vec3d& center, double azimuth ) const
+{
     // Dip (in XY plane)
     cvf::Mat4d dipRotation = cvf::Mat4d::fromRotation( cvf::Vec3d::Z_AXIS, cvf::Math::toRadians( m_dip() ) );
 
@@ -497,7 +511,7 @@ cvf::Mat4d RimFracture::transformMatrix() const
     cvf::Mat4d rotationFromTesselator = cvf::Mat4d::fromRotation( cvf::Vec3d::X_AXIS, cvf::Math::toRadians( 90.0f ) );
 
     // Azimuth rotation
-    cvf::Mat4d azimuthRotation = cvf::Mat4d::fromRotation( cvf::Vec3d::Z_AXIS, cvf::Math::toRadians( -m_azimuth() - 90 ) );
+    cvf::Mat4d azimuthRotation = cvf::Mat4d::fromRotation( cvf::Vec3d::Z_AXIS, cvf::Math::toRadians( -azimuth - 90 ) );
 
     cvf::Mat4d m = azimuthRotation * rotationFromTesselator * dipRotation * tiltRotation;
     m.setTranslation( center );
@@ -589,32 +603,10 @@ void RimFracture::setFractureTemplateNoUpdate( RimFractureTemplate* fractureTemp
 //--------------------------------------------------------------------------------------------------
 void RimFracture::triangleGeometry( std::vector<cvf::Vec3f>* nodeCoords, std::vector<cvf::uint>* triangleIndices ) const
 {
-    triangleGeometryTransformed( triangleIndices, nodeCoords, false );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimFracture::triangleGeometryTransformed( std::vector<cvf::uint>* triangleIndices, std::vector<cvf::Vec3f>* nodeCoords, bool transform ) const
-{
     RimFractureTemplate* fractureDef = fractureTemplate();
     if ( fractureDef )
     {
         fractureDef->fractureTriangleGeometry( nodeCoords, triangleIndices, m_wellPathDepthAtFracture );
-    }
-
-    if ( transform )
-    {
-        cvf::Mat4d m = transformMatrix();
-
-        for ( cvf::Vec3f& v : *nodeCoords )
-        {
-            cvf::Vec3d vd( v );
-
-            vd.transformPoint( m );
-
-            v = cvf::Vec3f( vd );
-        }
     }
 }
 

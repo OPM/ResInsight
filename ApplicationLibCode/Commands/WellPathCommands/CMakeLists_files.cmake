@@ -1,6 +1,7 @@
 set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicImportWellPaths.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicNewEditableWellPathFeature.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RicNewWellPathEnsembleFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicShowWellPlanFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicNewWellPathListTargetFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicNewWellPathAttributeFeature.cpp

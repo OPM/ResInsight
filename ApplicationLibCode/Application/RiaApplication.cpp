@@ -123,6 +123,7 @@
 #include "RimWellLogLasFile.h"
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
+#include "RimWellPathEnsemble.h"
 #include "RimWellPathFracture.h"
 #include "RimWellTargetMapping.h"
 #include "VerticalFlowPerformance/RimVfpDataCollection.h"
@@ -2090,6 +2091,9 @@ void RiaApplication::initializeDataLoadController()
                                             wellPathGeometryKeyword,
                                             std::make_unique<RimOsduWellPathDataLoader>() );
     dataLoadController->registerDataLoader( RimModeledWellPath::classKeywordStatic(),
+                                            wellPathGeometryKeyword,
+                                            std::make_unique<RimModeledWellPathDataLoader>() );
+    dataLoadController->registerDataLoader( RimWellPathEnsemble::classKeywordStatic(),
                                             wellPathGeometryKeyword,
                                             std::make_unique<RimModeledWellPathDataLoader>() );
 
