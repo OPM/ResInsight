@@ -393,6 +393,7 @@ void RiaOpenTelemetryManager::reportCrash( int signalCode, const std::stacktrace
 
     // Add system information
     addOsInfo( attributes );
+    attributes["host.name"] = QSysInfo::machineHostName().toStdString();
 
     // Add hashed username so crashes can be grouped per user without revealing the cleartext name.
     // Add graphics environment, as many crashes are aborts inside the OpenGL driver.
