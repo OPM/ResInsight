@@ -422,6 +422,48 @@ bool RimWorkflowSchemaTools::isVec3Schema( const QJsonObject& typeSchema )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The values of an Enum or Literal type: the `enum` list, or the `const` of a single-value Literal.
+/// Empty when a choice is not a string or number.
+//--------------------------------------------------------------------------------------------------
+QJsonArray RimWorkflowSchemaTools::enumChoices( const QJsonObject& typeSchema )
+{
+    QJsonArray choices;
+    if ( typeSchema.value( "enum" ).isArray() )
+        choices = typeSchema.value( "enum" ).toArray();
+    else if ( typeSchema.contains( "const" ) )
+        choices = QJsonArray{ typeSchema.value( "const" ) };
+
+    for ( const QJsonValue& choice : choices )
+    {
+        if ( !choice.isString() && !choice.isDouble() ) return {};
+    }
+    return choices;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The value type of a dict with plain values, e.g. dict[str, Path]: `string`, `path`,
+/// `directory-path`, `integer`, `number` or `boolean`. Empty for other schemas, including dicts of
+/// models and optional values.
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowSchemaTools::dictValueType( const QJsonObject& typeSchema, const QJsonObject& rootSchema )
+{
+    if ( typeSchema.value( "type" ).toString() != "object" || typeSchema.contains( "properties" ) ) return {};
+
+    const QJsonObject valueSchema = typeSchema.value( "additionalProperties" ).toObject();
+    if ( valueSchema.isEmpty() || isNullable( valueSchema, rootSchema ) ) return {};
+
+    const QJsonObject underlying = underlyingSchema( valueSchema, rootSchema );
+    const QString     type       = underlying.value( "type" ).toString();
+    if ( type == "integer" || type == "number" || type == "boolean" ) return type;
+    if ( type != "string" ) return {};
+
+    const QString format = underlying.value( "format" ).toString();
+    if ( format == "path" || format == "file-path" ) return "path";
+    if ( format == "directory-path" ) return "directory-path";
+    return "string";
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Map a Python class path such as `rips.generated.generated_classes.WellPath` to the ResInsight
 /// object type used to select the field binding. Returns an empty string for unsupported types.
 //--------------------------------------------------------------------------------------------------
@@ -492,7 +534,7 @@ bool RimWorkflowSchemaTools::isConfigurable( const QJsonObject& property, const 
         return required.isEmpty() && !resinsightTypeFromPythonType( pythonType ).isEmpty();
     }
     if ( typeSchema.value( "x-taskmaestro-opaque" ).toBool( false ) ) return false;
-    if ( isVec3Schema( typeSchema ) ) return true;
+    if ( isVec3Schema( typeSchema ) || !dictValueType( typeSchema, rootSchema ).isEmpty() ) return true;
     return typeSchema.value( "type" ).toString() != "object";
 }
 
@@ -539,6 +581,9 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
     const QString format = typeSchema.value( "format" ).toString();
     if ( !format.isEmpty() ) entry["format"] = format;
 
+    const QJsonArray choices = enumChoices( typeSchema );
+    if ( !choices.isEmpty() ) entry["enum"] = choices;
+
     // Lists of plain values are edited as lists, other lists as JSON text. The list editors cannot
     // hold null, so lists of optional values are also edited as JSON text.
     if ( entry["type"].toString() == "array" )
@@ -547,6 +592,16 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
         const QString     itemType   = underlyingSchema( itemSchema, inputSchema ).value( "type" ).toString();
         if ( ( itemType == "integer" || itemType == "number" || itemType == "string" ) && !isNullable( itemSchema, inputSchema ) )
             entry["item_type"] = itemType;
+
+        const QJsonArray itemChoices = enumChoices( underlyingSchema( itemSchema, inputSchema ) );
+        if ( !itemChoices.isEmpty() && !isNullable( itemSchema, inputSchema ) ) entry["item_enum"] = itemChoices;
+    }
+
+    const QString dictType = dictValueType( typeSchema, inputSchema );
+    if ( !dictType.isEmpty() )
+    {
+        entry["type"]            = "object";
+        entry["dict_value_type"] = dictType;
     }
 
     if ( !resinsightType.isEmpty() ) entry["resinsight_type"] = resinsightType;

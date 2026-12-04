@@ -25,6 +25,10 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowFilePathBinding.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowVec3Binding.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowMappingBinding.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDictBinding.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDictEntry.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowEnumBinding.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowEnumListBinding.cpp
 )
 
 list(APPEND CODE_SOURCE_FILES ${SOURCE_GROUP_SOURCE_FILES})
