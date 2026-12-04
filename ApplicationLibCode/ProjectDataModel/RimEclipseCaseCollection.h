@@ -65,6 +65,7 @@ public:
 
 private:
     void appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
+    void onChildDeleted( caf::PdmChildArrayFieldHandle* childArray, std::vector<caf::PdmObjectHandle*>& referringObjects ) override;
 
 private:
     RigMainGrid*             registerCaseInGridCollection( RimEclipseCase* rimEclipseCase );

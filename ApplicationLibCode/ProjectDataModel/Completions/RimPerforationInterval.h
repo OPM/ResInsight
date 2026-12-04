@@ -81,6 +81,11 @@ public:
     void markCellFilterDeleted();
     bool resetIfCellFilterDeleted();
 
+    // Resets all perforations of the project whose cell filter has been deleted, and schedules recomputation of the
+    // completions and redraw of the views. Call after deleting filters, also when deleting the case owning them.
+    // Returns true if any perforation was reset.
+    static bool resetAllWithDeletedCellFilter();
+
     // RimWellPathCompletionInterface overrides
     bool                              isEnabled() const override;
     RiaDefines::WellPathComponentType componentType() const override;

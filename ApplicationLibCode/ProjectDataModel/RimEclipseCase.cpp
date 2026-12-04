@@ -353,21 +353,15 @@ void RimEclipseCase::onDataFiltersChanged( const caf::SignalEmitter* /*emitter*/
     auto* project = RimProject::current();
     if ( !project ) return;
 
-    bool needsRedraw            = false;
-    bool needsCompletionsReload = false;
+    // A deleted filter clears the reference to it, but marks the perforation. The completions computed
+    // using the filter are recomputed, and "Show Only Filtered Parts" is reset.
+    RimPerforationInterval::resetAllWithDeletedCellFilter();
+
+    bool needsRedraw = false;
     for ( auto* wellPath : project->allWellPaths() )
     {
         for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
         {
-            // A deleted filter clears the reference to it, but marks the perforation. The completions computed
-            // using the filter are recomputed, and "Show Only Filtered Parts" is reset.
-            if ( perforation->resetIfCellFilterDeleted() )
-            {
-                needsRedraw = true;
-                if ( perforation->isChecked() ) needsCompletionsReload = true;
-                continue;
-            }
-
             auto* filter = perforation->cellFilter();
             if ( filter && perforation->showOnlyFilteredParts() &&
                  filter->firstAncestorOfType<RimDataFilterCollection>() == m_dataFilterCollection() )
@@ -377,15 +371,7 @@ void RimEclipseCase::onDataFiltersChanged( const caf::SignalEmitter* /*emitter*/
         }
     }
 
-    if ( needsCompletionsReload )
-    {
-        // Also redraws all views
-        project->reloadCompletionTypeResultsInAllViews();
-    }
-    else if ( needsRedraw )
-    {
-        project->scheduleCreateDisplayModelAndRedrawAllViews();
-    }
+    if ( needsRedraw ) project->scheduleCreateDisplayModelAndRedrawAllViews();
 }
 
 //--------------------------------------------------------------------------------------------------
