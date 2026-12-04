@@ -33,6 +33,7 @@
 #include "RimEclipseCaseEnsemble.h"
 #include "RimEclipseStatisticsCase.h"
 #include "RimIdenticalGridCaseGroup.h"
+#include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimReservoirGridEnsemble.h"
 
@@ -118,6 +119,15 @@ void RimEclipseCaseCollection::removeCaseFromAllGroups( RimEclipseCase* reservoi
     }
 
     cases().removeChild( reservoir );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Deleting case groups and ensembles deletes the data filters of their cases without reporting it
+/// through the filter collections. Reset the perforations that used the deleted filters.
+//--------------------------------------------------------------------------------------------------
+void RimEclipseCaseCollection::onChildDeleted( caf::PdmChildArrayFieldHandle* childArray, std::vector<caf::PdmObjectHandle*>& referringObjects )
+{
+    RimPerforationInterval::resetAllWithDeletedCellFilter();
 }
 
 //--------------------------------------------------------------------------------------------------

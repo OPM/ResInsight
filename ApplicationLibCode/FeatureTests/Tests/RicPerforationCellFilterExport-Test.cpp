@@ -20,7 +20,9 @@
 
 #include "RiaDefines.h"
 #include "RiaFeatureTestModelBuilder.h"
+#include "RiaImportEclipseCaseTools.h"
 
+#include "RicCloseCaseFeature.h"
 #include "RicWellPathExportCompletionDataFeatureImpl.h"
 
 #include "RigCaseCellResultsData.h"
@@ -40,6 +42,7 @@
 #include "RimEclipseResultDefinition.h"
 #include "RimPerforationCollection.h"
 #include "RimPerforationInterval.h"
+#include "RimProject.h"
 #include "RimWellPath.h"
 
 #include <cmath>
@@ -265,4 +268,49 @@ TEST_F( RicPerforationCellFilterExportTest, RecomputesCompletionsWhenFilterChang
     ASSERT_TRUE( combinedFilter );
     EXPECT_EQ( combinedFilter, perforation->cellFilter() );
     EXPECT_TRUE( isRecomputed() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A perforation may use a filter of another case. Closing that case deletes the filter without
+/// reporting it through the filter collection. The perforation is still reset, and the completions
+/// of the remaining case, computed using the filter, are recomputed.
+//--------------------------------------------------------------------------------------------------
+TEST_F( RicPerforationCellFilterExportTest, ResetsPerforationWhenCaseOwningFilterIsClosed )
+{
+    const auto model = RiaFeatureTestModelBuilder::combinedModel();
+    ASSERT_TRUE( model.eclipseCase );
+    ASSERT_TRUE( model.wellPath );
+
+    RiaImportEclipseCaseTools::openMockModel( RiaDefines::mockModelBasicWithResults() );
+    const auto cases = RimProject::current()->eclipseCases();
+    ASSERT_EQ( 2u, cases.size() );
+    auto* otherCase = cases.front() == model.eclipseCase ? cases.back() : cases.front();
+
+    auto*       caseData = model.eclipseCase->eclipseCaseData();
+    const auto* grid     = caseData->mainGrid();
+
+    const auto start  = grid->cell( grid->cellIndexFromIJK( 2, 5, 11 ) ).boundingBox().center();
+    const auto end    = grid->cell( grid->cellIndexFromIJK( 2, 5, 13 ) ).boundingBox().center();
+    const auto length = ( end - start ).length();
+
+    cvf::ref<RigWellPath> geometry = new RigWellPath( { start, end }, { 0.0, length } );
+    model.wellPath->setWellPathGeometry( geometry.p() );
+
+    auto* perforation = new RimPerforationInterval;
+    perforation->setStartAndEndMD( 0.0, length );
+    model.wellPath->perforationIntervalCollection()->appendPerforation( perforation );
+
+    auto* otherCaseFilter = otherCase->dataFilterCollection()->addNewRangeFilter();
+    perforation->setCellFilter( otherCaseFilter );
+    perforation->setShowOnlyFilteredParts( true );
+
+    model.eclipseCase->computeAndGetVirtualPerforationTransmissibilities();
+    ASSERT_TRUE( caseData->virtualPerforationTransmissibilities() );
+
+    RicCloseCaseFeature::deleteEclipseCase( otherCase );
+    ASSERT_EQ( 1u, RimProject::current()->eclipseCases().size() );
+
+    EXPECT_FALSE( perforation->cellFilter() );
+    EXPECT_FALSE( perforation->showOnlyFilteredParts() );
+    EXPECT_FALSE( caseData->virtualPerforationTransmissibilities() );
 }

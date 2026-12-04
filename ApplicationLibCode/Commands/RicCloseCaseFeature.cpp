@@ -30,6 +30,7 @@
 #include "RimIdenticalGridCaseGroup.h"
 #include "RimMainPlotCollection.h"
 #include "RimOilField.h"
+#include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimReservoirGridEnsemble.h"
 #include "RimSummaryCaseMainCollection.h"
@@ -198,6 +199,10 @@ void RicCloseCaseFeature::deleteEclipseCase( RimEclipseCase* eclipseCase )
     }
 
     delete eclipseCase;
+
+    // The data filters of the case may be used by perforations of any well path. Deleting the case does not
+    // report the deleted filters through the filter collection, so reset the perforations here.
+    RimPerforationInterval::resetAllWithDeletedCellFilter();
 
     {
         RimProject* project = RimProject::current();

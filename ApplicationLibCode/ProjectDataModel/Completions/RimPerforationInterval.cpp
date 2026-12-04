@@ -320,6 +320,40 @@ bool RimPerforationInterval::resetIfCellFilterDeleted()
 }
 
 //--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimPerforationInterval::resetAllWithDeletedCellFilter()
+{
+    auto* project = RimProject::current();
+    if ( !project ) return false;
+
+    bool anyReset               = false;
+    bool needsCompletionsReload = false;
+    for ( auto* wellPath : project->allWellPaths() )
+    {
+        for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
+        {
+            if ( !perforation->resetIfCellFilterDeleted() ) continue;
+
+            anyReset = true;
+            if ( perforation->isChecked() ) needsCompletionsReload = true;
+        }
+    }
+
+    if ( needsCompletionsReload )
+    {
+        // Also redraws all views
+        project->reloadCompletionTypeResultsInAllViews();
+    }
+    else if ( anyReset )
+    {
+        project->scheduleCreateDisplayModelAndRedrawAllViews();
+    }
+
+    return anyReset;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Sets the value only. The caller is responsible for redrawing the views.
 //--------------------------------------------------------------------------------------------------
 void RimPerforationInterval::setShowOnlyFilteredParts( bool show )
