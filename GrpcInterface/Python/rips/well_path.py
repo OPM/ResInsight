@@ -35,6 +35,9 @@ def trajectory_properties(
 
     Returns:
         Dict of properties.
+
+    Raises:
+        RipsError: If the case of a well path ensemble realization cannot be opened.
     """
 
     if resampling_interval <= 0.0:
