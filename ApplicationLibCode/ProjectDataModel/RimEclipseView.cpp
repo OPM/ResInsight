@@ -126,6 +126,7 @@
 
 #include "cafCadNavigation.h"
 #include "cafCeetronPlusNavigation.h"
+#include "cafCmdFeatureMenuBuilder.h"
 #include "cafDisplayCoordTransform.h"
 #include "cafFrameAnimationControl.h"
 #include "cafOverlayScalarMapperLegend.h"
@@ -1472,6 +1473,36 @@ cvf::Color4f RimEclipseView::colorFromCellCategory( RivCellSetEnum geometryType 
     }
 
     return color;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEclipseView::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const
+{
+    menuBuilder << "RicPasteEclipseViewsFeature";
+    menuBuilder << "Separator";
+    menuBuilder << "RicNewViewFeature";
+    menuBuilder << "Separator";
+    menuBuilder << "RicNewStatisticsContourMapFeature";
+    menuBuilder << "RicNewContourMapViewFeature";
+    menuBuilder << "Separator";
+    menuBuilder << "RicCreateGridCrossPlotFeature";
+    menuBuilder << "RicCreateSaturationPressurePlotsFeature";
+    menuBuilder << "RicNewRefinementRegionFeature";
+    menuBuilder << "Separator";
+    menuBuilder << "RicCopyReferencesToClipboardFeature";
+    menuBuilder.subMenuStart( "Export" );
+    menuBuilder << "RicExportSectorModelFeature";
+    menuBuilder << "RicExportEclipseInputGridFeature";
+    menuBuilder << "RicSaveEclipseResultAsInputPropertyFeature";
+    menuBuilder << "RicExportContourMapToTextFeature";
+    menuBuilder << "RicExportContourMapToIrapFeature";
+    menuBuilder << "RicSaveEclipseInputVisibleCellsFeature";
+    menuBuilder.subMenuEnd();
+    menuBuilder << "RicAddEclipseInputPropertyFeature";
+
+    RimGridView::appendMenuItems( menuBuilder );
 }
 
 //--------------------------------------------------------------------------------------------------
