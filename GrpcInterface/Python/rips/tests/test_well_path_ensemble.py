@@ -1,5 +1,6 @@
 import glob
 import os
+import shutil
 import sys
 import tempfile
 
@@ -378,3 +379,37 @@ def test_perforation_extended_by_realization_computed_on_demand(
     ]
     perforation = well_path.completions().perforations().perforations()[0]
     assert perforation.end_measured_depth == pytest.approx(md[-1])
+
+
+def test_trajectory_for_realization_that_cannot_be_opened_fails(
+    rips_instance, initialize_test, tmp_path
+):
+    # Copy the realizations, so the grid file of a realization can be removed
+    source_root = os.path.dirname(os.path.dirname(ENSEMBLE_GLOB))
+    for real in ["Real0", "Real10"]:
+        shutil.copytree(os.path.join(source_root, real), tmp_path / real)
+
+    file_names = sorted(glob.glob(str(tmp_path / "Real*" / "*.EGRID")))
+    ensemble = rips_instance.project.create_reservoir_grid_ensemble(
+        file_names=file_names, grouping_mode=rips.GroupingMode.None_
+    )
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.compute()
+
+    project_file = str(tmp_path / "well_path_ensemble.rsp")
+    rips_instance.project.save(project_file)
+    os.remove(file_names[0])
+    project = rips_instance.project.open(project_file)
+
+    well_path = project.well_path_by_name("Ensemble Well")
+    cases = project.descendants(rips.ReservoirGridEnsemble)[0].descendants(
+        rips.EclipseCase
+    )
+    missing = next(
+        case
+        for case in cases
+        if os.path.normpath(case.file_path) == os.path.normpath(file_names[0])
+    )
+    with pytest.raises(rips.RipsError, match="Could not open the case"):
+        well_path.trajectory_properties(resampling_interval=20.0, case=missing)

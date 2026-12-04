@@ -44,6 +44,7 @@
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
 #include "RimWellPathCompletionSettings.h"
+#include "RimWellPathEnsemble.h"
 #include "RimWellPathFracture.h"
 #include "RimWellPathTieIn.h"
 #include "RimWellPathTools.h"
@@ -341,8 +342,11 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellPath_extractWellPathProper
     std::vector<double> tvdValues;
     std::vector<double> mdValues;
 
-    // Realization geometries are only computed for loaded cases
-    if ( m_case() ) m_case()->ensureReservoirCaseIsOpen();
+    // Realization geometries are only computed for loaded cases. The geometry of other well paths does not depend on the case.
+    if ( m_case() && dynamic_cast<RimWellPathEnsemble*>( wellPath ) && !m_case()->ensureReservoirCaseIsOpen() )
+    {
+        return std::unexpected( QString( "Could not open the case %1" ).arg( m_case()->caseUserDescription() ) );
+    }
 
     auto wellPathGeom = RimWellPathTools::wellPathGeometry( wellPath, m_case() );
     if ( !wellPathGeom ) return std::unexpected( QString( "Well path has no geometry" ) );
