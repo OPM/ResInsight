@@ -94,6 +94,8 @@ public:
 
     static std::pair<double, double> minMaxFaceAngles( const std::array<cvf::Vec3d, 4>& hexCorners, bool ignoreZ = false );
 
+    static double pillarAngle( const cvf::Vec3d& p1, const cvf::Vec3d& p2 );
+
 private:
     static std::vector<cvf::Vec3d> ajustPolygonToAvoidIntersectionsAtVertex( const std::vector<cvf::Vec3d>& polyLine,
                                                                              const std::vector<cvf::Vec3d>& polygon );

@@ -951,3 +951,15 @@ std::pair<double, double> RigCellGeometryTools::minMaxFaceAngles( const std::arr
     auto [minAngleIt, maxAngleIt] = std::minmax_element( angles.begin(), angles.end() );
     return { *minAngleIt, *maxAngleIt };
 }
+
+//--------------------------------------------------------------------------------------------------
+// Returns the angle between the pillar vector from p1 to p2 and the vertical axis (z-axis). Angle returned is in degrees.
+//--------------------------------------------------------------------------------------------------
+double RigCellGeometryTools::pillarAngle( const cvf::Vec3d& p1, const cvf::Vec3d& p2 )
+{
+    auto v1        = p1 - p2; // handle resinsight z convention
+    auto magnitude = v1.length();
+    if ( magnitude == 0 ) return 0.0; // Avoid division by zero
+
+    return std::acos( std::clamp( v1.z() / magnitude, -1.0, 1.0 ) ) * 180.0 / M_PI; // Angle in degrees
+}

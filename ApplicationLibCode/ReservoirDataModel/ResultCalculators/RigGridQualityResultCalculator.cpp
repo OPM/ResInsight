@@ -74,6 +74,10 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
     size_t negThicknessIdx =
         m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcNegativeThickness() ), false );
     size_t concaveProjIdx = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcConcaveProj() ), false );
+    size_t isolatedIdx    = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcIsolated() ), false );
+    size_t gapBelowIdx    = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcGapBelow() ), false );
+    size_t maxPillarDeviationIdx =
+        m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxPillarDeviation() ), false );
 
     m_resultsData->m_cellScalarResults[minangleIdx].resize( 1 );
     m_resultsData->m_cellScalarResults[maxangleIdx].resize( 1 );
@@ -85,17 +89,23 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
     m_resultsData->m_cellScalarResults[faultedIdx].resize( 1 );
     m_resultsData->m_cellScalarResults[negThicknessIdx].resize( 1 );
     m_resultsData->m_cellScalarResults[concaveProjIdx].resize( 1 );
+    m_resultsData->m_cellScalarResults[isolatedIdx].resize( 1 );
+    m_resultsData->m_cellScalarResults[gapBelowIdx].resize( 1 );
+    m_resultsData->m_cellScalarResults[maxPillarDeviationIdx].resize( 1 );
 
-    std::vector<double>& outputMinAngle      = m_resultsData->m_cellScalarResults[minangleIdx][0];
-    std::vector<double>& outputMaxAngle      = m_resultsData->m_cellScalarResults[maxangleIdx][0];
-    std::vector<double>& outputMinAngleSides = m_resultsData->m_cellScalarResults[minangleSidesIdx][0];
-    std::vector<double>& outputMaxAngleSides = m_resultsData->m_cellScalarResults[maxangleSidesIdx][0];
-    std::vector<double>& outputMinAngleProj  = m_resultsData->m_cellScalarResults[minangleProjIdx][0];
-    std::vector<double>& outputMaxAngleProj  = m_resultsData->m_cellScalarResults[maxangleProjIdx][0];
-    std::vector<double>& outputCollapsed     = m_resultsData->m_cellScalarResults[collapsedIdx][0];
-    std::vector<double>& outputFaulted       = m_resultsData->m_cellScalarResults[faultedIdx][0];
-    std::vector<double>& outputNegThickness  = m_resultsData->m_cellScalarResults[negThicknessIdx][0];
-    std::vector<double>& outputConcaveProj   = m_resultsData->m_cellScalarResults[concaveProjIdx][0];
+    std::vector<double>& outputMinAngle           = m_resultsData->m_cellScalarResults[minangleIdx][0];
+    std::vector<double>& outputMaxAngle           = m_resultsData->m_cellScalarResults[maxangleIdx][0];
+    std::vector<double>& outputMinAngleSides      = m_resultsData->m_cellScalarResults[minangleSidesIdx][0];
+    std::vector<double>& outputMaxAngleSides      = m_resultsData->m_cellScalarResults[maxangleSidesIdx][0];
+    std::vector<double>& outputMinAngleProj       = m_resultsData->m_cellScalarResults[minangleProjIdx][0];
+    std::vector<double>& outputMaxAngleProj       = m_resultsData->m_cellScalarResults[maxangleProjIdx][0];
+    std::vector<double>& outputCollapsed          = m_resultsData->m_cellScalarResults[collapsedIdx][0];
+    std::vector<double>& outputFaulted            = m_resultsData->m_cellScalarResults[faultedIdx][0];
+    std::vector<double>& outputNegThickness       = m_resultsData->m_cellScalarResults[negThicknessIdx][0];
+    std::vector<double>& outputConcaveProj        = m_resultsData->m_cellScalarResults[concaveProjIdx][0];
+    std::vector<double>& outputIsolated           = m_resultsData->m_cellScalarResults[isolatedIdx][0];
+    std::vector<double>& outputGapBelow           = m_resultsData->m_cellScalarResults[gapBelowIdx][0];
+    std::vector<double>& outputMaxPillarDeviation = m_resultsData->m_cellScalarResults[maxPillarDeviationIdx][0];
 
     size_t cellResultCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
     auto   activeCellInfo  = m_resultsData->activeCellInfo();
@@ -110,6 +120,9 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
     outputFaulted.resize( cellResultCount, 0 );
     outputNegThickness.resize( cellResultCount, 0 );
     outputConcaveProj.resize( cellResultCount, 0 );
+    outputIsolated.resize( cellResultCount, 0 );
+    outputGapBelow.resize( cellResultCount, 0 );
+    outputMaxPillarDeviation.resize( cellResultCount, 0 );
 
     // loop over all cells in main grid
 #pragma omp parallel for
@@ -139,6 +152,10 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
             outputNegThickness[resultIndex] = negativeThickness( cell );
 
             outputConcaveProj[resultIndex] = cell.isConcave() ? 1 : 0;
+
+            outputIsolated[resultIndex]           = isIsolated( cell, activeCellInfo );
+            outputGapBelow[resultIndex]           = hasGapBelow( cell );
+            outputMaxPillarDeviation[resultIndex] = cell.maxPillarDeviation();
         }
     }
 }
@@ -250,11 +267,55 @@ std::vector<RigEclipseResultAddress> RigGridQualityResultCalculator::createQcRes
     resultAddresses.push_back( createDoubleAddress( RiaResultNames::qcMaxangleSides() ) );
     resultAddresses.push_back( createDoubleAddress( RiaResultNames::qcMinangleTopbaseProj() ) );
     resultAddresses.push_back( createDoubleAddress( RiaResultNames::qcMaxangleTopbaseProj() ) );
+    resultAddresses.push_back( createDoubleAddress( RiaResultNames::qcMaxPillarDeviation() ) );
 
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcCollapsed() ) );
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcFaulted() ) );
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcNegativeThickness() ) );
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcConcaveProj() ) );
+    resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcIsolated() ) );
+    resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcGapBelow() ) );
 
     return resultAddresses;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+int RigGridQualityResultCalculator::isIsolated( const RigCell& cell, const RigActiveCellInfo* activeCellInfo )
+{
+    if ( !activeCellInfo ) return 0;
+
+    for ( auto face : cvf::StructGridInterface::validFaceTypes() )
+    {
+        auto neighborCell = cell.neighborCell( face );
+        if ( neighborCell.isInvalid() ) continue;
+        if ( activeCellInfo->isActive( ReservoirCellIndex( neighborCell.mainGridCellIndex() ) ) )
+        {
+            return 0; // found a neighbor that is active, so this cell is not isolated
+        }
+    }
+
+    return 1; // no active neighbors found, so this cell is isolated
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+int RigGridQualityResultCalculator::hasGapBelow( const RigCell& cell )
+{
+    auto neighborCell = cell.neighborCell( cvf::StructGridInterface::NEG_K );
+    if ( neighborCell.isInvalid() ) return 0;
+    auto        cornersTop    = cell.faceCorners( cvf::StructGridInterface::NEG_K );
+    auto        cornersBottom = neighborCell.faceCorners( cvf::StructGridInterface::POS_K );
+    const auto& cornerMap     = cvf::StructGridInterface::oppositeFaceVertexIndexMap();
+    for ( size_t i = 0; i < 4; i++ )
+    {
+        // map from top face corner index to bottom face corner index
+        if ( cornersTop[i].z() < cornersBottom[cornerMap[i]].z() )
+        {
+            return 1; // gap below found
+        }
+    }
+    return 0; // no gap below found
 }
