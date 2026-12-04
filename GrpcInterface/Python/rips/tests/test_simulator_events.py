@@ -3228,7 +3228,7 @@ class TestSimulatorEventsIntegration:
         assert settings.well_type_for_export == "OIL"
 
     def test_set_timestamp_with_only_keyword_events(self, project_with_case_and_wells):
-        project, _ , timeline = project_with_case_and_wells
+        project, _, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
             "SIMEVENTS 1.2\n"
