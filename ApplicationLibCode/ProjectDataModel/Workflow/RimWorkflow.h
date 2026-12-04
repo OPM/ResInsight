@@ -58,7 +58,7 @@ public:
     struct RunSource
     {
         QStringList baseArgs{};
-        QString     extraPythonPath{};
+        QString     pythonModuleDirectory{};
     };
 
     RimWorkflow();

@@ -31,6 +31,7 @@
 #include "cafPdmDefaultObjectFactory.h"
 #include "cafPdmUiCommandSystemProxy.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -570,6 +571,19 @@ TEST( RimWorkflowHelperProcess, invalidResultKeepsTaskAndField )
 
     EXPECT_FALSE( RimWorkflowHelperProcess::invalidResult( R"({"status": "ok"})" ).has_value() );
     EXPECT_FALSE( RimWorkflowHelperProcess::invalidResult( "Traceback ..." ).has_value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowHelperProcess, runEnvironmentIdentifiesResInsightInstance )
+{
+    const QString moduleDirectory = QDir::toNativeSeparators( "/tmp/workflow_folder" );
+
+    const QProcessEnvironment env = RimWorkflowHelperProcess::runEnvironment( "/tmp/workflow_folder", 50123 );
+    EXPECT_EQ( "50123", env.value( "RESINSIGHT_GRPC_PORT" ) );
+    EXPECT_EQ( QCoreApplication::applicationFilePath(), env.value( "RESINSIGHT_EXECUTABLE" ) );
+    EXPECT_TRUE( env.value( "PYTHONPATH" ).startsWith( moduleDirectory ) );
 }
 
 //--------------------------------------------------------------------------------------------------

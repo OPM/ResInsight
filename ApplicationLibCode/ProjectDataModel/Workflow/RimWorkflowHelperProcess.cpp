@@ -21,6 +21,7 @@
 #include "RimWorkflow.h"
 #include "RimWorkflowSchemaTools.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QJsonDocument>
 #include <QProcess>
@@ -34,13 +35,13 @@ constexpr int startTimeoutMs = 10000;
 ///
 //--------------------------------------------------------------------------------------------------
 std::expected<QJsonObject, QString>
-    RimWorkflowHelperProcess::runSync( const QStringList& args, const QByteArray& stdinData, int timeoutMs, const QString& extraPythonPath )
+    RimWorkflowHelperProcess::runSync( const QStringList& args, const QByteArray& stdinData, int timeoutMs, const QString& pythonModuleDirectory )
 {
     const QString python = RimWorkflow::findPythonExecutable();
     if ( python.isEmpty() ) return std::unexpected( "No usable Python interpreter found" );
 
     QProcess process;
-    process.setProcessEnvironment( environment( extraPythonPath ) );
+    process.setProcessEnvironment( environment( pythonModuleDirectory ) );
     process.start( python, helperArguments( args ) );
     if ( !process.waitForStarted( startTimeoutMs ) ) return std::unexpected( QString( "Could not launch '%1'" ).arg( python ) );
 
@@ -67,16 +68,27 @@ QStringList RimWorkflowHelperProcess::helperArguments( const QStringList& args )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// The process environment, with an extra folder in front of PYTHONPATH (to import workflow-local modules)
+/// The process environment, with pythonModuleDirectory in front of PYTHONPATH (to import workflow-local modules)
 //--------------------------------------------------------------------------------------------------
-QProcessEnvironment RimWorkflowHelperProcess::environment( const QString& extraPythonPath )
+QProcessEnvironment RimWorkflowHelperProcess::environment( const QString& pythonModuleDirectory )
 {
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    if ( extraPythonPath.isEmpty() ) return env;
+    if ( pythonModuleDirectory.isEmpty() ) return env;
 
     const QString existing = env.value( "PYTHONPATH" );
-    const QString path     = QDir::toNativeSeparators( extraPythonPath );
+    const QString path     = QDir::toNativeSeparators( pythonModuleDirectory );
     env.insert( "PYTHONPATH", existing.isEmpty() ? path : path + QDir::listSeparator() + existing );
+    return env;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The environment for a workflow run, telling the tasks which ResInsight instance launched them
+//--------------------------------------------------------------------------------------------------
+QProcessEnvironment RimWorkflowHelperProcess::runEnvironment( const QString& pythonModuleDirectory, int grpcPort )
+{
+    QProcessEnvironment env = environment( pythonModuleDirectory );
+    env.insert( "RESINSIGHT_GRPC_PORT", QString::number( grpcPort ) );
+    env.insert( "RESINSIGHT_EXECUTABLE", QCoreApplication::applicationFilePath() );
     return env;
 }
 

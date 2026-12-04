@@ -482,7 +482,7 @@ void RimWorkflowJob::runJob()
     const QStringList args = RimWorkflowHelperProcess::helperArguments(
         runSource->baseArgs + QStringList{ "--input", inputPath, "--grpc-port", QString::number( port.value() ), "--run-id", m_runId } );
 
-    QProcessEnvironment env   = RimWorkflowHelperProcess::environment( runSource->extraPythonPath );
+    QProcessEnvironment env   = RimWorkflowHelperProcess::runEnvironment( runSource->pythonModuleDirectory, port.value() );
     const QString       label = workflow->uiName() + " / " + m_name();
 
     m_runner                                    = new RiuWorkflowJobRunner( label, RiuMainWindow::instance() );
