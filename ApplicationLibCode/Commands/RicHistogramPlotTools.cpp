@@ -34,6 +34,7 @@
 #include "RiaColorTables.h"
 #include "RiaGuiApplication.h"
 
+#include "RiuDockWidgetTools.h"
 #include "RiuPlotMainWindow.h"
 #include "RiuPlotMainWindowTools.h"
 
@@ -288,6 +289,28 @@ std::set<std::pair<RifEclipseSummaryAddress, QDateTime>> RicHistogramPlotTools::
     }
 
     return foundVectors;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::set<RimHistogramMultiPlot*> RicHistogramPlotTools::selectedHistogramMultiPlots()
+{
+    std::set<RimHistogramMultiPlot*> plots;
+
+    auto selectedTreeViewItems = RiuDockWidgetTools::selectedItemsInTreeView( RiuDockWidgetTools::plotMainWindowPlotsTreeName() );
+    for ( auto item : selectedTreeViewItems )
+    {
+        if ( auto object = dynamic_cast<caf::PdmObjectHandle*>( item ) )
+        {
+            if ( auto multiPlot = object->firstAncestorOrThisOfType<RimHistogramMultiPlot>() )
+            {
+                plots.insert( multiPlot );
+            }
+        }
+    }
+
+    return plots;
 }
 
 //--------------------------------------------------------------------------------------------------

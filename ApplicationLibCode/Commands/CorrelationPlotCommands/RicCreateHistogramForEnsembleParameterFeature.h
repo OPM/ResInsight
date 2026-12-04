@@ -20,7 +20,10 @@
 
 #include "cafCmdFeature.h"
 
+#include <vector>
+
 class RimParameterResultCrossPlot;
+class RimSummaryEnsembleParameter;
 
 //==================================================================================================
 ///
@@ -34,5 +37,6 @@ private:
     void onActionTriggered( bool isChecked ) override;
     void setupActionLook( QAction* actionToSetup ) override;
 
-    static RimParameterResultCrossPlot* selectedCrossPlot();
+    static RimParameterResultCrossPlot*              selectedCrossPlot();
+    static std::vector<RimSummaryEnsembleParameter*> selectedEnsembleParameters();
 };
