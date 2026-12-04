@@ -77,6 +77,7 @@ public:
 
     std::pair<double, double> minMaxAnglesTopBottom( bool ignoreZ = false ) const;
     std::pair<double, double> minMaxAnglesSides() const;
+    double                    maxPillarDeviation() const;
 
     cvf::BoundingBox boundingBox() const;
 
