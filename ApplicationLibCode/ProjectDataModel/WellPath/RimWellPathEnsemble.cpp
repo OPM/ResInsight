@@ -287,6 +287,12 @@ const RigWellPath* RimWellPathEnsemble::realizationGeometry( const RimEclipseCas
     }
 
     storeRealizationGeometry( eclipseCase, geometry.value() );
+
+    // The geometry of a realization added or reloaded after compute() can extend beyond the perforation interval. The
+    // completion export and the visualization get the geometry before reading the interval, so they use the
+    // extended interval.
+    includeInPerforationInterval( *geometry.value() );
+
     return geometry.value().p();
 }
 
@@ -644,6 +650,26 @@ void RimWellPathEnsemble::updatePerforationInterval()
 
     perforation->setStartAndEndMD( startMD, endMD );
     perforation->setCellFilter( m_perforationFilter() );
+    perforation->updateConnectedEditors();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Extend the perforation interval to cover the geometry. The interval is never reduced, as a longer interval is
+/// clipped to the geometry of each realization, and it is set to cover all realizations by compute().
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::includeInPerforationInterval( const RigWellPath& geometry ) const
+{
+    auto perforation = m_perforationInterval();
+    if ( !perforation ) return;
+
+    const auto mds = geometry.uniqueMeasuredDepths();
+    if ( mds.empty() ) return;
+
+    const double startMD = std::min( perforation->startMD(), mds.front() );
+    const double endMD   = std::max( perforation->endMD(), mds.back() );
+    if ( startMD == perforation->startMD() && endMD == perforation->endMD() ) return;
+
+    perforation->setStartAndEndMD( startMD, endMD );
     perforation->updateConnectedEditors();
 }
 
