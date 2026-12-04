@@ -488,8 +488,8 @@ std::vector<size_t> RigCell::allNeighborMainGridCellIndexes() const
 //--------------------------------------------------------------------------------------------------
 bool RigCell::isConcave() const
 {
-    auto cornersTop = faceCorners( cvf::StructGridInterface::POS_K );
-    auto cornersBot = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto cornersTop = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto cornersBot = faceCorners( cvf::StructGridInterface::POS_K );
 
     for ( auto& corners : { cornersTop, cornersBot } )
     {
@@ -517,8 +517,8 @@ bool RigCell::isConcave() const
 //--------------------------------------------------------------------------------------------------
 std::pair<double, double> RigCell::minMaxAnglesTopBottom( bool ignoreZ ) const
 {
-    auto cornersTop    = faceCorners( cvf::StructGridInterface::POS_K );
-    auto cornersBottom = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto cornersTop    = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto cornersBottom = faceCorners( cvf::StructGridInterface::POS_K );
 
     auto [minAngle, maxAngle]             = RigCellGeometryTools::minMaxFaceAngles( cornersTop, ignoreZ );
     auto [minAngleBottom, maxAngleBottom] = RigCellGeometryTools::minMaxFaceAngles( cornersBottom, ignoreZ );
@@ -555,8 +555,8 @@ bool RigCell::isCollapsedVertically() const
 
     // map from top to bottom inside cell
     const auto& cornerMap     = cvf::StructGridInterface::oppositeFaceVertexIndexMap();
-    auto        cornersTop    = faceCorners( cvf::StructGridInterface::POS_K );
-    auto        cornersBottom = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto        cornersTop    = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto        cornersBottom = faceCorners( cvf::StructGridInterface::POS_K );
     for ( size_t i = 0; i < 4; i++ )
     {
         if ( isNear( cornersTop[i], cornersBottom[cornerMap[i]], collapsedThreshold ) )
@@ -565,4 +565,21 @@ bool RigCell::isCollapsedVertically() const
         }
     }
     return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+//
+//--------------------------------------------------------------------------------------------------
+double RigCell::maxPillarDeviation() const
+{
+    auto        cornersTop    = faceCorners( cvf::StructGridInterface::NEG_K );
+    auto        cornersBottom = faceCorners( cvf::StructGridInterface::POS_K );
+    const auto& cornerMap     = cvf::StructGridInterface::oppositeFaceVertexIndexMap();
+    double      maxDev        = 0.0;
+    for ( size_t i = 0; i < 4; i++ )
+    {
+        double angle = RigCellGeometryTools::pillarAngle( cornersTop[i], cornersBottom[cornerMap[i]] );
+        maxDev       = std::max( maxDev, angle );
+    }
+    return maxDev;
 }

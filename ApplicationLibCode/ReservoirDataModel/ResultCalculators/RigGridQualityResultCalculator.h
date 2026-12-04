@@ -27,6 +27,7 @@
 #include <vector>
 
 class RigCell;
+class RigActiveCellInfo;
 
 //==================================================================================================
 ///
@@ -44,6 +45,8 @@ public:
 private:
     static int faulted( const RigCell& cell );
     static int negativeThickness( const RigCell& cell );
+    static int isIsolated( const RigCell& cell, const RigActiveCellInfo* activeCellInfo );
+    static int hasGapBelow( const RigCell& cell );
 
     static RigEclipseResultAddress createDoubleAddress( QString resultName );
     static RigEclipseResultAddress createIntegerAddress( QString resultName );
