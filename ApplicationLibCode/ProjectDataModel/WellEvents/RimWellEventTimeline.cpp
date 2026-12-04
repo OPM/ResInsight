@@ -510,7 +510,8 @@ bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
         RimProject::current()->scheduleCreateDisplayModelAndRedrawAllViews();
     }
 
-    return anyEventApplied;
+    // Events without well-state changes (e.g. production data keywords) are valid input
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------

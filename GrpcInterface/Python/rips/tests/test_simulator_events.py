@@ -3227,6 +3227,18 @@ class TestSimulatorEventsIntegration:
         assert settings.reference_depth_for_export == 1000
         assert settings.well_type_for_export == "OIL"
 
+    def test_set_timestamp_with_only_keyword_events(self, project_with_case_and_wells):
+        project, _ , timeline = project_with_case_and_wells
+        well = project.well_paths()[0]
+        document = parse_simulator_events(
+            "SIMEVENTS 1.2\n"
+            f'WELL "{well.name}"\n'
+            "  2019-01-01 WCONHIST STATUS=OPEN CMODE=ORAT ORAT=100\n"
+        )
+        apply_simulator_events_document(document, timeline, project)
+
+        timeline.set_timestamp(timestamp="2019-01-05")
+
     def test_restart_truncates_generated_schedule(self, project_with_case_and_wells):
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]

@@ -879,7 +879,8 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_setTimestamp
 
     if ( !success )
     {
-        return std::unexpected( QString( "No events were applied up to date: %1" ).arg( date.toString( Qt::ISODate ) ) );
+        return std::unexpected(
+            QString( "Unable to set timestamp %1: the event timeline has no well path collection." ).arg( date.toString( Qt::ISODate ) ) );
     }
 
     return nullptr; // Return nullptr on success (no specific object to return)
