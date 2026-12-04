@@ -260,6 +260,35 @@ def test_deleting_cell_filter_uses_default_geometry(rips_instance, initialize_te
         assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
 
 
+def test_static_cell_filter_ignores_time_step(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+
+    # The time step is only used by dynamic filters, so a value out of range is ignored
+    for time_step in [1000, -1]:
+        well_path.time_step = time_step
+        well_path.update()
+        well_path.compute()
+
+        well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+        assert well_path.is_computed
+
+
+def test_dynamic_cell_filter_rejects_time_step_out_of_range(
+    rips_instance, initialize_test
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    zone.add_property_filter(result_variable="SOIL", result_type="DYNAMIC_NATIVE")
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+
+    well_path.time_step = 1000
+    well_path.update()
+    with pytest.raises(rips.RipsError, match="Time step 1000 is out of range"):
+        well_path.compute()
+
+
 def _compdat_lines(folder):
     lines = []
     for file_name in sorted(glob.glob(os.path.join(folder, "*"))):
