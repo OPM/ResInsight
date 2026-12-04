@@ -191,6 +191,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RifInpExportTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RifGridCalculationIO-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimCellFilter-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigPerforationCellFilterEvaluator-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimStatisticsContourMap-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimGridCalculation-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RifSummaryCalculationIO-Test.cpp
