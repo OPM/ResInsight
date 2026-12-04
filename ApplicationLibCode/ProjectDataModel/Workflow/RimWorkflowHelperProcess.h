@@ -39,6 +39,7 @@ std::expected<QJsonObject, QString>
 
 QStringList                         helperArguments( const QStringList& args );
 QProcessEnvironment                 environment( const QString& extraPythonPath );
+QProcessEnvironment                 runEnvironment( const QString& extraPythonPath, int grpcPort );
 std::expected<QJsonObject, QString> parseOutput( int exitCode, const QByteArray& standardOutput, const QByteArray& standardError );
 
 // The `{"status": "invalid", "error": {...}}` document printed on stdout, if any. parseOutput()

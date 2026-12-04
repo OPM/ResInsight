@@ -419,7 +419,10 @@ register it in `createBinding()`.
 4. `RiuWorkflowJobRunner` starts the helper with
    `--input <tmp>/input.yaml --grpc-port <N> --run-id <id>`. The helper
    connects to ResInsight, resolves refs, and runs the workflow through
-   `taskmaestro.Runner`.
+   `taskmaestro.Runner`. Tasks can read `RESINSIGHT_GRPC_PORT` (the port of
+   the ResInsight instance that started the run) and `RESINSIGHT_EXECUTABLE`
+   from the environment; `rips.Instance.find()` uses the port, so tasks
+   connect to the launching instance.
 5. The helper emits newline-delimited JSON events. Task state events update
    the job and the colours of the graph nodes; everything else goes to the
    log. Cancel terminates the process.
