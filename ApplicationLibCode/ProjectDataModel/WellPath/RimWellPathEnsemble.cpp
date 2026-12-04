@@ -515,7 +515,7 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
     if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
         return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );
     if ( m_fraction() < 0.0 || m_fraction() > 1.0 ) return std::unexpected( "The fraction must be in the range [0, 1]" );
-    if ( m_timeStep() < 0 ) return std::unexpected( "The time step must be zero or positive" );
+    if ( m_cellFilter()->isDynamic() && m_timeStep() < 0 ) return std::unexpected( "The time step must be zero or positive" );
     if ( geometryDefinition()->activeWellTargets( false ).size() < 2 )
         return std::unexpected( "The well path needs at least two well targets" );
 
@@ -532,12 +532,18 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
     const RigEclipseCaseData* caseData = eclipseCase->eclipseCaseData();
     if ( !caseData || !caseData->mainGrid() ) return std::unexpected( "Grid is not loaded" );
 
-    const size_t timeStepCount = static_cast<size_t>( std::max( eclipseCase->timeStepStrings().size(), qsizetype( 1 ) ) );
-    if ( static_cast<size_t>( m_timeStep() ) >= timeStepCount )
-        return std::unexpected( QString( "Time step %1 is out of range" ).arg( m_timeStep() ) );
+    // A static filter does not depend on the time step, and the time step is hidden in the UI
+    size_t timeStep = 0;
+    if ( m_cellFilter()->isDynamic() )
+    {
+        const size_t timeStepCount = static_cast<size_t>( std::max( eclipseCase->timeStepStrings().size(), qsizetype( 1 ) ) );
+        if ( m_timeStep() < 0 || static_cast<size_t>( m_timeStep() ) >= timeStepCount )
+            return std::unexpected( QString( "Time step %1 is out of range" ).arg( m_timeStep() ) );
+        timeStep = static_cast<size_t>( m_timeStep() );
+    }
 
     // Evaluating the filter can load results into the case, which is not part of the observable state of the case
-    auto visibility = m_cellFilter()->computeReservoirCellVisibility( const_cast<RimEclipseCase*>( eclipseCase ), m_timeStep() );
+    auto visibility = m_cellFilter()->computeReservoirCellVisibility( const_cast<RimEclipseCase*>( eclipseCase ), timeStep );
     if ( visibility.isNull() ) return std::unexpected( "Could not evaluate the cell filter" );
 
     const auto             anchor   = geometryDefinition()->anchorPointXyz();
