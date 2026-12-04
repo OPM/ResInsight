@@ -14,6 +14,7 @@ The helper:
 from __future__ import annotations
 
 import json
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -145,10 +146,19 @@ def run_workflow(
 
     import rips
 
-    instance = rips.Instance.find(start_port=grpc_port, end_port=grpc_port + 1)
-    if instance is None:
-        _emit("error", message=f"Could not connect to ResInsight on port {grpc_port}")
+    # Connect to exactly this port. Instance.find() would scan RESINSIGHT_GRPC_PORT..+20 when the
+    # variable is set, and could pick up a different ResInsight instance.
+    try:
+        instance = rips.Instance(port=grpc_port)
+    except rips.RipsError as exc:
+        _emit(
+            "error",
+            message=f"Could not connect to ResInsight on port {grpc_port}: {exc}",
+        )
         return 1
+
+    # Tasks connecting to ResInsight on their own must find the instance that launched the run
+    os.environ["RESINSIGHT_GRPC_PORT"] = str(grpc_port)
     _emit("connected", port=grpc_port)
 
     raw_input = yaml.safe_load(input_path.read_text()) or {}

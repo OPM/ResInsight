@@ -21,6 +21,7 @@
 #include "RimWorkflow.h"
 #include "RimWorkflowSchemaTools.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QJsonDocument>
 #include <QProcess>
@@ -77,6 +78,17 @@ QProcessEnvironment RimWorkflowHelperProcess::environment( const QString& extraP
     const QString existing = env.value( "PYTHONPATH" );
     const QString path     = QDir::toNativeSeparators( extraPythonPath );
     env.insert( "PYTHONPATH", existing.isEmpty() ? path : path + QDir::listSeparator() + existing );
+    return env;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The environment for a workflow run, telling the tasks which ResInsight instance launched them
+//--------------------------------------------------------------------------------------------------
+QProcessEnvironment RimWorkflowHelperProcess::runEnvironment( const QString& extraPythonPath, int grpcPort )
+{
+    QProcessEnvironment env = environment( extraPythonPath );
+    env.insert( "RESINSIGHT_GRPC_PORT", QString::number( grpcPort ) );
+    env.insert( "RESINSIGHT_EXECUTABLE", QCoreApplication::applicationFilePath() );
     return env;
 }
 
