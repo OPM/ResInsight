@@ -7,11 +7,25 @@ resolution and progress reporting for the `run` subcommand in isolation.
 from __future__ import annotations
 
 import json
+import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 pytest.importorskip("taskmaestro")
+
+
+@pytest.fixture(autouse=True)
+def _restore_grpc_port_env() -> Iterator[None]:
+    """run_workflow() exports RESINSIGHT_GRPC_PORT to os.environ; restore it so the value
+    does not leak into later tests that launch or find ResInsight."""
+    saved = os.environ.get("RESINSIGHT_GRPC_PORT")
+    yield
+    if saved is None:
+        os.environ.pop("RESINSIGHT_GRPC_PORT", None)
+    else:
+        os.environ["RESINSIGHT_GRPC_PORT"] = saved
 
 
 def test_strip_refs_drops_references_and_lists_holding_them() -> None:
@@ -290,7 +304,7 @@ def test_run_helper_emits_progress_without_grpc(
     )
     input_path = tmp_path / "input.yaml"
     input_path.write_text("{}\n")
-    monkeypatch.setattr(rips.Instance, "find", lambda **kwargs: object())
+    monkeypatch.setattr(rips, "Instance", lambda **kwargs: object())
 
     assert run_workflow(tmp_path, input_path, 1234, "run-456") == 0
     events = [
@@ -305,3 +319,32 @@ def test_run_helper_emits_progress_without_grpc(
         ("done", "completed"),
     ]
     assert all(event["run_id"] == "run-456" for event in events)
+
+
+def test_run_helper_exports_grpc_port_to_tasks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import rips
+    from rips.taskmaestro_helper.run import run_workflow
+
+    port_file = tmp_path / "port.txt"
+    (tmp_path / "port_pipeline.py").write_text(
+        "import os\n"
+        "from pathlib import Path\n"
+        "from taskmaestro import EmptyConfig, ExecutionContext, Task\n"
+        "class RecordPort(Task[EmptyConfig, EmptyConfig]):\n"
+        "    name = 'record_port'\n"
+        "    def run(self, input: EmptyConfig, ctx: ExecutionContext) -> EmptyConfig:\n"
+        f"        Path({str(port_file)!r}).write_text(os.environ['RESINSIGHT_GRPC_PORT'])\n"
+        "        return EmptyConfig()\n"
+    )
+    (tmp_path / "workflow.yaml").write_text(
+        "workflow:\n  name: port_test\n  tasks:\n    - task: port_pipeline.RecordPort\n"
+    )
+    input_path = tmp_path / "input.yaml"
+    input_path.write_text("{}\n")
+    monkeypatch.delenv("RESINSIGHT_GRPC_PORT", raising=False)
+    monkeypatch.setattr(rips, "Instance", lambda **kwargs: object())
+
+    assert run_workflow(tmp_path, input_path, 50123) == 0
+    assert port_file.read_text() == "50123"

@@ -1228,7 +1228,7 @@ std::expected<RimWorkflow::RunSource, QString> RimWorkflow::prepareRunSource( co
     if ( m_source == Source::YamlDirectory && !isDirty() )
     {
         if ( workflowDirectory().isEmpty() ) return std::unexpected( "The workflow has no folder" );
-        return RunSource{ .baseArgs = { "run", workflowDirectory() }, .extraPythonPath = workflowDirectory() };
+        return RunSource{ .baseArgs = { "run", workflowDirectory() }, .pythonModuleDirectory = workflowDirectory() };
     }
 
     if ( runDirectory.isEmpty() ) return std::unexpected( "No folder to write the edited workflow to" );
@@ -1237,7 +1237,7 @@ std::expected<RimWorkflow::RunSource, QString> RimWorkflow::prepareRunSource( co
                                                      RimWorkflowHelperProcess::defaultTimeoutMs,
                                                      m_sourceDirectory );
     if ( !output ) return std::unexpected( output.error() );
-    return RunSource{ .baseArgs = { "run", runDirectory }, .extraPythonPath = m_sourceDirectory };
+    return RunSource{ .baseArgs = { "run", runDirectory }, .pythonModuleDirectory = m_sourceDirectory };
 }
 
 //--------------------------------------------------------------------------------------------------

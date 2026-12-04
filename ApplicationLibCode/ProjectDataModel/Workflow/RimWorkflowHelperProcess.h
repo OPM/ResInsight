@@ -34,11 +34,14 @@ namespace RimWorkflowHelperProcess
 {
 constexpr int defaultTimeoutMs = 60000;
 
-std::expected<QJsonObject, QString>
-    runSync( const QStringList& args, const QByteArray& stdinData = {}, int timeoutMs = defaultTimeoutMs, const QString& extraPythonPath = {} );
+std::expected<QJsonObject, QString> runSync( const QStringList& args,
+                                             const QByteArray&  stdinData             = {},
+                                             int                timeoutMs             = defaultTimeoutMs,
+                                             const QString&     pythonModuleDirectory = {} );
 
 QStringList                         helperArguments( const QStringList& args );
-QProcessEnvironment                 environment( const QString& extraPythonPath );
+QProcessEnvironment                 environment( const QString& pythonModuleDirectory );
+QProcessEnvironment                 runEnvironment( const QString& pythonModuleDirectory, int grpcPort );
 std::expected<QJsonObject, QString> parseOutput( int exitCode, const QByteArray& standardOutput, const QByteArray& standardError );
 
 // The `{"status": "invalid", "error": {...}}` document printed on stdout, if any. parseOutput()
