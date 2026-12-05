@@ -28,6 +28,7 @@
 #include <QDateTime>
 #include <QString>
 
+#include <expected>
 #include <set>
 #include <vector>
 
@@ -114,8 +115,9 @@ public:
     // Get count
     size_t eventCount() const;
 
-    // Apply events up to a given date (creates actual completions from event data)
-    bool applyEventsUpToDate( const QDateTime& date );
+    // Apply events up to a given date (creates actual completions from event data).
+    // Returns an error if events failed to apply and none could be applied.
+    std::expected<void, QString> applyEventsUpToDate( const QDateTime& date );
 
     // Get the last applied timestamp (returns invalid QDateTime if no timestamp was set)
     QDateTime lastAppliedTimestamp() const;
@@ -127,7 +129,8 @@ protected:
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
 
 private:
-    bool applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event );
+    // Returns true if applied, false if the event is not applicable, and an error if applying failed
+    std::expected<bool, QString> applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event );
 
     bool applySegmentEvent( const RimWellEventSegment& event, RimWellPath& wellPath );
     bool applyPerfEvent( const RimWellEventPerf& event, RimWellPath& wellPath );
