@@ -18,6 +18,8 @@
 
 #include "RimWellEventTimeline.h"
 
+#include "RiaLogging.h"
+
 #include "RimKeywordEvent.h"
 #include "RimWellEvent.h"
 #include "RimWellEventControl.h"
@@ -471,7 +473,7 @@ size_t RimWellEventTimeline::eventCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
+std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 {
     // Store the timestamp for later use in schedule generation
     m_lastAppliedTimestamp = date;
@@ -481,23 +483,29 @@ bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 
     if ( eventsToApply.empty() )
     {
-        return true; // Nothing to apply is not an error
+        return {}; // Nothing to apply is not an error
     }
 
     // Get the well path collection from the parent hierarchy
     auto* wellPathCollection = firstAncestorOrThisOfType<RimWellPathCollection>();
     if ( !wellPathCollection )
     {
-        return false;
+        return std::unexpected( QString( "The event timeline has no well path collection." ) );
     }
 
-    bool anyEventApplied = false;
+    bool    anyEventApplied = false;
+    QString firstFailure;
 
     // Apply each event based on its type
     for ( RimWellEvent* event : eventsToApply )
     {
-        bool success = applyEvent( wellPathCollection, event );
-        if ( success )
+        auto result = applyEvent( wellPathCollection, event );
+        if ( !result )
+        {
+            RiaLogging::warning( result.error().toStdString() );
+            if ( firstFailure.isEmpty() ) firstFailure = result.error();
+        }
+        else if ( result.value() )
         {
             anyEventApplied = true;
         }
@@ -510,16 +518,51 @@ bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
         RimProject::current()->scheduleCreateDisplayModelAndRedrawAllViews();
     }
 
-    return anyEventApplied;
+    // Events that are not applicable (e.g. production data keywords) are valid input. Only report an error
+    // if events failed and nothing could be applied.
+    if ( !anyEventApplied && !firstFailure.isEmpty() )
+    {
+        return std::unexpected( firstFailure );
+    }
+
+    return {};
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event )
+std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event )
 {
+    // Only events that modify well state need a well path. Others, such as schedule-level keywords, are not applicable.
+    switch ( event->eventType() )
+    {
+        case RimWellEvent::EventType::PERF:
+        case RimWellEvent::EventType::VALVE:
+        case RimWellEvent::EventType::SEGMENT:
+        case RimWellEvent::EventType::WELLSPEC:
+            break;
+        default:
+            return false;
+    }
+
     // Find the well path by name
-    if ( RimWellPath* wellPath = wellPathCollection->wellPathByName( event->wellName() ) )
+    RimWellPath* wellPath = wellPathCollection->wellPathByName( event->wellName() );
+    if ( !wellPath )
+    {
+        const QString date = event->eventDate().date().toString( Qt::ISODate );
+        if ( event->wellName().isEmpty() )
+        {
+            return std::unexpected( QString( "Event at %1 has no well path." ).arg( date ) );
+        }
+        return std::unexpected( QString( "Well path '%1' not found for event at %2." ).arg( event->wellName(), date ) );
+    }
+
+    auto toResult = [&event]( bool applied ) -> std::expected<bool, QString>
+    {
+        if ( !applied ) return std::unexpected( QString( "Unable to apply event for well '%1'." ).arg( event->wellName() ) );
+        return true;
+    };
+
     {
         switch ( event->eventType() )
         {
@@ -527,7 +570,7 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
             {
                 if ( auto* perfEvent = dynamic_cast<RimWellEventPerf*>( event ) )
                 {
-                    return applyPerfEvent( *perfEvent, *wellPath );
+                    return toResult( applyPerfEvent( *perfEvent, *wellPath ) );
                 }
                 break;
             }
@@ -535,7 +578,7 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
             {
                 if ( auto* segmentEvent = dynamic_cast<RimWellEventSegment*>( event ) )
                 {
-                    return applySegmentEvent( *segmentEvent, *wellPath );
+                    return toResult( applySegmentEvent( *segmentEvent, *wellPath ) );
                 }
                 break;
             }
@@ -543,7 +586,7 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
             {
                 if ( auto* valveEvent = dynamic_cast<RimWellEventValve*>( event ) )
                 {
-                    return applyValveEvent( *valveEvent, *wellPath );
+                    return toResult( applyValveEvent( *valveEvent, *wellPath ) );
                 }
                 break;
             }
@@ -551,7 +594,7 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
             {
                 if ( auto* wellSpecEvent = dynamic_cast<RimWellEventWellSpec*>( event ) )
                 {
-                    return applyWellSpecEvent( *wellSpecEvent, *wellPath );
+                    return toResult( applyWellSpecEvent( *wellSpecEvent, *wellPath ) );
                 }
                 break;
             }
@@ -563,7 +606,7 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
         }
     }
 
-    return false;
+    return false; // Not applicable
 }
 
 //--------------------------------------------------------------------------------------------------
