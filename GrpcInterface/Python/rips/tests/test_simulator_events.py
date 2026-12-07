@@ -12,6 +12,7 @@ automatically when no instance is available.
 
 import datetime
 import os
+import re
 import runpy
 import subprocess
 import sys
@@ -37,7 +38,7 @@ from rips.simulator_events import (  # noqa: E402
 
 SAMPLE = """\
 # A comment line
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 UNIT METRIC
 
 DATE     A1_STARTUP = 2018-01-01
@@ -67,7 +68,6 @@ class FakeCompletionSettings:
         self.allow_well_cross_flow = True
         self.reference_depth_for_export = None
         self.well_type_for_export = "OIL"
-        self.pressure_drop = "HF-"
 
 
 class FakeSegmentInterval:
@@ -95,6 +95,11 @@ class FakeSegmentCollection:
         self.update_calls = 0
         self.reference_md_type = "GridEntryPoint"
         self.user_defined_reference_md = 0.0
+        self.pressure_drop = "HF-"
+        self.length_and_depth = "ABS"
+        self.compsegs_segment_number = "AssignedBySimulator"
+        self.single_segment_before_first_perforation = False
+        self.single_segment_after_last_perforation = False
 
     def add_segment_interval(self, **kwargs):
         self.segment_interval_calls.append(kwargs)
@@ -227,6 +232,7 @@ class FakeTimeline:
         self.valve_calls = []
         self.state_calls = []
         self.wellspec_calls = []
+        self.segment_spec_calls = []
         self.schedule_keyword_calls = []
         self.raw_text_calls = []
         self.insert_date_calls = []
@@ -263,6 +269,10 @@ class FakeTimeline:
         self.wellspec_calls.append(kwargs)
         return self._new_event()
 
+    def add_segment_spec_event(self, **kwargs):
+        self.segment_spec_calls.append(kwargs)
+        return self._new_event()
+
     def add_keyword_event(self, **kwargs):
         self.schedule_keyword_calls.append(kwargs)
         return self._new_event()
@@ -284,7 +294,7 @@ class FakeTimeline:
 class TestParsing:
     def test_header_and_unit(self):
         doc = parse_simulator_events(SAMPLE)
-        assert doc.version == "1.2"
+        assert doc.version == "1.3"
         assert doc.unit_system == "METRIC"
 
     @pytest.mark.parametrize("with_filter", [False, True])
@@ -337,7 +347,7 @@ class TestParsing:
 
     def test_quoted_filter_value_is_single_attribute(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             '  2018-01-01 PERFORATION MDSTART=1 MDEND=2 FILTER="SOIL > 0.8 AND PERMX > 200"\n'
         )
         doc = parse_simulator_events(text)
@@ -348,7 +358,7 @@ class TestParsing:
 
     def test_comment_attribute_is_preserved(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             '  2018-01-01 WCONHIST STATUS=OPEN COMMENT="Startup target"\n'
         )
         event = parse_simulator_events(text).wells[0].events[0]
@@ -357,7 +367,7 @@ class TestParsing:
 
     def test_trailing_comment_ignored_but_not_inside_quotes(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             '  2018-01-01 WCONHIST NOTE="a # b" CMODE=ORAT  # trailing comment\n'
         )
         doc = parse_simulator_events(text)
@@ -366,13 +376,13 @@ class TestParsing:
         assert "CMODE" in attrs
 
     def test_iso_date_literal_event(self):
-        text = 'SIMEVENTS 1.2\nWELL "W"\n  2020-12-31 PERFORATION MDSTART=1 MDEND=2\n'
+        text = 'SIMEVENTS 1.3\nWELL "W"\n  2020-12-31 PERFORATION MDSTART=1 MDEND=2\n'
         doc = parse_simulator_events(text)
         assert doc.wells[0].events[0].event_date == datetime.datetime(2020, 12, 31)
 
     def test_negative_offset(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2018-01-10\n"
+            "SIMEVENTS 1.3\nDATE START = 2018-01-10\n"
             'WELL "W"\n  START - 5d PERFORATION MDSTART=1 MDEND=2\n'
         )
         doc = parse_simulator_events(text)
@@ -380,14 +390,14 @@ class TestParsing:
 
     def test_minus_after_iso_date(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n  2018-01-01 - 5d PERFORATION MDSTART=1 MDEND=2\n'
+            'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 - 5d PERFORATION MDSTART=1 MDEND=2\n'
         )
         doc = parse_simulator_events(text)
         assert doc.wells[0].events[0].event_date == datetime.datetime(2017, 12, 27)
 
     def test_signed_operand_in_date_declaration(self):
         """An operand may carry its own sign: '+ -2d' subtracts (issue #14639)."""
-        text = "SIMEVENTS 1.2\nDATE STARTUP = 2026-08-28 + -2d\n"
+        text = "SIMEVENTS 1.3\nDATE STARTUP = 2026-08-28 + -2d\n"
         doc = parse_simulator_events(text)
         assert doc.variables["STARTUP"].value == datetime.datetime(2026, 8, 26)
 
@@ -402,12 +412,12 @@ class TestParsing:
             ("- 2d", datetime.datetime(2026, 8, 26)),
             ("-2d", datetime.datetime(2026, 8, 26)),
         ):
-            doc = parse_simulator_events(f"SIMEVENTS 1.2\nDATE S = 2026-08-28 {expr}\n")
+            doc = parse_simulator_events(f"SIMEVENTS 1.3\nDATE S = 2026-08-28 {expr}\n")
             assert doc.variables["S"].value == expected, expr
 
     def test_signed_operand_on_event_line_and_duration(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2018-01-01\nDURATION RAMP = 5d + -2d\n"
+            "SIMEVENTS 1.3\nDATE START = 2018-01-01\nDURATION RAMP = 5d + -2d\n"
             'WELL "W"\n  START + RAMP + -1d PERFORATION MDSTART=1 MDEND=2\n'
         )
         doc = parse_simulator_events(text)
@@ -416,7 +426,7 @@ class TestParsing:
 
     def test_signed_operand_in_insert_date_until(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             '2024-01-01 + -1d INSERT_DATE EVERY=1d UNTIL="2024-01-05 + -2d"\n'
         )
         doc = parse_simulator_events(text)
@@ -430,13 +440,13 @@ class TestParsing:
     def test_unitless_offset_is_rejected(self):
         """Every duration needs a unit; bare day counts are no longer accepted."""
         with pytest.raises(SimulatorEventsParseError, match="a unit is required"):
-            parse_simulator_events("SIMEVENTS 1.2\nDATE S = 2026-08-28 + -2\n")
+            parse_simulator_events("SIMEVENTS 1.3\nDATE S = 2026-08-28 + -2\n")
         with pytest.raises(SimulatorEventsParseError, match="a unit is required"):
-            parse_simulator_events("SIMEVENTS 1.2\nDATE S = 2026-08-28 + 2.5\n")
+            parse_simulator_events("SIMEVENTS 1.3\nDATE S = 2026-08-28 + 2.5\n")
 
     def test_offset_chain_with_duration_variable(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2018-01-01\nDURATION RAMP = 5d\n"
+            "SIMEVENTS 1.3\nDATE START = 2018-01-01\nDURATION RAMP = 5d\n"
             'WELL "W"\n  START + RAMP - 2d PERFORATION MDSTART=1 MDEND=2\n'
         )
         doc = parse_simulator_events(text)
@@ -445,12 +455,12 @@ class TestParsing:
     def test_duration_declaration_days_suffix_rejected(self):
         for suffix in ("", " DAYS", " days"):
             with pytest.raises(SimulatorEventsParseError):
-                parse_simulator_events(f"SIMEVENTS 1.2\nDURATION X = 5{suffix}\n")
+                parse_simulator_events(f"SIMEVENTS 1.3\nDURATION X = 5{suffix}\n")
         with pytest.raises(SimulatorEventsParseError, match="DAYS suffix is not"):
-            parse_simulator_events("SIMEVENTS 1.2\nDURATION X = 5 DAYS\n")
+            parse_simulator_events("SIMEVENTS 1.3\nDURATION X = 5 DAYS\n")
 
     def test_duration_arithmetic_in_declaration(self):
-        text = "SIMEVENTS 1.2\nDURATION RAMP = 5d\nDURATION X = RAMP + 2d - 12h\n"
+        text = "SIMEVENTS 1.3\nDURATION RAMP = 5d\nDURATION X = RAMP + 2d - 12h\n"
         doc = parse_simulator_events(text)
         assert doc.variables["X"].value == Duration(
             delta=datetime.timedelta(days=6, hours=12)
@@ -462,25 +472,25 @@ class TestParsing:
         assert doc.wells[0].well_name == "55_33-A-1"
 
     def test_quoted_well_block_ignores_alias(self):
-        text = 'SIMEVENTS 1.2\nWELL A1 = "55_33-A-1"\nWELL "A1"\n'
+        text = 'SIMEVENTS 1.3\nWELL A1 = "55_33-A-1"\nWELL "A1"\n'
         doc = parse_simulator_events(text)
         assert doc.wells[0].well_name == "A1"
 
     def test_unknown_well_alias_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Unknown variable 'NOPE'"):
-            parse_simulator_events("SIMEVENTS 1.2\nWELL NOPE\n")
+            parse_simulator_events("SIMEVENTS 1.3\nWELL NOPE\n")
 
     def test_empty_well_block_ok(self):
-        doc = parse_simulator_events('SIMEVENTS 1.2\nWELL "W"\n')
+        doc = parse_simulator_events('SIMEVENTS 1.3\nWELL "W"\n')
         assert doc.wells[0].well_name == "W"
         assert doc.wells[0].events == []
 
     def test_v1_0_file_rejected_with_migration_hint(self):
-        with pytest.raises(SimulatorEventsParseError, match="expected 1.2.*'5d'"):
+        with pytest.raises(SimulatorEventsParseError, match="expected 1.3.*'5d'"):
             parse_simulator_events("SIMEVENTS 1.0\nUNIT METRIC\n")
 
     def test_v2_file_rejected_with_clear_message(self):
-        with pytest.raises(SimulatorEventsParseError, match="expected 1.2"):
+        with pytest.raises(SimulatorEventsParseError, match="expected 1.3"):
             parse_simulator_events("SIMEVENTS 2.0\nUNIT METRIC\n")
 
     def test_unsupported_version_rejected(self):
@@ -498,18 +508,18 @@ class TestParsing:
             SimulatorEventsParseError, match="before any WELL or SCHEDULE block"
         ):
             parse_simulator_events(
-                "SIMEVENTS 1.2\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n"
+                "SIMEVENTS 1.3\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n"
             )
 
     def test_unknown_variable_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Unknown variable 'NOPE'"):
             parse_simulator_events(
-                'SIMEVENTS 1.2\nWELL "W"\n  NOPE PERFORATION MDSTART=1 MDEND=2\n'
+                'SIMEVENTS 1.3\nWELL "W"\n  NOPE PERFORATION MDSTART=1 MDEND=2\n'
             )
 
     def test_duration_where_date_expected_raises(self):
         text = (
-            'SIMEVENTS 1.2\nDURATION RAMP = 5d\nWELL "W"\n  RAMP WCONHIST STATUS=OPEN\n'
+            'SIMEVENTS 1.3\nDURATION RAMP = 5d\nWELL "W"\n  RAMP WCONHIST STATUS=OPEN\n'
         )
         with pytest.raises(
             SimulatorEventsParseError,
@@ -519,7 +529,7 @@ class TestParsing:
 
     def test_date_where_duration_expected_raises(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2018-01-01\nDATE OTHER = 2018-02-01\n"
+            "SIMEVENTS 1.3\nDATE START = 2018-01-01\nDATE OTHER = 2018-02-01\n"
             'WELL "W"\n  START + OTHER WCONHIST STATUS=OPEN\n'
         )
         with pytest.raises(
@@ -528,12 +538,12 @@ class TestParsing:
             parse_simulator_events(text)
 
     def test_well_variable_in_date_context_raises(self):
-        text = 'SIMEVENTS 1.2\nWELL A1 = "X"\nWELL A1\n  A1 WCONHIST STATUS=OPEN\n'
+        text = 'SIMEVENTS 1.3\nWELL A1 = "X"\nWELL A1\n  A1 WCONHIST STATUS=OPEN\n'
         with pytest.raises(SimulatorEventsParseError, match="is a WELL .* but a DATE"):
             parse_simulator_events(text)
 
     def test_cross_type_redefinition_raises(self):
-        text = "SIMEVENTS 1.2\nDATE X = 2018-01-01\nDURATION X = 5d\n"
+        text = "SIMEVENTS 1.3\nDATE X = 2018-01-01\nDURATION X = 5d\n"
         with pytest.raises(
             SimulatorEventsParseError,
             match="already declared as DATE .* redeclare as DURATION",
@@ -542,36 +552,36 @@ class TestParsing:
 
     def test_forward_reference_raises(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n  START PERFORATION MDSTART=1 MDEND=2\n'
+            'SIMEVENTS 1.3\nWELL "W"\n  START PERFORATION MDSTART=1 MDEND=2\n'
             "DATE START = 2018-01-01\n"
         )
         with pytest.raises(SimulatorEventsParseError, match="Unknown variable 'START'"):
             parse_simulator_events(text)
 
     def test_single_quoted_well_name_rejected(self):
-        text = "SIMEVENTS 1.2\n'W'\n"
+        text = "SIMEVENTS 1.3\n'W'\n"
         with pytest.raises(SimulatorEventsParseError, match="not supported"):
             parse_simulator_events(text)
 
     def test_set_line_rejected_with_hint(self):
-        text = "SIMEVENTS 1.2\nSET X = 2018-01-01\n"
+        text = "SIMEVENTS 1.3\nSET X = 2018-01-01\n"
         with pytest.raises(SimulatorEventsParseError, match="SET is not supported"):
             parse_simulator_events(text)
 
     def test_malformed_attribute_raises(self):
-        text = 'SIMEVENTS 1.2\nWELL "W"\n  2018-01-01 PERFORATION MDSTART=1 bogus MDEND=2\n'
+        text = 'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 PERFORATION MDSTART=1 bogus MDEND=2\n'
         with pytest.raises(SimulatorEventsParseError, match="Malformed attribute"):
             parse_simulator_events(text)
 
     def test_duplicate_date_declaration_warns(self):
-        text = 'SIMEVENTS 1.2\nDATE X = 2018-01-01\nDATE X = 2019-01-01\nWELL "W"\n'
+        text = 'SIMEVENTS 1.3\nDATE X = 2018-01-01\nDATE X = 2019-01-01\nWELL "W"\n'
         doc = parse_simulator_events(text)
         assert any("Duplicate" in w.message for w in doc.warnings)
         assert doc.variables["X"].value == datetime.datetime(2019, 1, 1)
 
     def test_schedule_block_parses(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN\n"
             "SCHEDULE\n"
             "  2024-01-01 RPTRST BASIC=2 FREQ=1\n"
@@ -587,7 +597,7 @@ class TestParsing:
 
     def test_group_blocks_parse_and_switch_event_sink(self):
         text = (
-            'SIMEVENTS 1.2\nGROUP "OP"\n'
+            'SIMEVENTS 1.3\nGROUP "OP"\n'
             "  2020-07-01 GEFAC FACTOR=1.0 TRANSFER=YES\n"
             "  2020-07-01 GCONPROD CMODE=LRAT LRAT=20000\n"
             'GROUP "WI"\n'
@@ -605,17 +615,17 @@ class TestParsing:
         assert [event.event_type for event in doc.schedule_events] == ["RPTRST"]
 
     def test_empty_group_block_ok(self):
-        doc = parse_simulator_events('SIMEVENTS 1.2\nGROUP "OP"\n')
+        doc = parse_simulator_events('SIMEVENTS 1.3\nGROUP "OP"\n')
         assert doc.groups[0].group_name == "OP"
         assert doc.groups[0].events == []
 
     def test_malformed_group_line_rejected(self):
         with pytest.raises(SimulatorEventsParseError, match="Malformed GROUP line"):
-            parse_simulator_events("SIMEVENTS 1.2\nGROUP OP\n")
+            parse_simulator_events("SIMEVENTS 1.3\nGROUP OP\n")
 
     def test_duplicate_wellspec_for_well_and_date_is_rejected(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 WELSPECS GROUP=A\n"
             'WELL "W"\n'
             "  2024-01-01 WELSPECS PHASE=GAS\n"
@@ -627,7 +637,7 @@ class TestParsing:
 
     def test_wellspec_same_date_for_different_wells_is_allowed(self):
         document = parse_simulator_events(
-            'SIMEVENTS 1.2\nWELL "A"\n'
+            'SIMEVENTS 1.3\nWELL "A"\n'
             "  2024-01-01 WELSPECS GROUP=GA\n"
             'WELL "B"\n'
             "  2024-01-01 WELSPECS GROUP=GB\n"
@@ -636,7 +646,7 @@ class TestParsing:
 
     def test_boolean_attributes_are_typed_unless_quoted(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "SCHEDULE\n"
             '  2024-01-01 RPTRST DEN=True ROCKC=FALSE LABEL="True"\n'
         )
@@ -649,7 +659,7 @@ class TestParsing:
 
     def test_single_restart_event_parses(self):
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\nSCHEDULE\n  2024-02-01 RESTART\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n  2024-02-01 RESTART\n"
         )
         restart = document.schedule_events[0]
         assert restart.event_type == "RESTART"
@@ -659,19 +669,19 @@ class TestParsing:
         "text,expected_error",
         [
             (
-                'SIMEVENTS 1.2\nWELL "W"\n  2024-01-01 RESTART\n',
+                'SIMEVENTS 1.3\nWELL "W"\n  2024-01-01 RESTART\n',
                 "only valid in a SCHEDULE block",
             ),
             (
-                'SIMEVENTS 1.2\nGROUP "G"\n  2024-01-01 RESTART\n',
+                'SIMEVENTS 1.3\nGROUP "G"\n  2024-01-01 RESTART\n',
                 "only valid in a SCHEDULE block",
             ),
             (
-                "SIMEVENTS 1.2\nSCHEDULE\n  2024-01-01 RESTART VALUE=1\n",
+                "SIMEVENTS 1.3\nSCHEDULE\n  2024-01-01 RESTART VALUE=1\n",
                 "takes no attributes",
             ),
             (
-                "SIMEVENTS 1.2\nSCHEDULE\n  2024-01-01 RESTART\n  2024-02-01 RESTART\n",
+                "SIMEVENTS 1.3\nSCHEDULE\n  2024-01-01 RESTART\n  2024-02-01 RESTART\n",
                 "Only one RESTART event",
             ),
         ],
@@ -684,11 +694,11 @@ class TestParsing:
         with pytest.raises(
             SimulatorEventsParseError, match="SCHEDULE takes no arguments"
         ):
-            parse_simulator_events("SIMEVENTS 1.2\nSCHEDULE NOW\n")
+            parse_simulator_events("SIMEVENTS 1.3\nSCHEDULE NOW\n")
 
     def test_raw_text_block_preserves_body_and_attributes(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=BEFORE_KEYWORD "
             "ANCHOR=COMPDAT PRIORITY=-2\n"
             "# not a parser comment\n"
@@ -728,13 +738,13 @@ class TestParsing:
         ],
     )
     def test_invalid_raw_text_header_rejected(self, header, error):
-        text = f"SIMEVENTS 1.2\nSCHEDULE\n  2024-01-01 {header}\nx\nEND_RAW_TEXT\n"
+        text = f"SIMEVENTS 1.3\nSCHEDULE\n  2024-01-01 {header}\nx\nEND_RAW_TEXT\n"
         with pytest.raises(SimulatorEventsParseError, match=error):
             parse_simulator_events(text)
 
     def test_raw_text_outside_schedule_rejected(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 RAW_TEXT PLACEMENT=AFTER_DATE\n"
             "x\nEND_RAW_TEXT\n"
         )
@@ -743,7 +753,7 @@ class TestParsing:
 
     def test_unterminated_raw_text_rejected(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=AFTER_DATE\ntext\n"
         )
         with pytest.raises(SimulatorEventsParseError, match="Unterminated RAW_TEXT"):
@@ -751,7 +761,7 @@ class TestParsing:
 
     def test_report_lines_parse(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "DATE START = 2024-01-01\n"
             "SCHEDULE\n"
             "2024-06-01 INSERT_DATE\n"
@@ -765,7 +775,7 @@ class TestParsing:
 
     def test_report_keeps_duplicates_and_file_order(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n2024-06-01 INSERT_DATE\n2024-06-01 INSERT_DATE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n2024-06-01 INSERT_DATE\n2024-06-01 INSERT_DATE\n"
         )
         doc = parse_simulator_events(text)
         assert doc.insert_dates == [datetime.datetime(2024, 6, 1)] * 2
@@ -773,32 +783,32 @@ class TestParsing:
     def test_insert_date_is_only_valid_in_schedule_block(self):
         with pytest.raises(SimulatorEventsParseError, match="only valid in a SCHEDULE"):
             parse_simulator_events(
-                'SIMEVENTS 1.2\nWELL "W"\n  2024-06-01 INSERT_DATE\n'
+                'SIMEVENTS 1.3\nWELL "W"\n  2024-06-01 INSERT_DATE\n'
             )
 
     def test_legacy_report_keyword_is_rejected(self):
         with pytest.raises(SimulatorEventsParseError, match="renamed to INSERT_DATE"):
-            parse_simulator_events("SIMEVENTS 1.2\nSCHEDULE\nREPORT 2024-06-01\n")
+            parse_simulator_events("SIMEVENTS 1.3\nSCHEDULE\nREPORT 2024-06-01\n")
 
     def test_report_with_undeclared_variable_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="NOPE"):
-            parse_simulator_events("SIMEVENTS 1.2\nSCHEDULE\nNOPE + 1d INSERT_DATE\n")
+            parse_simulator_events("SIMEVENTS 1.3\nSCHEDULE\nNOPE + 1d INSERT_DATE\n")
 
     def test_legacy_insert_date_line_raises(self):
         with pytest.raises(
             SimulatorEventsParseError,
             match="INSERT_DATE is written as a SCHEDULE event since SIMEVENTS 1.2",
         ):
-            parse_simulator_events("SIMEVENTS 1.2\nSCHEDULE\nINSERT_DATE\n")
+            parse_simulator_events("SIMEVENTS 1.3\nSCHEDULE\nINSERT_DATE\n")
 
     def test_report_with_datetime_literal(self):
-        text = "SIMEVENTS 1.2\nSCHEDULE\n2024-06-01T14:45:30.700 INSERT_DATE\n"
+        text = "SIMEVENTS 1.3\nSCHEDULE\n2024-06-01T14:45:30.700 INSERT_DATE\n"
         doc = parse_simulator_events(text)
         assert doc.insert_dates == [datetime.datetime(2024, 6, 1, 14, 45, 31)]
 
     def test_daily_report_recurrence_with_inclusive_until(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "DATE START = 2024-01-01\n"
             "DATE END = 2024-01-05\n"
             "SCHEDULE\n"
@@ -812,7 +822,7 @@ class TestParsing:
 
     def test_monthly_report_recurrence_is_anchored_to_initial_day(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "2024-01-31 INSERT_DATE EVERY=1mon UNTIL=2024-04-30\n"
         )
         doc = parse_simulator_events(text)
@@ -825,7 +835,7 @@ class TestParsing:
 
     def test_yearly_report_recurrence_clamps_leap_day(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "2024-02-29 INSERT_DATE EVERY=12mon UNTIL=2028-02-29\n"
         )
         doc = parse_simulator_events(text)
@@ -839,7 +849,7 @@ class TestParsing:
 
     def test_report_recurrence_without_until_uses_last_event(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "SCHEDULE\n"
             "2024-01-01 INSERT_DATE EVERY=1mon\n"
             'WELL "W"\n'
@@ -854,7 +864,7 @@ class TestParsing:
 
     def test_recurring_report_preserves_datetime(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "SCHEDULE\n"
             "2024-06-01T14:45:30.700 INSERT_DATE EVERY=1d "
             "UNTIL=2024-06-02T14:45:30.700\n"
@@ -878,11 +888,11 @@ class TestParsing:
     )
     def test_invalid_report_recurrence_rejected(self, report_line, message):
         with pytest.raises(SimulatorEventsParseError, match=message):
-            parse_simulator_events(f"SIMEVENTS 1.2\nSCHEDULE\n{report_line}\n")
+            parse_simulator_events(f"SIMEVENTS 1.3\nSCHEDULE\n{report_line}\n")
 
     def _insert_dates(self, *lines, decls=""):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             + decls
             + "SCHEDULE\n"
             + "".join(f"  {line}\n" for line in lines)
@@ -955,7 +965,7 @@ class TestParsing:
 
     def test_insert_date_comment_is_kept_for_every_occurrence(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             '  2024-01-01 INSERT_DATE EVERY=1d UNTIL=2024-01-02 COMMENT="Daily"\n'
         )
         doc = parse_simulator_events(text)
@@ -972,7 +982,7 @@ class TestParsing:
 
     def test_insert_date_creates_insert_date_events_only(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RPTRST BASIC=1\n"
             '  2024-02-01 INSERT_DATE COMMENT="Report"\n'
         )
@@ -1005,7 +1015,7 @@ class TestParsing:
     def test_insert_date_in_group_block_rejected(self):
         with pytest.raises(SimulatorEventsParseError, match="only valid in a SCHEDULE"):
             parse_simulator_events(
-                'SIMEVENTS 1.2\nGROUP "OP"\n  2024-06-01 INSERT_DATE\n'
+                'SIMEVENTS 1.3\nGROUP "OP"\n  2024-06-01 INSERT_DATE\n'
             )
 
     @pytest.mark.parametrize(
@@ -1023,7 +1033,7 @@ class TestParsing:
     def test_legacy_insert_date_syntax_suggests_new_form(self, legacy, suggestion):
         with pytest.raises(SimulatorEventsParseError) as exc_info:
             parse_simulator_events(
-                f"SIMEVENTS 1.2\nDATE START = 2024-01-01\nSCHEDULE\n{legacy}\n"
+                f"SIMEVENTS 1.3\nDATE START = 2024-01-01\nSCHEDULE\n{legacy}\n"
             )
         message = str(exc_info.value)
         assert "Line 4: INSERT_DATE is written as a SCHEDULE event" in message
@@ -1032,13 +1042,20 @@ class TestParsing:
     def test_v1_1_file_rejected_with_insert_date_migration_hint(self):
         with pytest.raises(
             SimulatorEventsParseError,
-            match=r"expected 1\.2.*'2024-01-01 INSERT_DATE EVERY=3mon'",
+            match=r"expected 1\.3.*'2024-01-01 INSERT_DATE EVERY=3mon'",
         ):
             parse_simulator_events("SIMEVENTS 1.1\nUNIT METRIC\n")
 
+    def test_v1_2_file_rejected_with_segmentspec_migration_hint(self):
+        with pytest.raises(
+            SimulatorEventsParseError,
+            match=r"expected 1\.3.*'START SEGMENTSPEC PRESSURE_COMPONENTS=HFA'",
+        ):
+            parse_simulator_events("SIMEVENTS 1.2\nUNIT METRIC\n")
+
     def test_event_dates_parse_without_prefix(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2024-05-15\n"
+            "SIMEVENTS 1.3\nDATE START = 2024-05-15\n"
             'WELL "W"\n'
             "  START + 1d PERFORATION MDSTART=1 MDEND=2\n"
             "  2024-05-17 WCONHIST STATUS=OPEN\n"
@@ -1050,13 +1067,13 @@ class TestParsing:
         ]
 
     def test_at_prefix_is_rejected(self):
-        text = 'SIMEVENTS 1.2\nWELL "W"\n  @2024-05-17 WCONHIST STATUS=OPEN\n'
+        text = 'SIMEVENTS 1.3\nWELL "W"\n  @2024-05-17 WCONHIST STATUS=OPEN\n'
         with pytest.raises(SimulatorEventsParseError, match="Unrecognized line"):
             parse_simulator_events(text)
 
     def test_datetime_literal_event(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-05-15T14:45:30.700 PERFORATION MDSTART=1 MDEND=2\n"
         )
         doc = parse_simulator_events(text)
@@ -1066,7 +1083,7 @@ class TestParsing:
 
     def test_datetime_with_day_offset(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-05-15T14:45:30 + 2d PERFORATION MDSTART=1 MDEND=2\n"
         )
         doc = parse_simulator_events(text)
@@ -1076,7 +1093,7 @@ class TestParsing:
 
     def test_date_variable_with_time_of_day(self):
         text = (
-            "SIMEVENTS 1.2\nDATE T0 = 2024-05-15T14:45:30.700\n"
+            "SIMEVENTS 1.3\nDATE T0 = 2024-05-15T14:45:30.700\n"
             'WELL "W"\n  T0 + 1d PERFORATION MDSTART=1 MDEND=2\n'
         )
         doc = parse_simulator_events(text)
@@ -1086,7 +1103,7 @@ class TestParsing:
 
     def test_fractional_seconds_round_to_nearest_second(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-05-15T14:45:30.499 PERFORATION MDSTART=1 MDEND=2\n"
             "  2024-05-15T14:45:59.900 WCONHIST STATUS=OPEN\n"
         )
@@ -1097,7 +1114,7 @@ class TestParsing:
         ]
 
     def test_space_separated_datetime_is_rejected_with_hint(self):
-        text = 'SIMEVENTS 1.2\nWELL "W"\n  2018-01-01 11:20:33 WCONHIST STATUS=OPEN\n'
+        text = 'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 11:20:33 WCONHIST STATUS=OPEN\n'
         with pytest.raises(
             SimulatorEventsParseError, match="joined to the date with 'T'"
         ):
@@ -1105,10 +1122,10 @@ class TestParsing:
         with pytest.raises(
             SimulatorEventsParseError, match="joined to the date with 'T'"
         ):
-            parse_simulator_events("SIMEVENTS 1.2\nDATE S = 2018-01-01 11:20:33\n")
+            parse_simulator_events("SIMEVENTS 1.3\nDATE S = 2018-01-01 11:20:33\n")
 
     def test_date_only_literal_is_midnight_datetime(self):
-        doc = parse_simulator_events("SIMEVENTS 1.2\nDATE S = 2018-01-01\n")
+        doc = parse_simulator_events("SIMEVENTS 1.3\nDATE S = 2018-01-01\n")
         value = doc.variables["S"].value
         assert isinstance(value, datetime.datetime)
         assert value == datetime.datetime(2018, 1, 1, 0, 0, 0)
@@ -1118,7 +1135,7 @@ class TestDocumentQueries:
     """Query event dates, wells and groups from a parsed document (#14688)."""
 
     TEXT = (
-        "SIMEVENTS 1.2\n"
+        "SIMEVENTS 1.3\n"
         'WELL "OP_1"\n'
         "  2024-01-01 SEGMENT MDSTART=0 MDEND=2500\n"
         "  2024-01-01 PERFORATION MDSTART=2000 MDEND=2200\n"
@@ -1203,7 +1220,7 @@ class TestDurations:
 
     @staticmethod
     def _duration(text):
-        doc = parse_simulator_events(f"SIMEVENTS 1.2\nDURATION X = {text}\n")
+        doc = parse_simulator_events(f"SIMEVENTS 1.3\nDURATION X = {text}\n")
         return doc.variables["X"].value
 
     @pytest.mark.parametrize(
@@ -1260,7 +1277,7 @@ class TestDurations:
         literal = "0." + "1" * 128 + "h!"
         path = tmp_path / "malformed.events"
         path.write_text(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f"DURATION X = {literal}\n"
             f"DATE S = 2024-01-01 + {literal}\n"
             "SCHEDULE\n"
@@ -1301,7 +1318,7 @@ class TestDurations:
 
     def test_arithmetic_combines_months_and_fixed_parts(self):
         text = (
-            "SIMEVENTS 1.2\nDURATION A = 1mon2d\nDURATION B = 12h\n"
+            "SIMEVENTS 1.3\nDURATION A = 1mon2d\nDURATION B = 12h\n"
             "DURATION C = A + B - 1d + -6h\n"
         )
         doc = parse_simulator_events(text)
@@ -1311,7 +1328,7 @@ class TestDurations:
 
     def test_hour_offsets_on_event_dates(self):
         text = (
-            "SIMEVENTS 1.2\nDATE START = 2018-01-01T11:20:33 + 12h30m\n"
+            "SIMEVENTS 1.3\nDATE START = 2018-01-01T11:20:33 + 12h30m\n"
             "DURATION RAMP = 5d\n"
             'WELL "W"\n'
             "  START + RAMP -3d PERFORATION MDSTART=1 MDEND=2\n"
@@ -1326,7 +1343,7 @@ class TestDurations:
 
     def test_month_offsets_clamp_to_end_of_month(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "DATE A = 2024-01-31 + 1mon\n"
             "DATE B = 2024-03-31 - 1mon\n"
             "DATE C = 2023-12-15T06:00:00 + 14mon\n"
@@ -1341,7 +1358,7 @@ class TestDurations:
 
     def test_duration_variable_in_insert_date(self):
         text = (
-            "SIMEVENTS 1.2\nDURATION STEP = 1mon\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nDURATION STEP = 1mon\nSCHEDULE\n"
             "2024-01-31 + STEP INSERT_DATE EVERY=1d UNTIL=2024-01-31+STEP+1d\n"
         )
         doc = parse_simulator_events(text)
@@ -1354,7 +1371,7 @@ class TestDurations:
 class TestFilterParsing:
     def _perf_with_filter(self, decls, filter_value):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             + decls
             + 'WELL "W"\n'
             + f"  2018-01-01 PERFORATION MDSTART=1 MDEND=2 FILTER={filter_value}\n"
@@ -1362,7 +1379,7 @@ class TestFilterParsing:
         return parse_simulator_events(text)
 
     def test_filter_declaration_single_term(self):
-        doc = parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro > 0.4"\n')
+        doc = parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "poro > 0.4"\n')
         value = doc.variables["F"]
         assert value.kind == "FILTER"
         expr = value.value
@@ -1375,7 +1392,7 @@ class TestFilterParsing:
 
     def test_filter_declaration_two_terms_and(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "poro>0.4 AND permx > 100.0"\n'
+            'SIMEVENTS 1.3\nFILTER F = "poro>0.4 AND permx > 100.0"\n'
         )
         expr = doc.variables["F"].value
         assert expr.root.op == "AND"
@@ -1383,7 +1400,7 @@ class TestFilterParsing:
 
     def test_filter_declaration_or_mode(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "PORO < 0.1 OR PERMX <= 10"\n'
+            'SIMEVENTS 1.3\nFILTER F = "PORO < 0.1 OR PERMX <= 10"\n'
         )
         expr = doc.variables["F"].value
         assert expr.root.op == "OR"
@@ -1391,19 +1408,19 @@ class TestFilterParsing:
 
     def test_filter_all_operators(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "A > 1 AND B >= 2 AND C < 3 AND D <= 4"\n'
+            'SIMEVENTS 1.3\nFILTER F = "A > 1 AND B >= 2 AND C < 3 AND D <= 4"\n'
         )
         expr = doc.variables["F"].value
         assert [t.op for t in expr.terms] == [">", ">=", "<", "<="]
         assert [t.value for t in expr.terms] == [1.0, 2.0, 3.0, 4.0]
 
     def test_filter_scientific_notation_value(self):
-        doc = parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "PERMX < 1.5e4"\n')
+        doc = parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "PERMX < 1.5e4"\n')
         assert doc.variables["F"].value.terms[0].value == 15000.0
 
     def test_filter_qualified_result_type(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "DYNAMIC_NATIVE.MY_PROPERTY > 1"\n'
+            'SIMEVENTS 1.3\nFILTER F = "DYNAMIC_NATIVE.MY_PROPERTY > 1"\n'
         )
         term = doc.variables["F"].value.terms[0]
         assert term.result_type == "DYNAMIC_NATIVE"
@@ -1417,7 +1434,7 @@ class TestFilterParsing:
             ("static_native", "STATIC_NATIVE"),
         ):
             doc = parse_simulator_events(
-                f'SIMEVENTS 1.2\nFILTER F = "{qualifier}.my_property > 1"\n'
+                f'SIMEVENTS 1.3\nFILTER F = "{qualifier}.my_property > 1"\n'
             )
             term = doc.variables["F"].value.terms[0]
             assert term.result_type == expected
@@ -1442,7 +1459,7 @@ class TestFilterParsing:
 
     def test_filter_on_non_perforation_event_is_plain_attribute(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             '  2018-01-01 WCONHIST STATUS=OPEN FILTER="PERMX > 200"\n'
         )
         doc = parse_simulator_events(text)
@@ -1452,7 +1469,7 @@ class TestFilterParsing:
 
     def test_and_binds_tighter_than_or(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "A > 1 AND B > 2 OR C > 3"\n'
+            'SIMEVENTS 1.3\nFILTER F = "A > 1 AND B > 2 OR C > 3"\n'
         )
         root = doc.variables["F"].value.root
         assert root.op == "OR"
@@ -1460,7 +1477,7 @@ class TestFilterParsing:
 
     def test_not_and_parentheses(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "A > 1 AND NOT (B > 2 OR C > 3)"\n'
+            'SIMEVENTS 1.3\nFILTER F = "A > 1 AND NOT (B > 2 OR C > 3)"\n'
         )
         root = doc.variables["F"].value.root
         assert root.op == "AND"
@@ -1469,7 +1486,7 @@ class TestFilterParsing:
 
     def test_named_filter_reference_and_multiline(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER A = "PORO > 0.1"\n'
+            'SIMEVENTS 1.3\nFILTER A = "PORO > 0.1"\n'
             'FILTER B = "PERMX > 5\n  AND NOT A"\n'
         )
         root = doc.variables["B"].value.root
@@ -1482,108 +1499,108 @@ class TestFilterParsing:
     )
     def test_incomplete_expression_raises(self, expr):
         with pytest.raises(SimulatorEventsParseError):
-            parse_simulator_events(f'SIMEVENTS 1.2\nFILTER F = "{expr}"\n')
+            parse_simulator_events(f'SIMEVENTS 1.3\nFILTER F = "{expr}"\n')
 
     def test_multiline_filter_with_trailing_comment(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "PORO > 0.1\n  AND PERMX > 10" # note\n'
+            'SIMEVENTS 1.3\nFILTER F = "PORO > 0.1\n  AND PERMX > 10" # note\n'
         )
         assert doc.variables["F"].value.root.op == "AND"
 
     def test_quote_in_comment_after_multiline_filter_keeps_later_lines(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nFILTER F = "PORO > 0.1\n  AND PERMX > 10" # 5" tubing\n'
+            'SIMEVENTS 1.3\nFILTER F = "PORO > 0.1\n  AND PERMX > 10" # 5" tubing\n'
             'WELL "A"\n  2024-01-01 PERFORATION MDSTART=1 MDEND=2 FILTER=F\n'
             '# 7" casing\n'
         )
         assert len(doc.wells) == 1
 
     def test_result_named_like_keyword_when_qualified(self):
-        doc = parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "static.NOT > 0.1"\n')
+        doc = parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "static.NOT > 0.1"\n')
         assert doc.variables["F"].value.root.result_name == "NOT"
 
     def test_exponential_filter_references_raise(self):
         lines = ['FILTER F0 = "PORO > 0.1"']
         lines += [f'FILTER F{i} = "F{i - 1} OR F{i - 1}"' for i in range(1, 30)]
         with pytest.raises(SimulatorEventsParseError, match="expands to"):
-            parse_simulator_events("SIMEVENTS 1.2\n" + "\n".join(lines) + "\n")
+            parse_simulator_events("SIMEVENTS 1.3\n" + "\n".join(lines) + "\n")
 
     def test_well_name_containing_filter_is_not_a_continuation(self):
         doc = parse_simulator_events(
-            'SIMEVENTS 1.2\nWELL "A FILTER="\nFILTER F = "PORO > 0.1\n  AND PERMX > 1"\n'
+            'SIMEVENTS 1.3\nWELL "A FILTER="\nFILTER F = "PORO > 0.1\n  AND PERMX > 1"\n'
         )
         assert doc.variables["F"].value.root.op == "AND"
 
     def test_deeply_nested_filter_raises_parse_error(self):
         expr = "(" * 300 + "PORO > 1" + ")" * 300
         with pytest.raises(SimulatorEventsParseError, match="nests deeper"):
-            parse_simulator_events(f'SIMEVENTS 1.2\nFILTER F = "{expr}"\n')
+            parse_simulator_events(f'SIMEVENTS 1.3\nFILTER F = "{expr}"\n')
 
     def test_long_shallow_filter_is_accepted(self):
         expr = " OR ".join(["(PORO > 0.1)"] * 60)
-        doc = parse_simulator_events(f'SIMEVENTS 1.2\nFILTER F = "{expr}"\n')
+        doc = parse_simulator_events(f'SIMEVENTS 1.3\nFILTER F = "{expr}"\n')
         assert len(doc.variables["F"].value.terms) == 60
 
     def test_deep_not_chain_through_references_raises(self):
         lines = ['FILTER F0 = "PORO > 1"']
         lines += [f'FILTER F{i} = "NOT F{i - 1}"' for i in range(1, 80)]
         with pytest.raises(SimulatorEventsParseError, match="expands to"):
-            parse_simulator_events("SIMEVENTS 1.2\n" + "\n".join(lines) + "\n")
+            parse_simulator_events("SIMEVENTS 1.3\n" + "\n".join(lines) + "\n")
 
     @pytest.mark.parametrize("name", ["AND", "OR", "NOT"])
     def test_keyword_named_result_before_comparison(self, name):
         doc = parse_simulator_events(
-            f'SIMEVENTS 1.2\nFILTER F = "{name} > 0.1 AND NOT {name} < 5"\n'
+            f'SIMEVENTS 1.3\nFILTER F = "{name} > 0.1 AND NOT {name} < 5"\n'
         )
         assert [t.result_name for t in doc.variables["F"].value.terms] == [name] * 2
 
     def test_unknown_filter_name_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Unknown variable"):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "A > 1 AND G"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "A > 1 AND G"\n')
 
     def test_lowercase_connector_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="uppercase AND / OR"):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro>0.4 and permx>1"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "poro>0.4 and permx>1"\n')
 
     def test_equality_operator_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="only >, >=, < and <="):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro = 0.4"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "poro = 0.4"\n')
 
     def test_function_style_result_name_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Malformed filter term"):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "SOIL(0) > 0.8"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "SOIL(0) > 0.8"\n')
 
     def test_unterminated_multiline_filter_does_not_swallow_later_lines(self):
-        text = 'SIMEVENTS 1.2\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
+        text = 'SIMEVENTS 1.3\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
         with pytest.raises(SimulatorEventsParseError) as error:
             parse_simulator_events(text)
         assert [issue.loc.line for issue in error.value.errors] == [2]
 
     def test_unterminated_filter_error_names_cause(self):
-        text = 'SIMEVENTS 1.2\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
+        text = 'SIMEVENTS 1.3\nFILTER F = "poro > 0.1\n\nFILTER G = "perm > 1"\n'
         with pytest.raises(SimulatorEventsParseError, match="Unterminated multi-line"):
             parse_simulator_events(text)
 
     def test_non_numeric_value_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Malformed filter term"):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "poro > high"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "poro > high"\n')
 
     def test_empty_filter_expression_raises(self):
         with pytest.raises(SimulatorEventsParseError, match="Empty filter expression"):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = ""\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = ""\n')
 
     def test_unknown_qualifier_raises_with_hint(self):
         with pytest.raises(
             SimulatorEventsParseError,
             match="Unknown result type 'DYNAMIK'.*did you mean",
         ):
-            parse_simulator_events('SIMEVENTS 1.2\nFILTER F = "DYNAMIK.PORO > 1"\n')
+            parse_simulator_events('SIMEVENTS 1.3\nFILTER F = "DYNAMIK.PORO > 1"\n')
 
     def test_malformed_filter_declaration_raises(self):
         with pytest.raises(
             SimulatorEventsParseError, match="Malformed FILTER declaration"
         ):
-            parse_simulator_events("SIMEVENTS 1.2\nFILTER F = poro>0.4\n")
+            parse_simulator_events("SIMEVENTS 1.3\nFILTER F = poro>0.4\n")
 
     def test_undeclared_filter_reference_raises_with_hint(self):
         with pytest.raises(SimulatorEventsParseError, match="did you mean 'poroperm'"):
@@ -1597,7 +1614,7 @@ class TestFilterParsing:
 
     def test_filter_variable_in_date_context_raises(self):
         text = (
-            'SIMEVENTS 1.2\nFILTER F = "poro>1"\nWELL "W"\n'
+            'SIMEVENTS 1.3\nFILTER F = "poro>1"\nWELL "W"\n'
             "  F PERFORATION MDSTART=1 MDEND=2\n"
         )
         with pytest.raises(
@@ -1612,7 +1629,7 @@ class TestFilterParsing:
             self._perf_with_filter("", "123")
 
     def test_duplicate_filter_declaration_warns(self):
-        text = 'SIMEVENTS 1.2\nFILTER F = "poro>1"\nFILTER F = "permx>2"\n'
+        text = 'SIMEVENTS 1.3\nFILTER F = "poro>1"\nFILTER F = "permx>2"\n'
         doc = parse_simulator_events(text)
         assert any("Duplicate FILTER" in w.message for w in doc.warnings)
         assert doc.variables["F"].value.terms[0].result_name == "PERMX"
@@ -1621,7 +1638,7 @@ class TestFilterParsing:
 class TestDiagnostics:
     def test_all_errors_reported_in_one_pass(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "DATE A1_STARTUP = 2018-01-01\n"
             "SET X = 2018-01-01\n"  # line 3
             'WELL "W"\n'
@@ -1634,7 +1651,7 @@ class TestDiagnostics:
 
     def test_malformed_well_block_suppresses_cascading_errors(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "WELL 55_33-A-2\n"  # malformed: unquoted special characters
             "  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n"
             "  2018-01-01 WCONHIST STATUS=OPEN\n"
@@ -1646,7 +1663,7 @@ class TestDiagnostics:
 
     def test_unknown_variable_hint(self):
         text = (
-            "SIMEVENTS 1.2\nDATE A1_STARTUP = 2018-01-01\n"
+            "SIMEVENTS 1.3\nDATE A1_STARTUP = 2018-01-01\n"
             'WELL "W"\n  A1_STRTUP PERFORATION MDSTART=1 MDEND=2\n'
         )
         with pytest.raises(
@@ -1656,7 +1673,7 @@ class TestDiagnostics:
 
     def test_misspelled_keyword_hint(self):
         with pytest.raises(SimulatorEventsParseError, match="did you mean 'DURATION'"):
-            parse_simulator_events("SIMEVENTS 1.2\nDURATON X = 5\n")
+            parse_simulator_events("SIMEVENTS 1.3\nDURATON X = 5\n")
 
     @pytest.mark.parametrize(
         "lengths, expected",
@@ -1680,7 +1697,7 @@ class TestDiagnostics:
     )
     def test_invalid_segment_lengths_are_parse_errors(self, lengths, expected):
         text = (
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 PERFORATION MDSTART=1 MDEND=2\n"
             f"  2024-01-01 SEGMENT MDSTART=0 MDEND=2500 {lengths}\n"  # line 4
         )
@@ -1690,12 +1707,12 @@ class TestDiagnostics:
 
     def test_invalid_segment_lengths_are_rejected_when_merging(self):
         first = parse_simulator_events(
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=100 FIXED_SEGMENT_LENGTH=10\n"
         )
         first.wells[0].events[0].attributes.update(
             parse_simulator_events(
-                'SIMEVENTS 1.2\nWELL "W"\n'
+                'SIMEVENTS 1.3\nWELL "W"\n'
                 "  2024-01-01 SEGMENT MDSTART=0 MDEND=100 MIN_SEGMENT_LENGTH=5\n"
             )
             .wells[0]
@@ -1709,7 +1726,7 @@ class TestDiagnostics:
 
     def test_valid_segment_lengths_parse(self):
         document = parse_simulator_events(
-            'SIMEVENTS 1.2\nWELL "W"\n'
+            'SIMEVENTS 1.3\nWELL "W"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=100 MIN_SEGMENT_LENGTH=5 "
             "MAX_SEGMENT_LENGTH=5\n"
             "  2024-01-01 SEGMENT MDSTART=100 MDEND=200 FIXED_SEGMENT_LENGTH=12.5\n"
@@ -1733,7 +1750,7 @@ class TestValidatorCli:
     def test_invalid_file_exits_nonzero_with_errors(self, tmp_path, capsys):
         path = self._write(
             tmp_path,
-            'SIMEVENTS 1.2\nSET X = 2018-01-01\nWELL "W"\n  NOPE WCONHIST A=1\n',
+            'SIMEVENTS 1.3\nSET X = 2018-01-01\nWELL "W"\n  NOPE WCONHIST A=1\n',
         )
         assert _cli([path]) == 1
         out = capsys.readouterr().out
@@ -1840,7 +1857,7 @@ class TestApplying:
 
     def test_same_owner_type_and_date_events_are_merged(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'WELL "55_33-A-1"\n'
             "  2018-01-01 WCONHIST STATUS=OPEN ORAT=100\n"
             'WELL "55_33-A-1"\n'
@@ -1872,7 +1889,7 @@ class TestApplying:
 
     def test_well_keyword_history_is_inherited_chronologically(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'WELL "55_33-A-1"\n'
             "  2024-01-20 WCONHIST WRAT=0.03\n"
             '  2024-01-15 WCONHIST STATUS=OPEN CMODE=RESV GRAT=4756545.5 COMMENT="Startup"\n'
@@ -1935,7 +1952,7 @@ class TestApplying:
 
     def test_same_date_perforations_are_not_merged(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'WELL "55_33-A-1"\n'
             "  2018-01-01 PERFORATION MDSTART=1000 MDEND=1100 COMPLETION_NUMBER=1\n"
             "  2018-01-01 PERFORATION MDSTART=1200 MDEND=1300 COMPLETION_NUMBER=2\n"
@@ -1957,7 +1974,7 @@ class TestApplying:
 
     def test_group_and_schedule_events_merge_only_within_owner(self):
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'GROUP "OP"\n'
             "  2018-01-01 GCONPROD CONTROL_MODE=ORAT\n"
             'GROUP "OP"\n'
@@ -2007,7 +2024,7 @@ class TestApplying:
 
     def test_comment_is_applied_to_timeline_event_not_keyword_data(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             '  2018-01-01 WCONHIST STATUS=OPEN COMMENT="Startup target"\n'
         )
         timeline, report = self._apply(text)
@@ -2019,7 +2036,7 @@ class TestApplying:
 
     def test_perforation_comment_is_applied(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2018-01-01 PERFORATION MDSTART=1 MDEND=2 COMMENT=Interval\n"
         )
         timeline, report = self._apply(text)
@@ -2041,7 +2058,7 @@ class TestApplying:
         # DSHIFT is not part of the format; it forwards unchanged like any
         # other attribute instead of being stripped.
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2018-01-01 WCONHIST STATUS=OPEN CMODE=ORAT DSHIFT=10\n"
         )
         timeline, report = self._apply(text)
@@ -2052,7 +2069,7 @@ class TestApplying:
 
     def test_insert_dates_become_timeline_events(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2018-01-01 WCONHIST STATUS=OPEN\n"
             "SCHEDULE\n"
             "2018-07-01 INSERT_DATE\n"
@@ -2068,7 +2085,7 @@ class TestApplying:
 
     def test_radius_on_perforation_is_unknown_attribute_error(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2018-01-01 PERFORATION MDSTART=1 MDEND=2 RADIUS=0.1\n"
         )
         timeline, report = self._apply(text)
@@ -2081,7 +2098,7 @@ class TestApplying:
         # PERFID is not part of the format; it is rejected like any other
         # unknown completion attribute.
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2018-01-01 PERFORATION MDSTART=1 MDEND=2 PERFID=Valysar\n"
         )
         timeline, report = self._apply(text)
@@ -2092,7 +2109,7 @@ class TestApplying:
 
     def test_filter_on_keyword_event_warns_and_applies(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             '  2018-01-01 WCONHIST STATUS=OPEN FILTER="PERMX > 200"\n'
         )
         timeline, report = self._apply(text)
@@ -2113,7 +2130,7 @@ class TestApplying:
             self._apply(SAMPLE, names=("55_33-A-1",), on_unknown_well="error")
 
     def test_unknown_event_type_warns_with_hint(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 WCONHST STATUS=OPEN\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 WCONHST STATUS=OPEN\n'
         _, report = self._apply(text)
         assert report.events_skipped == 1
         assert any(
@@ -2121,21 +2138,21 @@ class TestApplying:
         )
 
     def test_perforation_missing_required_attr_is_error(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1\n'
         _, report = self._apply(text)
         assert report.events_skipped == 1
         assert any("MDEND" in e for e in report.errors)
         assert 'Line 3 [WELL "55_33-A-1", date 2018-01-01]' in report.errors[0]
 
     def test_perforation_unknown_attr_is_error(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2 ZZZ=3\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2 ZZZ=3\n'
         _, report = self._apply(text)
         assert report.events_skipped == 1
         assert any("ZZZ" in e for e in report.errors)
 
     def test_wellspec_partial_updates_are_cumulative_by_date(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2019-01-01 WELSPECS CROSSFLOW=False PHASE=gas\n"
             "  2018-01-01 WELSPECS GROUP=my_group REFDEPTH=1002 PHASE=water\n"
         )
@@ -2151,27 +2168,179 @@ class TestApplying:
             "allow_cross_flow": False,
             "reference_depth": 1002.0,
             "well_type": "GAS",
-            "pressure_drop": "HF-",
         }
         assert timeline.wellspec_calls[1]["group_name"] == "my_group"
         assert timeline.wellspec_calls[1]["allow_cross_flow"] is True
         assert timeline.wellspec_calls[1]["well_type"] == "WATER"
 
-    def test_wellspec_pressure_components_are_cumulative(self):
+    def test_wellspec_rejects_pressure_components(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
-            "  2018-01-01 WELSPECS PRESSURE_COMPONENTS=hfa\n"
-            "  2019-01-01 WELSPECS GROUP=G1\n"
-            "  2020-01-01 WELSPECS PRESSURE_COMPONENTS=H--\n"
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
+            "  2018-01-01 WELSPECS GROUP=G1 PRESSURE_COMPONENTS=HFA\n"
+        )
+        with pytest.raises(
+            SimulatorEventsParseError,
+            match="PRESSURE_COMPONENTS is not a WELSPECS attribute; set it on a "
+            "SEGMENTSPEC event",
+        ):
+            parse_simulator_events(text)
+
+    def test_segmentspec_partial_updates_are_cumulative_by_date(self):
+        text = (
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
+            "  2019-01-01 SEGMENTSPEC MERGE_AFTER_LAST_PERF=True LENGTH_DEPTH=inc\n"
+            "  2018-01-01 SEGMENTSPEC PRESSURE_COMPONENTS=hfa ISEG=EXPORTED\n"
+            "  2020-01-01 SEGMENTSPEC PRESSURE_COMPONENTS=H-- ISEG=simulator "
+            'MERGE_BEFORE_FIRST_PERF=True COMMENT="Merge heel"\n'
         )
         timeline, report = self._apply(text)
 
         assert report.errors == []
-        assert [call["pressure_drop"] for call in timeline.wellspec_calls] == [
-            "HFA",
-            "HFA",
-            "H--",
-        ]
+        assert report.events_applied == 3
+        calls = timeline.segment_spec_calls
+        # Calls retain source order, but snapshots are resolved chronologically.
+        assert calls[1] == {
+            "event_date": "2018-01-01",
+            "well_path": calls[1]["well_path"],
+            "pressure_drop": "HFA",
+            "length_and_depth": "ABS",
+            "compsegs_segment_number": "Exported",
+            "single_segment_before_first_perforation": False,
+            "single_segment_after_last_perforation": False,
+        }
+        assert calls[0]["pressure_drop"] == "HFA"
+        assert calls[0]["length_and_depth"] == "INC"
+        assert calls[0]["compsegs_segment_number"] == "Exported"
+        assert calls[0]["single_segment_after_last_perforation"] is True
+        assert calls[2]["pressure_drop"] == "H--"
+        assert calls[2]["length_and_depth"] == "INC"
+        assert calls[2]["compsegs_segment_number"] == "AssignedBySimulator"
+        assert calls[2]["single_segment_before_first_perforation"] is True
+        assert calls[2]["single_segment_after_last_perforation"] is True
+        assert timeline.created_events[2].comment == "Merge heel"
+
+    def test_segmentspec_starts_from_segment_settings(self):
+        document = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
+            "  2018-01-01 SEGMENTSPEC MERGE_BEFORE_FIRST_PERF=True\n"
+        )
+        project = FakeProject(["55_33-A-1"])
+        segments = project.well_path_by_name("55_33-A-1").segment_collection()
+        segments.pressure_drop = "HFA"
+        segments.length_and_depth = "INC"
+        segments.compsegs_segment_number = "Exported"
+        segments.single_segment_after_last_perforation = True
+        timeline = FakeTimeline()
+
+        report = apply_simulator_events_document(document, timeline, project)
+
+        assert report.errors == []
+        call = timeline.segment_spec_calls[0]
+        assert call["pressure_drop"] == "HFA"
+        assert call["length_and_depth"] == "INC"
+        assert call["compsegs_segment_number"] == "Exported"
+        assert call["single_segment_before_first_perforation"] is True
+        assert call["single_segment_after_last_perforation"] is True
+
+    def test_segmentspec_without_segments_is_applied(self):
+        text = (
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
+            "  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n"
+            "  2019-01-01 PERFORATION MDSTART=1 MDEND=2\n"
+        )
+        timeline, report = self._apply(text)
+
+        assert report.errors == []
+        assert len(timeline.segment_spec_calls) == 1
+        assert timeline.segment_calls == []
+
+    def test_segmentspec_api_error_is_reported(self):
+        class LateralTimeline(FakeTimeline):
+            def add_segment_spec_event(self, **kwargs):
+                raise rips.simulator_events.RipsError(
+                    "SEGMENTSPEC is not supported on the lateral 'L1'"
+                )
+
+        document = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n'
+        )
+        report = apply_simulator_events_document(
+            document, LateralTimeline(), FakeProject(["55_33-A-1"])
+        )
+
+        assert report.events_applied == 0
+        assert "not supported on the lateral" in report.errors[0]
+
+    @pytest.mark.parametrize(
+        "attributes,expected_error",
+        [
+            (
+                "PRESSURE_COMPONENTS=INVALID",
+                "PRESSURE_COMPONENTS must be H--, HF- or HFA, got 'INVALID'",
+            ),
+            ("LENGTH_DEPTH=REL", "LENGTH_DEPTH must be INC or ABS, got 'REL'"),
+            ("ISEG=1", "ISEG must be EXPORTED or SIMULATOR, got '1'"),
+            (
+                "MERGE_BEFORE_FIRST_PERF=YES",
+                "MERGE_BEFORE_FIRST_PERF must be True or False, got 'YES'",
+            ),
+            (
+                "MERGE_AFTER_LAST_PERF=1",
+                "MERGE_AFTER_LAST_PERF must be True or False, got '1'",
+            ),
+            ("UNKNOWN=1", "unknown SEGMENTSPEC attribute(s): UNKNOWN"),
+            ("COMMENT=empty", "SEGMENTSPEC needs at least one setting attribute"),
+        ],
+    )
+    def test_invalid_segmentspec_is_parse_error(self, attributes, expected_error):
+        text = (
+            f'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 SEGMENTSPEC {attributes}\n'
+        )
+        with pytest.raises(SimulatorEventsParseError) as exc_info:
+            parse_simulator_events(text)
+        assert expected_error in str(exc_info.value)
+        assert "Line 3" in str(exc_info.value)
+
+    def test_duplicate_segmentspec_is_parse_error(self):
+        text = (
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
+            "  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n"
+            "  2018-01-01 SEGMENTSPEC LENGTH_DEPTH=INC\n"
+        )
+        with pytest.raises(
+            SimulatorEventsParseError,
+            match="SEGMENTSPEC already defined \\(first definition on line 3\\)",
+        ):
+            parse_simulator_events(text)
+
+    def test_duplicate_segmentspec_across_files_is_error(self):
+        first = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n',
+            source="a.events",
+        )
+        second = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 SEGMENTSPEC LENGTH_DEPTH=INC\n',
+            source="b.events",
+        )
+        with pytest.raises(
+            SimulatorEventsParseError, match="SEGMENTSPEC already defined"
+        ):
+            merge_simulator_events_documents([first, second])
+
+    def test_segmentspec_in_schedule_block_is_error(self):
+        text = "SIMEVENTS 1.3\nSCHEDULE\n  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n"
+        timeline, report = self._apply(text)
+
+        assert timeline.segment_spec_calls == []
+        assert timeline.schedule_keyword_calls == []
+        assert "SEGMENTSPEC is a completion event" in report.errors[0]
+
+    def test_segmentspec_well_is_msw_well(self):
+        document = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "A"\n  2018-01-01 SEGMENTSPEC ISEG=EXPORTED\n'
+            'WELL "B"\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n'
+        )
+        assert document.wells_with_msw_events() == ["A"]
 
     @pytest.mark.parametrize(
         "attributes,expected_error",
@@ -2179,17 +2348,13 @@ class TestApplying:
             ("CROSSFLOW=YES", "CROSSFLOW must be True or False"),
             ("REFDEPTH=deep", "REFDEPTH must be numeric"),
             ("PHASE=steam", "PHASE must be OIL, GAS, WATER, or LIQUID"),
-            (
-                "PRESSURE_COMPONENTS=INVALID",
-                "PRESSURE_COMPONENTS must be H--, HF-, or HFA",
-            ),
             ("GROUP=1", "GROUP must be a non-empty string"),
             ("UNKNOWN=1", "unknown WELSPECS attribute"),
             ("COMMENT=empty", "needs at least one setting attribute"),
         ],
     )
     def test_invalid_wellspec_is_reported_and_skipped(self, attributes, expected_error):
-        text = f'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 WELSPECS {attributes}\n'
+        text = f'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 WELSPECS {attributes}\n'
         timeline, report = self._apply(text)
 
         assert report.events_applied == 0
@@ -2199,7 +2364,7 @@ class TestApplying:
 
     def test_segment_mapping_creates_custom_interval(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=2500 INNER_DIAMETER=0.15 "
             "ROUGHNESS=1.0e-5\n"
         )
@@ -2223,7 +2388,7 @@ class TestApplying:
 
     def test_segment_mapping_sets_reference_md_to_first_segment(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 SEGMENT MDSTART=1500 MDEND=2500\n"
             "  2024-01-01 SEGMENT MDSTART=1200 MDEND=1500\n"
         )
@@ -2235,7 +2400,7 @@ class TestApplying:
 
     def test_segment_min_max_lengths_are_mapped(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=2500 MIN_SEGMENT_LENGTH=5 "
             "MAX_SEGMENT_LENGTH=50\n"
         )
@@ -2252,7 +2417,7 @@ class TestApplying:
 
     def test_segment_fixed_length_is_mapped(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=2500 FIXED_SEGMENT_LENGTH=12\n"
         )
         timeline, report = self._apply(text)
@@ -2267,7 +2432,7 @@ class TestApplying:
 
     def test_segment_rejects_pressure_components(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=2500 PRESSURE_COMPONENTS=HFA\n"
         )
         timeline, report = self._apply(text)
@@ -2279,7 +2444,7 @@ class TestApplying:
 
     def test_tubing_is_reported_as_renamed_event(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 TUBING MDSTART=0 MDEND=2500\n"
         )
         timeline, report = self._apply(text)
@@ -2289,7 +2454,7 @@ class TestApplying:
         assert any("did you mean 'SEGMENT'" in warning for warning in report.warnings)
 
     def test_wellspec_is_reported_as_renamed_event(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2024-01-01 WELLSPEC GROUP=FIELD\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2024-01-01 WELLSPEC GROUP=FIELD\n'
         timeline, report = self._apply(text)
 
         assert report.events_skipped == 1
@@ -2298,7 +2463,7 @@ class TestApplying:
 
     def test_valve_mapping(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-03-01 VALVE MD=2100 TYPE=ICV STATE=OPEN CV=0.7 AREA=0.0001\n"
         )
         timeline, report = self._apply(text)
@@ -2311,20 +2476,20 @@ class TestApplying:
         assert call["area"] == pytest.approx(0.0001)
 
     def test_valve_missing_type_is_error(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2024-03-01 VALVE MD=2100\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2024-03-01 VALVE MD=2100\n'
         _, report = self._apply(text)
         assert report.events_skipped == 1
         assert any("TYPE" in e for e in report.errors)
 
     def test_state_mapping(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2024-02-15 STATE STATE=SHUT\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2024-02-15 STATE STATE=SHUT\n'
         timeline, report = self._apply(text)
         assert report.events_applied == 1
         assert timeline.state_calls[0]["well_state"] == "SHUT"
 
     def test_generic_well_keyword_pass_through(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-06-01 WRFTPLT OUTPUT_RFT=YES OUTPUT_PLT=NO OUTPUT_SEGMENT=NO\n"
         )
         timeline, report = self._apply(text)
@@ -2337,7 +2502,7 @@ class TestApplying:
 
     def test_typo_of_builtin_is_not_passed_through(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-01-01 PERFORATIN MDSTART=1 MDEND=2\n"
         )
         timeline, report = self._apply(text)
@@ -2347,7 +2512,7 @@ class TestApplying:
 
     def test_schedule_events_applied_without_well(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RPTRST BASIC=2 FREQ=1\n"
             "  2024-01-01 TUNING TSINIT=1 TSMAXZ=30\n"
         )
@@ -2359,7 +2524,7 @@ class TestApplying:
         assert "WELL" not in rptrst["keyword_data"]
 
     def test_restart_event_creates_non_emitting_timeline_marker(self):
-        text = "SIMEVENTS 1.2\nSCHEDULE\n  2024-02-01 RESTART\n"
+        text = "SIMEVENTS 1.3\nSCHEDULE\n  2024-02-01 RESTART\n"
         timeline, report = self._apply(text)
 
         assert report.events_applied == 1
@@ -2374,7 +2539,7 @@ class TestApplying:
 
     def test_raw_text_event_is_applied_without_coalescing(self):
         text = (
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=AFTER_DATE PRIORITY=2\n"
             "first\nEND_RAW_TEXT\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=AFTER_DATE PRIORITY=1\n"
@@ -2397,7 +2562,7 @@ class TestApplying:
 
     def test_group_events_inject_group_name(self):
         text = (
-            'SIMEVENTS 1.2\nGROUP "OP"\n'
+            'SIMEVENTS 1.3\nGROUP "OP"\n'
             "  2020-07-01 GEFAC EFFICIENCY_FACTOR=1.0 USE_GEFAC_IN_NETWORK=YES\n"
             "  2020-07-01 GCONPROD CONTROL_MODE=LRAT LIQUID_TARGET=20000 WATER_TARGET=20000 OIL_TARGET=20000\n"
             'GROUP "WI"\n'
@@ -2420,7 +2585,7 @@ class TestApplying:
 
     def test_member_event_expands_to_unique_grouptree_events(self):
         text = (
-            'SIMEVENTS 1.2\nGROUP "PRODUCERS"\n'
+            'SIMEVENTS 1.3\nGROUP "PRODUCERS"\n'
             '  2024-01-01 MEMBER MEMBERS="WELL_A, WELL_B,WELL_A" '
             'COMMENT="Group membership"\n'
         )
@@ -2454,7 +2619,7 @@ class TestApplying:
         ],
     )
     def test_invalid_member_event_is_skipped(self, block, event, expected_error):
-        text = f"SIMEVENTS 1.2\n{block}\n  2024-01-01 {event}\n"
+        text = f"SIMEVENTS 1.3\n{block}\n  2024-01-01 {event}\n"
         timeline, report = self._apply(text)
 
         assert report.events_applied == 0
@@ -2465,7 +2630,7 @@ class TestApplying:
         assert f"[{expected_scope}, date 2024-01-01]" in report.errors[0]
 
     def test_completion_event_in_schedule_block_is_error(self):
-        text = "SIMEVENTS 1.2\nSCHEDULE\n  2024-01-01 PERFORATION MDSTART=1 MDEND=2\n"
+        text = "SIMEVENTS 1.3\nSCHEDULE\n  2024-01-01 PERFORATION MDSTART=1 MDEND=2\n"
         timeline, report = self._apply(text)
         assert report.events_skipped == 1
         assert timeline.schedule_keyword_calls == []
@@ -2473,7 +2638,7 @@ class TestApplying:
 
     def test_datetime_event_date_rounds_to_seconds(self):
         text = (
-            'SIMEVENTS 1.2\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nWELL "55_33-A-1"\n'
             "  2024-05-15T14:45:30.700 PERFORATION MDSTART=1 MDEND=2\n"
         )
         timeline, _ = self._apply(text)
@@ -2509,7 +2674,7 @@ class TestFilterApplying:
             f"  2018-01-{index:02d} PERFORATION MDSTART=1 MDEND=2 FILTER={value}\n"
             for index, value in enumerate(filter_values, start=1)
         )
-        return "SIMEVENTS 1.2\n" + decls + 'WELL "55_33-A-1"\n' + events
+        return "SIMEVENTS 1.3\n" + decls + 'WELL "55_33-A-1"\n' + events
 
     def test_declared_filter_creates_combined_filter_and_attaches(self):
         text = self._perf_text(
@@ -2612,7 +2777,7 @@ class TestFilterApplying:
             self._apply(text, cases=[])
 
     def test_no_filter_without_case_is_fine(self):
-        text = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n'
+        text = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n'
         _, _, report = self._apply(text, cases=[])
         assert report.events_applied == 1
 
@@ -2639,7 +2804,7 @@ class TestFilterApplying:
 
     def test_declared_but_unused_filter_creates_nothing(self):
         text = (
-            'SIMEVENTS 1.2\nFILTER unused = "poro>0.4"\nWELL "55_33-A-1"\n'
+            'SIMEVENTS 1.3\nFILTER unused = "poro>0.4"\nWELL "55_33-A-1"\n'
             "  2018-01-01 PERFORATION MDSTART=1 MDEND=2\n"
         )
         _, project, report = self._apply(text)
@@ -2652,7 +2817,7 @@ class TestFilterApplying:
 # ---------------------------------------------------------------------------
 
 FILE_A = """\
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 WELL "55_33-A-1"
   2018-01-01 WCONHIST STATUS=OPEN ORAT=100
   2018-01-01 PERFORATION MDSTART=1 MDEND=2
@@ -2664,7 +2829,7 @@ SCHEDULE
 """
 
 FILE_B = """\
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 WELL "55_33-A-1"
   2018-01-01 WCONHIST CMODE=ORAT
   2018-01-01 PERFORATION MDSTART=3 MDEND=4
@@ -2731,7 +2896,7 @@ class TestMultipleFiles:
         assert len(document_a.schedule_events) == 1
 
     def test_conflicting_attribute_across_files_warns_with_both_sources(self, tmp_path):
-        text_b = 'SIMEVENTS 1.2\nWELL "55_33-A-1"\n  2018-01-01 WCONHIST STATUS=SHUT\n'
+        text_b = 'SIMEVENTS 1.3\nWELL "55_33-A-1"\n  2018-01-01 WCONHIST STATUS=SHUT\n'
         files = self._files(tmp_path, text_b=text_b)
 
         timeline = FakeTimeline()
@@ -2762,7 +2927,7 @@ class TestMultipleFiles:
         assert merged.warnings == []
 
     def test_unit_mismatch_is_an_error(self, tmp_path):
-        text_b = "SIMEVENTS 1.2\nUNIT FIELD\n"
+        text_b = "SIMEVENTS 1.3\nUNIT FIELD\n"
         with pytest.raises(SimulatorEventsParseError) as exc_info:
             parse_simulator_events_files(self._files(tmp_path, text_b=text_b))
         message = str(exc_info.value)
@@ -2771,7 +2936,7 @@ class TestMultipleFiles:
         assert "a.events uses METRIC" in message
 
     def test_parse_errors_are_collected_from_all_files(self, tmp_path):
-        bad = 'SIMEVENTS 1.2\nWELL "W"\n  NOPE WCONHIST A=1\n'
+        bad = 'SIMEVENTS 1.3\nWELL "W"\n  NOPE WCONHIST A=1\n'
         files = self._files(tmp_path, text_a=bad, text_b="")
         with pytest.raises(SimulatorEventsParseError) as exc_info:
             parse_simulator_events_files(files)
@@ -2781,7 +2946,7 @@ class TestMultipleFiles:
         assert lines[1].startswith("b.events: Empty file")
 
     def test_second_restart_across_files_is_an_error(self, tmp_path):
-        text = "SIMEVENTS 1.2\nSCHEDULE\n  2018-01-01 RESTART\n"
+        text = "SIMEVENTS 1.3\nSCHEDULE\n  2018-01-01 RESTART\n"
         with pytest.raises(SimulatorEventsParseError) as exc_info:
             parse_simulator_events_files(
                 self._files(tmp_path, text_a=text, text_b=text)
@@ -2790,7 +2955,7 @@ class TestMultipleFiles:
         assert "Only one RESTART event is allowed" in str(exc_info.value)
 
     def test_same_date_wellspec_across_files_is_an_error(self, tmp_path):
-        text = 'SIMEVENTS 1.2\nWELL "W"\n  2018-01-01 WELSPECS GROUP=OP\n'
+        text = 'SIMEVENTS 1.3\nWELL "W"\n  2018-01-01 WELSPECS GROUP=OP\n'
         with pytest.raises(SimulatorEventsParseError) as exc_info:
             parse_simulator_events_files(
                 self._files(tmp_path, text_a=text, text_b=text)
@@ -2802,7 +2967,7 @@ class TestMultipleFiles:
     def test_filter_name_collision_warns_and_keeps_each_expression(self, tmp_path):
         def text(expr):
             return (
-                "SIMEVENTS 1.2\n"
+                "SIMEVENTS 1.3\n"
                 f'FILTER HIGH = "{expr}"\n'
                 'WELL "55_33-A-1"\n'
                 "  2018-01-01 PERFORATION MDSTART=1 MDEND=2 FILTER=HIGH\n"
@@ -2830,7 +2995,7 @@ class TestMultipleFiles:
 
     def test_single_document_messages_are_unchanged(self):
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'WELL "55_33-A-1"\n'
             "  2018-01-01 WCONHIST STATUS=OPEN\n"
             "  2018-01-01 WCONHIST STATUS=SHUT\n"
@@ -2864,7 +3029,7 @@ class TestMultipleFiles:
         assert len(timeline.perf_calls) == 2
 
     def test_cli_reports_errors_with_file_names(self, tmp_path, capsys):
-        bad = 'SIMEVENTS 1.2\nWELL "W"\n  NOPE WCONHIST A=1\n'
+        bad = 'SIMEVENTS 1.3\nWELL "W"\n  NOPE WCONHIST A=1\n'
         files = self._files(tmp_path, text_b=bad)
         assert _cli(files) == 1
         out = capsys.readouterr().out
@@ -2900,7 +3065,7 @@ class TestSimulatorEventsIntegration:
         project, _case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN INVALID_FIELD=1.0\n"
         )
@@ -2923,7 +3088,7 @@ class TestSimulatorEventsIntegration:
         project, _case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2018-06-08 WTRACER TRACER=T1 CONCENTRATION=1.0 COMMENTS=typo\n"
         )
@@ -2950,7 +3115,7 @@ class TestSimulatorEventsIntegration:
         project, _case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             '  2018-06-08 WTRACER TRACER=T1 CONCENTRATION=1.0 COMMENT="Tracer start"\n'
         )
@@ -2966,7 +3131,7 @@ class TestSimulatorEventsIntegration:
         project, _case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 NOT_A_KEYWORD VALUE=1\n"
             "  2024-01-02 WCONHIST STATUS=OPEN\n"
@@ -2991,7 +3156,7 @@ class TestSimulatorEventsIntegration:
         settings.update()
 
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN CMODE=ORAT ORAT=100\n"
             "  2024-01-01 WELTARG CMODE=ORAT VALUE=200\n"
@@ -3015,7 +3180,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN\n"
             "SCHEDULE\n"
@@ -3042,7 +3207,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN\n"
             "SCHEDULE\n"
@@ -3081,7 +3246,7 @@ class TestSimulatorEventsIntegration:
     def test_raw_text_only_schedule_is_generated(self, project_with_case_and_wells):
         project, case, timeline = project_with_case_and_wells
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=AFTER_DATE\n"
             "-- raw-only\nEND_RAW_TEXT\n"
         )
@@ -3101,7 +3266,7 @@ class TestSimulatorEventsIntegration:
     ):
         project, case, timeline = project_with_case_and_wells
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "  2024-01-01 RAW_TEXT PLACEMENT=BEFORE_KEYWORD ANCHOR=COMPDAT\n"
             "text\nEND_RAW_TEXT\n"
         )
@@ -3116,7 +3281,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             '  2024-01-01 WCONHIST STATUS=OPEN COMMENT="Startup target"\n'
         )
@@ -3132,7 +3297,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2020-07-01 WCONHIST STATUS=OPEN CMODE=ORAT\n"
             'GROUP "OP"\n'
@@ -3161,7 +3326,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN\n"
             'GROUP "PRODUCERS"\n'
@@ -3184,7 +3349,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2018-01-01 WELSPECS GROUP=my_group REFDEPTH=1002 PHASE=water\n"
             "  2019-01-01 WELSPECS CROSSFLOW=False REFDEPTH=1000 PHASE=oil\n"
@@ -3231,7 +3396,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = project.well_paths()[0]
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 WCONHIST STATUS=OPEN CMODE=ORAT ORAT=100\n"
             "  2024-02-01 WCONHIST STATUS=OPEN CMODE=ORAT ORAT=200\n"
@@ -3264,7 +3429,7 @@ class TestSimulatorEventsIntegration:
     ):
         project, case, timeline = project_with_case_and_wells
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             '2024-02-01 INSERT_DATE EVERY=1mon UNTIL=2024-04-01 COMMENT="Quarterly"\n'
             "2024-06-01 INSERT_DATE\n"
         )
@@ -3287,7 +3452,7 @@ class TestSimulatorEventsIntegration:
     def test_end_is_first_keyword_after_date(self, project_with_case_and_wells):
         project, case, timeline = project_with_case_and_wells
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\nSCHEDULE\n"
+            "SIMEVENTS 1.3\nSCHEDULE\n"
             "2024-01-01 RPTRST BASIC=2 FREQ=1\n"
             "2024-01-01 END\n"
         )
@@ -3311,7 +3476,7 @@ class TestSimulatorEventsIntegration:
 
         # Reference the real well name; MD range is valid for well path A.
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "UNIT METRIC\n"
             "DATE START = 2024-01-01\n"
             "DURATION RAMP = 5d\n"
@@ -3355,7 +3520,7 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 SEGMENT MDSTART=0 MDEND=1000 MIN_SEGMENT_LENGTH=5 "
             "MAX_SEGMENT_LENGTH=50\n"
@@ -3394,12 +3559,12 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             "UNIT METRIC\n"
             "DATE STARTUP = 2024-01-01\n"
             "DURATION RAMP = 31d\n"
             f'WELL "{well.name}"\n'
-            "  STARTUP         WELSPECS     PRESSURE_COMPONENTS=HFA\n"
+            "  STARTUP         SEGMENTSPEC  PRESSURE_COMPONENTS=HFA\n"
             "  STARTUP         SEGMENT      MDSTART=0  MDEND=2500  INNER_DIAMETER=0.15  ROUGHNESS=1.0e-5\n"
             "  STARTUP + RAMP  PERFORATION  MDSTART=2000  MDEND=2200  DIAMETER=0.1  SKIN=0.5  COMPLETION_NUMBER=1\n"
             "  2024-05-15T14:45:30.700  PERFORATION  MDSTART=2300  MDEND=2350  DIAMETER=0.1  SKIN=0.4  COMPLETION_NUMBER=2\n"
@@ -3426,7 +3591,7 @@ class TestSimulatorEventsIntegration:
         )
 
         timeline.set_timestamp(timestamp="2024-12-24")
-        assert well.completion_settings().pressure_drop == "HFA"
+        assert well.segment_collection().pressure_drop == "HFA"
         schedule = timeline.generate_schedule_text(
             eclipse_case=case, export_msw_for_wells=[well]
         )
@@ -3445,22 +3610,22 @@ class TestSimulatorEventsIntegration:
         assert "14:45:31" in schedule
         assert "'HFA'" in schedule.split("WELSEGS", 1)[1].split("/", 1)[0]
 
-    def test_welsegs_uses_pressure_components_from_wellspec_at_date(
+    def test_segmentspec_alone_redefines_welsegs_and_compsegs(
         self, project_with_case_and_wells
     ):
         project, case, timeline = project_with_case_and_wells
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
-            "  2024-01-01 WELSPECS     PRESSURE_COMPONENTS=HFA\n"
+            "  2024-01-01 SEGMENTSPEC  PRESSURE_COMPONENTS=HFA\n"
             "  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500\n"
-            "  2024-01-01 PERFORATION  MDSTART=2000  MDEND=2200\n"
-            "  2024-06-01 WELSPECS     PRESSURE_COMPONENTS=H--\n"
-            "  2024-06-01 PERFORATION  MDSTART=2300  MDEND=2350\n"
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+            "  2024-06-01 SEGMENTSPEC  PRESSURE_COMPONENTS=H--  LENGTH_DEPTH=INC\n"
         )
         report = apply_simulator_events_document(document, timeline, project)
         assert report.errors == []
+        timeline.set_timestamp(timestamp="2024-12-24")
 
         schedule = timeline.generate_schedule_text(
             eclipse_case=case, export_msw_for_wells=[well]
@@ -3468,7 +3633,165 @@ class TestSimulatorEventsIntegration:
         headers = [block.split("/", 1)[0] for block in schedule.split("WELSEGS\n")[1:]]
         assert len(headers) == 2
         assert "'HFA'" in headers[0]
+        assert "'ABS'" in headers[0]
         assert "'H--'" in headers[1]
+        assert "'INC'" in headers[1]
+        assert schedule.count("COMPSEGS\n") == 2
+
+    def test_segmentspec_iseg_and_merge_settings_change_export(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500  MAX_SEGMENT_LENGTH=20\n"
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+            "  2024-06-01 SEGMENTSPEC  ISEG=EXPORTED  MERGE_BEFORE_FIRST_PERF=True "
+            "MERGE_AFTER_LAST_PERF=True\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+        timeline.set_timestamp(timestamp="2024-12-24")
+
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[well]
+        )
+
+        def data_rows(keyword, index):
+            block = schedule.split(f"{keyword}\n")[index + 1].split("\n/", 1)[0]
+            return [
+                line.split()
+                for line in block.splitlines()
+                if line.strip() and not line.strip().startswith("--")
+            ]
+
+        # The first WELSEGS row is the header, and the first COMPSEGS row the well.
+        before_segments = data_rows("WELSEGS", 0)[1:]
+        after_segments = data_rows("WELSEGS", 1)[1:]
+        assert len(after_segments) < len(before_segments)
+
+        # Without ISEG a COMPSEGS row ends with the end MD; with ISEG the segment
+        # number follows the defaulted items.
+        before_connections = data_rows("COMPSEGS", 0)[1:]
+        after_connections = data_rows("COMPSEGS", 1)[1:]
+        assert before_connections
+        assert len(before_connections) == len(after_connections)
+        segment_numbers = {int(row[0]) for row in after_segments}
+        for row in before_connections:
+            assert len(row) == 7
+        for row in after_connections:
+            assert row[6] == "4*"
+            assert int(row[7]) in segment_numbers
+
+    def test_segmentspec_updates_segment_settings_at_timestamp(
+        self, project_with_case_and_wells
+    ):
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 SEGMENTSPEC  PRESSURE_COMPONENTS=HFA  ISEG=EXPORTED\n"
+            "  2024-06-01 SEGMENTSPEC  LENGTH_DEPTH=INC  MERGE_AFTER_LAST_PERF=True\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+        assert report.events_applied == 2
+
+        timeline.set_timestamp(timestamp="2024-03-01")
+        segments = well.segment_collection()
+        assert segments.pressure_drop == "HFA"
+        assert segments.length_and_depth == "ABS"
+        assert segments.compsegs_segment_number == "Exported"
+        assert segments.single_segment_after_last_perforation is False
+
+        timeline.set_timestamp(timestamp="2024-12-24")
+        segments = well.segment_collection()
+        assert segments.pressure_drop == "HFA"
+        assert segments.length_and_depth == "INC"
+        assert segments.compsegs_segment_number == "Exported"
+        assert segments.single_segment_after_last_perforation is True
+
+    def test_legacy_pressure_drop_is_migrated_to_segment_settings(
+        self, rips_instance, project_with_case_and_wells, tmp_path
+    ):
+        """Project files written before SIMEVENTS 1.3 store the pressure drop in
+        the completion settings and on WELLSPEC events."""
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 WELSPECS GROUP=G1\n"
+            "  2024-06-01 WELSPECS GROUP=G2\n"
+        )
+        assert apply_simulator_events_document(document, timeline, project).errors == []
+
+        project_file = tmp_path / "legacy_pressure_drop.rsp"
+        project.save(str(project_file))
+        xml = project_file.read_text()
+        for tag in ("PressureDrop", "LengthAndDepth"):
+            xml = re.sub(rf"\s*<{tag}>[^<]*</{tag}>", "", xml)
+        xml = xml.replace(
+            "<WellPathCompletionSettings>",
+            "<WellPathCompletionSettings><PressureDrop>HFA</PressureDrop>"
+            "<LengthAndDepth>INC</LengthAndDepth>",
+        )
+        legacy_values = iter(["HFA", "H--"])
+        xml = re.sub(
+            "<WellEventWellSpec>",
+            lambda _match: (
+                "<WellEventWellSpec>"
+                f"<PressureDrop>{next(legacy_values)}</PressureDrop>"
+                "<BaselinePressureDrop>HF-</BaselinePressureDrop>"
+            ),
+            xml,
+        )
+        project_file.write_text(xml)
+
+        project = rips_instance.project.open(str(project_file))
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        segments = well.segment_collection()
+        assert segments.pressure_drop == "HFA"
+        assert segments.length_and_depth == "INC"
+
+        segment_specs = project.descendants(rips.WellEventSegmentSpec)
+        assert sorted(event.pressure_drop for event in segment_specs) == ["H--", "HFA"]
+        timeline = project.descendants(rips.WellPathCollection)[0].event_timeline()
+        assert timeline.event_dates(event_types=["SEGMENTSPEC"]) == [
+            datetime.datetime(2024, 1, 1),
+            datetime.datetime(2024, 6, 1),
+        ]
+        assert all(event.length_and_depth == "INC" for event in segment_specs)
+
+    def test_segmentspec_on_lateral_is_error(self, project_with_case_and_wells):
+        project, _case, timeline = project_with_case_and_wells
+        main = project.well_path_collection().add_new_object(rips.ModeledWellPath)
+        main.name = "MAIN"
+        main.update()
+        geometry = main.well_path_geometry()
+        geometry.reference_point = [3736.27, 4630.61, 4133.5]
+        geometry.update()
+        for target in ([0.0, 0.0, 0.0], [800.0, 200.0, 20.0]):
+            geometry.append_well_target(target)
+        geometry.update()
+        lateral = main.append_lateral(400.0)
+        lateral.name = "LAT"
+        lateral.update()
+        lateral_geometry = lateral.well_path_geometry()
+        lateral_geometry.append_well_target([600.0, -100.0, 20.0])
+        lateral_geometry.update()
+
+        document = parse_simulator_events(
+            'SIMEVENTS 1.3\nWELL "LAT"\n  2024-01-01 SEGMENTSPEC  ISEG=EXPORTED\n'
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+
+        assert report.events_applied == 0
+        assert report.events_skipped == 1
+        assert "SEGMENTSPEC is not supported on the lateral 'LAT'" in report.errors[0]
 
     def test_segment_events_set_user_defined_reference_md(
         self, project_with_case_and_wells
@@ -3476,7 +3799,7 @@ class TestSimulatorEventsIntegration:
         project, case, timeline = project_with_case_and_wells
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             "  2024-01-01 SEGMENT      MDSTART=1500  MDEND=2500\n"
             "  2024-01-01 SEGMENT      MDSTART=1200  MDEND=1500\n"
@@ -3546,7 +3869,7 @@ class TestSimulatorEventsIntegration:
         )
 
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{main_name}"\n'
             "  2024-01-01 SEGMENT      MDSTART=4450.37  MDEND=6201.73\n"
             "  2024-01-01 PERFORATION  MDSTART=5012.41  MDEND=5187.93\n"
@@ -3632,7 +3955,7 @@ class TestSimulatorEventsIntegration:
         )
 
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{main_name}"\n'
             "  2024-01-01 SEGMENT      MDSTART=3600  MDEND=3610\n"
             "  2024-01-01 PERFORATION  MDSTART=3600  MDEND=3610\n"
@@ -3752,7 +4075,7 @@ class TestSimulatorEventsIntegration:
         )
         # The perforation starts above the first segment, which gives no node
         document = parse_simulator_events(
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{main_name}"\n'
             "  2024-01-01 SEGMENT      MDSTART=3600  MDEND=3610\n"
             "  2024-01-01 PERFORATION  MDSTART=3550  MDEND=3610\n"
@@ -3797,7 +4120,7 @@ class TestSimulatorEventsIntegration:
     ):
         project, _case, timeline = project_with_case_and_wells
         text = (
-            'SIMEVENTS 1.2\nWELL "NO_SUCH_WELL"\n'
+            'SIMEVENTS 1.3\nWELL "NO_SUCH_WELL"\n'
             "  2024-01-01 PERFORATION MDSTART=1 MDEND=2\n"
         )
         document = parse_simulator_events(text)
@@ -3813,7 +4136,7 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'FILTER hiperm = "PERMX > 50.0"\n'
             f'WELL "{well.name}"\n'
             "  2024-01-01 PERFORATION MDSTART=2000 MDEND=2200 DIAMETER=0.1 FILTER=hiperm\n"
@@ -3850,7 +4173,7 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             'FILTER lo = "static.PERMX < 10"\n'
             f'WELL "{well.name}"\n'
             '  2024-01-01 PERFORATION MDSTART=2000 MDEND=2200 FILTER="static.PORO > 0.1 AND NOT lo"\n'
@@ -3880,7 +4203,7 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             '  2024-01-01 PERFORATION MDSTART=2000 MDEND=2200 FILTER="static.PERMX >= 50"\n'
         )
@@ -3903,7 +4226,7 @@ class TestSimulatorEventsIntegration:
         well = next(wp for wp in project.well_paths() if "A" in wp.name)
 
         text = (
-            "SIMEVENTS 1.2\n"
+            "SIMEVENTS 1.3\n"
             f'WELL "{well.name}"\n'
             '  2024-01-01 PERFORATION MDSTART=2000 MDEND=2200 FILTER="NO_SUCH_RESULT > 1"\n'
         )

@@ -34,6 +34,7 @@
 #include "RimKeywordEvent.h"
 #include "RimWellEvent.h"
 #include "RimWellEventRawText.h"
+#include "RimWellEventSegmentSpec.h"
 #include "RimWellEventTimeline.h"
 #include "RimWellEventWellSpec.h"
 #include "RimWellPath.h"
@@ -78,35 +79,43 @@ bool eventBelongsToWell( const RimWellEvent& event, const RimWellPath& well )
     return eventWell && exportNameForWell( *eventWell ) == exportNameForWell( well );
 }
 
-// WELSPECS settings in effect for a well at a date: the latest WELSPECS event at or before the date, otherwise the
-// baseline captured by the first event. Returns nullopt when the well has no WELSPECS events.
-std::optional<RimWellSpecData> wellSpecDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date )
+// Settings of a dated spec event type in effect for a well at a date: the latest event at or before the date, otherwise
+// the baseline captured by the first event. Returns nullopt when the well has no events of the type.
+template <typename EventT, auto currentData>
+auto specDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date, RimWellEvent::EventType eventType )
+    -> std::optional<decltype( std::declval<EventT>().baselineData() )>
 {
-    const RimWellEventWellSpec* firstWellSpec  = nullptr;
-    const RimWellEventWellSpec* latestWellSpec = nullptr;
+    const EventT* firstEvent  = nullptr;
+    const EventT* latestEvent = nullptr;
     for ( auto* event : timeline.events() )
     {
-        if ( event->eventType() != RimWellEvent::EventType::WELLSPEC || !eventBelongsToWell( *event, well ) ) continue;
+        if ( event->eventType() != eventType || !eventBelongsToWell( *event, well ) ) continue;
 
-        auto* wellSpec = dynamic_cast<RimWellEventWellSpec*>( event );
-        if ( !wellSpec ) continue;
-        if ( !firstWellSpec || wellSpec->eventDate() < firstWellSpec->eventDate() ) firstWellSpec = wellSpec;
-        if ( wellSpec->eventDate() <= date && ( !latestWellSpec || wellSpec->eventDate() > latestWellSpec->eventDate() ) )
+        auto* specEvent = dynamic_cast<EventT*>( event );
+        if ( !specEvent ) continue;
+        if ( !firstEvent || specEvent->eventDate() < firstEvent->eventDate() ) firstEvent = specEvent;
+        if ( specEvent->eventDate() <= date && ( !latestEvent || specEvent->eventDate() > latestEvent->eventDate() ) )
         {
-            latestWellSpec = wellSpec;
+            latestEvent = specEvent;
         }
     }
 
-    std::optional<RimWellSpecData> wellSpecData;
-    if ( latestWellSpec )
-    {
-        wellSpecData = latestWellSpec->wellSpecData();
-    }
-    else if ( firstWellSpec )
-    {
-        wellSpecData = firstWellSpec->baselineData();
-    }
-    return wellSpecData;
+    if ( latestEvent ) return ( latestEvent->*currentData )();
+    if ( firstEvent ) return firstEvent->baselineData();
+    return std::nullopt;
+}
+
+std::optional<RimWellSpecData> wellSpecDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date )
+{
+    return specDataAtDate<RimWellEventWellSpec, &RimWellEventWellSpec::wellSpecData>( timeline, well, date, RimWellEvent::EventType::WELLSPEC );
+}
+
+std::optional<RimSegmentSpecData> segmentSpecDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date )
+{
+    return specDataAtDate<RimWellEventSegmentSpec, &RimWellEventSegmentSpec::segmentSpecData>( timeline,
+                                                                                               well,
+                                                                                               date,
+                                                                                               RimWellEvent::EventType::SEGMENTSPEC );
 }
 } // namespace
 
@@ -482,7 +491,7 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
             {
                 isRelevant = keywordName == "COMPDAT";
             }
-            else if ( event->eventType() == RimWellEvent::EventType::SEGMENT )
+            else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
             {
                 isRelevant = keywordName == "WELSEGS";
             }
@@ -799,7 +808,7 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
         return;
     }
 
-    // MSW is generated only when there are valve/segment/perforation events at this exact date.
+    // MSW is generated only when there are valve/segment/perforation/segment spec events at this exact date.
     bool hasValveEvents    = false;
     bool hasGeometryEvents = false; // segment or perforation changes require WELSEGS/COMPSEGS to be redefined
     for ( auto* event : eventsAtDate )
@@ -810,7 +819,8 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
         {
             hasValveEvents = true;
         }
-        else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::PERF )
+        else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::PERF ||
+                  event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
         {
             hasGeometryEvents = true;
         }
@@ -827,24 +837,18 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
         return;
     }
 
+    // The WELSEGS/COMPSEGS settings are SEGMENTSPEC event settings, so they can change over time.
     bool exportAfterMainBore = true;
     auto mswDataResult       = RicWellPathExportMswTableData::extractSingleWellMswData( eclipseCase,
                                                                                   &wellPath,
                                                                                   exportAfterMainBore,
                                                                                   RicWellPathExportMswTableData::CompletionType::ALL,
-                                                                                  date );
+                                                                                  date,
+                                                                                  segmentSpecDataAtDate( timeline, wellPath, date ) );
 
     if ( !mswDataResult.has_value() ) return;
 
-    auto& mswData = mswDataResult.value();
-
-    // The pressure drop components are a WELSPECS event setting, so they can change over time.
-    if ( const auto wellSpecData = wellSpecDataAtDate( timeline, wellPath, date ) )
-    {
-        auto header               = mswData.welsegsHeader();
-        header.pressureComponents = RimWellPathCompletionSettings::PressureDropEnum( wellSpecData->pressureDrop ).text().toStdString();
-        mswData.setWelsegsHeader( header );
-    }
+    const auto& mswData = mswDataResult.value();
 
     // WELSEGS and COMPSEGS are not merged across wells (see generateDateSection): each well keeps
     // its own block, appended in well order.

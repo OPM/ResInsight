@@ -176,18 +176,43 @@ TEST( RimWellPathCompletions, LegacyMigrationPreservesDisabledSettings )
 
     RimSegmentCollection segments;
     segments.importLegacyData( &legacyParameters );
-    RimWellPathCompletionSettings completionSettings;
-    completionSettings.importLegacyMswData( &legacyParameters );
 
     EXPECT_EQ( RimSegmentCollection::ReferenceMDType::AUTO_REFERENCE_MD, segments.referenceMDType() );
     auto* migratedCustomValues = dynamic_cast<caf::PdmField<bool>*>( segments.findField( "CustomValuesForLateral" ) );
     ASSERT_NE( nullptr, migratedCustomValues );
     EXPECT_TRUE( migratedCustomValues->value() );
-    EXPECT_EQ( RimWellPathCompletionSettings::PressureDropType::HYDROSTATIC_FRICTION_ACCELERATION, completionSettings.pressureDrop() );
-    EXPECT_EQ( RimWellPathCompletionSettings::LengthAndDepthType::INC, completionSettings.lengthAndDepth() );
+    EXPECT_EQ( RimSegmentCollection::PressureDropType::HYDROSTATIC_FRICTION_ACCELERATION, segments.pressureDrop() );
+    EXPECT_EQ( RimSegmentCollection::LengthAndDepthType::INC, segments.lengthAndDepth() );
 
     segments.setReferenceMDType( RimSegmentCollection::ReferenceMDType::MANUAL_REFERENCE_MD );
     EXPECT_DOUBLE_EQ( 123.0, segments.manualReferenceMD() );
+}
+
+TEST( RimWellPathCompletions, SegmentSpecDataRoundTrip )
+{
+    RimSegmentCollection segments;
+    EXPECT_EQ( RimSegmentCollection::PressureDropType::HYDROSTATIC_FRICTION, segments.segmentSpecData().pressureDrop );
+    EXPECT_EQ( RimSegmentCollection::LengthAndDepthType::ABS, segments.segmentSpecData().lengthAndDepth );
+    EXPECT_FALSE( segments.segmentSpecData().exportCompsegsSegmentNumber );
+
+    RimSegmentSpecData data;
+    data.pressureDrop                        = RimSegmentCollection::PressureDropType::HYDROSTATIC;
+    data.lengthAndDepth                      = RimSegmentCollection::LengthAndDepthType::INC;
+    data.exportCompsegsSegmentNumber         = true;
+    data.singleSegmentBeforeFirstPerforation = true;
+    data.singleSegmentAfterLastPerforation   = true;
+    segments.setSegmentSpecData( data );
+
+    EXPECT_EQ( RimSegmentCollection::PressureDropType::HYDROSTATIC, segments.pressureDrop() );
+    EXPECT_EQ( RimSegmentCollection::LengthAndDepthType::INC, segments.lengthAndDepth() );
+    EXPECT_TRUE( segments.exportCompsegsSegmentNumber() );
+    EXPECT_TRUE( segments.singleSegmentBeforeFirstPerforation() );
+    EXPECT_TRUE( segments.singleSegmentAfterLastPerforation() );
+
+    const auto roundTrip = segments.segmentSpecData();
+    EXPECT_EQ( data.pressureDrop, roundTrip.pressureDrop );
+    EXPECT_EQ( data.lengthAndDepth, roundTrip.lengthAndDepth );
+    EXPECT_TRUE( roundTrip.exportCompsegsSegmentNumber );
 }
 
 TEST( RimWellPathCompletions, DefaultLegacySettingsDoNotOverwriteSegments )

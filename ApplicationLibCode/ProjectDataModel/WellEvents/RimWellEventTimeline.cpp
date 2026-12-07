@@ -26,6 +26,7 @@
 #include "RimWellEventPerf.h"
 #include "RimWellEventRawText.h"
 #include "RimWellEventSegment.h"
+#include "RimWellEventSegmentSpec.h"
 #include "RimWellEventState.h"
 #include "RimWellEventType.h"
 #include "RimWellEventValve.h"
@@ -54,6 +55,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <set>
 
 CAF_PDM_SOURCE_INIT( RimWellEventTimeline, "WellEventTimeline" );
@@ -342,8 +344,28 @@ RimWellEventWellSpec* RimWellEventTimeline::addWellSpecEvent( RimWellPath* wellP
     if ( wellPath && wellPath->completionSettings() )
     {
         auto* settings = wellPath->completionSettings();
-        event->setBaselineData(
-            { settings->groupName(), settings->allowWellCrossFlow(), settings->referenceDepth(), settings->wellType(), settings->pressureDrop() } );
+        event->setBaselineData( { settings->groupName(), settings->allowWellCrossFlow(), settings->referenceDepth(), settings->wellType() } );
+    }
+
+    m_events.push_back( event );
+    updateEditorsAfterEventChange();
+    return event;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWellEventSegmentSpec* RimWellEventTimeline::addSegmentSpecEvent( RimWellPath* wellPath, const QDateTime& date )
+{
+    auto* event = new RimWellEventSegmentSpec();
+    event->setWellPath( wellPath );
+    event->setEventDate( date );
+
+    if ( wellPath && wellPath->segmentCollection() )
+    {
+        const auto data = wellPath->segmentCollection()->segmentSpecData();
+        event->setBaselineData( data );
+        event->setSegmentSpecData( data );
     }
 
     m_events.push_back( event );
@@ -555,6 +577,14 @@ bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection
                 }
                 break;
             }
+            case RimWellEvent::EventType::SEGMENTSPEC:
+            {
+                if ( auto* segmentSpecEvent = dynamic_cast<RimWellEventSegmentSpec*>( event ) )
+                {
+                    return applySegmentSpecEvent( *segmentSpecEvent, *wellPath );
+                }
+                break;
+            }
             case RimWellEvent::EventType::WSTATE:
             case RimWellEvent::EventType::WCONTROL:
             case RimWellEvent::EventType::WTYPE:
@@ -579,9 +609,74 @@ bool RimWellEventTimeline::applyWellSpecEvent( const RimWellEventWellSpec& event
     settings->setAllowWellCrossFlow( data.allowCrossFlow );
     settings->setReferenceDepth( data.referenceDepth );
     settings->setWellType( data.wellType );
-    settings->setPressureDrop( data.pressureDrop );
     settings->updateConnectedEditors();
     return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellEventTimeline::applySegmentSpecEvent( const RimWellEventSegmentSpec& event, RimWellPath& wellPath )
+{
+    if ( !wellPath.isTopLevelWellPath() ) return false;
+
+    auto* segmentCollection = wellPath.segmentCollection();
+    if ( !segmentCollection ) return false;
+
+    segmentCollection->setSegmentSpecData( event.segmentSpecData() );
+    segmentCollection->updateConnectedEditors();
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
+{
+    std::map<RimWellPath*, std::vector<RimWellEventWellSpec*>> wellSpecsByWell;
+    std::set<RimWellPath*>                                     wellsWithSegmentSpec;
+    for ( auto* event : events() )
+    {
+        if ( auto* wellSpec = dynamic_cast<RimWellEventWellSpec*>( event ); wellSpec && wellSpec->wellPath() )
+        {
+            wellSpecsByWell[wellSpec->wellPath()].push_back( wellSpec );
+        }
+        else if ( event && event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
+        {
+            wellsWithSegmentSpec.insert( event->wellPath() );
+        }
+    }
+
+    for ( auto& [wellPath, wellSpecs] : wellSpecsByWell )
+    {
+        if ( !wellPath->isTopLevelWellPath() || wellsWithSegmentSpec.contains( wellPath ) || !wellPath->segmentCollection() ) continue;
+
+        const bool hasPressureDrop = std::ranges::any_of( wellSpecs,
+                                                          []( const RimWellEventWellSpec* wellSpec )
+                                                          {
+                                                              const auto defaultPressureDrop =
+                                                                  RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION;
+                                                              return wellSpec->obsoletePressureDrop() != defaultPressureDrop ||
+                                                                     wellSpec->obsoleteBaselinePressureDrop() != defaultPressureDrop;
+                                                          } );
+        if ( !hasPressureDrop ) continue;
+
+        const auto settings = wellPath->segmentCollection()->segmentSpecData();
+        for ( auto* wellSpec : wellSpecs )
+        {
+            auto data             = settings;
+            data.pressureDrop     = wellSpec->obsoletePressureDrop();
+            auto baseline         = settings;
+            baseline.pressureDrop = wellSpec->obsoleteBaselinePressureDrop();
+
+            auto* event = new RimWellEventSegmentSpec();
+            event->setWellPath( wellPath );
+            event->setEventDate( wellSpec->eventDate() );
+            event->setSegmentSpecData( data );
+            event->setBaselineData( baseline );
+            m_events.push_back( event );
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "RimSegmentSpecData.h"
+
 #include "Tools/enum_bitmask.hpp"
 
 #include <expected>
@@ -51,18 +53,23 @@ public:
         ALL          = PERFORATIONS | FISHBONES | FRACTURES
     };
 
-    // The intention is to extract MSW data from a single well. Any handling of multiple wells is supposed to be managed in a different class
-    static std::expected<RigMswTableData, std::string> extractSingleWellMswData( RimEclipseCase* eclipseCase,
-                                                                                 RimWellPath*    wellPath,
-                                                                                 bool exportCompletionsAfterMainBoreSegments = true,
-                                                                                 CompletionType completionType = CompletionType::ALL,
-                                                                                 const std::optional<QDateTime>& exportDate = std::nullopt );
+    // The intention is to extract MSW data from a single well. Any handling of multiple wells is supposed to be managed in a different
+    // class. The segment spec overrides the WELSEGS/COMPSEGS settings of the well's segment collection.
+    static std::expected<RigMswTableData, std::string>
+        extractSingleWellMswData( RimEclipseCase*                          eclipseCase,
+                                  RimWellPath*                             wellPath,
+                                  bool                                     exportCompletionsAfterMainBoreSegments = true,
+                                  CompletionType                           completionType                         = CompletionType::ALL,
+                                  const std::optional<QDateTime>&          exportDate                             = std::nullopt,
+                                  const std::optional<RimSegmentSpecData>& segmentSpec                            = std::nullopt );
 
-    static std::expected<RigMswTableData, std::string> extractSingleWellMsw( RimEclipseCase* eclipseCase,
-                                                                             RimWellPath*    wellPath,
-                                                                             bool            exportCompletionsAfterMainBoreSegments = true,
-                                                                             CompletionType  completionType = CompletionType::ALL,
-                                                                             const std::optional<QDateTime>& exportDate = std::nullopt );
+    static std::expected<RigMswTableData, std::string>
+        extractSingleWellMsw( RimEclipseCase*                          eclipseCase,
+                              RimWellPath*                             wellPath,
+                              bool                                     exportCompletionsAfterMainBoreSegments = true,
+                              CompletionType                           completionType                         = CompletionType::ALL,
+                              const std::optional<QDateTime>&          exportDate                             = std::nullopt,
+                              const std::optional<RimSegmentSpecData>& segmentSpec                            = std::nullopt );
 
     static CompletionType convertFromExportSettings( const class RicExportCompletionDataSettingsUi& settings );
 

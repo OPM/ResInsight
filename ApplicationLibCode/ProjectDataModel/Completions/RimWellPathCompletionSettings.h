@@ -67,11 +67,8 @@ public:
     };
     using HydrostaticDensityEnum = caf::AppEnum<HydrostaticDensity>;
 
-    using PressureDropType = RimCompletionEnums::PressureDropType;
-    using PressureDropEnum = caf::AppEnum<PressureDropType>;
-
-    using LengthAndDepthType = RimCompletionEnums::LengthAndDepthType;
-    using LengthAndDepthEnum = caf::AppEnum<LengthAndDepthType>;
+    using PressureDropEnum   = caf::AppEnum<RimCompletionEnums::PressureDropType>;
+    using LengthAndDepthEnum = caf::AppEnum<RimCompletionEnums::LengthAndDepthType>;
 
 public:
     RimWellPathCompletionSettings();
@@ -83,15 +80,10 @@ public:
     WellType wellType() const;
     bool     allowWellCrossFlow() const;
 
-    PressureDropEnum   pressureDrop() const;
-    LengthAndDepthEnum lengthAndDepth() const;
-
     void setGroupName( const QString& name );
     void setReferenceDepth( std::optional<double> depth );
     void setWellType( WellType wellType );
     void setAllowWellCrossFlow( bool allowCrossFlow );
-    void setPressureDrop( PressureDropType pressureDropType );
-    void setLengthAndDepth( LengthAndDepthType lengthAndDepthType );
 
     void    setWellNameForExport( const QString& name );
     void    updateWellPathNameHasChanged( const QString& newWellPathName, const QString& previousWellPathName );
@@ -116,7 +108,10 @@ public:
     static QRegularExpression wellNameForExportRegExp();
 
     RimMswCompletionParameters* mswCompletionParameters() const;
-    void                        importLegacyMswData( const RimMswCompletionParameters* legacyParameters );
+
+    // WELSEGS settings stored here by older project files, now owned by the segment collection
+    PressureDropEnum   obsoletePressureDrop() const;
+    LengthAndDepthEnum obsoleteLengthAndDepth() const;
 
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
@@ -141,12 +136,11 @@ private:
     caf::PdmField<HydrostaticDensityEnum>  m_hydrostaticDensity;
     caf::PdmField<int>                     m_fluidInPlaceRegion;
 
-    caf::PdmField<PressureDropEnum>   m_pressureDrop;
-    caf::PdmField<LengthAndDepthEnum> m_lengthAndDepth;
-
     caf::PdmChildField<RimMswCompletionParameters*> m_mswParameters;
 
     // OBSOLETE fields - kept for backward compatibility when reading old files
-    caf::PdmField<QString> m_referenceDepth_OBSOLETE;
-    caf::PdmField<QString> m_drainageRadiusForPI_OBSOLETE;
+    caf::PdmField<PressureDropEnum>   m_pressureDrop_OBSOLETE;
+    caf::PdmField<LengthAndDepthEnum> m_lengthAndDepth_OBSOLETE;
+    caf::PdmField<QString>            m_referenceDepth_OBSOLETE;
+    caf::PdmField<QString>            m_drainageRadiusForPI_OBSOLETE;
 };

@@ -37,6 +37,7 @@ class RimWellEventSegment;
 class RimWellEventState;
 class RimWellEventType;
 class RimWellEventWellSpec;
+class RimWellEventSegmentSpec;
 class RimWellEventControl;
 class RimWellEventKeyword;
 class RimKeywordEvent;
@@ -90,17 +91,18 @@ public:
     std::vector<RimWellEvent*> queryEvents( const EventQuery& query ) const;
 
     // Add event methods (return the created event for further configuration)
-    RimWellEventPerf*       addPerforationEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventValve*      addValveEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventSegment*    addSegmentEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventState*      addStateEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventType*       addTypeEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventWellSpec*   addWellSpecEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventControl*    addControlEvent( RimWellPath* wellPath, const QDateTime& date );
-    RimWellEventKeyword*    addWellKeywordEvent( RimWellPath* wellPath, const QDateTime& date, const QString& keywordName );
-    RimKeywordEvent*        addKeywordEvent( const QDateTime& date, const QString& keywordName );
-    RimWellEventRawText*    addRawTextEvent( const QDateTime& date );
-    RimWellEventInsertDate* addInsertDateEvent( const QDateTime& date );
+    RimWellEventPerf*        addPerforationEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventValve*       addValveEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventSegment*     addSegmentEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventState*       addStateEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventType*        addTypeEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventWellSpec*    addWellSpecEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventSegmentSpec* addSegmentSpecEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventControl*     addControlEvent( RimWellPath* wellPath, const QDateTime& date );
+    RimWellEventKeyword*     addWellKeywordEvent( RimWellPath* wellPath, const QDateTime& date, const QString& keywordName );
+    RimKeywordEvent*         addKeywordEvent( const QDateTime& date, const QString& keywordName );
+    RimWellEventRawText*     addRawTextEvent( const QDateTime& date );
+    RimWellEventInsertDate*  addInsertDateEvent( const QDateTime& date );
 
     // Generic add event method
     void addEvent( RimWellEvent* event );
@@ -120,6 +122,9 @@ public:
     // Get the last applied timestamp (returns invalid QDateTime if no timestamp was set)
     QDateTime lastAppliedTimestamp() const;
 
+    // Convert the pressure drop of WELLSPEC events in older project files to SEGMENTSPEC events
+    void migrateLegacyWellSpecPressureDrop();
+
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrdering, QString uiConfigName = "" ) override;
@@ -133,6 +138,7 @@ private:
     bool applyPerfEvent( const RimWellEventPerf& event, RimWellPath& wellPath );
     bool applyValveEvent( RimWellEventValve& event, RimWellPath& wellPath );
     bool applyWellSpecEvent( const RimWellEventWellSpec& event, RimWellPath& wellPath );
+    bool applySegmentSpecEvent( const RimWellEventSegmentSpec& event, RimWellPath& wellPath );
 
     std::vector<RimWellEvent*> filteredAndSortedEventsForUi() const;
     void                       updateEditorsAfterEventChange();
