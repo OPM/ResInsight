@@ -87,7 +87,7 @@ public:
     bool                                          hasIntervals() const;
     void                                          updateOverlapVisualFeedback();
 
-    std::vector<std::pair<double, double>> getSegmentIntervals() const;
+    std::vector<std::pair<double, double>> getSegmentIntervals( const std::optional<QDateTime>& exportDate = std::nullopt ) const;
     std::vector<const RimSegmentInterval*> segmentationIntervals( const std::optional<QDateTime>& exportDate ) const;
     bool                                   hasCustomSegmentIntervals() const;
 

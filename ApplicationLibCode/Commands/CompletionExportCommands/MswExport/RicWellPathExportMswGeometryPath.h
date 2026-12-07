@@ -50,6 +50,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                 const RimWellPath*                            wellPath,
                                                 const RigMainGrid*                            mainGrid,
                                                 int                                           outletSegNum,
+                                                double                                        parentStartMD,
                                                 RicWellPathExportMswTableData::CompletionType completionType,
                                                 const std::optional<QDateTime>&               exportDate,
                                                 int&                                          segmentNumber,

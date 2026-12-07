@@ -174,6 +174,20 @@ int findOutletSegmentForMD( const std::vector<CellSegmentEntry>& cellSegMap, dou
 std::vector<NodeSpan> segmentSpans( const std::vector<std::pair<double, double>>& cellPieces, const std::vector<double>& nodes );
 
 //--------------------------------------------------------------------------------------------------
+/// Outlet valve of a lateral, placed in depth order among the nodes of the main bore branch. The
+/// segment number, outlet segment, length and depth of the segment are set when it is placed.
+/// A valve downstream of the heel is the outlet of the following nodes, whose increments are
+/// measured from the end of the valve. A valve at the heel has a short segment length, and does
+/// not change the increments of the first node.
+//--------------------------------------------------------------------------------------------------
+struct OutletValve
+{
+    double        startMD;
+    double        endMD;
+    RigMswSegment segment;
+};
+
+//--------------------------------------------------------------------------------------------------
 /// Build main-bore WELSEGS segments directly from well-path geometry.
 /// Segment nodes are placed at cell centres and adjusted by the segmentation intervals (min/max
 /// segment length). A COMPSEGS entry is embedded for each grid-cell intersection overlapping a bare
@@ -201,7 +215,8 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                   const std::optional<QDateTime>&                   exportDate,
                                   RiaDefines::EclipseUnitSystem                     unitSystem,
                                   std::vector<CellSegmentEntry>*                    cellSegMap,
-                                  const RigActiveCellInfo*                          activeCellInfo = nullptr );
+                                  const RigActiveCellInfo*                          activeCellInfo = nullptr,
+                                  const std::optional<OutletValve>&                 outletValve    = std::nullopt );
 
 //--------------------------------------------------------------------------------------------------
 /// Build WELSEGS + COMPSEGS segments for ICD/ICV/AICD/SICD valve completions.

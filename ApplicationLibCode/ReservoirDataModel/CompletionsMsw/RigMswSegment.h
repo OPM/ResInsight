@@ -84,13 +84,12 @@ enum class RigMswBranchSource
 //==================================================================================================
 /// One branch in the MSW export.
 /// All segments share the same IBRANCH number, which is stored here rather than per-segment.
-/// An optional tie-in valve segment (ICV) may appear at the start of lateral branches.
+/// An optional outlet valve segment (ICV) of a lateral is one of the segments, placed in depth order.
 //==================================================================================================
 struct RigMswBranch
 {
-    int                          branchNumber;  // IBRANCH for all segments in this branch
-    std::optional<RigMswSegment> tieInValve;    // Optional ICV at the tie-in point (laterals only)
-    std::vector<RigMswSegment>   segments;      // Segments of this branch
+    int                        branchNumber;  // IBRANCH for all segments in this branch
+    std::vector<RigMswSegment> segments;      // Segments of this branch, including the outlet valve of a lateral
 
     RigMswBranchSource source = RigMswBranchSource::Perforation;  // Decides COMPSEGS cell ownership
 };

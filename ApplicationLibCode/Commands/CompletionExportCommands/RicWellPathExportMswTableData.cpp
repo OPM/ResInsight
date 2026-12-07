@@ -33,6 +33,7 @@
 #include "Well/RigWellPathIntersectionTools.h"
 
 #include "RimEclipseCase.h"
+#include "RimModeledWellPath.h"
 #include "RimProject.h"
 #include "RimSegmentCollection.h"
 #include "RimWellPath.h"
@@ -293,4 +294,37 @@ std::vector<RimWellPath*> RicWellPathExportMswTableData::wellPathsWithTieIn( con
     }
 
     return connectedWellPaths;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The depth a lateral is connected to its parent at. The tie-in MD of an imported lateral, e.g. from
+/// a RMSWELL file, is the end of the geometry shared with the parent. The lateral geometry includes
+/// the shared part, so the lateral can have segments starting above the tie-in MD. The connection is
+/// then moved up to the first segment interval start of the lateral that is inside the shared part
+/// and not above the start of the parent branch. A modeled lateral also copies the parent geometry
+/// up to the tie-in, but is always connected at the tie-in MD. Only segment intervals active on the
+/// export date are considered, if given.
+//--------------------------------------------------------------------------------------------------
+double RicWellPathExportMswTableData::lateralTieInMD( const RimWellPath* lateral, double parentStartMD, const std::optional<QDateTime>& exportDate )
+{
+    if ( !lateral || !lateral->wellPathTieIn() ) return 0.0;
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+
+    if ( dynamic_cast<const RimModeledWellPath*>( lateral ) ) return tieInMD;
+
+    const auto* geometry          = lateral->wellPathGeometry();
+    const auto* segmentCollection = lateral->segmentCollection();
+    if ( !geometry || geometry->measuredDepths().empty() || !segmentCollection ) return tieInMD;
+
+    const double tolerance  = 1.0e-3;
+    const double lowerLimit = std::max( parentStartMD, geometry->measuredDepths().front() );
+
+    double result = tieInMD;
+    for ( const auto& interval : segmentCollection->getSegmentIntervals( exportDate ) )
+    {
+        const double intervalStartMD = interval.first;
+        if ( intervalStartMD >= lowerLimit - tolerance && intervalStartMD < result - tolerance ) result = intervalStartMD;
+    }
+    return result;
 }

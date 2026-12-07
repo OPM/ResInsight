@@ -32,13 +32,19 @@
 #include "RiaDefines.h"
 #include "RiaTestDataDirectory.h"
 
+#include "Well/RigWellPath.h"
+
 #include "RimEclipseCase.h"
+#include "RimFileWellPath.h"
+#include "RimOilField.h"
 #include "RimPerforationCollection.h"
 #include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimSegmentCollection.h"
 #include "RimSegmentInterval.h"
+#include "RimValveTemplate.h"
 #include "RimWellPath.h"
+#include "RimWellPathCollection.h"
 #include "RimWellPathTieIn.h"
 
 #include <QDir>
@@ -50,6 +56,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <memory>
 #include <optional>
 #include <tuple>
 
@@ -78,7 +85,7 @@ RigMswSegment makeSegment( int segNum, int outletSegNum, double length = 10.0, d
 //--------------------------------------------------------------------------------------------------
 RigMswBranch makeBranch( int branchNum, std::vector<RigMswSegment> segs, RigMswBranchSource source = RigMswBranchSource::Perforation )
 {
-    return RigMswBranch{ branchNum, std::nullopt, std::move( segs ), source };
+    return RigMswBranch{ branchNum, std::move( segs ), source };
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1270,6 +1277,305 @@ TEST( RicWellPathExportMswGeometryPath, UserSpecifiedDepthsAreExactNodes )
     ASSERT_TRUE( lateralOutletSegment.has_value() );
     ASSERT_TRUE( mainBoreNodeMD.contains( *lateralOutletSegment ) );
     EXPECT_EQ( tieInMD, mainBoreNodeMD[*lateralOutletSegment] );
+}
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// The lateral of the test project is modeled, create an imported lateral with the same geometry
+//--------------------------------------------------------------------------------------------------
+RimWellPath* createImportedLateral( RimWellPath* parent )
+{
+    RimWellPath* modeledLateral = findLateralY2();
+    if ( !modeledLateral ) return nullptr;
+
+    auto* lateral = new RimFileWellPath;
+    lateral->setName( "Imported lateral" );
+    lateral->setUnitSystem( modeledLateral->unitSystem() );
+    lateral->setWellPathGeometry(
+        new RigWellPath( modeledLateral->wellPathGeometry()->wellPathPoints(), modeledLateral->wellPathGeometry()->measuredDepths() ) );
+    RimProject::current()->activeOilField()->wellPathCollection()->addWellPath( lateral );
+    lateral->connectWellPaths( parent, modeledLateral->wellPathTieIn()->tieInMeasuredDepth() );
+    return lateral;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The measured depth of every segment, found from the lengths along the outlet segments
+//--------------------------------------------------------------------------------------------------
+std::map<int, double> segmentMDs( const RigMswTableData& tableData )
+{
+    const bool isIncremental = tableData.welsegsHeader().infoType == "INC";
+
+    std::map<int, double> mds;
+    mds[1] = tableData.welsegsHeader().topLength;
+    for ( const auto& branch : tableData.mswBranches() )
+    {
+        for ( const auto& segment : branch.segments )
+        {
+            const auto outlet          = mds.find( segment.outletSegmentNumber );
+            mds[segment.segmentNumber] = isIncremental && outlet != mds.end() ? outlet->second + segment.length : segment.length;
+        }
+    }
+    return mds;
+}
+
+const RigMswBranch* findLateralBranch( const RigMswTableData& tableData, const RimWellPath* lateral )
+{
+    const auto lateralName = QString( "Segments on lateral %1" ).arg( lateral->name() ).toStdString();
+    for ( const auto& branch : tableData.mswBranches() )
+    {
+        for ( const auto& segment : branch.segments )
+        {
+            if ( segment.description == lateralName ) return &branch;
+        }
+    }
+    return nullptr;
+}
+
+RimValveTemplate* createIcvTemplate( RimWellPath* wellPath )
+{
+    auto* valveTemplate = new RimValveTemplate;
+    valveTemplate->setUnitSystem( wellPath->unitSystem() );
+    valveTemplate->setType( RiaDefines::WellPathComponentType::ICV );
+    valveTemplate->setDefaultValuesFromUnits();
+    return valveTemplate;
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// The geometry of an imported lateral includes the part shared with the parent. A segment interval
+/// starting in the shared part, above the tie-in MD, moves the connection up to the interval start.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtSegmentIntervalStartAboveTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD    = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    const double intervalMD = tieInMD - 2.0;
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, tieInMD + 50.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( intervalMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The connection is the shallowest segment interval start in the shared part, not above the start of
+/// the parent branch. Intervals starting below the tie-in, or not active on the export date, are ignored.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIntervalInSharedPart )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    EXPECT_EQ( tieInMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ) );
+
+    auto*        segments  = lateral->segmentCollection();
+    const double diameter  = segments->linerDiameter();
+    const double roughness = segments->roughnessFactor();
+
+    segments->createInterval( tieInMD - 30.0, tieInMD - 25.0, diameter, roughness );
+    segments->createInterval( tieInMD - 8.0, tieInMD - 4.0, diameter, roughness );
+    segments->createInterval( tieInMD - 3.0, tieInMD + 20.0, diameter, roughness );
+    segments->createInterval( tieInMD + 5.0, tieInMD + 10.0, diameter, roughness );
+
+    // The shallowest interval is above the start of the parent branch
+    EXPECT_NEAR( tieInMD - 8.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, tieInMD - 10.0 ), 1.0e-6 );
+    EXPECT_NEAR( tieInMD - 3.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, tieInMD - 5.0 ), 1.0e-6 );
+    EXPECT_NEAR( tieInMD - 30.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ), 1.0e-6 );
+
+    // An interval starting after the export date does not move the connection at that date
+    const QDateTime startDate( QDate( 2030, 6, 1 ), QTime( 0, 0 ) );
+    auto*           lateInterval = segments->createInterval( tieInMD - 40.0, tieInMD - 35.0, diameter, roughness );
+    lateInterval->enableCustomStartDate( true );
+    lateInterval->setCustomStartDate( startDate );
+
+    EXPECT_NEAR( tieInMD - 30.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, startDate.addDays( -1 ) ), 1.0e-6 );
+    EXPECT_NEAR( tieInMD - 40.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, startDate ), 1.0e-6 );
+
+    EXPECT_EQ( 0.0, RicWellPathExportMswTableData::lateralTieInMD( nullptr, 0.0 ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The outlet valve of an imported lateral is located at the connection, when the connection is moved
+/// up to the start of a segment interval, and is the outlet of the lateral segments.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralDefaultOutletValveAtConnection )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD    = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    const double intervalMD = tieInMD - 2.0;
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, tieInMD + 50.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    std::unique_ptr<RimValveTemplate> valveTemplate( createIcvTemplate( lateral ) );
+    lateral->wellPathTieIn()->setBranchValveTemplate( valveTemplate.get() );
+    lateral->wellPathTieIn()->setEnableBranchValveAtConnection( true );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+    ASSERT_GE( lateralBranch->segments.size(), 2u );
+
+    const auto& valve = lateralBranch->segments.front();
+    ASSERT_TRUE( valve.wsegvalvData.has_value() );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( valve.outletSegmentNumber ) );
+    EXPECT_NEAR( intervalMD, mds.at( valve.outletSegmentNumber ), 1.0e-3 );
+    EXPECT_EQ( valve.segmentNumber, lateralBranch->segments[1].outletSegmentNumber );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// An outlet valve with a custom MD is placed in depth order among the lateral segments. The segments
+/// are at the same depths as without the valve.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralCustomOutletValveInDepthOrder )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( tieInMD - 2.0, tieInMD + 100.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    // The lateral segments without a valve
+    auto withoutValve = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( withoutValve.has_value() );
+    const auto* lateralWithoutValve = findLateralBranch( *withoutValve, lateral );
+    ASSERT_TRUE( lateralWithoutValve != nullptr );
+    ASSERT_GE( lateralWithoutValve->segments.size(), 3u );
+
+    const auto          mdsWithoutValve = segmentMDs( *withoutValve );
+    std::vector<double> nodeMDs;
+    for ( const auto& segment : lateralWithoutValve->segments )
+        nodeMDs.push_back( mdsWithoutValve.at( segment.segmentNumber ) );
+
+    const double valveMD = 0.5 * ( nodeMDs[0] + nodeMDs[1] );
+
+    std::unique_ptr<RimValveTemplate> valveTemplate( createIcvTemplate( lateral ) );
+    lateral->wellPathTieIn()->setBranchValveTemplate( valveTemplate.get() );
+    lateral->wellPathTieIn()->setEnableBranchValveAtConnection( true );
+    lateral->wellPathTieIn()->setBranchValveMeasuredDepth( valveMD );
+
+    auto withValve = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( withValve.has_value() );
+    const auto* lateralWithValve = findLateralBranch( *withValve, lateral );
+    ASSERT_TRUE( lateralWithValve != nullptr );
+    ASSERT_EQ( lateralWithoutValve->segments.size() + 1, lateralWithValve->segments.size() );
+
+    // The first node is upstream of the valve, which is the outlet of the second node
+    const auto& segmentsWithValve = lateralWithValve->segments;
+    ASSERT_TRUE( segmentsWithValve[1].wsegvalvData.has_value() );
+    EXPECT_FALSE( segmentsWithValve[0].wsegvalvData.has_value() );
+    EXPECT_EQ( segmentsWithValve[1].segmentNumber, segmentsWithValve[2].outletSegmentNumber );
+    EXPECT_EQ( segmentsWithValve[0].segmentNumber, segmentsWithValve[1].outletSegmentNumber );
+
+    const auto mdsWithValve = segmentMDs( *withValve );
+    EXPECT_NEAR( valveMD, mdsWithValve.at( segmentsWithValve[1].segmentNumber ), 1.0e-3 );
+    EXPECT_NEAR( nodeMDs[0], mdsWithValve.at( segmentsWithValve[0].segmentNumber ), 1.0e-3 );
+    for ( size_t i = 1; i < nodeMDs.size(); ++i )
+    {
+        EXPECT_NEAR( nodeMDs[i], mdsWithValve.at( segmentsWithValve[i + 1].segmentNumber ), 1.0e-3 );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A lateral tied in at the connection of another lateral is connected upstream of the outlet valve
+/// of that lateral
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, LateralAtSharedJunctionBypassesOutletValve )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    auto* grandchild = createImportedLateral( lateral );
+    ASSERT_TRUE( grandchild != nullptr );
+    grandchild->setName( "Imported grandchild" );
+
+    std::unique_ptr<RimValveTemplate> valveTemplate( createIcvTemplate( lateral ) );
+    lateral->wellPathTieIn()->setBranchValveTemplate( valveTemplate.get() );
+    lateral->wellPathTieIn()->setEnableBranchValveAtConnection( true );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch    = findLateralBranch( *tableData, lateral );
+    const auto* grandchildBranch = findLateralBranch( *tableData, grandchild );
+    ASSERT_TRUE( lateralBranch != nullptr );
+    ASSERT_TRUE( grandchildBranch != nullptr );
+
+    // The grandchild has the same outlet as the valve, not the valve itself
+    const auto& valve = lateralBranch->segments.front();
+    ASSERT_TRUE( valve.wsegvalvData.has_value() );
+    EXPECT_NE( valve.segmentNumber, grandchildBranch->segments.front().outletSegmentNumber );
+    EXPECT_EQ( valve.outletSegmentNumber, grandchildBranch->segments.front().outletSegmentNumber );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A modeled lateral is always connected at its tie-in MD, also with a segment interval above it
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ModeledLateralConnectedAtTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    RimWellPath* lateral = findLateralY2();
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( tieInMD - 2.0, tieInMD + 50.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    EXPECT_EQ( tieInMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ) );
 }
 
 //--------------------------------------------------------------------------------------------------
