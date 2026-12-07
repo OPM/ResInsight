@@ -27,6 +27,8 @@
 #include <QJsonObject>
 #include <QMap>
 
+#include <algorithm>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowDictBinding, "WorkflowDictBinding" );
 
 //--------------------------------------------------------------------------------------------------
@@ -36,6 +38,9 @@ RimWorkflowDictBinding::RimWorkflowDictBinding()
 {
     CAF_PDM_InitField( &m_valueType, "ValueType", QString( "string" ), "Value Type" );
     m_valueType.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitField( &m_defaultHasEntries, "DefaultHasEntries", false, "Default Has Entries" );
+    m_defaultHasEntries.uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitFieldNoDefault( &m_entries, "Entries", "Entries" );
     m_entries.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );
@@ -54,7 +59,8 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
     const bool keepEntries = valueType == m_valueType() && value == toJsonValue();
 
     RimWorkflowFieldBinding::applySchema( fieldSchema );
-    m_valueType = valueType;
+    m_valueType         = valueType;
+    m_defaultHasEntries = fieldSchema.value( "dict_default_has_entries" ).toBool();
 
     if ( keepEntries ) return;
 
@@ -129,15 +135,13 @@ RimWorkflowDictEntry* RimWorkflowDictBinding::addEntry( const QString& key, cons
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Removing the last row of a field that is not required leaves the field unset
+///
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
 {
     m_entries.removeChild( entry );
     delete entry;
-    updateDuplicateKeys();
-    notifyValueChangedByUi( m_required() || !m_entries.empty() );
-    m_entries.uiCapability()->updateConnectedEditors();
+    notifyEntriesChangedByUi();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -146,8 +150,7 @@ void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
 void RimWorkflowDictBinding::addEntryByUi()
 {
     addEntry( QString(), QJsonValue() );
-    notifyValueChangedByUi();
-    m_entries.uiCapability()->updateConnectedEditors();
+    notifyEntriesChangedByUi();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -155,10 +158,20 @@ void RimWorkflowDictBinding::addEntryByUi()
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
-    if ( changedChildField != &m_entries ) return;
+    if ( changedChildField == &m_entries ) notifyEntriesChangedByUi();
+}
 
+//--------------------------------------------------------------------------------------------------
+/// A field that is not required is unset while no row has a key, so the model default is used.
+/// When the model default has entries, an empty table is an empty dict instead.
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictBinding::notifyEntriesChangedByUi()
+{
     updateDuplicateKeys();
-    notifyValueChangedByUi();
+
+    const auto entries = m_entries.childrenByType();
+    const bool hasKey  = std::any_of( entries.begin(), entries.end(), []( const RimWorkflowDictEntry* e ) { return !e->key().isEmpty(); } );
+    notifyValueChangedByUi( m_required() || m_defaultHasEntries() || hasKey );
     m_entries.uiCapability()->updateConnectedEditors();
 }
 

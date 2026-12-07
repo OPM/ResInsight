@@ -41,6 +41,8 @@
 
 #include <QJsonArray>
 
+#include <optional>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowTaskInput, "WorkflowTaskInput" );
 
 //--------------------------------------------------------------------------------------------------
@@ -182,12 +184,13 @@ void RimWorkflowTaskInput::buildFromSchema( const QJsonArray& configFields )
 namespace
 {
 //--------------------------------------------------------------------------------------------------
-/// The value of a legacy binding of the field, taken from the unmatched bindings or the detached values
+/// The value of a legacy binding of the field, taken from the unmatched bindings or the detached values.
+/// Empty when no legacy value is set; a null is an entered None.
 //--------------------------------------------------------------------------------------------------
-QJsonValue takeLegacyValue( const QString&                         field,
-                            const QString&                         classKeyword,
-                            std::vector<RimWorkflowFieldBinding*>& existing,
-                            QMap<QString, QJsonValue>&             detachedValues )
+std::optional<QJsonValue> takeLegacyValue( const QString&                         field,
+                                           const QString&                         classKeyword,
+                                           std::vector<RimWorkflowFieldBinding*>& existing,
+                                           QMap<QString, QJsonValue>&             detachedValues )
 {
     for ( const QString& legacyKeyword : RimWorkflowTaskInput::legacyClassKeywords( classKeyword ) )
     {
@@ -195,16 +198,19 @@ QJsonValue takeLegacyValue( const QString&                         field,
         {
             if ( !*it || ( *it )->fieldName() != field || ( *it )->classKeyword() != legacyKeyword ) continue;
 
-            const QJsonValue value = ( *it )->toJsonValue();
+            const QJsonValue value          = ( *it )->toJsonValue();
+            const bool       isExplicitNull = ( *it )->isExplicitNull();
             delete *it;
             existing.erase( it );
+            if ( value.isNull() && !isExplicitNull ) return std::nullopt;
             return value;
         }
 
+        // Only values that were set are detached, so a null is an entered None
         const QString key = RimWorkflowTaskInput::detachedKey( field, legacyKeyword );
         if ( detachedValues.contains( key ) ) return detachedValues.take( key );
     }
-    return QJsonValue::Null;
+    return std::nullopt;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -285,9 +291,10 @@ void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<
                 schema["default"]                                 = detachedValues.take( key );
                 schema[RimWorkflowSchemaTools::explicitNullKey()] = schema["default"].isNull();
             }
-            else if ( const QJsonValue legacy = takeLegacyValue( field, keyword, existing, detachedValues ); !legacy.isNull() )
+            else if ( const auto legacy = takeLegacyValue( field, keyword, existing, detachedValues ) )
             {
-                schema["default"] = convertedLegacyValue( legacy, schema );
+                schema["default"]                                 = convertedLegacyValue( *legacy, schema );
+                schema[RimWorkflowSchemaTools::explicitNullKey()] = legacy->isNull();
             }
         }
         binding->applySchema( schema );

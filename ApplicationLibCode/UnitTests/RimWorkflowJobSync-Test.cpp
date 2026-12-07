@@ -469,6 +469,53 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
         entry.setValue( value );
         EXPECT_EQ( QJsonValue( expectedInt ), entry.value() );
     }
+
+    // Number and boolean values are also read from texts
+    entry.setValueType( "number" );
+    for ( const auto& [value, expectedNumber] : std::vector<std::pair<QJsonValue, double>>{ { 2.5, 2.5 }, { " 1.5 ", 1.5 }, { "a", 0.0 } } )
+    {
+        entry.setValue( value );
+        EXPECT_EQ( QJsonValue( expectedNumber ), entry.value() );
+    }
+
+    entry.setValueType( "boolean" );
+    for ( const auto& [value, expectedBool] :
+          std::vector<std::pair<QJsonValue, bool>>{ { true, true }, { "True", true }, { "false", false }, { 1, true }, { 0, false }, { "yes", false } } )
+    {
+        entry.setValue( value );
+        EXPECT_EQ( QJsonValue( expectedBool ), entry.value() );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, emptyDictFieldsAndTheModelDefault )
+{
+    const QJsonObject valueSchema{ { "type", "integer" } };
+    const QJsonObject inputSchema{
+        { "properties",
+          QJsonObject{ { "with_default",
+                         QJsonObject{ { "type", "object" }, { "additionalProperties", valueSchema }, { "default", QJsonObject{ { "a", 1 } } } } },
+                       { "no_default", QJsonObject{ { "type", "object" }, { "additionalProperties", valueSchema } } } } } };
+    auto fieldSchema = [&]( const QString& name ) { return RimWorkflowSchemaTools::configFieldSchema( name, inputSchema, {}, {} ); };
+    EXPECT_TRUE( fieldSchema( "with_default" ).value( "dict_default_has_entries" ).toBool() );
+    EXPECT_FALSE( fieldSchema( "no_default" ).contains( "dict_default_has_entries" ) );
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( QJsonArray{ fieldSchema( "with_default" ), fieldSchema( "no_default" ) } );
+    auto* withDefault = dynamic_cast<RimWorkflowDictBinding*>( input.items()[0] );
+    auto* noDefault   = dynamic_cast<RimWorkflowDictBinding*>( input.items()[1] );
+    ASSERT_TRUE( withDefault && noDefault );
+
+    // Removing the rows of the model default gives an empty dict, not the model default
+    while ( !withDefault->entries().empty() )
+        withDefault->removeEntryByUi( withDefault->entries().front() );
+    EXPECT_EQ( QJsonValue( QJsonObject() ), input.jsonValues().value( "with_default" ) );
+
+    // A row without a key leaves the field unset until a key is entered
+    noDefault->addEntry( QString(), 5 );
+    noDefault->removeEntryByUi( noDefault->addEntry( "tmp", 1 ) );
+    EXPECT_EQ( 1u, noDefault->entries().size() );
+    EXPECT_FALSE( input.jsonValues().contains( "no_default" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -643,6 +690,19 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
     RimWorkflowTaskInput singleInput;
     singleInput.buildFromSchema( QJsonArray{ single } );
     EXPECT_EQ( QJsonValue( QJsonArray{ 3 } ), singleInput.jsonValues().value( "levels" ) );
+
+    // A single text that is a choice, or the literal text of one, is also a list of one value
+    QJsonObject singleTag = fieldSchema( "tags" );
+    singleTag["default"]  = "b";
+    single["default"]     = "2";
+    QJsonObject other     = fieldSchema( "tags" );
+    other["name"]         = "other";
+    other["default"]      = "not a choice";
+    RimWorkflowTaskInput singleTexts;
+    singleTexts.buildFromSchema( QJsonArray{ singleTag, single, other } );
+    EXPECT_EQ( QJsonValue( QJsonArray{ "b" } ), singleTexts.jsonValues().value( "tags" ) );
+    EXPECT_EQ( QJsonValue( QJsonArray{ 2 } ), singleTexts.jsonValues().value( "levels" ) );
+    EXPECT_EQ( QJsonValue( "not a choice" ), singleTexts.jsonValues().value( "other" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -675,6 +735,29 @@ TEST( RimWorkflowJobSync, legacyBindingValuesAreKept )
     removed.syncFromSchema( QJsonArray{}, detached );
     removed.syncFromSchema( fields, detached );
     EXPECT_EQ( expected, removed.jsonValues() );
+    EXPECT_TRUE( detached.isEmpty() );
+
+    // An entered None of a legacy binding is kept
+    const QJsonArray legacyOptional{ QJsonObject{ { "name", "mode" },
+                                                  { "type", "any" },
+                                                  { "default", QJsonValue::Null },
+                                                  { RimWorkflowSchemaTools::explicitNullKey(), true } } };
+    const QJsonArray optionalFields{
+        QJsonObject{ { "name", "mode" }, { "type", "string" }, { "enum", QJsonArray{ "a", 1 } }, { "nullable", true }, { "default", "a" } } };
+    const QJsonObject explicitNone{ { "mode", QJsonValue::Null } };
+
+    RimWorkflowTaskInput optionalInput;
+    optionalInput.buildFromSchema( legacyOptional );
+    ASSERT_EQ( explicitNone, optionalInput.jsonValues() );
+    optionalInput.syncFromSchema( optionalFields, detached );
+    EXPECT_EQ( explicitNone, optionalInput.jsonValues() );
+    EXPECT_EQ( RimWorkflowEnumBinding::classKeywordStatic(), optionalInput.items()[0]->classKeyword() );
+
+    RimWorkflowTaskInput optionalRemoved;
+    optionalRemoved.buildFromSchema( legacyOptional );
+    optionalRemoved.syncFromSchema( QJsonArray{}, detached );
+    optionalRemoved.syncFromSchema( optionalFields, detached );
+    EXPECT_EQ( explicitNone, optionalRemoved.jsonValues() );
     EXPECT_TRUE( detached.isEmpty() );
 }
 

@@ -52,8 +52,10 @@ protected:
 private:
     void addEntryByUi();
     void updateDuplicateKeys();
+    void notifyEntriesChangedByUi();
 
 private:
     caf::PdmField<QString>                         m_valueType;
+    caf::PdmField<bool>                            m_defaultHasEntries;
     caf::PdmChildArrayField<RimWorkflowDictEntry*> m_entries;
 };
