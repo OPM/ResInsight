@@ -96,7 +96,7 @@ std::pair<std::unique_ptr<RimProcess>, QString> RimBatchQueue::runCommand( QStri
 //--------------------------------------------------------------------------------------------------
 std::pair<bool, QStringList> RimBatchQueue::runCommand( QStringList command )
 {
-    RimProcess proc( true /*no logging*/ );
+    RimProcess proc( true /*log output*/ );
 
     QStringList cmdList;
     cmdList.append( command );
