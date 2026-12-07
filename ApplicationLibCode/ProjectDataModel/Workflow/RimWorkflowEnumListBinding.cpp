@@ -26,6 +26,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowEnumListBinding, "WorkflowEnumListBinding" );
 
 //--------------------------------------------------------------------------------------------------
@@ -56,15 +58,16 @@ void RimWorkflowEnumListBinding::applySchema( const QJsonObject& fieldSchema )
 
     m_choices = QString::fromUtf8( QJsonDocument( fieldSchema.value( "item_enum" ).toArray() ).toJson( QJsonDocument::Compact ) );
 
-    const QJsonValue value = fieldSchema.value( "default" );
+    const QJsonValue value  = fieldSchema.value( "default" );
+    const QJsonValue choice = matchingChoice( value );
     if ( value.isArray() )
     {
         setValues( value.toArray() );
     }
-    else if ( value.isDouble() || value.isBool() )
+    else if ( value.isDouble() || value.isBool() || !choice.isUndefined() )
     {
-        // A single value, e.g. `levels: 3` in input.yaml, is a list of one value
-        setValues( QJsonArray{ value } );
+        // A single value, e.g. `levels: 3` or `tags: a` in input.yaml, is a list of one value
+        setValues( QJsonArray{ choice.isUndefined() ? value : choice } );
     }
     else
     {
@@ -178,6 +181,24 @@ void RimWorkflowEnumListBinding::setValues( const QJsonArray& values )
     for ( const QJsonValue& value : values )
         selection.push_back( RimWorkflowSchemaTools::textFromLiteral( value ) );
     m_selection = selection;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The choice a text is, or the literal text of, e.g. the integer choice 1 for the text "1".
+/// Undefined when the value is not a text or no choice matches.
+//--------------------------------------------------------------------------------------------------
+QJsonValue RimWorkflowEnumListBinding::matchingChoice( const QJsonValue& value ) const
+{
+    if ( !value.isString() ) return QJsonValue::Undefined;
+
+    const QJsonArray choices = this->choices();
+    if ( choices.contains( value ) ) return value;
+
+    const auto it = std::find_if( choices.begin(),
+                                  choices.end(),
+                                  [&value]( const QJsonValue& choice )
+                                  { return RimWorkflowSchemaTools::textFromLiteral( choice ) == value.toString(); } );
+    return it != choices.end() ? QJsonValue( *it ) : QJsonValue( QJsonValue::Undefined );
 }
 
 //--------------------------------------------------------------------------------------------------

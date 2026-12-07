@@ -49,6 +49,7 @@ protected:
 private:
     void       setValues( const QJsonArray& values );
     QJsonArray selectedValues() const;
+    QJsonValue matchingChoice( const QJsonValue& value ) const;
 
 private:
     caf::PdmField<QString>              m_choices;

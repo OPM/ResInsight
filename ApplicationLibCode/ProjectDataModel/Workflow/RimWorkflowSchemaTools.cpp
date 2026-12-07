@@ -606,6 +606,10 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
     {
         entry["type"]            = "object";
         entry["dict_value_type"] = dictType;
+
+        // Removing all rows then gives an empty dict instead of the model default
+        const QJsonValue modelDefault = property.value( "default" );
+        if ( modelDefault.isObject() && !modelDefault.toObject().isEmpty() ) entry["dict_default_has_entries"] = true;
     }
 
     if ( !resinsightType.isEmpty() ) entry["resinsight_type"] = resinsightType;

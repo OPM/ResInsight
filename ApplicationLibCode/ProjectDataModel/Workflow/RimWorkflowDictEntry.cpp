@@ -19,6 +19,7 @@
 #include "RimWorkflowDictEntry.h"
 
 #include "RiaLogging.h"
+#include "RiaQStringFormatter.h"
 
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowSchemaTools.h"
@@ -33,12 +34,22 @@
 #include <QTimer>
 
 #include <cmath>
+#include <format>
 #include <limits>
 
 CAF_PDM_SOURCE_INIT( RimWorkflowDictEntry, "WorkflowDictEntry" );
 
 namespace
 {
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void warnInvalidValue( const QJsonValue& value, const QString& expected, const QString& fallback )
+{
+    RiaLogging::warning(
+        std::format( "Workflow: {} is not {}, using {}", RimWorkflowSchemaTools::textFromLiteral( value ), expected, fallback ) );
+}
+
 //--------------------------------------------------------------------------------------------------
 /// Integral numbers and number texts within the range of int. Other values give 0 and a warning.
 //--------------------------------------------------------------------------------------------------
@@ -53,9 +64,40 @@ int intFromJson( const QJsonValue& value )
     if ( ok && std::trunc( number ) == number && number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max() )
         return static_cast<int>( number );
 
-    RiaLogging::warning(
-        QString( "Workflow: %1 is not an integer, using 0" ).arg( RimWorkflowSchemaTools::textFromLiteral( value ) ).toStdString() );
+    warnInvalidValue( value, "an integer", "0" );
     return 0;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Numbers and number texts. Other values give 0 and a warning.
+//--------------------------------------------------------------------------------------------------
+double doubleFromJson( const QJsonValue& value )
+{
+    if ( value.isNull() || value.isUndefined() ) return 0.0;
+    if ( value.isDouble() ) return value.toDouble();
+
+    bool         ok     = false;
+    const double number = value.isString() ? value.toString().trimmed().toDouble( &ok ) : 0.0;
+    if ( ok && std::isfinite( number ) ) return number;
+
+    warnInvalidValue( value, "a number", "0" );
+    return 0.0;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Booleans, the numbers 0 and 1 and the texts true and false. Other values give false and a warning.
+//--------------------------------------------------------------------------------------------------
+bool boolFromJson( const QJsonValue& value )
+{
+    if ( value.isNull() || value.isUndefined() ) return false;
+    if ( value.isBool() ) return value.toBool();
+    if ( value.isDouble() && ( value.toDouble() == 0.0 || value.toDouble() == 1.0 ) ) return value.toDouble() == 1.0;
+
+    const QString text = value.toString().trimmed().toLower();
+    if ( text == "true" || text == "false" ) return text == "true";
+
+    warnInvalidValue( value, "a boolean", "false" );
+    return false;
 }
 } // namespace
 
@@ -141,9 +183,9 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
     else if ( type == "integer" )
         m_intValue = intFromJson( value );
     else if ( type == "number" )
-        m_doubleValue = value.toDouble();
+        m_doubleValue = doubleFromJson( value );
     else if ( type == "boolean" )
-        m_boolValue = value.toBool();
+        m_boolValue = boolFromJson( value );
     else
         m_stringValue = value.isString() ? value.toString() : value.toVariant().toString();
 }

@@ -337,7 +337,7 @@ unrecognised falls through to the string binding.
 | `pathlib.Path` / `pydantic.FilePath` / `pydantic.NewPath`        | `type: string`, `format: path` / `file-path` | `RimWorkflowFilePathBinding` | `PdmField<caf::FilePath>` (file mode) | Text field + `[Browse…]` (file dialog)   |
 | `pydantic.DirectoryPath`                                         | `type: string`, `format: directory-path` | `RimWorkflowFilePathBinding` | `PdmField<caf::FilePath>` (dir mode)  | Text field + `[Browse…]` (folder dialog) |
 | `Literal[...]` / `Enum` / `IntEnum` (also `Optional[...]`)            | `enum` (choices from `enum` / `const`) | `RimWorkflowEnumBinding`     | `PdmField<QString>` (literal text)  | Combo box of the choices; `(not set)` clears a field that is not required, `None` is offered for `Optional[...]`, a value outside the choices is kept and marked `(not a choice)`; strings are quoted when the choices mix strings and numbers |
-| `list[Literal[...]]` / `list[Enum]` (items not `Optional`)           | `type: array`, `item_enum`            | `RimWorkflowEnumListBinding` | `PdmField<std::vector<QString>>` (IO off) + JSON text | Check box list (`PdmUiTreeSelectionEditor`); selected values follow the order of the choices |
+| `list[Literal[...]]` / `list[Enum]` (items not `Optional`)           | `type: array`, `item_enum`            | `RimWorkflowEnumListBinding` | `PdmField<std::vector<QString>>` (IO off) + JSON text | Check box list (`PdmUiTreeSelectionEditor`); selected values follow the order of the choices; a single number or choice in `input.yaml` is read as a list of one value |
 | `bool`                                                           | `type: boolean`                       | `RimWorkflowBoolBinding`     | `PdmField<bool>`                    | Checkbox                                 |
 | `int`                                                            | `type: integer`                       | `RimWorkflowIntBinding`      | `PdmField<int>`                     | Spinbox                                  |
 | `float`                                                          | `type: number`                        | `RimWorkflowFloatBinding`    | `PdmField<double>`                  | Decimal text field                       |
@@ -358,8 +358,10 @@ flips between file-open and folder-pick dialogs based on the schema's format.
 or `boolean`. Dicts of models (e.g. `dict[str, WellPath]`) and of optional
 values are not configurable and stay connectable ports. Rows without a key
 are kept in the table but left out of the value. Duplicate keys are shown in
-red, and the last row with the key is used. Removing the last row of a
-dict that is not required leaves the field unset.
+red, and the last row with the key is used. A dict that is not required is
+unset while no row has a key, so the model default is used. When the model
+default has entries (`dict_default_has_entries`), an empty table is an empty
+dict instead.
 
 ## Pre-filling from `input.yaml`
 
