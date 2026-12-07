@@ -156,6 +156,20 @@ QString RimWorkflowTaskInput::detachedKey( const QString& fieldName, const QStri
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The class keywords of the bindings used for a field before it got its own binding type. Their
+/// values are moved to the new binding, so values in existing projects are kept.
+//--------------------------------------------------------------------------------------------------
+QStringList RimWorkflowTaskInput::legacyClassKeywords( const QString& classKeyword )
+{
+    if ( classKeyword == RimWorkflowEnumBinding::classKeywordStatic() )
+        return { RimWorkflowStringBinding::classKeywordStatic(),
+                 RimWorkflowIntBinding::classKeywordStatic(),
+                 RimWorkflowFloatBinding::classKeywordStatic() };
+    if ( classKeyword == RimWorkflowEnumListBinding::classKeywordStatic() ) return { RimWorkflowArrayBinding::classKeywordStatic() };
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowTaskInput::buildFromSchema( const QJsonArray& configFields )
@@ -165,10 +179,69 @@ void RimWorkflowTaskInput::buildFromSchema( const QJsonArray& configFields )
     syncFromSchema( configFields, noDetachedValues );
 }
 
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// The value of a legacy binding of the field, taken from the unmatched bindings or the detached values
+//--------------------------------------------------------------------------------------------------
+QJsonValue takeLegacyValue( const QString&                         field,
+                            const QString&                         classKeyword,
+                            std::vector<RimWorkflowFieldBinding*>& existing,
+                            QMap<QString, QJsonValue>&             detachedValues )
+{
+    for ( const QString& legacyKeyword : RimWorkflowTaskInput::legacyClassKeywords( classKeyword ) )
+    {
+        for ( auto it = existing.begin(); it != existing.end(); ++it )
+        {
+            if ( !*it || ( *it )->fieldName() != field || ( *it )->classKeyword() != legacyKeyword ) continue;
+
+            const QJsonValue value = ( *it )->toJsonValue();
+            delete *it;
+            existing.erase( it );
+            return value;
+        }
+
+        const QString key = RimWorkflowTaskInput::detachedKey( field, legacyKeyword );
+        if ( detachedValues.contains( key ) ) return detachedValues.take( key );
+    }
+    return QJsonValue::Null;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The choice a text is the literal text of, e.g. the integer choice 1 for the text "1" of a
+/// legacy string binding. Other values are returned unchanged.
+//--------------------------------------------------------------------------------------------------
+QJsonValue matchingChoice( const QJsonValue& value, const QJsonArray& choices )
+{
+    if ( !value.isString() || choices.contains( value ) ) return value;
+
+    for ( const QJsonValue& choice : choices )
+    {
+        if ( RimWorkflowSchemaTools::textFromLiteral( choice ) == value.toString() ) return choice;
+    }
+    return value;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The value of a legacy binding as a value of the new binding
+//--------------------------------------------------------------------------------------------------
+QJsonValue convertedLegacyValue( const QJsonValue& value, const QJsonObject& fieldSchema )
+{
+    if ( fieldSchema.contains( "enum" ) ) return matchingChoice( value, fieldSchema.value( "enum" ).toArray() );
+    if ( !fieldSchema.contains( "item_enum" ) || !value.isArray() ) return value;
+
+    QJsonArray values;
+    for ( const QJsonValue& item : value.toArray() )
+        values.append( matchingChoice( item, fieldSchema.value( "item_enum" ).toArray() ) );
+    return values;
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 /// Update the bindings to a new list of config fields. A binding is kept with its value when the
 /// field still has the same kind of binding. Values of removed bindings are moved to
-/// `detachedValues`, and restored from there when the field comes back.
+/// `detachedValues`, and restored from there when the field comes back. The value of a legacy
+/// binding of the field (see legacyClassKeywords) is moved to the new binding.
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<QString, QJsonValue>& detachedValues )
 {
@@ -211,6 +284,10 @@ void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<
                 // Only values that were set are detached, so a null is an entered None
                 schema["default"]                                 = detachedValues.take( key );
                 schema[RimWorkflowSchemaTools::explicitNullKey()] = schema["default"].isNull();
+            }
+            else if ( const QJsonValue legacy = takeLegacyValue( field, keyword, existing, detachedValues ); !legacy.isNull() )
+            {
+                schema["default"] = convertedLegacyValue( legacy, schema );
             }
         }
         binding->applySchema( schema );

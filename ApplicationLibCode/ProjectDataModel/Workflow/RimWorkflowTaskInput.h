@@ -54,6 +54,7 @@ public:
     static QString                  bindingClassKeyword( const QJsonObject& fieldSchema );
     static RimWorkflowFieldBinding* createBinding( const QJsonObject& fieldSchema );
     static QString                  detachedKey( const QString& fieldName, const QString& classKeyword );
+    static QStringList              legacyClassKeywords( const QString& classKeyword );
 
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
