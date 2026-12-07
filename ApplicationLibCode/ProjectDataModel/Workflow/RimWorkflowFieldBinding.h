@@ -51,7 +51,7 @@ protected:
 
     bool hasValue() const;
     void setHasValue( bool hasValue );
-    void notifyValueChangedByUi();
+    void notifyValueChangedByUi( bool hasValue = true );
 
     caf::PdmField<QString> m_fieldName;
     caf::PdmField<QString> m_description;

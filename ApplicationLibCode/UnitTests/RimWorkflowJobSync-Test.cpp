@@ -427,6 +427,24 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
 
     binding->removeEntryByUi( binding->entries().front() );
     EXPECT_EQ( QJsonObject( { { "b", -2 } } ), input.jsonValues().value( "counts" ).toObject() );
+
+    // Removing all rows leaves a field that is not required unset, and a required field empty
+    while ( !binding->entries().empty() )
+        binding->removeEntryByUi( binding->entries().front() );
+    EXPECT_FALSE( input.jsonValues().contains( "counts" ) );
+    EXPECT_EQ( "(not set)", binding->displayValue() );
+    input.syncFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) }, detached );
+    EXPECT_FALSE( input.jsonValues().contains( "counts" ) );
+
+    QJsonObject requiredCounts = counts;
+    requiredCounts["required"] = true;
+    RimWorkflowTaskInput requiredInput;
+    requiredInput.buildFromSchema( QJsonArray{ requiredCounts } );
+    auto* requiredBinding = dynamic_cast<RimWorkflowDictBinding*>( requiredInput.items()[0] );
+    ASSERT_TRUE( requiredBinding );
+    while ( !requiredBinding->entries().empty() )
+        requiredBinding->removeEntryByUi( requiredBinding->entries().front() );
+    EXPECT_EQ( QJsonValue( QJsonObject() ), requiredInput.jsonValues().value( "counts" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
