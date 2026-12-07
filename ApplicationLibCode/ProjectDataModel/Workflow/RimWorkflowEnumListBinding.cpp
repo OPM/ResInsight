@@ -93,9 +93,13 @@ QString RimWorkflowEnumListBinding::displayValue() const
     const QJsonValue value = toJsonValue();
     if ( !value.isArray() ) return RimWorkflowFieldBinding::displayValue();
 
+    QJsonArray shownValues = choices();
+    for ( const QJsonValue& item : value.toArray() )
+        shownValues.append( item );
+
     QStringList labels;
     for ( const QJsonValue& item : value.toArray() )
-        labels.append( RimWorkflowEnumBinding::choiceLabel( item ) );
+        labels.append( RimWorkflowEnumBinding::choiceLabel( item, shownValues ) );
     return labels.join( ", " );
 }
 
@@ -145,17 +149,21 @@ QList<caf::PdmOptionItemInfo> RimWorkflowEnumListBinding::calculateValueOptions(
     if ( fieldNeedingOptions != &m_selection ) return options;
 
     // Selected values that are not choices, e.g. from input.yaml, are kept until deselected
-    const QJsonArray choices = this->choices();
+    const QJsonArray choices     = this->choices();
+    QJsonArray       shownValues = choices;
+    for ( const QString& text : m_selection() )
+        shownValues.append( RimWorkflowSchemaTools::literalFromText( text ) );
+
     for ( const QString& text : m_selection() )
     {
         const QJsonValue value = RimWorkflowSchemaTools::literalFromText( text );
         if ( !choices.contains( value ) )
-            options.push_back( caf::PdmOptionItemInfo( RimWorkflowEnumBinding::choiceLabel( value ) + " (not a choice)", text ) );
+            options.push_back( caf::PdmOptionItemInfo( RimWorkflowEnumBinding::choiceLabel( value, shownValues ) + " (not a choice)", text ) );
     }
 
     for ( const QJsonValue& choice : choices )
-        options.push_back(
-            caf::PdmOptionItemInfo( RimWorkflowEnumBinding::choiceLabel( choice ), RimWorkflowSchemaTools::textFromLiteral( choice ) ) );
+        options.push_back( caf::PdmOptionItemInfo( RimWorkflowEnumBinding::choiceLabel( choice, shownValues ),
+                                                   RimWorkflowSchemaTools::textFromLiteral( choice ) ) );
     return options;
 }
 

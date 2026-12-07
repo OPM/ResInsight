@@ -564,6 +564,13 @@ TEST( RimWorkflowJobSync, enumFieldsAreSelectedFromChoices )
     fromYaml.buildFromSchema(
         QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "mode", withDefault, {}, QJsonObject{ { "mode", QJsonValue::Null } } ) } );
     EXPECT_EQ( QJsonObject( { { "mode", QJsonValue::Null } } ), fromYaml.jsonValues() );
+
+    // Strings are quoted when the choices mix strings and numbers
+    RimWorkflowTaskInput mixed;
+    mixed.buildFromSchema(
+        QJsonArray{ QJsonObject{ { "name", "mixed" }, { "required", true }, { "enum", QJsonArray{ 1, "1", "a" } }, { "default", "1" } } } );
+    EXPECT_EQ( QStringList( { "1", "\"1\"", "a" } ), optionTexts( mixed.items()[0] ) );
+    EXPECT_EQ( "\"1\"", mixed.items()[0]->displayValue() );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -23,6 +23,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 
+#include <algorithm>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowEnumBinding, "WorkflowEnumBinding" );
 
 //--------------------------------------------------------------------------------------------------
@@ -86,7 +88,11 @@ QString RimWorkflowEnumBinding::displayValue() const
 {
     if ( isExplicitNull() ) return "None";
     const QJsonValue value = toJsonValue();
-    return value.isNull() ? "(not set)" : choiceLabel( value );
+    if ( value.isNull() ) return "(not set)";
+
+    QJsonArray shownValues = choices();
+    shownValues.append( value );
+    return choiceLabel( value, shownValues );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -106,11 +112,15 @@ QJsonArray RimWorkflowEnumBinding::choices() const
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Strings are shown without quotes
+/// Strings are shown without quotes, unless the values shown together mix strings and other values.
+/// Then the literal text is shown, so the string "1" is shown as "1" in quotes and the integer 1 as 1.
 //--------------------------------------------------------------------------------------------------
-QString RimWorkflowEnumBinding::choiceLabel( const QJsonValue& choice )
+QString RimWorkflowEnumBinding::choiceLabel( const QJsonValue& choice, const QJsonArray& shownValues )
 {
-    return choice.isString() ? choice.toString() : RimWorkflowSchemaTools::textFromLiteral( choice );
+    const bool hasStrings = std::any_of( shownValues.begin(), shownValues.end(), []( const QJsonValue& v ) { return v.isString(); } );
+    const bool hasOthers  = std::any_of( shownValues.begin(), shownValues.end(), []( const QJsonValue& v ) { return !v.isString(); } );
+    if ( choice.isString() && !( hasStrings && hasOthers ) ) return choice.toString();
+    return RimWorkflowSchemaTools::textFromLiteral( choice );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -127,11 +137,15 @@ QList<caf::PdmOptionItemInfo> RimWorkflowEnumBinding::calculateValueOptions( con
     if ( m_nullable() || isExplicitNull() )
         options.push_back( caf::PdmOptionItemInfo( "None", RimWorkflowSchemaTools::textFromLiteral( QJsonValue::Null ) ) );
 
-    const QJsonArray choices = this->choices();
+    const QJsonArray choices     = this->choices();
+    QJsonArray       shownValues = choices;
     if ( !value.isNull() && !choices.contains( value ) )
-        options.push_back( caf::PdmOptionItemInfo( choiceLabel( value ) + " (not a choice)", m_value() ) );
+    {
+        shownValues.append( value );
+        options.push_back( caf::PdmOptionItemInfo( choiceLabel( value, shownValues ) + " (not a choice)", m_value() ) );
+    }
 
     for ( const QJsonValue& choice : choices )
-        options.push_back( caf::PdmOptionItemInfo( choiceLabel( choice ), RimWorkflowSchemaTools::textFromLiteral( choice ) ) );
+        options.push_back( caf::PdmOptionItemInfo( choiceLabel( choice, shownValues ), RimWorkflowSchemaTools::textFromLiteral( choice ) ) );
     return options;
 }
