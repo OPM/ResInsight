@@ -20,6 +20,7 @@
 
 #include "RimWorkflowDictEntry.h"
 
+#include "cafPdmPointer.h"
 #include "cafPdmUiOrdering.h"
 #include "cafPdmUiTableViewEditor.h"
 
@@ -56,7 +57,8 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
     const QJsonValue value     = fieldSchema.value( "default" );
 
     // Keep the rows, including rows without a key, when the value is unchanged
-    const bool keepEntries = valueType == m_valueType() && value == toJsonValue();
+    const bool valueUnchanged = ( value.isUndefined() && !hasValue() ) || value == toJsonValue();
+    const bool keepEntries    = valueType == m_valueType() && valueUnchanged;
 
     RimWorkflowFieldBinding::applySchema( fieldSchema );
     m_valueType         = valueType;
@@ -110,7 +112,12 @@ caf::PdmFieldHandle* RimWorkflowDictBinding::valueField()
 void RimWorkflowDictBinding::appendUiItems( caf::PdmUiOrdering& uiOrdering )
 {
     RimWorkflowFieldBinding::appendUiItems( uiOrdering );
-    uiOrdering.addNewButton( QString( "Add Entry to %1" ).arg( fieldName() ), [this]() { addEntryByUi(); } );
+    caf::PdmPointer<RimWorkflowDictBinding> self( this );
+    uiOrdering.addNewButton( QString( "Add Entry to %1" ).arg( fieldName() ),
+                             [self]()
+                             {
+                                 if ( self ) self->addEntryByUi();
+                             } );
 }
 
 //--------------------------------------------------------------------------------------------------
