@@ -157,11 +157,15 @@ QList<caf::PdmOptionItemInfo> RimWorkflowEnumListBinding::calculateValueOptions(
     for ( const QString& text : m_selection() )
         shownValues.append( RimWorkflowSchemaTools::literalFromText( text ) );
 
+    QJsonArray seenNonChoices;
     for ( const QString& text : m_selection() )
     {
         const QJsonValue value = RimWorkflowSchemaTools::literalFromText( text );
-        if ( !choices.contains( value ) )
+        if ( !choices.contains( value ) && !seenNonChoices.contains( value ) )
+        {
+            seenNonChoices.append( value );
             options.push_back( caf::PdmOptionItemInfo( RimWorkflowEnumBinding::choiceLabel( value, shownValues ) + " (not a choice)", text ) );
+        }
     }
 
     for ( const QJsonValue& choice : choices )

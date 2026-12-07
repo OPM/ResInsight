@@ -511,9 +511,13 @@ TEST( RimWorkflowJobSync, emptyDictFieldsAndTheModelDefault )
         withDefault->removeEntryByUi( withDefault->entries().front() );
     EXPECT_EQ( QJsonValue( QJsonObject() ), input.jsonValues().value( "with_default" ) );
 
-    // A row without a key leaves the field unset until a key is entered
+    // A row without a key leaves the field unset until a key is entered, and survives a sync
     noDefault->addEntry( QString(), 5 );
     noDefault->removeEntryByUi( noDefault->addEntry( "tmp", 1 ) );
+    EXPECT_EQ( 1u, noDefault->entries().size() );
+    EXPECT_FALSE( input.jsonValues().contains( "no_default" ) );
+    QMap<QString, QJsonValue> detached;
+    input.syncFromSchema( QJsonArray{ fieldSchema( "with_default" ), fieldSchema( "no_default" ) }, detached );
     EXPECT_EQ( 1u, noDefault->entries().size() );
     EXPECT_FALSE( input.jsonValues().contains( "no_default" ) );
 }
@@ -683,6 +687,13 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
     // An empty selection is an empty list
     caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[0]->valueField()->uiCapability(), QStringList() );
     EXPECT_EQ( QJsonValue( QJsonArray() ), read.jsonValues().value( "tags" ) );
+
+    // Duplicate values that are not choices are only listed once
+    QJsonObject dupLevels = fieldSchema( "levels" );
+    dupLevels["default"]  = QJsonArray{ 7, 7, 1 };
+    RimWorkflowTaskInput dupInput;
+    dupInput.buildFromSchema( QJsonArray{ dupLevels } );
+    EXPECT_EQ( QStringList( { "7 (not a choice)", "1", "2", "3" } ), optionTexts( dupInput.items()[0] ) );
 
     // A single value is a list of one value
     QJsonObject single = fieldSchema( "levels" );

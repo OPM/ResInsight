@@ -179,7 +179,17 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
 {
     const QString type = m_valueType();
     if ( type == "path" || type == "directory-path" )
-        m_pathValue = value.toString();
+    {
+        if ( value.isNull() || value.isUndefined() )
+            m_pathValue = QString();
+        else if ( value.isString() )
+            m_pathValue = value.toString();
+        else
+        {
+            warnInvalidValue( value, "a path", "an empty path" );
+            m_pathValue = QString();
+        }
+    }
     else if ( type == "integer" )
         m_intValue = intFromJson( value );
     else if ( type == "number" )

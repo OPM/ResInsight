@@ -807,7 +807,7 @@ int PdmUiTableViewQModel::getFieldIndex( PdmFieldHandle* field ) const
 TableViewPushButton::TableViewPushButton( caf::PdmUiFieldHandle* field, const QString& text, QWidget* parent /*= 0*/ )
     : QPushButton( text, parent )
     , m_fieldHandle( field )
-    , m_ownerObject( field ? field->fieldHandle()->ownerObject() : nullptr )
+    , m_ownerObject( ( field && field->fieldHandle() ) ? field->fieldHandle()->ownerObject() : nullptr )
 {
     connect( this, SIGNAL( pressed() ), SLOT( slotPressed() ) );
 }
