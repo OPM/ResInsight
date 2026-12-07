@@ -61,6 +61,11 @@ void RimWorkflowEnumListBinding::applySchema( const QJsonObject& fieldSchema )
     {
         setValues( value.toArray() );
     }
+    else if ( value.isDouble() || value.isBool() )
+    {
+        // A single value, e.g. `levels: 3` in input.yaml, is a list of one value
+        setValues( QJsonArray{ value } );
+    }
     else
     {
         // Text that is not a JSON list is kept until a value is selected

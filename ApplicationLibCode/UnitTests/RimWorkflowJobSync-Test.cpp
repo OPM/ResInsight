@@ -587,6 +587,13 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
     // An empty selection is an empty list
     caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[0]->valueField()->uiCapability(), QStringList() );
     EXPECT_EQ( QJsonValue( QJsonArray() ), read.jsonValues().value( "tags" ) );
+
+    // A single value is a list of one value
+    QJsonObject single = fieldSchema( "levels" );
+    single["default"]  = 3;
+    RimWorkflowTaskInput singleInput;
+    singleInput.buildFromSchema( QJsonArray{ single } );
+    EXPECT_EQ( QJsonValue( QJsonArray{ 3 } ), singleInput.jsonValues().value( "levels" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
