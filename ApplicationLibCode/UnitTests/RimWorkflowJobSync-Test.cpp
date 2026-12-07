@@ -556,7 +556,7 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
 
     // An empty selection is an empty list
     caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[0]->valueField()->uiCapability(), QStringList() );
-    EXPECT_EQ( QJsonArray(), read.jsonValues().value( "tags" ) );
+    EXPECT_EQ( QJsonValue( QJsonArray() ), read.jsonValues().value( "tags" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
