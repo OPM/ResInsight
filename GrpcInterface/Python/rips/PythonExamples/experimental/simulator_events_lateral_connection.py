@@ -27,7 +27,7 @@ import rips.simulator_events
 TIE_IN_MD = 3400.0
 
 SIMULATOR_EVENTS = """\
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 UNIT METRIC
 
 WELL "{main}"

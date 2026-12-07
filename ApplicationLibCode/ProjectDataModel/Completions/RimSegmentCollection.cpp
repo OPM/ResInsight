@@ -74,6 +74,9 @@ RimSegmentCollection::RimSegmentCollection()
     CAF_PDM_InitScriptableField( &m_roughnessFactor, "RoughnessFactor", defaultRoughnessFactor( unitSystem ), "Roughness Factor" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_segmentIntervals, "Intervals", "Segment Intervals" );
 
+    CAF_PDM_InitScriptableFieldNoDefault( &m_pressureDrop, "PressureDrop", "Pressure Drop" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_lengthAndDepth, "LengthAndDepth", "Length and Depth" );
+
     CAF_PDM_InitScriptableField( &m_singleSegmentBeforeFirstPerforation,
                                  "SingleSegmentBeforeFirstPerforation",
                                  false,
@@ -163,6 +166,63 @@ double RimSegmentCollection::roughnessFactor( RiaDefines::EclipseUnitSystem unit
 double RimSegmentCollection::roughnessFactor() const
 {
     return m_roughnessFactor();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimSegmentCollection::PressureDropEnum RimSegmentCollection::pressureDrop() const
+{
+    return m_pressureDrop();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimSegmentCollection::LengthAndDepthEnum RimSegmentCollection::lengthAndDepth() const
+{
+    return m_lengthAndDepth();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSegmentCollection::setPressureDrop( PressureDropType pressureDropType )
+{
+    m_pressureDrop = pressureDropType;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSegmentCollection::setLengthAndDepth( LengthAndDepthType lengthAndDepthType )
+{
+    m_lengthAndDepth = lengthAndDepthType;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimSegmentSpecData RimSegmentCollection::segmentSpecData() const
+{
+    return { m_pressureDrop(),
+             m_lengthAndDepth(),
+             exportCompsegsSegmentNumber(),
+             m_singleSegmentBeforeFirstPerforation(),
+             m_singleSegmentAfterLastPerforation() };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSegmentCollection::setSegmentSpecData( const RimSegmentSpecData& data )
+{
+    m_pressureDrop                        = data.pressureDrop;
+    m_lengthAndDepth                      = data.lengthAndDepth;
+    m_compsegsSegmentNumber               = data.exportCompsegsSegmentNumber ? CompsegsSegmentNumberType::EXPORTED
+                                                                             : CompsegsSegmentNumberType::ASSIGNED_BY_SIMULATOR;
+    m_singleSegmentBeforeFirstPerforation = data.singleSegmentBeforeFirstPerforation;
+    m_singleSegmentAfterLastPerforation   = data.singleSegmentAfterLastPerforation;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -428,6 +488,8 @@ void RimSegmentCollection::updateFromTopLevelWell( const RimSegmentCollection* t
 {
     m_refMDType                           = topLevelWellParameters->m_refMDType();
     m_refMD                               = topLevelWellParameters->m_refMD();
+    m_pressureDrop                        = topLevelWellParameters->m_pressureDrop();
+    m_lengthAndDepth                      = topLevelWellParameters->m_lengthAndDepth();
     m_compsegsSegmentNumber               = topLevelWellParameters->m_compsegsSegmentNumber();
     m_singleSegmentBeforeFirstPerforation = topLevelWellParameters->m_singleSegmentBeforeFirstPerforation();
     m_singleSegmentAfterLastPerforation   = topLevelWellParameters->m_singleSegmentAfterLastPerforation();
@@ -445,6 +507,8 @@ void RimSegmentCollection::importLegacyData( const RimMswCompletionParameters* l
                                legacyParameters->linerDiameter() != defaultLinerDiameter( RiaDefines::EclipseUnitSystem::UNITS_METRIC ) ||
                                legacyParameters->roughnessFactor() != defaultRoughnessFactor( RiaDefines::EclipseUnitSystem::UNITS_METRIC ) ||
                                legacyParameters->diameterRoughnessMode() != RimMswCompletionParameters::DiameterRoughnessMode::UNIFORM ||
+                               legacyParameters->pressureDrop() != RimMswCompletionParameters::PressureDropType::HYDROSTATIC_FRICTION ||
+                               legacyParameters->lengthAndDepth() != RimMswCompletionParameters::LengthAndDepthType::ABS ||
                                !legacyParameters->diameterRoughnessIntervals()->intervals().empty() ||
                                !legacyParameters->customSegmentIntervals()->intervals().empty();
     if ( !hasLegacyData ) return;
@@ -454,6 +518,8 @@ void RimSegmentCollection::importLegacyData( const RimMswCompletionParameters* l
     m_customValuesForLateral = legacyParameters->customValuesForLateral();
     m_linerDiameter          = legacyParameters->linerDiameter();
     m_roughnessFactor        = legacyParameters->roughnessFactor();
+    m_pressureDrop           = legacyParameters->pressureDrop();
+    m_lengthAndDepth         = legacyParameters->lengthAndDepth();
 
     removeAllIntervals();
     if ( legacyParameters->diameterRoughnessMode() == RimMswCompletionParameters::DiameterRoughnessMode::INTERVALS )
@@ -566,7 +632,10 @@ void RimSegmentCollection::defineUiOrdering( QString uiConfigName, caf::PdmUiOrd
 
     if ( wellPath->isTopLevelWellPath() )
     {
-        uiOrdering.add( &m_compsegsSegmentNumber );
+        auto* mswGroup = uiOrdering.addNewGroup( "Multi Segment Well (WELSEGS / COMPSEGS)" );
+        mswGroup->add( &m_pressureDrop );
+        mswGroup->add( &m_lengthAndDepth );
+        mswGroup->add( &m_compsegsSegmentNumber );
 
         auto* segmentationGroup = uiOrdering.addNewGroup( "Segmentation" );
         segmentationGroup->add( &m_singleSegmentBeforeFirstPerforation );

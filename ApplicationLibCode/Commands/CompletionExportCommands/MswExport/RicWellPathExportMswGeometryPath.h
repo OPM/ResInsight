@@ -57,13 +57,15 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                 int&                                          lateralBranchNumber,
                                                 int&                                          completionBranchNumber,
                                                 RiaDefines::EclipseUnitSystem                 unitSystem,
-                                                RicMswBranchBuilder::FishbonesExportContext&  fishbonesContext );
+                                                RicMswBranchBuilder::FishbonesExportContext&  fishbonesContext,
+                                                const RimSegmentSpecData&                     segmentSpec );
 
 RigMswWellExportData buildMswWellExportData( RimEclipseCase*                               eclipseCase,
                                              const RimWellPath*                            wellPath,
                                              const std::vector<std::pair<double, double>>& customSegmentIntervals,
                                              RicWellPathExportMswTableData::CompletionType completionType,
-                                             const std::optional<QDateTime>&               exportDate );
+                                             const std::optional<QDateTime>&               exportDate,
+                                             const RimSegmentSpecData&                     segmentSpec );
 
 //--------------------------------------------------------------------------------------------------
 /// Collect the table data of the export. The segment of each COMPSEGS row is written to ISEG if

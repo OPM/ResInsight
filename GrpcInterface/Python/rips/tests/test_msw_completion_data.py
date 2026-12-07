@@ -249,10 +249,10 @@ def test_msw_settings_read(rips_instance, initialize_test):
     # According to the project analysis, the liner diameter is 0.152m
     assert msw_settings.liner_diameter == 0.152, "Liner diameter should be 0.152m"
     assert msw_settings.roughness_factor == 1e-05, "Roughness factor should be 1e-05"
+    assert msw_settings.pressure_drop == "HF-", "Pressure drop should be HF-"
 
     # Verify completion settings
     completion_settings = well_y1.completion_settings()
-    assert completion_settings.pressure_drop == "HF-", "Pressure drop should be HF-"
     assert completion_settings.well_name_for_export == "Well-1", (
         "Well name for export should be Well-1"
     )

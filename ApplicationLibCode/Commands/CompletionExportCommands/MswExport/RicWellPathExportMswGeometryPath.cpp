@@ -51,6 +51,27 @@ namespace RicWellPathExportMswGeometryPath
 using CompletionType = RicWellPathExportMswTableData::CompletionType;
 
 //--------------------------------------------------------------------------------------------------
+/// WELSEGS length and depth item text (INC or ABS)
+//--------------------------------------------------------------------------------------------------
+static std::string lengthAndDepthText( const RimSegmentSpecData& segmentSpec )
+{
+    return caf::AppEnum<RimCompletionEnums::LengthAndDepthType>( segmentSpec.lengthAndDepth ).text().toStdString();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Segmentation rules of a segment collection, with the merge settings of the segment spec
+//--------------------------------------------------------------------------------------------------
+static RicMswTableDataTools::SegmentationSettings segmentationSettings( const RimSegmentCollection*     segmentCollection,
+                                                                        const std::optional<QDateTime>& exportDate,
+                                                                        const RimSegmentSpecData&       segmentSpec )
+{
+    auto settings                                = RicMswTableDataTools::segmentationSettings( segmentCollection, exportDate );
+    settings.singleSegmentBeforeFirstPerforation = segmentSpec.singleSegmentBeforeFirstPerforation;
+    settings.singleSegmentAfterLastPerforation   = segmentSpec.singleSegmentAfterLastPerforation;
+    return settings;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Number of well path laterals in the tie-in tree, including the given well path itself.
 //--------------------------------------------------------------------------------------------------
 static int lateralCount( const RimWellPath* wellPath )
@@ -95,13 +116,14 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                 int&                                         lateralBranchNumber,
                                                 int&                                         completionBranchNumber,
                                                 RiaDefines::EclipseUnitSystem                unitSystem,
-                                                RicMswBranchBuilder::FishbonesExportContext& fishbonesContext )
+                                                RicMswBranchBuilder::FishbonesExportContext& fishbonesContext,
+                                                const RimSegmentSpecData&                    segmentSpec )
 {
     std::vector<RigMswBranch> result;
     auto                      mswParameters = wellPath->segmentCollection();
     if ( !mswParameters ) return result;
 
-    const std::string                            infoType         = wellPath->completionSettings()->lengthAndDepth().text().toStdString();
+    const std::string                            infoType         = lengthAndDepthText( segmentSpec );
     const std::vector<std::pair<double, double>> segmentIntervals = mswParameters->getSegmentIntervals();
     const double      tieInMD           = RicWellPathExportMswTableData::lateralTieInMD( wellPath, parentStartMD, exportDate );
     const double      tieInTVD          = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( tieInMD ).z();
@@ -187,7 +209,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                                    segmentNumber,
                                                                    outletSegNum,
                                                                    segmentIntervals,
-                                                                   RicMswTableDataTools::segmentationSettings( mswParameters, exportDate ),
+                                                                   segmentationSettings( mswParameters, exportDate, segmentSpec ),
                                                                    exportDate,
                                                                    unitSystem,
                                                                    &childCellSegMap,
@@ -291,7 +313,8 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                         lateralBranchNumber,
                                                         completionBranchNumber,
                                                         unitSystem,
-                                                        fishbonesContext );
+                                                        fishbonesContext,
+                                                        segmentSpec );
         result.insert( result.end(), std::make_move_iterator( grandchildBranches.begin() ), std::make_move_iterator( grandchildBranches.end() ) );
     }
 
@@ -308,14 +331,15 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
                                              const RimWellPath*                            wellPath,
                                              const std::vector<std::pair<double, double>>& customSegmentIntervals,
                                              CompletionType                                completionType,
-                                             const std::optional<QDateTime>&               exportDate )
+                                             const std::optional<QDateTime>&               exportDate,
+                                             const RimSegmentSpecData&                     segmentSpec )
 {
     auto mswParameters = wellPath->segmentCollection();
     CAF_ASSERT( mswParameters );
 
     const RiaDefines::EclipseUnitSystem unitSystem = eclipseCase->eclipseCaseData()->unitsType();
     const RigMainGrid*                  mainGrid   = eclipseCase->mainGrid();
-    const std::string                   infoType   = wellPath->completionSettings()->lengthAndDepth().text().toStdString();
+    const std::string                   infoType   = lengthAndDepthText( segmentSpec );
 
     auto cellIntersections = RicWellPathExportMswTableData::generateCellSegments( eclipseCase, wellPath );
     double initialMD = RicWellPathExportMswTableData::computeIntitialMeasuredDepth( eclipseCase, wellPath, mswParameters, cellIntersections );
@@ -337,7 +361,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     header.topLength          = heelMD;
     header.topDepth           = heelTVD;
     header.infoType           = infoType;
-    header.pressureComponents = wellPath->completionSettings()->pressureDrop().text().toStdString();
+    header.pressureComponents = caf::AppEnum<RimCompletionEnums::PressureDropType>( segmentSpec.pressureDrop ).text().toStdString();
 
     const bool includePerforations = ( completionType & CompletionType::PERFORATIONS ) == CompletionType::PERFORATIONS;
     const std::vector<const RimPerforationInterval*> perforationIntervals =
@@ -393,7 +417,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
                                                                     segmentNumber,
                                                                     1, // outlet = heel (segment 1)
                                                                     customSegmentIntervals,
-                                                                    RicMswTableDataTools::segmentationSettings( mswParameters, exportDate ),
+                                                                    segmentationSettings( mswParameters, exportDate, segmentSpec ),
                                                                     exportDate,
                                                                     unitSystem,
                                                                     &cellSegMap,
@@ -481,7 +505,8 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
                                                    lateralBranchNumber,
                                                    completionBranchNumber,
                                                    unitSystem,
-                                                   fishbonesContext );
+                                                   fishbonesContext,
+                                                   segmentSpec );
         lateralBranches.insert( lateralBranches.end(),
                                 std::make_move_iterator( childBranches.begin() ),
                                 std::make_move_iterator( childBranches.end() ) );

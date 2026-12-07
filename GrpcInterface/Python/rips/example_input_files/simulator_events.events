@@ -2,7 +2,7 @@
 # Parsed by rips.simulator_events; see that module's docstring for the grammar.
 # Validate with: python3 -m rips.simulator_events simulator_events.events
 
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 UNIT METRIC
 
 # Typed declarations: dates, Go-style durations (e.g. 5d, 12h30m), well-name aliases, and

@@ -28,6 +28,7 @@
 #include "RimWellEventPerf.h"
 #include "RimWellEventRawText.h"
 #include "RimWellEventSegment.h"
+#include "RimWellEventSegmentSpec.h"
 #include "RimWellEventState.h"
 #include "RimWellEventTimeline.h"
 #include "RimWellEventValve.h"
@@ -466,13 +467,6 @@ RimcWellEventTimeline_addWellSpecEvent::RimcWellEventTimeline_addWellSpecEvent( 
                                  "",
                                  "",
                                  "Preferred Fluid Phase" );
-    CAF_PDM_InitScriptableField( &m_pressureDrop,
-                                 "PressureDrop",
-                                 QString(),
-                                 "",
-                                 "",
-                                 "",
-                                 "WELSEGS pressure drop components (H--, HF- or HFA). Empty keeps the current completion setting" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -498,18 +492,8 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_addWellSpecE
         }
     }
 
-    auto pressureDrop = m_wellPath()->completionSettings()->pressureDrop();
-    if ( !m_pressureDrop().isEmpty() )
-    {
-        if ( !RimWellPathCompletionSettings::PressureDropEnum::isValid( m_pressureDrop() ) )
-        {
-            return std::unexpected( QString( "Invalid pressure drop: %1. Expected H--, HF- or HFA" ).arg( m_pressureDrop() ) );
-        }
-        pressureDrop = RimWellPathCompletionSettings::PressureDropEnum::fromText( m_pressureDrop() );
-    }
-
     auto* event = timeline->addWellSpecEvent( m_wellPath(), date );
-    event->setWellSpecData( { m_groupName(), m_allowCrossFlow(), m_referenceDepth(), m_wellType(), pressureDrop } );
+    event->setWellSpecData( { m_groupName(), m_allowCrossFlow(), m_referenceDepth(), m_wellType() } );
     return event;
 }
 
@@ -519,6 +503,134 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_addWellSpecE
 QString RimcWellEventTimeline_addWellSpecEvent::classKeywordReturnedType() const
 {
     return RimWellEventWellSpec::classKeywordStatic();
+}
+
+CAF_PDM_OBJECT_METHOD_SOURCE_INIT( RimWellEventTimeline, RimcWellEventTimeline_addSegmentSpecEvent, "AddSegmentSpecEvent" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimcWellEventTimeline_addSegmentSpecEvent::RimcWellEventTimeline_addSegmentSpecEvent( caf::PdmObjectHandle* self )
+    : caf::PdmObjectCreationMethod( self )
+{
+    CAF_PDM_InitObject( "Add Segment Specification Event", "", "", "Add a SEGMENTSPEC event to the timeline" );
+
+    CAF_PDM_InitScriptableField( &m_eventDate, "EventDate", QString( "2024-01-01" ), "", "", "", "Event Date (YYYY-MM-DD)" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_wellPath, "WellPath", "", "", "", "Well Path (top-level well path)" );
+    CAF_PDM_InitScriptableField( &m_pressureDrop,
+                                 "PressureDrop",
+                                 QString(),
+                                 "",
+                                 "",
+                                 "",
+                                 "WELSEGS pressure drop components (H--, HF- or HFA). Empty keeps the current segment setting" );
+    CAF_PDM_InitScriptableField( &m_lengthAndDepth,
+                                 "LengthAndDepth",
+                                 QString(),
+                                 "",
+                                 "",
+                                 "",
+                                 "WELSEGS length and depth (INC or ABS). Empty keeps the current segment setting" );
+    CAF_PDM_InitScriptableField( &m_compsegsSegmentNumber,
+                                 "CompsegsSegmentNumber",
+                                 QString(),
+                                 "",
+                                 "",
+                                 "",
+                                 "COMPSEGS segment number (Exported or AssignedBySimulator). Empty keeps the current segment setting" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_singleSegmentBeforeFirstPerforation,
+                                          "SingleSegmentBeforeFirstPerforation",
+                                          "",
+                                          "",
+                                          "",
+                                          "Merge the segments before the first perforation. None keeps the current segment setting" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_singleSegmentAfterLastPerforation,
+                                          "SingleSegmentAfterLastPerforation",
+                                          "",
+                                          "",
+                                          "",
+                                          "Merge the segments after the last perforation. None keeps the current segment setting" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_addSegmentSpecEvent::execute()
+{
+    auto timeline = self<RimWellEventTimeline>();
+    if ( !m_wellPath() ) return std::unexpected( QString( "Well path is required" ) );
+    if ( !m_wellPath()->isTopLevelWellPath() )
+    {
+        return std::unexpected(
+            QString( "SEGMENTSPEC is not supported on the lateral '%1'. Use the top-level well path" ).arg( m_wellPath()->name() ) );
+    }
+
+    QDateTime date = QDateTime::fromString( m_eventDate(), Qt::ISODate );
+    if ( !date.isValid() )
+    {
+        return std::unexpected( QString( "Invalid date format: %1. Expected YYYY-MM-DD" ).arg( m_eventDate() ) );
+    }
+
+    for ( const auto* existing : timeline->events() )
+    {
+        if ( existing->eventType() == RimWellEvent::EventType::SEGMENTSPEC && existing->wellPath() == m_wellPath() &&
+             existing->eventDate() == date )
+        {
+            return std::unexpected(
+                QString( "A SEGMENTSPEC event already exists for well '%1' at %2" ).arg( m_wellPath()->name(), m_eventDate() ) );
+        }
+    }
+
+    auto* segmentCollection = m_wellPath()->segmentCollection();
+    if ( !segmentCollection ) return std::unexpected( QString( "Well path '%1' has no segments" ).arg( m_wellPath()->name() ) );
+
+    auto data = segmentCollection->segmentSpecData();
+    if ( !m_pressureDrop().isEmpty() )
+    {
+        if ( !RimSegmentCollection::PressureDropEnum::isValid( m_pressureDrop() ) )
+        {
+            return std::unexpected( QString( "Invalid pressure drop: %1. Expected H--, HF- or HFA" ).arg( m_pressureDrop() ) );
+        }
+        data.pressureDrop = RimSegmentCollection::PressureDropEnum::fromText( m_pressureDrop() );
+    }
+    if ( !m_lengthAndDepth().isEmpty() )
+    {
+        if ( !RimSegmentCollection::LengthAndDepthEnum::isValid( m_lengthAndDepth() ) )
+        {
+            return std::unexpected( QString( "Invalid length and depth: %1. Expected INC or ABS" ).arg( m_lengthAndDepth() ) );
+        }
+        data.lengthAndDepth = RimSegmentCollection::LengthAndDepthEnum::fromText( m_lengthAndDepth() );
+    }
+    if ( !m_compsegsSegmentNumber().isEmpty() )
+    {
+        if ( !RimSegmentCollection::CompsegsSegmentNumberEnum::isValid( m_compsegsSegmentNumber() ) )
+        {
+            return std::unexpected(
+                QString( "Invalid COMPSEGS segment number: %1. Expected Exported or AssignedBySimulator" ).arg( m_compsegsSegmentNumber() ) );
+        }
+        data.exportCompsegsSegmentNumber = RimSegmentCollection::CompsegsSegmentNumberEnum::fromText( m_compsegsSegmentNumber() ) ==
+                                           RimSegmentCollection::CompsegsSegmentNumberType::EXPORTED;
+    }
+    if ( m_singleSegmentBeforeFirstPerforation().has_value() )
+    {
+        data.singleSegmentBeforeFirstPerforation = m_singleSegmentBeforeFirstPerforation().value();
+    }
+    if ( m_singleSegmentAfterLastPerforation().has_value() )
+    {
+        data.singleSegmentAfterLastPerforation = m_singleSegmentAfterLastPerforation().value();
+    }
+
+    auto* event = timeline->addSegmentSpecEvent( m_wellPath(), date );
+    event->setSegmentSpecData( data );
+    return event;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimcWellEventTimeline_addSegmentSpecEvent::classKeywordReturnedType() const
+{
+    return RimWellEventSegmentSpec::classKeywordStatic();
 }
 
 CAF_PDM_OBJECT_METHOD_SOURCE_INIT( RimWellEventTimeline, RimcWellEventTimeline_addWellKeywordEvent, "AddWellKeywordEventInternal" );

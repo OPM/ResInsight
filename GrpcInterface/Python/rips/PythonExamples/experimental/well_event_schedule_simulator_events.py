@@ -5,7 +5,7 @@ Example: the well_event_schedule.py timeline expressed as a SIMEVENTS file.
 
 This is the SIMEVENTS counterpart to well_event_schedule.py: instead of
 calling the WellEventTimeline API methods one by one, the same events are
-written as SIMEVENTS 1.2 text (see rips/simulator_events.py for the grammar) and
+written as SIMEVENTS 1.3 text (see rips/simulator_events.py for the grammar) and
 applied in one go with rips.simulator_events.apply_simulator_events_document().
 
 It demonstrates the full event coverage of the format:
@@ -51,7 +51,7 @@ def build_simulator_events_text(well_name: str, with_filter: bool) -> str:
     )
     filter_ref = "  FILTER=HIPORO" if with_filter else ""
     return f"""\
-SIMEVENTS 1.2
+SIMEVENTS 1.3
 UNIT METRIC
 
 # Typed declarations
@@ -63,9 +63,13 @@ WELL W1 = "{well_name}"
 WELL W1
   # WELSPECS updates completion export settings and emits WELSPECS. Attributes
   # are optional: the second event inherits GROUP from the first event.
-  # PRESSURE_COMPONENTS sets the WELSEGS pressure drop components for the well.
-  2024-01-05      WELSPECS     GROUP="SIMULATOR_EVENTS_GROUP"  CROSSFLOW=True   REFDEPTH=1002  PHASE=WATER  PRESSURE_COMPONENTS=HFA
+  2024-01-05      WELSPECS     GROUP="SIMULATOR_EVENTS_GROUP"  CROSSFLOW=True   REFDEPTH=1002  PHASE=WATER
   2024-04-15      WELSPECS                          CROSSFLOW=False  REFDEPTH=1000  PHASE=OIL
+
+  # SEGMENTSPEC sets the multi-segment well settings used for WELSEGS and
+  # COMPSEGS. Attributes are optional and inherited by later SEGMENTSPEC events.
+  STARTUP         SEGMENTSPEC  PRESSURE_COMPONENTS=HFA  LENGTH_DEPTH=ABS  ISEG=EXPORTED
+  2024-04-15      SEGMENTSPEC  MERGE_BEFORE_FIRST_PERF=True  MERGE_AFTER_LAST_PERF=True
 
   # SEGMENT creates a segment interval controlling the MSW segmentation.
   # MIN_SEGMENT_LENGTH and MAX_SEGMENT_LENGTH can be combined; a

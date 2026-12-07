@@ -1397,6 +1397,9 @@ void RimWellPathCollection::initAfterRead()
     {
         m_mswNameGroupingPattern = RiaPreferences::current()->multiLateralWellNamePattern();
     }
+
+    // Runs after the well paths have migrated their own settings
+    if ( m_eventTimeline() ) m_eventTimeline()->migrateLegacyWellSpecPressureDrop();
 }
 
 //--------------------------------------------------------------------------------------------------

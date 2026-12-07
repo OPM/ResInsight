@@ -19,6 +19,7 @@
 
 #include "RiaDefines.h"
 #include "RimCompletionEnums.h"
+#include "RimSegmentSpecData.h"
 
 #include "cafPdmChildArrayField.h"
 #include "cafPdmField.h"
@@ -42,7 +43,9 @@ class RimSegmentCollection : public caf::PdmObject
     CAF_PDM_HEADER_INIT;
 
 public:
-    using ReferenceMDType = RimCompletionEnums::ReferenceMDType;
+    using ReferenceMDType    = RimCompletionEnums::ReferenceMDType;
+    using PressureDropType   = RimCompletionEnums::PressureDropType;
+    using LengthAndDepthType = RimCompletionEnums::LengthAndDepthType;
 
     enum class CompsegsSegmentNumberType
     {
@@ -51,27 +54,36 @@ public:
     };
 
     using ReferenceMDEnum           = caf::AppEnum<ReferenceMDType>;
+    using PressureDropEnum          = caf::AppEnum<PressureDropType>;
+    using LengthAndDepthEnum        = caf::AppEnum<LengthAndDepthType>;
     using CompsegsSegmentNumberEnum = caf::AppEnum<CompsegsSegmentNumberType>;
 
     RimSegmentCollection();
 
-    ReferenceMDType referenceMDType() const;
-    double          manualReferenceMD() const;
-    double          linerDiameter( RiaDefines::EclipseUnitSystem unitSystem ) const;
-    double          linerDiameter() const;
-    double          roughnessFactor() const;
-    double          roughnessFactor( RiaDefines::EclipseUnitSystem unitSystem ) const;
-    bool            singleSegmentBeforeFirstPerforation() const;
-    bool            singleSegmentAfterLastPerforation() const;
-    bool            exportCompsegsSegmentNumber() const;
+    ReferenceMDType    referenceMDType() const;
+    double             manualReferenceMD() const;
+    double             linerDiameter( RiaDefines::EclipseUnitSystem unitSystem ) const;
+    double             linerDiameter() const;
+    double             roughnessFactor() const;
+    double             roughnessFactor( RiaDefines::EclipseUnitSystem unitSystem ) const;
+    PressureDropEnum   pressureDrop() const;
+    LengthAndDepthEnum lengthAndDepth() const;
+    bool               singleSegmentBeforeFirstPerforation() const;
+    bool               singleSegmentAfterLastPerforation() const;
+    bool               exportCompsegsSegmentNumber() const;
 
     void setReferenceMDType( ReferenceMDType refType );
     void setManualReferenceMD( double manualRefMD );
     void setLinerDiameter( double diameter );
     void setRoughnessFactor( double roughnessFactor );
+    void setPressureDrop( PressureDropType pressureDropType );
+    void setLengthAndDepth( LengthAndDepthType lengthAndDepthType );
     void setCompsegsSegmentNumber( CompsegsSegmentNumberType segmentNumberType );
     void setSingleSegmentBeforeFirstPerforation( bool enable );
     void setSingleSegmentAfterLastPerforation( bool enable );
+
+    RimSegmentSpecData segmentSpecData() const;
+    void               setSegmentSpecData( const RimSegmentSpecData& data );
 
     double getDiameterAtMD( double md, RiaDefines::EclipseUnitSystem unitSystem ) const;
     double getRoughnessAtMD( double md, RiaDefines::EclipseUnitSystem unitSystem ) const;
@@ -121,6 +133,9 @@ private:
     caf::PdmField<double> m_roughnessFactor;
 
     caf::PdmChildArrayField<RimSegmentInterval*> m_segmentIntervals;
+
+    caf::PdmField<PressureDropEnum>   m_pressureDrop;
+    caf::PdmField<LengthAndDepthEnum> m_lengthAndDepth;
 
     caf::PdmField<bool> m_singleSegmentBeforeFirstPerforation;
     caf::PdmField<bool> m_singleSegmentAfterLastPerforation;

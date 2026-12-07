@@ -51,24 +51,27 @@ std::expected<RigMswTableData, std::string>
                                                              RimWellPath*                    wellPath,
                                                              bool                            exportCompletionsAfterMainBoreSegments,
                                                              CompletionType                  completionType,
-                                                             const std::optional<QDateTime>& exportDate )
+                                                             const std::optional<QDateTime>& exportDate,
+                                                             const std::optional<RimSegmentSpecData>& segmentSpec )
 {
     if ( !wellPath || !wellPath->wellPathGeometry() )
     {
         return std::unexpected( "Well path has no geometry; the well path file may be missing or failed to load." );
     }
 
-    return extractSingleWellMsw( eclipseCase, wellPath, exportCompletionsAfterMainBoreSegments, completionType, exportDate );
+    return extractSingleWellMsw( eclipseCase, wellPath, exportCompletionsAfterMainBoreSegments, completionType, exportDate, segmentSpec );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::expected<RigMswTableData, std::string> RicWellPathExportMswTableData::extractSingleWellMsw( RimEclipseCase* eclipseCase,
-                                                                                                 RimWellPath*    wellPath,
-                                                                                                 bool exportCompletionsAfterMainBoreSegments,
-                                                                                                 CompletionType completionType,
-                                                                                                 const std::optional<QDateTime>& exportDate )
+std::expected<RigMswTableData, std::string>
+    RicWellPathExportMswTableData::extractSingleWellMsw( RimEclipseCase*                          eclipseCase,
+                                                         RimWellPath*                             wellPath,
+                                                         bool                                     exportCompletionsAfterMainBoreSegments,
+                                                         CompletionType                           completionType,
+                                                         const std::optional<QDateTime>&          exportDate,
+                                                         const std::optional<RimSegmentSpecData>& segmentSpec )
 {
     if ( !eclipseCase || !wellPath || eclipseCase->eclipseCaseData() == nullptr )
         return std::unexpected( "Invalid eclipse case or well path provided" );
@@ -76,12 +79,13 @@ std::expected<RigMswTableData, std::string> RicWellPathExportMswTableData::extra
     auto segmentCollection = wellPath->segmentCollection();
     if ( !segmentCollection ) return std::unexpected( "Missing MSW completion parameters" );
 
+    const RimSegmentSpecData                     spec                   = segmentSpec.value_or( segmentCollection->segmentSpecData() );
     const std::vector<std::pair<double, double>> customSegmentIntervals = segmentCollection->getSegmentIntervals();
     auto                                         wellExportData =
-        RicWellPathExportMswGeometryPath::buildMswWellExportData( eclipseCase, wellPath, customSegmentIntervals, completionType, exportDate );
+        RicWellPathExportMswGeometryPath::buildMswWellExportData( eclipseCase, wellPath, customSegmentIntervals, completionType, exportDate, spec );
 
     auto unitSystem = eclipseCase->eclipseCaseData()->unitsType();
-    return RicWellPathExportMswGeometryPath::collectTableData( wellExportData, unitSystem, segmentCollection->exportCompsegsSegmentNumber() );
+    return RicWellPathExportMswGeometryPath::collectTableData( wellExportData, unitSystem, spec.exportCompsegsSegmentNumber );
 }
 
 //--------------------------------------------------------------------------------------------------

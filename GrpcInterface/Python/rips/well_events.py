@@ -453,7 +453,7 @@ def event_dates(
             When given, schedule keyword, raw text and insert-date events are
             excluded. None or empty: no well filter.
         event_types (Optional[List[str]]): Timeline event types (SEGMENT, PERF,
-            VALVE, WSTATE, WTYPE, WELLSPEC, WCONTROL, KEYWORD,
+            VALVE, WSTATE, WTYPE, WELLSPEC, SEGMENTSPEC, WCONTROL, KEYWORD,
             SCHEDULE_KEYWORD, RAW_TEXT, INSERT_DATE) or keyword names
             (WCONHIST, RPTRST, ...), case-insensitive. None or empty: all
             events.
@@ -549,7 +549,8 @@ def wells_with_events(
 
 @add_method(WellEventTimeline)
 def wells_with_msw_events(self: WellEventTimeline) -> List[WellPath]:
-    """Return the well paths with SEGMENT or VALVE events, sorted by name.
+    """Return the well paths with SEGMENT, VALVE or SEGMENTSPEC events, sorted
+    by name.
 
     Wells with only PERF events are not included, even if segments were
     configured directly on their well paths; add such MSW wells explicitly
@@ -563,4 +564,4 @@ def wells_with_msw_events(self: WellEventTimeline) -> List[WellPath]:
                 export_msw_for_wells=timeline.wells_with_msw_events(),
             )
     """
-    return wells_with_events(self, event_types=["SEGMENT", "VALVE"])
+    return wells_with_events(self, event_types=["SEGMENT", "VALVE", "SEGMENTSPEC"])

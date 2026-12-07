@@ -1,4 +1,4 @@
-# SIMEVENTS File Format — Version 1.1
+# SIMEVENTS File Format — Version 1.3
 
 ## Overview
 
@@ -22,7 +22,7 @@ Runnable examples: `rips/PythonExamples/experimental/import_simulator_events.py`
 ## Quick example
 
 ```
-SIMEVENTS 1.1
+SIMEVENTS 1.3
 UNIT METRIC
 
 # Typed declarations
@@ -34,7 +34,8 @@ FILTER   POROPERM = "PORO > 0.4 AND PERMX > 100.0"
 WELL A1 = "55_33-A-1"            # alias declaration (has '=')
 
 WELL A1                          # opens an event block via the alias
-  @STARTUP         WELSPECS     GROUP="OP"  PRESSURE_COMPONENTS=HFA
+  @STARTUP         WELSPECS     GROUP="OP"
+  @STARTUP         SEGMENTSPEC  PRESSURE_COMPONENTS=HFA  ISEG=EXPORTED
   @STARTUP         SEGMENT      MDSTART=0     MDEND=2500  INNER_DIAMETER=0.15  ROUGHNESS=1.0e-5
   @STARTUP + RAMP  PERFORATION  MDSTART=2000  MDEND=2200  RADIUS=0.05  SKIN=0.5  COMPLETION_NUMBER=1  FILTER=POROPERM
   @2024-05-15T14:45:30  PERFORATION  MDSTART=2300  MDEND=2350  RADIUS=0.05
@@ -56,7 +57,7 @@ SCHEDULE                         # schedule-level keywords, not tied to a well
 
 ```
 document        = header , { statement } ;
-header          = "SIMEVENTS" , "1.1" ;           (* first meaningful line *)
+header          = "SIMEVENTS" , "1.3" ;           (* first meaningful line *)
 statement       = unit_directive | declaration | report_line | well_block_open
                 | group_block_open | schedule_block_open | event_line ;
 unit_directive  = "UNIT" , ( "METRIC" | "FIELD" | "LAB" ) ;
@@ -80,14 +81,17 @@ group_block_open    = "GROUP" , quoted_string ;      (* group keyword events *)
 schedule_block_open = "SCHEDULE" ;                  (* well-less keyword events *)
 event_line          = "@" , date_expr , event_type , { attribute } ;
 event_type          = completion_event_type | eclipse_keyword ;
-completion_event_type = "PERFORATION" | "SEGMENT" | "VALVE" | "STATE" | "WELSPECS" ;
+completion_event_type = "PERFORATION" | "SEGMENT" | "VALVE" | "STATE" | "WELSPECS"
+                      | "SEGMENTSPEC" ;
 segment_attribute   = "MDSTART" | "MDEND" | "INNER_DIAMETER" | "ROUGHNESS"
                     | "FIXED_SEGMENT_LENGTH" | "MIN_SEGMENT_LENGTH"
                     | "MAX_SEGMENT_LENGTH" | "COMMENT" ;
                     (* accepted attribute names when event_type is "SEGMENT" *)
-wellspec_attribute  = "GROUP" | "CROSSFLOW" | "REFDEPTH" | "PHASE"
-                    | "PRESSURE_COMPONENTS" | "COMMENT" ;
+wellspec_attribute  = "GROUP" | "CROSSFLOW" | "REFDEPTH" | "PHASE" | "COMMENT" ;
                     (* accepted attribute names when event_type is "WELSPECS" *)
+segmentspec_attribute = "PRESSURE_COMPONENTS" | "LENGTH_DEPTH" | "ISEG"
+                    | "MERGE_BEFORE_FIRST_PERF" | "MERGE_AFTER_LAST_PERF" | "COMMENT" ;
+                    (* accepted attribute names when event_type is "SEGMENTSPEC" *)
 
 date_expr       = ( iso_datetime | date_ident ) , { sign , term } ;
 duration_expr   = term , { sign , term } ;
@@ -197,7 +201,7 @@ In Python a `DURATION` value is a `rips.simulator_events.Duration` with `months`
 
 ## Event types
 
-Event lines are `@<date_expr> <EVENT_TYPE> KEY=VALUE ...`. Inside a WELL block, the event type is either one of the five built-in completion events or any Eclipse well keyword.
+Event lines are `@<date_expr> <EVENT_TYPE> KEY=VALUE ...`. Inside a WELL block, the event type is either one of the six built-in completion events or any Eclipse well keyword.
 
 ### Built-in completion events
 
@@ -259,7 +263,22 @@ Well-level settings. At least one setting attribute is required; omitted values 
 | `CROSSFLOW` | no | `allow_cross_flow`: `True` or `False` |
 | `REFDEPTH` | no | `reference_depth` [m] |
 | `PHASE` | no | `well_type`: `OIL`, `GAS`, `WATER` or `LIQUID` |
-| `PRESSURE_COMPONENTS` | no | `pressure_drop`: `H--`, `HF-` or `HFA`. Written to the WELSEGS header of the MSW keywords exported at or after the event date |
+
+`PRESSURE_COMPONENTS` is not a WELSPECS attribute since version 1.3; it is a parse error that points to SEGMENTSPEC.
+
+**SEGMENTSPEC** → `add_segment_spec_event`
+
+Multi-segment well settings of a top-level well. At least one setting attribute is required; omitted values inherit the previous SEGMENTSPEC event for the well, initially the well's segment settings. Only one SEGMENTSPEC event per well and timestamp is allowed, and SEGMENTSPEC on a lateral is an error. The event is allowed on a well without SEGMENT events, as segments can be added later. Values are checked when the file is parsed.
+
+The settings in effect at a date are used for the WELSEGS and COMPSEGS keywords exported at that date. A SEGMENTSPEC event writes WELSEGS and COMPSEGS again at its date for wells exported as multi-segment wells, also without SEGMENT or PERFORATION events at that date. `timeline.set_timestamp()` writes the values in effect back to the segment settings.
+
+| Attribute | Required | Maps to |
+|---|---|---|
+| `PRESSURE_COMPONENTS` | no | `pressure_drop`: `H--`, `HF-` or `HFA`. WELSEGS header item 6 |
+| `LENGTH_DEPTH` | no | `length_and_depth`: `INC` or `ABS`. WELSEGS header item 5 |
+| `ISEG` | no | `compsegs_segment_number`: `EXPORTED` writes the segment of each COMPSEGS connection, `SIMULATOR` leaves it to the simulator |
+| `MERGE_BEFORE_FIRST_PERF` | no | `single_segment_before_first_perforation`: `True` or `False` |
+| `MERGE_AFTER_LAST_PERF` | no | `single_segment_after_last_perforation`: `True` or `False` |
 
 Unknown attributes on a completion event are an error and skip the event. On completion events other than `PERFORATION`, `FILTER` is ignored with a warning.
 
@@ -287,7 +306,7 @@ SCHEDULE
   @STARTUP  TUNING    TSINIT=1  TSMAXZ=30  NEWTMX=12
 ```
 
-Completion event types (`PERFORATION`, `SEGMENT`, `VALVE`, `STATE`, `WELSPECS`) are rejected in a SCHEDULE block. A later `WELL` line switches back to well events; blocks can be interleaved freely.
+Completion event types (`PERFORATION`, `SEGMENT`, `VALVE`, `STATE`, `WELSPECS`, `SEGMENTSPEC`) are rejected in a SCHEDULE block. A later `WELL` line switches back to well events; blocks can be interleaved freely.
 
 ## Attributes and quoting
 
@@ -333,7 +352,7 @@ The validator CLI prints these and exits non-zero:
 
 ```
 $ python3 -m rips.simulator_events simulator_events.events
-simulator_events.events: OK (SIMEVENTS 1.1, units METRIC)
+simulator_events.events: OK (SIMEVENTS 1.3, units METRIC)
   4 variable(s), 2 well block(s), 8 well event(s), 0 schedule event(s)
 ```
 
@@ -394,12 +413,12 @@ document.events(wells=["OP_1"], event_types=["WCONHIST"])  # List[SimulatorEvent
 document.event_dates(start_date=datetime.datetime(2024, 1, 1))
 document.latest_event_date()  # or earliest_event_date(); None when nothing matches
 document.wells_with_events(event_types=["PERFORATION"])  # well names
-document.wells_with_msw_events()  # wells with SEGMENT or VALVE events
+document.wells_with_msw_events()  # wells with SEGMENT, VALVE or SEGMENTSPEC events
 document.groups_with_events()
 ```
 
 On a `WellEventTimeline`, wells are `WellPath` objects. Event types use the timeline names `SEGMENT`, `PERF`,
-`VALVE`, `WSTATE`, `WTYPE`, `WELLSPEC`, `WCONTROL`, `KEYWORD`, `SCHEDULE_KEYWORD`, `RAW_TEXT` and `INSERT_DATE`.
+`VALVE`, `WSTATE`, `WTYPE`, `WELLSPEC`, `SEGMENTSPEC`, `WCONTROL`, `KEYWORD`, `SCHEDULE_KEYWORD`, `RAW_TEXT` and `INSERT_DATE`.
 Any other name is matched against keyword names. The queries always use the full timeline. `set_timestamp()` does
 not limit them:
 
@@ -412,7 +431,7 @@ schedule_text = timeline.generate_schedule_text(
 )
 ```
 
-`wells_with_msw_events()` includes wells with `SEGMENT` or `VALVE` events. It does not inspect
+`wells_with_msw_events()` includes wells with `SEGMENT`, `VALVE` or `SEGMENTSPEC` events. It does not inspect
 segment configuration on well paths: add MSW wells with only `PERFORATION` (`PERF` on the timeline)
 events explicitly to `export_msw_for_wells`.
 
@@ -466,5 +485,7 @@ reports the reason in a dialog.
 
 ## Version history
 
-- **1.1** — current: all dates are datetimes with second resolution (`T` separator required for a time-of-day; fractional seconds rounded); `DURATION` values and offset terms are Go-style literals (`5d`, `12h30m`, `1.5h`, `3mon`, `-3d`) with mandatory units, strict descending unit order, and calendar-aware months. Unitless numbers and the `DAYS` suffix are rejected; `1.0` files are rejected with a migration hint.
+- **1.3** — current: new `SEGMENTSPEC` well event with the dated multi-segment well settings (`PRESSURE_COMPONENTS`, `LENGTH_DEPTH`, `ISEG`, `MERGE_BEFORE_FIRST_PERF`, `MERGE_AFTER_LAST_PERF`). `PRESSURE_COMPONENTS` is no longer accepted on `WELSPECS`. Older files are rejected with a migration hint.
+- **1.2** — `INSERT_DATE` is written as a SCHEDULE event (`2024-01-01 INSERT_DATE EVERY=3mon`).
+- **1.1** — all dates are datetimes with second resolution (`T` separator required for a time-of-day; fractional seconds rounded); `DURATION` values and offset terms are Go-style literals (`5d`, `12h30m`, `1.5h`, `3mon`, `-3d`) with mandatory units, strict descending unit order, and calendar-aware months. Unitless numbers and the `DAYS` suffix are rejected; `1.0` files are rejected with a migration hint.
 - **1.0** — typed `DATE`/`DURATION`/`WELL`/`FILTER` declarations, `WELL`/`SCHEDULE` blocks, signed day-offset chains, ISO datetimes, built-in completion events (including `SEGMENT` custom intervals and pressure components) plus generic keyword pass-through, perforation data filters, multi-error diagnostics, validator CLI.

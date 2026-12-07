@@ -85,13 +85,9 @@ msw_settings.liner_diameter = 0.152
 msw_settings.reference_md_type = "GridEntryPoint"
 msw_settings.roughness_factor = 1e-05
 msw_settings.user_defined_reference_md = 0
+msw_settings.pressure_drop = "HF-"
+msw_settings.length_and_depth = "ABS"
 msw_settings.update()
-
-# The WELSEGS header settings are part of the completion settings
-completion_settings = well_path.completion_settings()
-completion_settings.pressure_drop = "HF-"
-completion_settings.length_and_depth = "ABS"
-completion_settings.update()
 
 # Optionally update the Perforation Non-Darcy settings
 non_darcy_parameters = perforation_coll.non_darcy_parameters()

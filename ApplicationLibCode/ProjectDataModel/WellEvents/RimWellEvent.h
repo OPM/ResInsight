@@ -46,6 +46,7 @@ public:
         WSTATE,
         WTYPE,
         WELLSPEC,
+        SEGMENTSPEC,
         WCONTROL,
         KEYWORD,
         SCHEDULE_KEYWORD,

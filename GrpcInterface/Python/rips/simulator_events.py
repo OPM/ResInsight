@@ -21,10 +21,10 @@ It is split into two independent layers:
   calls the ``WellEventTimeline`` API, performing all semantic mapping and
   validation.
 
-File format grammar, version 1.2 (EBNF-ish)::
+File format grammar, version 1.3 (EBNF-ish)::
 
     document        = header , { statement } ;
-    header          = "SIMEVENTS" , "1.2" ;           (* first meaningful line *)
+    header          = "SIMEVENTS" , "1.3" ;           (* first meaningful line *)
     statement       = unit_directive | declaration | well_block_open
                     | group_block_open | schedule_block_open | event_line
                     | raw_text_event ;
@@ -149,17 +149,24 @@ Notes on the grammar:
   attribute values, e.g. ``FILTER="SOIL > 0.8 AND PERMX > 200"``.
 * Every attribute is ``KEY=VALUE``; bare positional tokens are rejected.
 * Event types inside a WELL block are either the built-in completion events
-  ``PERFORATION``, ``SEGMENT``, ``VALVE``, ``STATE`` and ``WELSPECS``, or any
-  Eclipse well keyword (``WCONHIST``, ``WELTARG``, ``WRFTPLT``, ``WCONPROD``,
-  ...), which
+  ``PERFORATION``, ``SEGMENT``, ``VALVE``, ``STATE``, ``WELSPECS`` and
+  ``SEGMENTSPEC``, or any Eclipse well keyword (``WCONHIST``, ``WELTARG``,
+  ``WRFTPLT``, ``WCONPROD``, ...), which
   is passed through generically with the well name injected as WELL. Event
-  ``WELSPECS`` accepts partial updates to ``GROUP``, ``CROSSFLOW``, ``REFDEPTH``,
-  ``PHASE`` (OIL/GAS/WATER/LIQUID) and ``PRESSURE_COMPONENTS`` (H--/HF-/HFA,
-  the WELSEGS pressure drop components). Omitted values inherit the previous
+  ``WELSPECS`` accepts partial updates to ``GROUP``, ``CROSSFLOW``, ``REFDEPTH``
+  and ``PHASE`` (OIL/GAS/WATER/LIQUID). Omitted values inherit the previous
   WELSPECS state, initially using the well's completion export settings. There
   may be multiple WELSPECS events for a well, but not at the same timestamp.
   Each emits a WELSPECS record with the cumulative state. Event values are
   materialized back onto completion settings by ``timeline.set_timestamp()``.
+  Event ``SEGMENTSPEC`` sets the multi-segment well settings in the same way:
+  ``PRESSURE_COMPONENTS`` (H--/HF-/HFA), ``LENGTH_DEPTH`` (INC/ABS),
+  ``ISEG`` (EXPORTED/SIMULATOR), ``MERGE_BEFORE_FIRST_PERF`` and
+  ``MERGE_AFTER_LAST_PERF`` (True/False). Omitted values inherit the previous
+  SEGMENTSPEC state, initially using the well's segment settings. The values
+  are used for the WELSEGS and COMPSEGS keywords exported at or after the event
+  date, and are written back to the segment settings by
+  ``timeline.set_timestamp()``. SEGMENTSPEC is not valid on a lateral.
   Event types inside a GROUP block are Eclipse group keywords with the group
   name injected as GROUP. Event types inside a SCHEDULE block are Eclipse schedule
   keywords passed through as-is. An event type that closely resembles a built-in
@@ -450,7 +457,17 @@ class WellSpecState:
     crossflow: bool
     refdepth: Optional[float]
     phase: str
+
+
+@dataclass
+class SegmentSpecState:
+    """Fully resolved cumulative state for one SEGMENTSPEC event."""
+
     pressure_components: str
+    length_depth: str
+    iseg: str
+    merge_before_first_perf: bool
+    merge_after_last_perf: bool
 
 
 @dataclass
@@ -463,6 +480,7 @@ class SimulatorEvent:
     loc: SourceLoc
     filter: Optional[EventFilter] = None
     well_spec: Optional[WellSpecState] = None
+    segment_spec: Optional[SegmentSpecState] = None
     raw_text: Optional[str] = None
     raw_placement: Optional[str] = None
     raw_anchor: Optional[str] = None
@@ -627,13 +645,14 @@ class SimulatorEventsDocument:
         )
 
     def wells_with_msw_events(self) -> List[str]:
-        """Return the sorted names of wells with ``SEGMENT`` or ``VALVE`` events.
+        """Return the sorted names of wells with ``SEGMENT``, ``VALVE`` or
+        ``SEGMENTSPEC`` events.
 
         Use these names to build ``export_msw_for_wells``. Wells with only
         ``PERFORATION`` events are not included, even if segments were configured
         directly on their well paths; add such MSW wells explicitly.
         """
-        return self.wells_with_events(event_types=["SEGMENT", "VALVE"])
+        return self.wells_with_events(event_types=["SEGMENT", "VALVE", "SEGMENTSPEC"])
 
     def groups_with_events(
         self,
@@ -859,7 +878,8 @@ def merge_simulator_events_documents(
     Raises:
         SimulatorEventsParseError: if the documents use different unit systems,
             or the combined events violate document rules (more than one
-            ``RESTART``, or several ``WELSPECS`` for a well at one timestamp).
+            ``RESTART``, or several ``WELSPECS`` or ``SEGMENTSPEC`` events for a
+            well at one timestamp).
     """
     if not documents:
         raise ValueError("At least one document is required")
@@ -905,6 +925,7 @@ def merge_simulator_events_documents(
         result.wells, result.groups, result.schedule_events
     )
     errors.extend(_wellspec_validation_issues(result.wells))
+    errors.extend(_segmentspec_validation_issues(result.wells))
     errors.extend(_segment_validation_issues(result.wells))
     if errors:
         raise SimulatorEventsParseError(errors=errors)
@@ -914,7 +935,7 @@ def merge_simulator_events_documents(
 def parse_simulator_events(
     text: str, *, source: Optional[str] = None
 ) -> SimulatorEventsDocument:
-    """Parse SIMEVENTS 1.2 text into an :class:`SimulatorEventsDocument`.
+    """Parse SIMEVENTS 1.3 text into an :class:`SimulatorEventsDocument`.
 
     ``source`` is an optional label (typically the file name) stored on every
     :class:`SourceLoc` and on the document.
@@ -1045,6 +1066,7 @@ def parse_simulator_events(
     _set_event_scopes(wells, groups, schedule_events)
     errors.extend(_restart_validation_issues(wells, groups, schedule_events))
     errors.extend(_wellspec_validation_issues(wells))
+    errors.extend(_segmentspec_validation_issues(wells))
     errors.extend(_segment_validation_issues(wells))
     insert_date_events, report_errors = _expand_report_specs(
         report_specs, wells, groups, schedule_events
@@ -1190,20 +1212,22 @@ def _restart_validation_issues(
     return issues
 
 
-def _wellspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
-    """Reject multiple WELSPECS events for one well at the same timestamp."""
+def _duplicate_timestamp_issues(
+    wells: List[WellBlock], event_type: str
+) -> List[ParseIssue]:
+    """Reject multiple events of a type for one well at the same timestamp."""
     seen: Dict[Tuple[str, datetime.datetime], SimulatorEvent] = {}
     issues: List[ParseIssue] = []
     for well in wells:
         for event in well.events:
-            if event.event_type.upper() != "WELSPECS":
+            if event.event_type.upper() != event_type:
                 continue
             key = (well.well_name, event.event_date)
             previous = seen.get(key)
             if previous is not None:
                 issues.append(
                     ParseIssue(
-                        f"{_event_context(event)}: WELSPECS already defined "
+                        f"{_event_context(event)}: {event_type} already defined "
                         f"(first definition on {_loc_reference(previous.loc)})",
                         event.loc,
                     )
@@ -1211,6 +1235,68 @@ def _wellspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
             else:
                 seen[key] = event
     return issues
+
+
+def _wellspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
+    """Reject multiple WELSPECS events for one well at the same timestamp, and
+    the pressure components moved to SEGMENTSPEC."""
+    issues = _duplicate_timestamp_issues(wells, "WELSPECS")
+    for well in wells:
+        for event in well.events:
+            if (
+                event.event_type.upper() == "WELSPECS"
+                and "PRESSURE_COMPONENTS" in event.attributes
+            ):
+                issues.append(
+                    ParseIssue(
+                        f"{_event_context(event)}: PRESSURE_COMPONENTS is not a "
+                        "WELSPECS attribute; set it on a SEGMENTSPEC event",
+                        event.loc,
+                    )
+                )
+    return issues
+
+
+def _segmentspec_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
+    """Validate SEGMENTSPEC attributes and reject multiple SEGMENTSPEC events
+    for one well at the same timestamp."""
+    issues = _duplicate_timestamp_issues(wells, "SEGMENTSPEC")
+    for well in wells:
+        for event in well.events:
+            if event.event_type.upper() != "SEGMENTSPEC":
+                continue
+            attrs = event.attributes
+            problems: List[str] = []
+            unknown = set(attrs) - _SEGMENTSPEC_KNOWN
+            if unknown:
+                problems.append(
+                    f"unknown SEGMENTSPEC attribute(s): {', '.join(sorted(unknown))}"
+                )
+            if not (set(attrs) & (_SEGMENTSPEC_KNOWN - {"COMMENT"})):
+                problems.append("SEGMENTSPEC needs at least one setting attribute")
+            for name, allowed in _SEGMENTSPEC_CHOICES.items():
+                attr = attrs.get(name)
+                if attr is None:
+                    continue
+                value = attr.value.upper() if isinstance(attr.value, str) else ""
+                if value not in allowed:
+                    problems.append(
+                        f"{name} must be {_choice_list(allowed)}, got {attr.raw!r}"
+                    )
+            for name in _SEGMENTSPEC_FLAGS:
+                attr = attrs.get(name)
+                if attr is not None and not isinstance(attr.value, bool):
+                    problems.append(f"{name} must be True or False, got {attr.raw!r}")
+            issues.extend(
+                ParseIssue(f"{_event_context(event)}: {problem}", event.loc)
+                for problem in problems
+            )
+    return issues
+
+
+def _choice_list(values: Tuple[str, ...]) -> str:
+    """Return ``A, B or C`` for an error message."""
+    return ", ".join(values[:-1]) + f" or {values[-1]}"
 
 
 def _segment_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
@@ -1277,7 +1363,7 @@ def _segment_validation_issues(wells: List[WellBlock]) -> List[ParseIssue]:
     return issues
 
 
-_SUPPORTED_VERSION = "1.2"
+_SUPPORTED_VERSION = "1.3"
 
 
 def _check_version(version: str, loc: SourceLoc) -> None:
@@ -1297,6 +1383,12 @@ def _check_version(version: str, loc: SourceLoc) -> None:
             " (durations require a unit, e.g. '5 DAYS' -> '5d', dates use 'T' "
             "between date and time, and INSERT_DATE is written as a SCHEDULE "
             "event, e.g. '2024-01-01 INSERT_DATE EVERY=3mon')"
+        )
+    if version in ("1.0", "1.1", "1.2"):
+        message += (
+            " (1.3 moves PRESSURE_COMPONENTS from WELSPECS to the SEGMENTSPEC "
+            "event, e.g. 'START WELSPECS PRESSURE_COMPONENTS=HFA' -> "
+            "'START SEGMENTSPEC PRESSURE_COMPONENTS=HFA')"
         )
     raise SimulatorEventsParseError(message, loc)
 
@@ -2166,7 +2258,7 @@ _SEGMENT_LENGTH_KWARGS = {
     "MIN_SEGMENT_LENGTH": "min_segment_length",
     "MAX_SEGMENT_LENGTH": "max_segment_length",
 }
-_PRESSURE_COMPONENTS = {"H--", "HF-", "HFA"}
+_PRESSURE_COMPONENTS = ("H--", "HF-", "HFA")
 _VALVE_REQUIRED = ("MD", "TYPE")
 _VALVE_KNOWN = {"MD", "TYPE", "STATE", "CV", "AREA", "COMMENT"} | {
     "AICD_STRENGTH",
@@ -2182,8 +2274,20 @@ _WELLSPEC_KNOWN = {
     "CROSSFLOW",
     "REFDEPTH",
     "PHASE",
-    "PRESSURE_COMPONENTS",
     "COMMENT",
+}
+# SEGMENTSPEC enum attributes and their accepted values.
+_SEGMENTSPEC_CHOICES: Dict[str, Tuple[str, ...]] = {
+    "PRESSURE_COMPONENTS": _PRESSURE_COMPONENTS,
+    "LENGTH_DEPTH": ("INC", "ABS"),
+    "ISEG": ("EXPORTED", "SIMULATOR"),
+}
+_SEGMENTSPEC_FLAGS = ("MERGE_BEFORE_FIRST_PERF", "MERGE_AFTER_LAST_PERF")
+_SEGMENTSPEC_KNOWN = set(_SEGMENTSPEC_CHOICES) | set(_SEGMENTSPEC_FLAGS) | {"COMMENT"}
+# SEGMENTSPEC ISEG value -> segment collection CompsegsSegmentNumber text.
+_ISEG_TO_COMPSEGS_SEGMENT_NUMBER = {
+    "EXPORTED": "Exported",
+    "SIMULATOR": "AssignedBySimulator",
 }
 _WELLSPEC_PHASES = {"OIL", "GAS", "WATER", "LIQUID"}
 _COMPLETION_IGNORED = {"FILTER"}
@@ -2243,6 +2347,7 @@ _NON_COALESCING_EVENT_TYPES = {
     "RAW_TEXT",
     "RESTART",
     "SEGMENT",
+    "SEGMENTSPEC",
     "STATE",
     "VALVE",
     "WELSPECS",
@@ -2391,7 +2496,6 @@ def _prepare_wellspec_events(
         crossflow=bool(completion_settings.allow_well_cross_flow),
         refdepth=completion_settings.reference_depth_for_export,
         phase=_enum_text(completion_settings.well_type_for_export),
-        pressure_components=_enum_text(completion_settings.pressure_drop),
     )
 
     wellspecs = sorted(
@@ -2444,13 +2548,6 @@ def _prepare_wellspec_events(
                 errors.append("PHASE must be OIL, GAS, WATER, or LIQUID")
             else:
                 next_state.phase = phase
-        if "PRESSURE_COMPONENTS" in attrs:
-            value = attrs["PRESSURE_COMPONENTS"].value
-            components = value.upper() if isinstance(value, str) else ""
-            if components not in _PRESSURE_COMPONENTS:
-                errors.append("PRESSURE_COMPONENTS must be H--, HF-, or HFA")
-            else:
-                next_state.pressure_components = components
 
         if errors:
             report.errors.extend(_event_message(event, error) for error in errors)
@@ -2459,6 +2556,47 @@ def _prepare_wellspec_events(
 
         state = next_state
         event.well_spec = copy.copy(state)
+
+
+def _prepare_segmentspec_events(
+    events: List[SimulatorEvent], segment_collection: Any
+) -> None:
+    """Resolve SEGMENTSPEC partial updates chronologically.
+
+    The attributes were validated by the parser. The initial state is the
+    well's segment settings.
+    """
+    compsegs_number = _enum_text(segment_collection.compsegs_segment_number)
+    state = SegmentSpecState(
+        pressure_components=_enum_text(segment_collection.pressure_drop),
+        length_depth=_enum_text(segment_collection.length_and_depth),
+        iseg="EXPORTED" if compsegs_number == "EXPORTED" else "SIMULATOR",
+        merge_before_first_perf=bool(
+            segment_collection.single_segment_before_first_perforation
+        ),
+        merge_after_last_perf=bool(
+            segment_collection.single_segment_after_last_perforation
+        ),
+    )
+
+    segmentspecs = sorted(
+        (event for event in events if event.event_type.upper() == "SEGMENTSPEC"),
+        key=lambda event: event.event_date,
+    )
+    for event in segmentspecs:
+        attrs = event.attributes
+        state = copy.copy(state)
+        if "PRESSURE_COMPONENTS" in attrs:
+            state.pressure_components = str(attrs["PRESSURE_COMPONENTS"].value).upper()
+        if "LENGTH_DEPTH" in attrs:
+            state.length_depth = str(attrs["LENGTH_DEPTH"].value).upper()
+        if "ISEG" in attrs:
+            state.iseg = str(attrs["ISEG"].value).upper()
+        if "MERGE_BEFORE_FIRST_PERF" in attrs:
+            state.merge_before_first_perf = bool(attrs["MERGE_BEFORE_FIRST_PERF"].value)
+        if "MERGE_AFTER_LAST_PERF" in attrs:
+            state.merge_after_last_perf = bool(attrs["MERGE_AFTER_LAST_PERF"].value)
+        event.segment_spec = copy.copy(state)
 
 
 def apply_simulator_events_document(
@@ -2516,6 +2654,8 @@ def apply_simulator_events_document(
             continue
 
         _prepare_wellspec_events(well.events, well_path.completion_settings(), report)
+        if any(event.event_type.upper() == "SEGMENTSPEC" for event in well.events):
+            _prepare_segmentspec_events(well.events, well_path.segment_collection())
 
         for event in well.events:
             event_type = event.event_type.upper()
@@ -3084,8 +3224,35 @@ def _apply_wellspec(
         allow_cross_flow=state.crossflow,
         reference_depth=state.refdepth,
         well_type=state.phase,
-        pressure_drop=state.pressure_components,
     )
+    _apply_event_comment(event, timeline_event)
+    report.events_applied += 1
+
+
+def _apply_segmentspec(
+    event: SimulatorEvent,
+    well_path: Any,
+    timeline: Any,
+    report: ApplyReport,
+    ctx: Optional[_FilterContext] = None,
+) -> None:
+    if event.segment_spec is None:
+        return
+
+    state = event.segment_spec
+    try:
+        timeline_event = timeline.add_segment_spec_event(
+            event_date=_iso_event_date(event.event_date),
+            well_path=well_path,
+            pressure_drop=state.pressure_components,
+            length_and_depth=state.length_depth,
+            compsegs_segment_number=_ISEG_TO_COMPSEGS_SEGMENT_NUMBER[state.iseg],
+            single_segment_before_first_perforation=state.merge_before_first_perf,
+            single_segment_after_last_perforation=state.merge_after_last_perf,
+        )
+    except RipsError as exc:
+        _record_event_exception(event, exc, report)
+        return
     _apply_event_comment(event, timeline_event)
     report.events_applied += 1
 
@@ -3178,6 +3345,7 @@ _EVENT_DISPATCH: Dict[str, _EventDispatch] = {
     "VALVE": _apply_valve,
     "STATE": _apply_state,
     "WELSPECS": _apply_wellspec,
+    "SEGMENTSPEC": _apply_segmentspec,
     "WCONHIST": _apply_wconhist,
     "WELTARG": _apply_weltarg,
 }
@@ -3190,6 +3358,7 @@ _COMPLETION_EVENT_TYPES = (
     "VALVE",
     "STATE",
     "WELSPECS",
+    "SEGMENTSPEC",
 )
 
 

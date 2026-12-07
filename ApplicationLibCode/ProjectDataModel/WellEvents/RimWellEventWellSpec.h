@@ -27,11 +27,10 @@
 
 struct RimWellSpecData
 {
-    QString                                         groupName;
-    bool                                            allowCrossFlow = true;
-    std::optional<double>                           referenceDepth;
-    RimWellPathCompletionSettings::WellType         wellType     = RimWellPathCompletionSettings::OIL;
-    RimWellPathCompletionSettings::PressureDropType pressureDrop = RimWellPathCompletionSettings::PressureDropType::HYDROSTATIC_FRICTION;
+    QString                                 groupName;
+    bool                                    allowCrossFlow = true;
+    std::optional<double>                   referenceDepth;
+    RimWellPathCompletionSettings::WellType wellType = RimWellPathCompletionSettings::OIL;
 };
 
 //==================================================================================================
@@ -53,6 +52,10 @@ public:
     void setWellSpecData( const RimWellSpecData& data );
     void setBaselineData( const RimWellSpecData& data );
 
+    // Pressure drop stored by older project files, now set by SEGMENTSPEC events
+    RimWellPathCompletionSettings::PressureDropEnum obsoletePressureDrop() const;
+    RimWellPathCompletionSettings::PressureDropEnum obsoleteBaselinePressureDrop() const;
+
     EventType eventType() const override;
     QString   generateScheduleKeyword( const QString& wellName ) const override;
 
@@ -65,10 +68,11 @@ private:
     caf::PdmField<bool>                                                  m_allowCrossFlow;
     caf::PdmField<std::optional<double>>                                 m_referenceDepth;
     caf::PdmField<caf::AppEnum<RimWellPathCompletionSettings::WellType>> m_wellType;
-    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum>       m_pressureDrop;
     caf::PdmField<QString>                                               m_baselineGroupName;
     caf::PdmField<bool>                                                  m_baselineAllowCrossFlow;
     caf::PdmField<std::optional<double>>                                 m_baselineReferenceDepth;
     caf::PdmField<caf::AppEnum<RimWellPathCompletionSettings::WellType>> m_baselineWellType;
-    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum>       m_baselinePressureDrop;
+
+    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum> m_pressureDrop_OBSOLETE;
+    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum> m_baselinePressureDrop_OBSOLETE;
 };
