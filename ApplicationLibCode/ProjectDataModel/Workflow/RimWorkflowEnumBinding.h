@@ -43,7 +43,7 @@ public:
 
     QJsonArray choices() const;
 
-    static QString choiceLabel( const QJsonValue& choice );
+    static QString choiceLabel( const QJsonValue& choice, const QJsonArray& shownValues );
 
 protected:
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
