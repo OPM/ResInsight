@@ -137,7 +137,7 @@ void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
     delete entry;
     updateDuplicateKeys();
     notifyValueChangedByUi( m_required() || !m_entries.empty() );
-    updateConnectedEditors();
+    m_entries.uiCapability()->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -147,7 +147,7 @@ void RimWorkflowDictBinding::addEntryByUi()
 {
     addEntry( QString(), QJsonValue() );
     notifyValueChangedByUi();
-    updateConnectedEditors();
+    m_entries.uiCapability()->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -159,7 +159,7 @@ void RimWorkflowDictBinding::childFieldChangedByUi( const caf::PdmFieldHandle* c
 
     updateDuplicateKeys();
     notifyValueChangedByUi();
-    updateConnectedEditors();
+    m_entries.uiCapability()->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
