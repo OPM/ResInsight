@@ -140,6 +140,9 @@ public:
 
     bool hasResultEntry( const RigEclipseResultAddress& resultAddress ) const;
     bool isResultLoaded( const RigEclipseResultAddress& resultAddress ) const;
+
+    // True when ResInsight computes the result, as opposed to reading it from file
+    bool mustBeCalculated( const RigEclipseResultAddress& resultAddress ) const;
     void createResultEntry( const RigEclipseResultAddress& resultAddress, bool needsToBeStored );
     bool updateResultDataType( const RigEclipseResultAddress& resultAddress, RiaDefines::ResultDataType dataType );
     void createPlaceholderResultEntries();

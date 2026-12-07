@@ -976,6 +976,14 @@ const std::vector<RigEclipseResultInfo>& RigCaseCellResultsData::infoForEachResu
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RigCaseCellResultsData::mustBeCalculated( const RigEclipseResultAddress& resultAddress ) const
+{
+    return mustBeCalculated( findScalarResultIndexFromAddress( resultAddress ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 bool RigCaseCellResultsData::mustBeCalculated( size_t scalarResultIndex ) const
 {
     std::vector<RigEclipseResultInfo>::const_iterator it;
