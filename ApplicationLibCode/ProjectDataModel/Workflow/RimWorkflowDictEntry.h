@@ -52,6 +52,8 @@ public:
     bool isDuplicateKey() const;
     void setDuplicateKey( bool isDuplicate );
 
+    bool isRemoveRequested() const;
+
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
@@ -71,5 +73,6 @@ private:
     caf::PdmField<bool>          m_boolValue;
     caf::PdmField<bool>          m_remove;
 
-    bool m_isDuplicateKey = false;
+    bool m_isDuplicateKey  = false;
+    bool m_removeRequested = false;
 };

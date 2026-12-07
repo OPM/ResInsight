@@ -18,6 +18,8 @@
 
 #include "RimWorkflowDictBinding.h"
 
+#include "RiaLogging.h"
+
 #include "RimWorkflowDictEntry.h"
 #include "RimWorkflowSchemaTools.h"
 
@@ -48,6 +50,10 @@ RimWorkflowDictBinding::RimWorkflowDictBinding()
     m_nullable.uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitField( &m_isNone, "IsNone", false, "None" );
+
+    // The literal text of a value that is not a dict (see RimWorkflowSchemaTools::textFromLiteral)
+    CAF_PDM_InitFieldNoDefault( &m_notDictValue, "NotDictValue", "Not a Dict" );
+    m_notDictValue.uiCapability()->setUiReadOnly( true );
 
     CAF_PDM_InitFieldNoDefault( &m_entries, "Entries", "Entries" );
     m_entries.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );
@@ -80,6 +86,17 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
     if ( keepEntries ) return;
 
     m_entries.deleteChildren();
+
+    // A value that is not a dict is kept instead of being replaced by an empty dict
+    m_notDictValue = QString();
+    if ( !value.isObject() && !value.isNull() && !value.isUndefined() )
+    {
+        m_notDictValue = RimWorkflowSchemaTools::textFromLiteral( value );
+        RiaLogging::warning( QString( "Workflow: the value %1 of %2 is not a dict, it is kept until the dict is edited" )
+                                 .arg( m_notDictValue(), fieldName() )
+                                 .toStdString() );
+    }
+
     const QJsonObject values = value.toObject();
     for ( auto it = values.begin(); it != values.end(); ++it )
         addEntry( it.key(), it.value() );
@@ -93,6 +110,7 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
 QJsonValue RimWorkflowDictBinding::toJsonValue() const
 {
     if ( !hasValue() || m_isNone() ) return QJsonValue::Null;
+    if ( !m_notDictValue().isEmpty() ) return RimWorkflowSchemaTools::literalFromText( m_notDictValue() );
 
     QJsonObject values;
     for ( const RimWorkflowDictEntry* entry : m_entries.childrenByType() )
@@ -117,7 +135,8 @@ QString RimWorkflowDictBinding::displayValue() const
 {
     if ( isExplicitNull() ) return "None";
     const QJsonValue value = toJsonValue();
-    if ( !value.isObject() ) return "(not set)";
+    if ( value.isNull() ) return "(not set)";
+    if ( !value.isObject() ) return QString( "%1 (not a dict)" ).arg( m_notDictValue() );
     return QString::fromUtf8( QJsonDocument( value.toObject() ).toJson( QJsonDocument::Compact ) );
 }
 
@@ -138,6 +157,11 @@ void RimWorkflowDictBinding::appendUiItems( caf::PdmUiOrdering& uiOrdering )
     {
         m_isNone.uiCapability()->setUiName( QString( "%1 is None" ).arg( fieldName() ) );
         uiOrdering.add( &m_isNone );
+    }
+    if ( !m_notDictValue().isEmpty() )
+    {
+        m_notDictValue.uiCapability()->setUiName( QString( "%1 (not a dict)" ).arg( fieldName() ) );
+        uiOrdering.add( &m_notDictValue );
     }
     RimWorkflowFieldBinding::appendUiItems( uiOrdering );
     caf::PdmPointer<RimWorkflowDictBinding> self( this );
@@ -195,7 +219,8 @@ RimWorkflowDictEntry* RimWorkflowDictBinding::addEntryByUi()
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
-    if ( changedField == &m_isNone ) notifyValueChangedByUi( m_isNone() || entriesAreValue() );
+    // Clearing a None restores a value that is not a dict
+    if ( changedField == &m_isNone ) notifyValueChangedByUi( m_isNone() || entriesAreValue() || !m_notDictValue().isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -203,7 +228,13 @@ void RimWorkflowDictBinding::fieldChangedByUi( const caf::PdmFieldHandle* change
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
-    if ( changedChildField == &m_entries ) notifyEntriesChangedByUi();
+    if ( changedChildField != &m_entries ) return;
+
+    // A pressed Remove button is handled when the row is removed (see removeEntryByUi)
+    const auto entries = m_entries.childrenByType();
+    if ( std::any_of( entries.begin(), entries.end(), []( const RimWorkflowDictEntry* e ) { return e->isRemoveRequested(); } ) ) return;
+
+    notifyEntriesChangedByUi();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -218,14 +249,24 @@ bool RimWorkflowDictBinding::entriesAreValue() const
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Editing the rows clears a None
+/// Editing the rows clears a None and a value that is not a dict
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::notifyEntriesChangedByUi()
 {
     updateDuplicateKeys();
 
-    m_isNone = false;
+    const bool hadNotDictValue = !m_notDictValue().isEmpty();
+    m_isNone                   = false;
+    m_notDictValue             = QString();
     notifyValueChangedByUi( entriesAreValue() );
+    if ( hadNotDictValue )
+    {
+        // The value that is not a dict is no longer shown in the property editor of the task or job
+        for ( caf::PdmFieldHandle* field = parentField(); field && field->ownerObject(); field = field->ownerObject()->parentField() )
+        {
+            if ( auto* uiObject = caf::uiObj( field->ownerObject() ) ) uiObject->updateConnectedEditors();
+        }
+    }
     m_entries.uiCapability()->updateConnectedEditors();
     m_isNone.uiCapability()->updateConnectedEditors();
 }
