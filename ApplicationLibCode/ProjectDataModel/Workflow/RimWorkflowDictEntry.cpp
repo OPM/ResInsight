@@ -51,18 +51,29 @@ void warnInvalidValue( const QJsonValue& value, const QString& expected, const Q
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Integral numbers and number texts within the range of int. Other values give 0 and a warning.
+/// Integral numbers and number texts within the range of a 64-bit integer, the range of integers
+/// in JSON values. Other values give 0 and a warning.
 //--------------------------------------------------------------------------------------------------
-int intFromJson( const QJsonValue& value )
+qint64 intFromJson( const QJsonValue& value )
 {
     if ( value.isNull() || value.isUndefined() ) return 0;
 
+    // Integers are exact, also beyond the integers a double can represent
+    constexpr qint64 noInteger = std::numeric_limits<qint64>::min();
+    if ( value.isDouble() && value.toInteger( noInteger ) != noInteger ) return value.toInteger();
+
     bool   ok     = value.isDouble();
     double number = value.toDouble();
-    if ( value.isString() ) number = value.toString().trimmed().toDouble( &ok );
+    if ( value.isString() )
+    {
+        const qint64 integer = value.toString().trimmed().toLongLong( &ok );
+        if ( ok ) return integer;
+        number = value.toString().trimmed().toDouble( &ok );
+    }
 
-    if ( ok && std::trunc( number ) == number && number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max() )
-        return static_cast<int>( number );
+    // 2^63 is the first double above the range; the minimum is a power of two and exact
+    constexpr double limit = 9223372036854775808.0;
+    if ( ok && std::trunc( number ) == number && number >= -limit && number < limit ) return static_cast<qint64>( number );
 
     warnInvalidValue( value, "an integer", "0" );
     return 0;
@@ -110,13 +121,16 @@ RimWorkflowDictEntry::RimWorkflowDictEntry()
 
     CAF_PDM_InitFieldNoDefault( &m_key, "Key", "Key" );
 
+    CAF_PDM_InitField( &m_isKeyEntered, "IsKeyEntered", true, "Is Key Entered" );
+    m_isKeyEntered.uiCapability()->setUiHidden( true );
+
     CAF_PDM_InitField( &m_valueType, "ValueType", QString( "string" ), "Value Type" );
     m_valueType.uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitFieldNoDefault( &m_stringValue, "StringValue", "Value" );
     CAF_PDM_InitFieldNoDefault( &m_pathValue, "PathValue", "Value" );
     m_pathValue.uiCapability()->setUiEditorTypeName( caf::PdmUiFilePathEditor::uiEditorTypeName() );
-    CAF_PDM_InitField( &m_intValue, "IntValue", 0, "Value" );
+    CAF_PDM_InitField( &m_intValue, "IntValue", qint64( 0 ), "Value" );
     CAF_PDM_InitField( &m_doubleValue, "DoubleValue", 0.0, "Value" );
     CAF_PDM_InitField( &m_boolValue, "BoolValue", false, "Value" );
 
@@ -140,6 +154,22 @@ QString RimWorkflowDictEntry::key() const
 void RimWorkflowDictEntry::setKey( const QString& key )
 {
     m_key = key;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Whether the key is part of the value. An empty key is a key when it is entered.
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictEntry::isKeyEntered() const
+{
+    return m_isKeyEntered();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setKeyEntered( bool isEntered )
+{
+    m_isKeyEntered = isEntered;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -247,6 +277,7 @@ void RimWorkflowDictEntry::defineUiOrdering( QString uiConfigName, caf::PdmUiOrd
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictEntry::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
+    if ( changedField == &m_key ) m_isKeyEntered = true;
     if ( changedField != &m_remove ) return;
 
     m_remove = false;

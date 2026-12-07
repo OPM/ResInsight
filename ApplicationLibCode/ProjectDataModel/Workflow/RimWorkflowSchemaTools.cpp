@@ -598,7 +598,11 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
             entry["item_type"] = itemType;
 
         const QJsonArray itemChoices = enumChoices( underlyingSchema( itemSchema, inputSchema ) );
-        if ( !itemChoices.isEmpty() && !isNullable( itemSchema, inputSchema ) ) entry["item_enum"] = itemChoices;
+        if ( !itemChoices.isEmpty() && !isNullable( itemSchema, inputSchema ) )
+        {
+            entry["item_enum"] = itemChoices;
+            if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
+        }
     }
 
     const QString dictType = dictValueType( typeSchema, inputSchema );
@@ -606,6 +610,7 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
     {
         entry["type"]            = "object";
         entry["dict_value_type"] = dictType;
+        if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
 
         // Removing all rows then gives an empty dict instead of the model default
         const QJsonValue modelDefault = property.value( "default" );

@@ -41,8 +41,6 @@
 
 #include <QJsonArray>
 
-#include <optional>
-
 CAF_PDM_SOURCE_INIT( RimWorkflowTaskInput, "WorkflowTaskInput" );
 
 //--------------------------------------------------------------------------------------------------
@@ -184,13 +182,22 @@ void RimWorkflowTaskInput::buildFromSchema( const QJsonArray& configFields )
 namespace
 {
 //--------------------------------------------------------------------------------------------------
-/// The value of a legacy binding of the field, taken from the unmatched bindings or the detached values.
-/// Empty when no legacy value is set; a null is an entered None.
+/// The value of a legacy binding of the field (see takeLegacyValue)
 //--------------------------------------------------------------------------------------------------
-std::optional<QJsonValue> takeLegacyValue( const QString&                         field,
-                                           const QString&                         classKeyword,
-                                           std::vector<RimWorkflowFieldBinding*>& existing,
-                                           QMap<QString, QJsonValue>&             detachedValues )
+struct LegacyValue
+{
+    bool       found = false; // A legacy binding or detached legacy value of the field was found
+    bool       isSet = false; // The legacy value is set; a null is an entered None
+    QJsonValue value;
+};
+
+//--------------------------------------------------------------------------------------------------
+/// The value of a legacy binding of the field, taken from the unmatched bindings or the detached values
+//--------------------------------------------------------------------------------------------------
+LegacyValue takeLegacyValue( const QString&                         field,
+                             const QString&                         classKeyword,
+                             std::vector<RimWorkflowFieldBinding*>& existing,
+                             QMap<QString, QJsonValue>&             detachedValues )
 {
     for ( const QString& legacyKeyword : RimWorkflowTaskInput::legacyClassKeywords( classKeyword ) )
     {
@@ -202,15 +209,14 @@ std::optional<QJsonValue> takeLegacyValue( const QString&                       
             const bool       isExplicitNull = ( *it )->isExplicitNull();
             delete *it;
             existing.erase( it );
-            if ( value.isNull() && !isExplicitNull ) return std::nullopt;
-            return value;
+            return { true, !value.isNull() || isExplicitNull, value };
         }
 
         // Only values that were set are detached, so a null is an entered None
         const QString key = RimWorkflowTaskInput::detachedKey( field, legacyKeyword );
-        if ( detachedValues.contains( key ) ) return detachedValues.take( key );
+        if ( detachedValues.contains( key ) ) return { true, true, detachedValues.take( key ) };
     }
-    return std::nullopt;
+    return {};
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -291,10 +297,15 @@ void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<
                 schema["default"]                                 = detachedValues.take( key );
                 schema[RimWorkflowSchemaTools::explicitNullKey()] = schema["default"].isNull();
             }
-            else if ( const auto legacy = takeLegacyValue( field, keyword, existing, detachedValues ) )
+            else if ( const LegacyValue legacy = takeLegacyValue( field, keyword, existing, detachedValues ); legacy.isSet )
             {
-                schema["default"]                                 = convertedLegacyValue( *legacy, schema );
-                schema[RimWorkflowSchemaTools::explicitNullKey()] = legacy->isNull();
+                schema["default"]                                 = convertedLegacyValue( legacy.value, schema );
+                schema[RimWorkflowSchemaTools::explicitNullKey()] = legacy.value.isNull();
+            }
+            else if ( legacy.found )
+            {
+                // Keep a cleared legacy value cleared instead of restoring the default
+                schema.remove( "default" );
             }
         }
         binding->applySchema( schema );

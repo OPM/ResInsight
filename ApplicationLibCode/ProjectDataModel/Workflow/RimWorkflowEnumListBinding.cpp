@@ -21,6 +21,7 @@
 #include "RimWorkflowEnumBinding.h"
 #include "RimWorkflowSchemaTools.h"
 
+#include "cafPdmUiOrdering.h"
 #include "cafPdmUiTreeSelectionEditor.h"
 
 #include <QJsonDocument>
@@ -37,6 +38,11 @@ RimWorkflowEnumListBinding::RimWorkflowEnumListBinding()
 {
     CAF_PDM_InitFieldNoDefault( &m_choices, "Choices", "Choices" );
     m_choices.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitField( &m_nullable, "Nullable", false, "Nullable" );
+    m_nullable.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitField( &m_isNone, "IsNone", false, "None" );
 
     // The value as JSON text
     CAF_PDM_InitFieldNoDefault( &m_value, "Value", "Value" );
@@ -75,6 +81,11 @@ void RimWorkflowEnumListBinding::applySchema( const QJsonObject& fieldSchema )
         m_value     = value.isString() ? value.toString() : QString();
         m_selection = std::vector<QString>();
     }
+
+    // Only an entered None is a value; a model default of None leaves the field unset
+    m_nullable = fieldSchema.value( "nullable" ).toBool();
+    m_isNone   = value.isNull() && fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
+    if ( m_isNone() ) setHasValue( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -82,7 +93,7 @@ void RimWorkflowEnumListBinding::applySchema( const QJsonObject& fieldSchema )
 //--------------------------------------------------------------------------------------------------
 QJsonValue RimWorkflowEnumListBinding::toJsonValue() const
 {
-    if ( !hasValue() ) return QJsonValue::Null;
+    if ( !hasValue() || m_isNone() ) return QJsonValue::Null;
 
     const QJsonDocument document = QJsonDocument::fromJson( m_value().toUtf8() );
     return document.isArray() ? QJsonValue( document.array() ) : QJsonValue( m_value() );
@@ -91,10 +102,25 @@ QJsonValue RimWorkflowEnumListBinding::toJsonValue() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimWorkflowEnumListBinding::isExplicitNull() const
+{
+    return hasValue() && m_isNone();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A value that is not a list, e.g. text from input.yaml, is shown as it is stored
+//--------------------------------------------------------------------------------------------------
 QString RimWorkflowEnumListBinding::displayValue() const
 {
+    if ( isExplicitNull() ) return "None";
+
     const QJsonValue value = toJsonValue();
-    if ( !value.isArray() ) return RimWorkflowFieldBinding::displayValue();
+    if ( value.isNull() ) return "(not set)";
+    if ( !value.isArray() )
+    {
+        const QString text = value.isString() ? value.toString() : RimWorkflowSchemaTools::textFromLiteral( value );
+        return text.isEmpty() ? "\"\"" : text;
+    }
 
     QJsonArray shownValues = choices();
     for ( const QJsonValue& item : value.toArray() )
@@ -112,6 +138,19 @@ QString RimWorkflowEnumListBinding::displayValue() const
 caf::PdmFieldHandle* RimWorkflowEnumListBinding::valueField()
 {
     return &m_selection;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowEnumListBinding::appendUiItems( caf::PdmUiOrdering& uiOrdering )
+{
+    if ( m_nullable() || m_isNone() )
+    {
+        m_isNone.uiCapability()->setUiName( QString( "%1 is None" ).arg( fieldName() ) );
+        uiOrdering.add( &m_isNone );
+    }
+    RimWorkflowFieldBinding::appendUiItems( uiOrdering );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -138,7 +177,16 @@ void RimWorkflowEnumListBinding::fieldChangedByUi( const caf::PdmFieldHandle* ch
 {
     if ( changedField == &m_selection )
     {
-        m_value = QString::fromUtf8( QJsonDocument( selectedValues() ).toJson( QJsonDocument::Compact ) );
+        // Selecting values clears a None
+        m_isNone = false;
+        m_value  = QString::fromUtf8( QJsonDocument( selectedValues() ).toJson( QJsonDocument::Compact ) );
+        m_isNone.uiCapability()->updateConnectedEditors();
+    }
+    else if ( changedField == &m_isNone )
+    {
+        // Clearing a None restores the selection, or leaves the field unset when nothing was selected
+        notifyValueChangedByUi( m_isNone() || !m_value().isEmpty() );
+        return;
     }
     RimWorkflowFieldBinding::fieldChangedByUi( changedField, oldValue, newValue );
 }
