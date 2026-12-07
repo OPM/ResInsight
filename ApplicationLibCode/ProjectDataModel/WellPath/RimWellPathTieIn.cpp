@@ -134,6 +134,14 @@ void RimWellPathTieIn::useDefaultBranchValveMeasuredDepth()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimWellPathTieIn::hasCustomBranchValveMeasuredDepth() const
+{
+    return m_customOutletValveMD().first;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimWellPathTieIn::setBranchValveTemplate( RimValveTemplate* valveTemplate )
 {
     if ( m_valve() )

@@ -43,6 +43,7 @@ public:
     double branchValveMeasuredDepth() const;
     void   setBranchValveMeasuredDepth( double measuredDepth );
     void   useDefaultBranchValveMeasuredDepth();
+    bool   hasCustomBranchValveMeasuredDepth() const;
 
     RimWellPath* childWell() const;
     void         updateChildWellGeometry();

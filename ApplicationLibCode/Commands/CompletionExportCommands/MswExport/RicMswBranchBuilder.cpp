@@ -439,7 +439,8 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                   const std::optional<QDateTime>&                   exportDate,
                                   RiaDefines::EclipseUnitSystem                     unitSystem,
                                   std::vector<CellSegmentEntry>*                    cellSegMap,
-                                  const RigActiveCellInfo*                          activeCellInfo )
+                                  const RigActiveCellInfo*                          activeCellInfo,
+                                  const std::optional<OutletValve>&                 outletValve )
 {
     std::vector<RigMswSegment> result;
 
@@ -595,7 +596,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         }
         for ( const auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
         {
-            requiredMDs.push_back( childWellPath->wellPathTieIn()->tieInMeasuredDepth() );
+            requiredMDs.push_back( RicWellPathExportMswTableData::lateralTieInMD( childWellPath, branchStartMD, exportDate ) );
         }
 
         const std::vector<double> ruleNodes = nodes;
@@ -622,10 +623,38 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         std::ranges::stable_sort( spans, []( const NodeSpan& lhs, const NodeSpan& rhs ) { return lhs.startMD < rhs.startMD; } );
     }
 
-    // Pass 2: one segment per node, the outlet is the previous node
-    const int firstSegmentNumber = segmentNumber;
+    // Pass 2: one segment per node, the outlet is the previous node. The outlet valve of a lateral is placed
+    // before the first node at or below its depth, and is the outlet of that node.
+    std::vector<size_t>        nodeResultIndex;
+    std::optional<OutletValve> pendingValve = outletValve;
+
+    const auto placeOutletValve = [&]()
+    {
+        RigMswSegment valveSeg   = std::move( pendingValve->segment );
+        const double  endMD      = pendingValve->endMD;
+        const double  endTVD     = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, endMD );
+        const bool    downstream = pendingValve->startMD > heelMD + segmentLengthThreshold;
+
+        valveSeg.segmentNumber       = segmentNumber++;
+        valveSeg.outletSegmentNumber = prevSegNum;
+        valveSeg.length              = ( infoType == "INC" ) ? endMD - prevOutMD : endMD;
+        valveSeg.depth               = ( infoType == "INC" ) ? endTVD - prevOutTVD : endTVD;
+        if ( valveSeg.wsegvalvData ) valveSeg.wsegvalvData->segmentNumber = valveSeg.segmentNumber;
+
+        prevSegNum = valveSeg.segmentNumber;
+        if ( downstream )
+        {
+            prevOutMD  = endMD;
+            prevOutTVD = endTVD;
+        }
+        result.push_back( std::move( valveSeg ) );
+        pendingValve.reset();
+    };
+
     for ( const double nodeMD : nodes )
     {
+        if ( pendingValve && nodeMD >= pendingValve->startMD - segmentLengthThreshold ) placeOutletValve();
+
         const double nodeTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, nodeMD );
 
         double curPrevOutMD  = prevOutMD;
@@ -679,8 +708,11 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         prevSegNum = segmentNumber++;
         prevOutMD  = nodeMD;
         prevOutTVD = nodeTVD;
+        nodeResultIndex.push_back( result.size() );
         result.push_back( std::move( seg ) );
     }
+
+    if ( pendingValve ) placeOutletValve();
 
     // COMPSEGS rows go to the segment with the node nearest the row centre, as the simulator assigns them. A row
     // equally near two nodes goes to the downstream node, as for the cell piece it is part of.
@@ -690,7 +722,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         {
             if ( auto nodeIndex = RicMswTableDataTools::nearestNodeIndex( nodes, 0.5 * ( ci.distanceStart + ci.distanceEnd ), true ) )
             {
-                result[*nodeIndex].intersections.push_back( ci );
+                result[nodeResultIndex[*nodeIndex]].intersections.push_back( ci );
             }
         }
     }
@@ -699,8 +731,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
     {
         for ( const auto& span : spans )
         {
-            cellSegMap->push_back(
-                { span.startMD, span.endMD, firstSegmentNumber + static_cast<int>( span.nodeIndex ), nodes[span.nodeIndex] } );
+            cellSegMap->push_back( { span.startMD, span.endMD, result[nodeResultIndex[span.nodeIndex]].segmentNumber, nodes[span.nodeIndex] } );
         }
     }
 
@@ -717,7 +748,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
                                        perf->cellFilter() ? perf->cellFilter()->fullName() : QString() ) );
     }
 
-    return RigMswBranch{ branchNumber, std::nullopt, std::move( result ) };
+    return RigMswBranch{ branchNumber, std::move( result ) };
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -838,7 +869,7 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
                         seg.wsegvalvData = wv;
 
                         segmentNumber++;
-                        result.push_back( RigMswBranch{ cellBranch, std::nullopt, { std::move( seg ) } } );
+                        result.push_back( RigMswBranch{ cellBranch, { std::move( seg ) } } );
                     }
                 }
                 continue;
@@ -947,7 +978,7 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
                             }
 
                             segmentNumber++;
-                            result.push_back( RigMswBranch{ cellBranch, std::nullopt, { std::move( seg ) } } );
+                            result.push_back( RigMswBranch{ cellBranch, { std::move( seg ) } } );
                         }
                     }
                 }
@@ -1022,7 +1053,7 @@ std::vector<RigMswBranch> buildValveBranches( const RimWellPath*                
                 segmentNumber++;
                 branchSegs.push_back( std::move( valveSeg ) );
             }
-            result.push_back( RigMswBranch{ valveBranch, std::nullopt, std::move( branchSegs ) } );
+            result.push_back( RigMswBranch{ valveBranch, std::move( branchSegs ) } );
         }
     }
 
@@ -1145,7 +1176,7 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
         seg.description         = fracture->name().toStdString();
         seg.intersections       = std::move( compsegs );
 
-        result.push_back( RigMswBranch{ fracBranch, std::nullopt, { std::move( seg ) }, RigMswBranchSource::Fracture } );
+        result.push_back( RigMswBranch{ fracBranch, { std::move( seg ) }, RigMswBranchSource::Fracture } );
     }
 
     return result;
@@ -1289,7 +1320,7 @@ std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*         
 
             fishbonesContext.icdSegments.push_back( { icdSegNum, std::move( icdGlobalCellIndices ) } );
 
-            result.push_back( RigMswBranch{ icdBranch, std::nullopt, { std::move( icdSeg ) }, RigMswBranchSource::Fishbones } );
+            result.push_back( RigMswBranch{ icdBranch, { std::move( icdSeg ) }, RigMswBranchSource::Fishbones } );
 
             // Lateral sub-segments
             for ( size_t lateralIndex : lateralIndices )
@@ -1394,7 +1425,7 @@ std::vector<RigMswBranch> buildFishbonesBranches( const RimEclipseCase*         
 
                 fishbonesContext.laterals.push_back( std::move( lateralContext ) );
 
-                result.push_back( RigMswBranch{ latBranch, std::nullopt, std::move( latSegs ), RigMswBranchSource::Fishbones } );
+                result.push_back( RigMswBranch{ latBranch, std::move( latSegs ), RigMswBranchSource::Fishbones } );
             }
         }
     }

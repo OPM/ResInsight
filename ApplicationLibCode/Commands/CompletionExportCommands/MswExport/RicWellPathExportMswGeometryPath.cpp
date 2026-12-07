@@ -70,15 +70,14 @@ static int lateralCount( const RimWellPath* wellPath )
 /// segment of the parent branch.
 //--------------------------------------------------------------------------------------------------
 int lateralOutletSegment( const std::vector<RicMswBranchBuilder::CellSegmentEntry>& parentCellSegMap,
-                          const RimWellPath*                                        lateral,
+                          double                                                    lateralTieInMD,
                           double                                                    parentStartMD,
                           int                                                       parentOutletSegment )
 {
     const double tolerance = 1.0e-3;
-    const double tieInMD   = lateral->wellPathTieIn()->tieInMeasuredDepth();
-    if ( tieInMD <= parentStartMD + tolerance ) return parentOutletSegment;
+    if ( lateralTieInMD <= parentStartMD + tolerance ) return parentOutletSegment;
 
-    return RicMswBranchBuilder::findOutletSegmentForMD( parentCellSegMap, tieInMD );
+    return RicMswBranchBuilder::findOutletSegmentForMD( parentCellSegMap, lateralTieInMD );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -89,6 +88,7 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                 const RimWellPath*                           wellPath,
                                                 const RigMainGrid*                           mainGrid,
                                                 int                                          outletSegNum,
+                                                double                                       parentStartMD,
                                                 CompletionType                               completionType,
                                                 const std::optional<QDateTime>&              exportDate,
                                                 int&                                         segmentNumber,
@@ -103,63 +103,42 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
 
     const std::string                            infoType         = wellPath->completionSettings()->lengthAndDepth().text().toStdString();
     const std::vector<std::pair<double, double>> segmentIntervals = mswParameters->getSegmentIntervals();
-    const double                                 tieInMD          = wellPath->wellPathTieIn()->tieInMeasuredDepth();
-    const double                                 tieInTVD = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( tieInMD ).z();
-    const std::string                            wellNameForExport = wellPath->completionSettings()->wellNameForExport().toStdString();
+    const double      tieInMD           = RicWellPathExportMswTableData::lateralTieInMD( wellPath, parentStartMD, exportDate );
+    const double      tieInTVD          = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( tieInMD ).z();
+    const std::string wellNameForExport = wellPath->completionSettings()->wellNameForExport().toStdString();
 
     const int lateralBranchNum = ++lateralBranchNumber;
-    int       childOutletSeg   = outletSegNum;
 
-    // Optional ICV valve at the tie-in point — stored on the branch, not as a separate branch
-    std::optional<RigMswSegment> tieInValve;
-    const RimWellPathValve*      outletValve = wellPath->wellPathTieIn()->outletValve();
+    // Optional ICV valve on the lateral. It is placed among the segments of the lateral by depth.
+    std::optional<RicMswBranchBuilder::OutletValve> outletValveSegment;
+    const RimWellPathValve*                         outletValve = wellPath->wellPathTieIn()->outletValve();
     if ( outletValve && outletValve->isChecked() )
     {
         const bool isActive = !exportDate.has_value() || outletValve->isActiveOnDate( *exportDate );
         if ( isActive )
         {
-            const double valveMD       = wellPath->wellPathTieIn()->branchValveMeasuredDepth();
-            const double offset        = ( valveMD == tieInMD ) ? RicMswTableDataTools::valveSegmentLength : 0.0;
-            const double valveEndMD    = valveMD + offset;
-            const double valveStartTVD = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveMD );
-            const double valveEndTVD   = RicMswTableDataTools::tvdFromMeasuredDepth( wellPath, valveEndMD );
+            // The valve is located at the connection depth unless a custom depth downstream of it is set
+            const double valveMD = wellPath->wellPathTieIn()->hasCustomBranchValveMeasuredDepth()
+                                       ? std::max( wellPath->wellPathTieIn()->branchValveMeasuredDepth(), tieInMD )
+                                       : tieInMD;
 
-            double length = 0.0;
-            double depth  = 0.0;
-            if ( infoType == "INC" )
-            {
-                length = valveEndMD - valveMD;
-                depth  = valveEndTVD - valveStartTVD;
-            }
-            else
-            {
-                length = valveEndMD;
-                depth  = valveEndTVD;
-            }
-
-            const int valveSegNum = segmentNumber++;
+            const double offset = ( valveMD == tieInMD ) ? RicMswTableDataTools::valveSegmentLength : 0.0;
 
             RigMswSegment valveSeg;
-            valveSeg.segmentNumber       = valveSegNum;
-            valveSeg.outletSegmentNumber = outletSegNum;
-            valveSeg.length              = length;
-            valveSeg.depth               = depth;
-            valveSeg.diameter            = mswParameters->linerDiameter( unitSystem );
-            valveSeg.roughness           = mswParameters->roughnessFactor( unitSystem );
-            valveSeg.sourceWellName      = wellPath->name().toStdString();
+            valveSeg.diameter       = mswParameters->linerDiameter( unitSystem );
+            valveSeg.roughness      = mswParameters->roughnessFactor( unitSystem );
+            valveSeg.sourceWellName = wellPath->name().toStdString();
             valveSeg.description = QString( "%1 valve for %2" ).arg( outletValve->componentLabel() ).arg( wellPath->name() ).toStdString();
 
             WsegvalvRow wv;
             wv.well               = wellNameForExport;
-            wv.segmentNumber      = valveSegNum;
             wv.cv                 = outletValve->flowCoefficient();
             wv.area               = outletValve->area( unitSystem );
             wv.status             = outletValve->isOpen() ? "OPEN" : "SHUT";
             wv.description        = valveSeg.description;
             valveSeg.wsegvalvData = wv;
 
-            tieInValve     = std::move( valveSeg );
-            childOutletSeg = valveSegNum;
+            outletValveSegment = RicMswBranchBuilder::OutletValve{ valveMD, valveMD + offset, std::move( valveSeg ) };
         }
     }
 
@@ -206,19 +185,23 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
                                                                    tieInMD,
                                                                    lateralBranchNum,
                                                                    segmentNumber,
-                                                                   childOutletSeg,
+                                                                   outletSegNum,
                                                                    segmentIntervals,
                                                                    RicMswTableDataTools::segmentationSettings( mswParameters, exportDate ),
                                                                    exportDate,
                                                                    unitSystem,
                                                                    &childCellSegMap,
-                                                                   activeCellInfo );
+                                                                   activeCellInfo,
+                                                                   outletValveSegment );
     // Identify the segments of this lateral by name in the exported comment line
-    if ( !lateralBranch.segments.empty() )
+    for ( auto& segment : lateralBranch.segments )
     {
-        lateralBranch.segments.front().description = QString( "Segments on lateral %1" ).arg( wellPath->name() ).toStdString();
+        if ( segment.description == "Segments on main bore" )
+        {
+            segment.description = QString( "Segments on lateral %1" ).arg( wellPath->name() ).toStdString();
+            break;
+        }
     }
-    lateralBranch.tieInValve = std::move( tieInValve );
 
     // Standalone valves (from valveCollection, not inside perforation intervals)
     for ( const auto* valve : wellPath->valveCollection()->activeValves() )
@@ -292,11 +275,16 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
     // Recurse into grandchildren
     for ( auto* grandchild : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
     {
-        const int grandchildOutlet   = lateralOutletSegment( childCellSegMap, grandchild, tieInMD, outletSegNum );
+        // A lateral tied in at the connection of this lateral is connected to the common outlet, upstream of the outlet valve
+        const int grandchildOutlet   = lateralOutletSegment( childCellSegMap,
+                                                           RicWellPathExportMswTableData::lateralTieInMD( grandchild, tieInMD, exportDate ),
+                                                           tieInMD,
+                                                           outletSegNum );
         auto      grandchildBranches = buildLateralBranches( eclipseCase,
                                                         grandchild,
                                                         mainGrid,
                                                         grandchildOutlet,
+                                                        tieInMD,
                                                         completionType,
                                                         exportDate,
                                                         segmentNumber,
@@ -340,7 +328,7 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     double heelMD = initialMD;
     for ( const auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
     {
-        heelMD = std::min( heelMD, childWellPath->wellPathTieIn()->tieInMeasuredDepth() );
+        heelMD = std::min( heelMD, RicWellPathExportMswTableData::lateralTieInMD( childWellPath, initialMD, exportDate ) );
     }
     const double heelTVD = -wellPath->wellPathGeometry()->interpolatedPointAlongWellPath( heelMD ).z();
 
@@ -480,11 +468,13 @@ RigMswWellExportData buildMswWellExportData( RimEclipseCase*                    
     std::vector<RigMswBranch> lateralBranches;
     for ( auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
     {
-        const int childOutlet   = lateralOutletSegment( cellSegMap, childWellPath, heelMD, 1 );
-        auto      childBranches = buildLateralBranches( eclipseCase,
+        const int childOutlet =
+            lateralOutletSegment( cellSegMap, RicWellPathExportMswTableData::lateralTieInMD( childWellPath, initialMD, exportDate ), heelMD, 1 );
+        auto childBranches = buildLateralBranches( eclipseCase,
                                                    childWellPath,
                                                    mainGrid,
                                                    childOutlet,
+                                                   initialMD,
                                                    completionType,
                                                    exportDate,
                                                    segmentNumber,
@@ -580,7 +570,6 @@ RigMswTableData collectTableData( const RigMswWellExportData& exportData, RiaDef
 
     for ( const auto& branch : exportData.branches )
     {
-        if ( branch.tieInValve ) emitSegment( branch, *branch.tieInValve );
         for ( const auto& seg : branch.segments )
             emitSegment( branch, seg );
         tableData.addMswBranch( branch );

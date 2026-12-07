@@ -373,14 +373,16 @@ void RimSegmentCollection::updateOverlapVisualFeedback()
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Valid intervals, active on the export date if given
 //--------------------------------------------------------------------------------------------------
-std::vector<std::pair<double, double>> RimSegmentCollection::getSegmentIntervals() const
+std::vector<std::pair<double, double>> RimSegmentCollection::getSegmentIntervals( const std::optional<QDateTime>& exportDate ) const
 {
     std::vector<std::pair<double, double>> result;
     for ( auto* interval : intervals() )
     {
-        if ( interval && interval->isValidInterval() ) result.emplace_back( interval->startMD(), interval->endMD() );
+        if ( !interval || !interval->isValidInterval() ) continue;
+        if ( exportDate.has_value() && !interval->isActiveOnDate( *exportDate ) ) continue;
+        result.emplace_back( interval->startMD(), interval->endMD() );
     }
     return result;
 }
