@@ -26,6 +26,8 @@
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
+#include "RigEclipseResultCalculator.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -148,7 +150,7 @@ const Lines s_brugge = {
     "1|TRANZ|1|0",
     "1|ACTNUM|3|0",
     "1|BOTTOM|0|0",
-    "1|riCELLVOLUME|0|0",
+    "1|riCELLVOLUME|0|1",
     "0|SOIL|0|1",
     "0|Completion Type|0|0",
     "1|Completion Type|0|0",
@@ -167,23 +169,23 @@ const Lines s_brugge = {
     "1|riTRANYbyArea|0|0",
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
-    "1|MOBPORV|0|0",
-    "1|INDEX_I|3|0",
-    "1|INDEX_J|3|0",
-    "1|INDEX_K|3|0",
-    "0|riPORV*SOIL|0|0",
-    "1|FAULTDIST|0|0",
-    "1|riNncCells|3|0",
-    "10|MINANGLE_TOPBASE|2|0",
-    "10|MAXANGLE_TOPBASE|2|0",
-    "10|MINANGLE_SIDES|2|0",
-    "10|MAXANGLE_SIDES|2|0",
-    "10|MINANGLE_TOPBASE_PROJ|2|0",
-    "10|MAXANGLE_TOPBASE_PROJ|2|0",
-    "10|COLLAPSED_FLAG|3|0",
-    "10|FAULTED_FLAG|3|0",
-    "10|NEGATIVE_THICKNESS_FLAG|3|0",
-    "10|CONCAVE_PROJ_FLAG|3|0",
+    "1|MOBPORV|0|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "0|riPORV*SOIL|0|1",
+    "1|FAULTDIST|0|1",
+    "1|riNncCells|3|1",
+    "10|MINANGLE_TOPBASE|2|1",
+    "10|MAXANGLE_TOPBASE|2|1",
+    "10|MINANGLE_SIDES|2|1",
+    "10|MAXANGLE_SIDES|2|1",
+    "10|MINANGLE_TOPBASE_PROJ|2|1",
+    "10|MAXANGLE_TOPBASE_PROJ|2|1",
+    "10|COLLAPSED_FLAG|3|1",
+    "10|FAULTED_FLAG|3|1",
+    "10|NEGATIVE_THICKNESS_FLAG|3|1",
+    "10|CONCAVE_PROJ_FLAG|3|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
 };
@@ -203,7 +205,7 @@ const Lines s_dualPorosityMatrix = {
     "1|SGU|1|0",      "1|SIGMAGDV|1|0", "1|SIGMAV|1|0",       "1|SOGCR|1|0",    "1|SOWCR|1|0",
     "1|SWATINIT|1|0", "1|SWCR|1|0",     "1|SWL|1|0",          "1|SWLPC|1|0",    "1|SWU|1|0",
     "1|TOPS|1|0",     "1|TRANNNC|1|0",  "1|TRANX|1|0",        "1|TRANY|1|0",    "1|TRANZ|1|0",
-    "1|ACTNUM|3|0",   "1|BOTTOM|0|0",   "1|riCELLVOLUME|0|0", "default=0|SGAS", "timeStepsOfFirstEntry=8",
+    "1|ACTNUM|3|0",   "1|BOTTOM|0|0",   "1|riCELLVOLUME|0|1", "default=0|SGAS", "timeStepsOfFirstEntry=8",
 };
 const Lines s_dualPorosityFracture = {
     "0|FIPGAS|1|0",
@@ -291,22 +293,22 @@ const Lines s_mock = {
     "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
-    "1|riCELLVOLUME|0|0",
-    "1|INDEX_I|3|0",
-    "1|INDEX_J|3|0",
-    "1|INDEX_K|3|0",
-    "1|FAULTDIST|0|0",
-    "1|riNncCells|3|0",
-    "10|MINANGLE_TOPBASE|2|0",
-    "10|MAXANGLE_TOPBASE|2|0",
-    "10|MINANGLE_SIDES|2|0",
-    "10|MAXANGLE_SIDES|2|0",
-    "10|MINANGLE_TOPBASE_PROJ|2|0",
-    "10|MAXANGLE_TOPBASE_PROJ|2|0",
-    "10|COLLAPSED_FLAG|3|0",
-    "10|FAULTED_FLAG|3|0",
-    "10|NEGATIVE_THICKNESS_FLAG|3|0",
-    "10|CONCAVE_PROJ_FLAG|3|0",
+    "1|riCELLVOLUME|0|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "1|FAULTDIST|0|1",
+    "1|riNncCells|3|1",
+    "10|MINANGLE_TOPBASE|2|1",
+    "10|MAXANGLE_TOPBASE|2|1",
+    "10|MINANGLE_SIDES|2|1",
+    "10|MAXANGLE_SIDES|2|1",
+    "10|MINANGLE_TOPBASE_PROJ|2|1",
+    "10|MAXANGLE_TOPBASE_PROJ|2|1",
+    "10|COLLAPSED_FLAG|3|1",
+    "10|FAULTED_FLAG|3|1",
+    "10|NEGATIVE_THICKNESS_FLAG|3|1",
+    "10|CONCAVE_PROJ_FLAG|3|1",
     "default=1|riCELLVOLUME",
     "timeStepsOfFirstEntry=0",
 };
@@ -319,22 +321,22 @@ const Lines s_input = {
     "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
-    "1|riCELLVOLUME|0|0",
-    "1|INDEX_I|3|0",
-    "1|INDEX_J|3|0",
-    "1|INDEX_K|3|0",
-    "1|FAULTDIST|0|0",
-    "1|riNncCells|3|0",
-    "10|MINANGLE_TOPBASE|2|0",
-    "10|MAXANGLE_TOPBASE|2|0",
-    "10|MINANGLE_SIDES|2|0",
-    "10|MAXANGLE_SIDES|2|0",
-    "10|MINANGLE_TOPBASE_PROJ|2|0",
-    "10|MAXANGLE_TOPBASE_PROJ|2|0",
-    "10|COLLAPSED_FLAG|3|0",
-    "10|FAULTED_FLAG|3|0",
-    "10|NEGATIVE_THICKNESS_FLAG|3|0",
-    "10|CONCAVE_PROJ_FLAG|3|0",
+    "1|riCELLVOLUME|0|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "1|FAULTDIST|0|1",
+    "1|riNncCells|3|1",
+    "10|MINANGLE_TOPBASE|2|1",
+    "10|MAXANGLE_TOPBASE|2|1",
+    "10|MINANGLE_SIDES|2|1",
+    "10|MAXANGLE_SIDES|2|1",
+    "10|MINANGLE_TOPBASE_PROJ|2|1",
+    "10|MAXANGLE_TOPBASE_PROJ|2|1",
+    "10|COLLAPSED_FLAG|3|1",
+    "10|FAULTED_FLAG|3|1",
+    "10|NEGATIVE_THICKNESS_FLAG|3|1",
+    "10|CONCAVE_PROJ_FLAG|3|1",
     "default=4|ACTNUM",
     "timeStepsOfFirstEntry=0",
 };
@@ -366,7 +368,7 @@ const Lines s_gridCaseGroupMember = {
     "1|TRANZ|1|0",
     "1|ACTNUM|3|0",
     "1|BOTTOM|0|0",
-    "1|riCELLVOLUME|0|0",
+    "1|riCELLVOLUME|0|1",
     "0|SOIL|0|1",
     "0|Completion Type|0|0",
     "1|Completion Type|0|0",
@@ -385,23 +387,23 @@ const Lines s_gridCaseGroupMember = {
     "1|riTRANYbyArea|0|0",
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
-    "1|MOBPORV|0|0",
-    "1|INDEX_I|3|0",
-    "1|INDEX_J|3|0",
-    "1|INDEX_K|3|0",
-    "0|riPORV*SOIL|0|0",
-    "1|FAULTDIST|0|0",
-    "1|riNncCells|3|0",
-    "10|MINANGLE_TOPBASE|2|0",
-    "10|MAXANGLE_TOPBASE|2|0",
-    "10|MINANGLE_SIDES|2|0",
-    "10|MAXANGLE_SIDES|2|0",
-    "10|MINANGLE_TOPBASE_PROJ|2|0",
-    "10|MAXANGLE_TOPBASE_PROJ|2|0",
-    "10|COLLAPSED_FLAG|3|0",
-    "10|FAULTED_FLAG|3|0",
-    "10|NEGATIVE_THICKNESS_FLAG|3|0",
-    "10|CONCAVE_PROJ_FLAG|3|0",
+    "1|MOBPORV|0|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "0|riPORV*SOIL|0|1",
+    "1|FAULTDIST|0|1",
+    "1|riNncCells|3|1",
+    "10|MINANGLE_TOPBASE|2|1",
+    "10|MAXANGLE_TOPBASE|2|1",
+    "10|MINANGLE_SIDES|2|1",
+    "10|MAXANGLE_SIDES|2|1",
+    "10|MINANGLE_TOPBASE_PROJ|2|1",
+    "10|MAXANGLE_TOPBASE_PROJ|2|1",
+    "10|COLLAPSED_FLAG|3|1",
+    "10|FAULTED_FLAG|3|1",
+    "10|NEGATIVE_THICKNESS_FLAG|3|1",
+    "10|CONCAVE_PROJ_FLAG|3|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
 };
@@ -466,4 +468,46 @@ TEST( RigCaseCellResultsDataParity, GridCaseGroupMember )
                                                              { member.get() } );
 
     expectSameResults( member->results( RiaDefines::PorosityModelType::MATRIX_MODEL ), s_gridCaseGroupMember );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A calculator registered in the registry gets a placeholder entry and is computed on load, without
+/// changes in RigCaseCellResultsData
+//--------------------------------------------------------------------------------------------------
+namespace
+{
+const RigEclipseResultAddress s_testAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "TEST_REGISTERED" );
+
+class TestRegisteredCalculator : public RigEclipseResultCalculator
+{
+public:
+    using RigEclipseResultCalculator::RigEclipseResultCalculator;
+
+    bool isMatching( const RigEclipseResultAddress& addr ) const override { return addr == s_testAddress; }
+
+    void calculate( const RigEclipseResultAddress& addr, size_t ) override
+    {
+        m_resultsData->addStaticScalarResult( addr.resultCatType(), addr.resultName(), false, 1 );
+        m_resultsData->modifiableCellScalarResult( addr, 0 )->assign( 3, 42.0 );
+    }
+
+    std::vector<RigEclipseResultAddress> providedResults() const override { return { s_testAddress }; }
+};
+} // namespace
+
+TEST( RigCaseCellResultsDataParity, TestRegisteredCalculatorIsComputed )
+{
+    RigEclipseResultCalculatorRegistration registration( "TestRegisteredCalculator",
+                                                         []( RigCaseCellResultsData& data )
+                                                         { return std::make_unique<TestRegisteredCalculator>( data ); } );
+
+    auto resultCase = createMockModel();
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    ASSERT_TRUE( results->mustBeCalculated( s_testAddress ) );
+
+    results->ensureKnownResultLoaded( s_testAddress );
+    ASSERT_EQ( 3u, results->cellScalarResults( s_testAddress, 0 ).size() );
+    EXPECT_EQ( 42.0, results->cellScalarResults( s_testAddress, 0 )[0] );
 }

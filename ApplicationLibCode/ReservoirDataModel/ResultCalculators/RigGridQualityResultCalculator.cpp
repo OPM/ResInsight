@@ -17,6 +17,7 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RigGridQualityResultCalculator.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 
 #include "RiaResultNames.h"
 
@@ -43,6 +44,11 @@ RigGridQualityResultCalculator::RigGridQualityResultCalculator( RigCaseCellResul
 RigGridQualityResultCalculator::~RigGridQualityResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+static RigEclipseResultCalculatorRegistrar<RigGridQualityResultCalculator> s_registrar( "RigGridQualityResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -146,15 +152,9 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigGridQualityResultCalculator::calculateResults( RigCaseCellResultsData* data )
+std::vector<RigEclipseResultAddress> RigGridQualityResultCalculator::providedResults() const
 {
-    if ( !data ) return;
-
-    RigGridQualityResultCalculator calc( *data );
-
-    // all qc results are calculated together, so asking to calculate one of them is sufficient
-    auto address = createDoubleAddress( RiaResultNames::qcNegativeThickness() );
-    calc.calculate( address, 0 );
+    return createQcResultAddresses();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -17,6 +17,7 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RigFaultDistanceResultCalculator.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 
 #include "RiaDefines.h"
 #include "RiaResultNames.h"
@@ -42,6 +43,16 @@ RigFaultDistanceResultCalculator::RigFaultDistanceResultCalculator( RigCaseCellR
 RigFaultDistanceResultCalculator::~RigFaultDistanceResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigFaultDistanceResultCalculator::providedResults() const
+{
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ) };
+}
+
+static RigEclipseResultCalculatorRegistrar<RigFaultDistanceResultCalculator> s_registrar( "RigFaultDistanceResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

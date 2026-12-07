@@ -39,3 +39,27 @@ RigEclipseResultCalculator::~RigEclipseResultCalculator()
 void RigEclipseResultCalculator::checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr )
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigEclipseResultCalculator::providedResults() const
+{
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultCalculator::Dependency> RigEclipseResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+{
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseResultCalculator::Scope RigEclipseResultCalculator::scope() const
+{
+    return Scope::STATIC;
+}

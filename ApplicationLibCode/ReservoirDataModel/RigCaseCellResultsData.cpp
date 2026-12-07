@@ -24,7 +24,6 @@
 #include "RiaEclipseUnitTools.h"
 #include "RiaLogging.h"
 #include "RiaPreferencesGrid.h"
-#include "RiaPreferencesSystem.h"
 #include "RiaResultNames.h"
 
 #include "RifReaderEclipseOutput.h"
@@ -34,24 +33,17 @@
 #include "RigAllanUtil.h"
 #include "RigCaseCellResultCalculator.h"
 #include "RigCell.h"
-#include "RigCellVolumeResultCalculator.h"
-#include "RigCellsWithNncsCalculator.h"
 #include "RigEclipseAllanFaultsStatCalc.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseMultiPropertyStatCalc.h"
 #include "RigEclipseNativeStatCalc.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
-#include "RigFaultDistanceResultCalculator.h"
 #include "RigFormationNames.h"
 #include "RigGeometryTools.h"
-#include "RigGridQualityResultCalculator.h"
-#include "RigIndexIjkResultCalculator.h"
 #include "RigLocalGrid.h"
 #include "RigMainGrid.h"
-#include "RigMobilePoreVolumeResultCalculator.h"
 #include "RigNestedHybridGridResultTools.h"
-#include "RigOilVolumeResultCalculator.h"
-#include "RigPorvSoilSgasResultCalculator.h"
 #include "RigSgasResultCalculator.h"
 #include "RigSoilResultCalculator.h"
 #include "RigStatisticsDataCache.h"
@@ -1072,14 +1064,21 @@ void RigCaseCellResultsData::createPlaceholderResultEntries()
             RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
     }
 
-    // Oil Volume
-    if ( RiaPreferencesSystem::current()->isFeatureEnabled( "oil-volume-result" ) )
+    // Results computed by registered calculators. A calculator can depend on entries created by another
+    // calculator, so repeat until no new entries are created.
+    for ( bool entryCreated = true; entryCreated; )
     {
-        if ( hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) ) )
+        entryCreated = false;
+
+        for ( const auto& calculator : RigEclipseResultCalculatorRegistry::instance().createAll( *this ) )
         {
-            findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                    RiaResultNames::riOilVolumeResultName() ),
-                                           needsToBeStored );
+            for ( const auto& addr : calculator->providedResults() )
+            {
+                if ( hasResultEntry( addr ) ) continue;
+
+                createComputedEntry( addr, calculator->scope() );
+                entryCreated = true;
+            }
         }
     }
 
@@ -1213,74 +1212,6 @@ void RigCaseCellResultsData::createPlaceholderResultEntries()
                                    needsToBeStored,
                                    0 );
         }
-    }
-
-    // Cell Volume
-    {
-        if ( !hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) ) )
-        {
-            addStaticScalarResult( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName(), needsToBeStored, 0 );
-        }
-    }
-
-    // Mobile Pore Volume
-    {
-        if ( hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ) ) )
-        {
-            if ( !hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() ) ) )
-            {
-                addStaticScalarResult( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName(), needsToBeStored, 0 );
-            }
-        }
-    }
-
-    // I/J/K indexes
-    {
-        findOrCreateScalarResultIndex( RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( isRadialModel() ) ),
-                                       needsToBeStored );
-        findOrCreateScalarResultIndex( RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( isRadialModel() ) ),
-                                       needsToBeStored );
-        findOrCreateScalarResultIndex( RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ), needsToBeStored );
-    }
-
-    if ( hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ) ) )
-    {
-        bool hasSgas = hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
-        bool hasSoil = hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
-        if ( hasSoil )
-        {
-            findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() ),
-                                           needsToBeStored );
-        }
-
-        if ( hasSgas )
-        {
-            findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSgas() ),
-                                           needsToBeStored );
-        }
-
-        if ( hasSoil && hasSgas )
-        {
-            findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                    RiaResultNames::riPorvSoilSgas() ),
-                                           needsToBeStored );
-        }
-    }
-
-    // Fault distance
-    findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ),
-                                   needsToBeStored );
-
-    // NNC cells, 1 for cells with NNC and 0 for other cells
-    findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                            RiaDefines::ResultDataType::INTEGER,
-                                                            RiaResultNames::riNncCells() ),
-                                   needsToBeStored );
-
-    // Quality control results
-    for ( auto& addr : RigGridQualityResultCalculator::createQcResultAddresses() )
-    {
-        findOrCreateScalarResultIndex( addr, needsToBeStored );
     }
 }
 
@@ -1439,6 +1370,19 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
         return scalarResultIndex;
     }
 
+    if ( mustBeCalculated( scalarResultIndex ) )
+    {
+        if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().createFor( *this, resVarAddr ) )
+        {
+            if ( !hasDataFor( scalarResultIndex, calculator->scope() ) )
+            {
+                computeWithCalculator( *calculator, resVarAddr );
+            }
+
+            return scalarResultIndex;
+        }
+    }
+
     // Load dependency data sets
 
     if ( type == RiaDefines::ResultCatType::STATIC_NATIVE )
@@ -1504,19 +1448,6 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
             }
             RigAllanUtil::computeAllanResults( this, m_ownerMainGrid, includeInactiveCells );
         }
-        else if ( resultName == RiaResultNames::indexIResultName( isRadialModel() ) ||
-                  resultName == RiaResultNames::indexJResultName( isRadialModel() ) || resultName == RiaResultNames::indexKResultName() )
-        {
-            computeIndexResults();
-        }
-        else if ( resultName == RiaResultNames::faultDistanceName() )
-        {
-            computeFaultDistance();
-        }
-        else if ( resultName == RiaResultNames::riNncCells() )
-        {
-            computeNncsCells();
-        }
     }
     else if ( type == RiaDefines::ResultCatType::DYNAMIC_NATIVE )
     {
@@ -1545,8 +1476,7 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
         // Data for some time steps can have been released to reduce memory usage, see
         // RimGridCalculation::getActiveCellValues(). Results computed by ResInsight can not be reloaded from
         // file, so continue to recompute them if data is missing for any time step.
-        const bool mustRecompute = isResultComputedByResInsight( resultName, scalarResultIndex ) &&
-                                   hasEmptyDataForAnyTimeStep( scalarResultIndex );
+        const bool mustRecompute = mustBeCalculated( scalarResultIndex ) && hasEmptyDataForAnyTimeStep( scalarResultIndex );
         if ( !mustRecompute )
         {
             return scalarResultIndex;
@@ -1627,14 +1557,6 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
             progressInfo.incrementProgress();
         }
     }
-    else if ( resultName == RiaResultNames::mobilePoreVolumeName() )
-    {
-        computeMobilePV();
-    }
-    else if ( ( type == RiaDefines::ResultCatType::QUALITY_CONTROL ) && RiaResultNames::qcResultNames().contains( resultName ) )
-    {
-        RigGridQualityResultCalculator::calculateResults( this );
-    }
 
     if ( type == RiaDefines::ResultCatType::GENERATED )
     {
@@ -1694,21 +1616,6 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
                 RigNestedHybridGridResultTools::assignValuesToLgrs( this, values );
             }
         }
-    }
-
-    if ( resultName == RiaResultNames::riCellVolumeResultName() )
-    {
-        computeCellVolumes();
-    }
-    else if ( resultName == RiaResultNames::riOilVolumeResultName() )
-    {
-        computeCellVolumes();
-        computeOilVolumes();
-    }
-    else if ( resultName == RiaResultNames::riPorvSoil() || resultName == RiaResultNames::riPorvSgas() ||
-              resultName == RiaResultNames::riPorvSoilSgas() )
-    {
-        computePorvSoilSgas();
     }
 
     // Allan results
@@ -1859,7 +1766,7 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResultForTimeStep( const Rig
     // Delegate to findOrLoadKnownScalarResult(), which computes all time steps using the result
     // calculators. Skip the delegation if data is already present for the requested time step, to avoid
     // repeated recomputation when data for other time steps is released during a calculation.
-    if ( isResultComputedByResInsight( resultName, scalarResultIndex ) )
+    if ( mustBeCalculated( scalarResultIndex ) )
     {
         const auto& valuesAllTimeSteps = m_cellScalarResults[scalarResultIndex];
         if ( timeStepIndex < valuesAllTimeSteps.size() && !valuesAllTimeSteps[timeStepIndex].empty() )
@@ -2177,36 +2084,6 @@ void RigCaseCellResultsData::computeDepthRelatedResults( RigCaseCellResultsData*
             assign( b.bottom, b.computeBottom, resultIndices[i], bottomValue );
         }
     }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeIndexResults()
-{
-    RigEclipseResultAddress     addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::indexIResultName( isRadialModel() ) );
-    RigIndexIjkResultCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeFaultDistance()
-{
-    RigEclipseResultAddress          addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() );
-    RigFaultDistanceResultCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeNncsCells()
-{
-    RigEclipseResultAddress    addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riNncCells() );
-    RigCellsWithNncsCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
 }
 
 namespace RigTransmissibilityCalcTools
@@ -3020,48 +2897,92 @@ double RigCaseCellResultsData::darchysValue()
 //--------------------------------------------------------------------------------------------------
 void RigCaseCellResultsData::computeCellVolumes()
 {
-    RigEclipseResultAddress       addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
-    RigCellVolumeResultCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
-}
+    RigEclipseResultAddress addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
+    const size_t            resultIndex = createComputedEntry( addr, RigEclipseResultCalculator::Scope::STATIC );
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeOilVolumes()
-{
-    RigEclipseResultAddress      addr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() );
-    RigOilVolumeResultCalculator calculator( *this );
-    // Computes for all time steps
-    calculator.calculate( addr, -1 );
-}
+    if ( hasDataFor( resultIndex, RigEclipseResultCalculator::Scope::STATIC ) ) return;
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computePorvSoilSgas()
-{
-    std::vector<QString> results = { RiaResultNames::riPorvSoil(), RiaResultNames::riPorvSgas(), RiaResultNames::riPorvSoilSgas() };
-
-    RigPorvSoilSgasResultCalculator calculator( *this );
-
-    for ( QString resultName : results )
+    if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().createFor( *this, addr ) )
     {
-        RigEclipseResultAddress addr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, resultName );
-
-        // Computes for all time steps
-        calculator.calculate( addr, -1 );
+        computeWithCalculator( *calculator, addr );
     }
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Finds or creates the entry, and flags it as computed by ResInsight. Data for a static result is
+/// allocated as one set of values, like addStaticScalarResult().
+//--------------------------------------------------------------------------------------------------
+size_t RigCaseCellResultsData::createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultCalculator::Scope scope )
+{
+    const bool needsToBeStored = false;
+
+    size_t scalarResultIndex = findOrCreateScalarResultIndex( resVarAddr, needsToBeStored );
+    setMustBeCalculated( scalarResultIndex );
+
+    if ( scope == RigEclipseResultCalculator::Scope::STATIC && m_cellScalarResults[scalarResultIndex].empty() )
+    {
+        m_cellScalarResults[scalarResultIndex].resize( 1 );
+    }
+
+    return scalarResultIndex;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Data for some time steps can have been released to reduce memory usage, see
+/// RimGridCalculation::getActiveCellValues(). Results computed by ResInsight can not be reloaded from
+/// file, so they have to be recomputed when values are missing for any time step.
+//--------------------------------------------------------------------------------------------------
+bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseResultCalculator::Scope scope ) const
+{
+    if ( scalarResultIndex >= resultCount() ) return false;
+
+    if ( scope == RigEclipseResultCalculator::Scope::STATIC )
+    {
+        const auto& valuesAllTimeSteps = m_cellScalarResults[scalarResultIndex];
+        return !valuesAllTimeSteps.empty() && !valuesAllTimeSteps[0].empty();
+    }
+
+    return isDataPresent( scalarResultIndex ) && !hasEmptyDataForAnyTimeStep( scalarResultIndex );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeMobilePV()
+void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr )
 {
-    RigEclipseResultAddress             addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() );
-    RigMobilePoreVolumeResultCalculator calculator( *this );
-    calculator.calculate( addr, 0 );
+    for ( const auto& dependency : calculator.dependencies( resVarAddr ) )
+    {
+        const size_t dependencyIndex = findOrLoadKnownScalarResult( dependency.address );
+        if ( dependencyIndex == cvf::UNDEFINED_SIZE_T && dependency.isRequired ) return;
+    }
+
+    // Calculators computing all time steps ignore the time step index
+    calculator.calculate( resVarAddr, 0 );
+    invalidateDependentResults( resVarAddr );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Clears the results computed from a result that has been recomputed, so they are recomputed on next use
+//--------------------------------------------------------------------------------------------------
+void RigCaseCellResultsData::invalidateDependentResults( const RigEclipseResultAddress& resVarAddr )
+{
+    for ( const auto& calculator : RigEclipseResultCalculatorRegistry::instance().createAll( *this ) )
+    {
+        for ( const auto& providedAddress : calculator->providedResults() )
+        {
+            if ( providedAddress == resVarAddr || findScalarResultIndexFromAddress( providedAddress ) == cvf::UNDEFINED_SIZE_T ) continue;
+
+            for ( const auto& dependency : calculator->dependencies( providedAddress ) )
+            {
+                if ( dependency.address == resVarAddr )
+                {
+                    clearScalarResult( providedAddress );
+                    invalidateDependentResults( providedAddress );
+                    break;
+                }
+            }
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -3194,16 +3115,6 @@ RigAllanDiagramData* RigCaseCellResultsData::allanDiagramData()
 bool RigCaseCellResultsData::isDataPresent( size_t scalarResultIndex ) const
 {
     return allocatedValueCount( scalarResultIndex ) > 0;
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Returns true for results that are computed by ResInsight and can not be read from file
-//--------------------------------------------------------------------------------------------------
-bool RigCaseCellResultsData::isResultComputedByResInsight( const QString& resultName, size_t scalarResultIndex ) const
-{
-    return mustBeCalculated( scalarResultIndex ) || resultName == RiaResultNames::riCellVolumeResultName() ||
-           resultName == RiaResultNames::riOilVolumeResultName() || resultName == RiaResultNames::riPorvSoil() ||
-           resultName == RiaResultNames::riPorvSgas() || resultName == RiaResultNames::riPorvSoilSgas();
 }
 
 //--------------------------------------------------------------------------------------------------

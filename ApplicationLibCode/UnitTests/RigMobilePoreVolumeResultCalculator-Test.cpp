@@ -100,7 +100,8 @@ TEST( RigMobilePoreVolumeResultCalculatorTest, MobilePvIgnoresMismatchedSwcrSize
     fillStaticResult( resultsData, swcrAddress, activeCellCount / 4, 0.25 );
 
     const RigEclipseResultAddress mobilePvAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() );
-    resultsData->addStaticScalarResult( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName(), false, 0 );
+    resultsData->createPlaceholderResultEntries();
+    ASSERT_TRUE( resultsData->mustBeCalculated( mobilePvAddress ) );
 
     ASSERT_TRUE( resultsData->ensureKnownResultLoaded( mobilePvAddress ) );
 
@@ -136,7 +137,8 @@ TEST( RigMobilePoreVolumeResultCalculatorTest, MobilePvIgnoresMismatchedMultpvSi
     fillStaticResult( resultsData, multpvAddress, activeCellCount / 5, 0.5 );
 
     const RigEclipseResultAddress mobilePvAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() );
-    resultsData->addStaticScalarResult( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName(), false, 0 );
+    resultsData->createPlaceholderResultEntries();
+    ASSERT_TRUE( resultsData->mustBeCalculated( mobilePvAddress ) );
 
     ASSERT_TRUE( resultsData->ensureKnownResultLoaded( mobilePvAddress ) );
 

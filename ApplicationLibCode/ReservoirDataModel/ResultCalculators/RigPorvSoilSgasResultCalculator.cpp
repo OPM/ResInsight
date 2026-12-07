@@ -22,6 +22,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseResultAddress.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigMainGrid.h"
 
 //==================================================================================================
@@ -38,6 +39,60 @@ RigPorvSoilSgasResultCalculator::RigPorvSoilSgasResultCalculator( RigCaseCellRes
 RigPorvSoilSgasResultCalculator::~RigPorvSoilSgasResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigPorvSoilSgasResultCalculator::providedResults() const
+{
+    const RigEclipseResultAddress porvAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() );
+    if ( !m_resultsData->hasResultEntry( porvAddress ) ) return {};
+
+    const bool hasSoil =
+        m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
+    const bool hasSgas =
+        m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
+
+    std::vector<RigEclipseResultAddress> addresses;
+    if ( hasSoil ) addresses.emplace_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() );
+    if ( hasSgas ) addresses.emplace_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSgas() );
+    if ( hasSoil && hasSgas ) addresses.emplace_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoilSgas() );
+
+    return addresses;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultCalculator::Dependency> RigPorvSoilSgasResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+{
+    using RiaDefines::ResultCatType;
+
+    if ( resVarAddr.resultName() == RiaResultNames::riPorvSoil() )
+    {
+        return { { RigEclipseResultAddress( ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ), true },
+                 { RigEclipseResultAddress( ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ), true } };
+    }
+
+    if ( resVarAddr.resultName() == RiaResultNames::riPorvSgas() )
+    {
+        return { { RigEclipseResultAddress( ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ), true },
+                 { RigEclipseResultAddress( ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ), true } };
+    }
+
+    return { { RigEclipseResultAddress( ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() ), true },
+             { RigEclipseResultAddress( ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSgas() ), true } };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseResultCalculator::Scope RigPorvSoilSgasResultCalculator::scope() const
+{
+    return Scope::ALL_TIME_STEPS;
+}
+
+static RigEclipseResultCalculatorRegistrar<RigPorvSoilSgasResultCalculator> s_registrar( "RigPorvSoilSgasResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

@@ -17,6 +17,7 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RigCellsWithNncsCalculator.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 
 #include "RiaResultNames.h"
 
@@ -40,6 +41,18 @@ RigCellsWithNncsCalculator::RigCellsWithNncsCalculator( RigCaseCellResultsData& 
 RigCellsWithNncsCalculator::~RigCellsWithNncsCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigCellsWithNncsCalculator::providedResults() const
+{
+    // 1 for cells with NNC and 0 for other cells
+    return {
+        RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaDefines::ResultDataType::INTEGER, RiaResultNames::riNncCells() ) };
+}
+
+static RigEclipseResultCalculatorRegistrar<RigCellsWithNncsCalculator> s_registrar( "RigCellsWithNncsCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

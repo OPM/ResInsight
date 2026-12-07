@@ -23,6 +23,7 @@
 #include "RiaDefines.h"
 #include "RiaPorosityModel.h"
 
+#include "RigEclipseResultCalculator.h"
 #include "RigFormationNames.h"
 #include "RigStatisticsDataCache.h"
 
@@ -226,8 +227,13 @@ private:
     bool mustBeCalculated( size_t scalarResultIndex ) const;
     void setMustBeCalculated( size_t scalarResultIndex );
 
-    bool isResultComputedByResInsight( const QString& resultName, size_t scalarResultIndex ) const;
     bool hasEmptyDataForAnyTimeStep( size_t scalarResultIndex ) const;
+
+    // Creates an entry for a result computed by ResInsight, and flags it as such
+    size_t createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultCalculator::Scope scope );
+    bool   hasDataFor( size_t scalarResultIndex, RigEclipseResultCalculator::Scope scope ) const;
+    void   computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr );
+    void   invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
     void computeSOILForTimeStep( size_t timeStepIndex );
     void computeSgasForTimeStep( size_t timeStepIndex );
@@ -247,14 +253,6 @@ private:
     void   computeCompletionTypeForFrame( std::vector<double>& frameValues, size_t calcTimeStep );
     void   triggerGeneratedPermeabilityCalculations( RimEclipseCase* eclipseCase );
     double darchysValue();
-
-    void computeOilVolumes();
-    void computeMobilePV();
-    void computePorvSoilSgas();
-
-    void computeIndexResults();
-    void computeFaultDistance();
-    void computeNncsCells();
 
     bool   isDataPresent( size_t scalarResultIndex ) const;
     size_t allocatedValueCount( size_t scalarResultIndex ) const;

@@ -18,10 +18,12 @@
 
 #include "RigOilVolumeResultCalculator.h"
 #include "RiaDefines.h"
+#include "RiaPreferencesSystem.h"
 #include "RiaResultNames.h"
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -41,6 +43,37 @@ RigOilVolumeResultCalculator::RigOilVolumeResultCalculator( RigCaseCellResultsDa
 RigOilVolumeResultCalculator::~RigOilVolumeResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigOilVolumeResultCalculator::providedResults() const
+{
+    if ( !RiaPreferencesSystem::current()->isFeatureEnabled( "oil-volume-result" ) ) return {};
+    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) ) )
+        return {};
+
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() ) };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultCalculator::Dependency> RigOilVolumeResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+{
+    return { { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ), true },
+             { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ), true } };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseResultCalculator::Scope RigOilVolumeResultCalculator::scope() const
+{
+    return Scope::ALL_TIME_STEPS;
+}
+
+static RigEclipseResultCalculatorRegistrar<RigOilVolumeResultCalculator> s_registrar( "RigOilVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
