@@ -206,6 +206,7 @@ private:
     friend class RigSgasResultCalculator;
     friend class RigFaultDistanceResultCalculator;
     friend class RigMobilePoreVolumeResultCalculator;
+    friend class RigAquiferNumberResultCalculator;
     friend class RigIndexIjkResultCalculator;
     friend class RigOilVolumeResultCalculator;
     friend class RigCellVolumeResultCalculator;
@@ -247,6 +248,7 @@ private:
 
     void computeOilVolumes();
     void computeMobilePV();
+    void computeAquiferNumber();
     void computePorvSoilSgas();
 
     void computeIndexResults();

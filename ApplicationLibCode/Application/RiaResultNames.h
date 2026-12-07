@@ -71,6 +71,10 @@ QString riPorvSoil();
 QString riPorvSgas();
 QString riPorvSoilSgas();
 
+QString aquifern();
+QString riAquifern();
+QString riAquiferCount();
+
 QString faultReactAssessmentPrefix();
 
 QString completionTypeResultName();

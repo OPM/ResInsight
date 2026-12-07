@@ -7,6 +7,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigFaultDistanceResultCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigSelectedFaultDistanceResultCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigMobilePoreVolumeResultCalculator.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigAquiferNumberResultCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigIndexIjkResultCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigGridQualityResultCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigOilVolumeResultCalculator.cpp

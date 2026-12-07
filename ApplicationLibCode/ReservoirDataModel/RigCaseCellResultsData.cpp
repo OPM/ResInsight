@@ -32,6 +32,7 @@
 
 #include "RigAllanDiagramData.h"
 #include "RigAllanUtil.h"
+#include "RigAquiferNumberResultCalculator.h"
 #include "RigCaseCellResultCalculator.h"
 #include "RigCell.h"
 #include "RigCellVolumeResultCalculator.h"
@@ -1226,6 +1227,20 @@ void RigCaseCellResultsData::createPlaceholderResultEntries()
         }
     }
 
+    // Aquifer number decoded from the AQUIFERN bitmask
+    {
+        if ( hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::aquifern() ) ) )
+        {
+            for ( const auto& name : { RiaResultNames::riAquifern(), RiaResultNames::riAquiferCount() } )
+            {
+                if ( !hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, name ) ) )
+                {
+                    addStaticScalarResult( RiaDefines::ResultCatType::STATIC_NATIVE, name, needsToBeStored, 0, RiaDefines::ResultDataType::INTEGER );
+                }
+            }
+        }
+    }
+
     // I/J/K indexes
     {
         findOrCreateScalarResultIndex( RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( isRadialModel() ) ),
@@ -1701,6 +1716,12 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
               resultName == RiaResultNames::riPorvSoilSgas() )
     {
         computePorvSoilSgas();
+    }
+    else if ( type == RiaDefines::ResultCatType::STATIC_NATIVE &&
+              ( resultName == RiaResultNames::riAquifern() || resultName == RiaResultNames::riAquiferCount() ) )
+    {
+        // Computed after the reader step above, as the reader has no data for these names
+        computeAquiferNumber();
     }
 
     // Allan results
@@ -3059,6 +3080,16 @@ void RigCaseCellResultsData::computeMobilePV()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RigCaseCellResultsData::computeAquiferNumber()
+{
+    RigEclipseResultAddress          addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riAquifern() );
+    RigAquiferNumberResultCalculator calculator( *this );
+    calculator.calculate( addr, 0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RigCaseCellResultsData::setReaderInterface( RifReaderInterface* readerInterface )
 {
     m_readerInterface = readerInterface;
@@ -3195,7 +3226,8 @@ bool RigCaseCellResultsData::isResultComputedByResInsight( const QString& result
 {
     return mustBeCalculated( scalarResultIndex ) || resultName == RiaResultNames::riCellVolumeResultName() ||
            resultName == RiaResultNames::riOilVolumeResultName() || resultName == RiaResultNames::riPorvSoil() ||
-           resultName == RiaResultNames::riPorvSgas() || resultName == RiaResultNames::riPorvSoilSgas();
+           resultName == RiaResultNames::riPorvSgas() || resultName == RiaResultNames::riPorvSoilSgas() ||
+           resultName == RiaResultNames::riAquifern() || resultName == RiaResultNames::riAquiferCount();
 }
 
 //--------------------------------------------------------------------------------------------------

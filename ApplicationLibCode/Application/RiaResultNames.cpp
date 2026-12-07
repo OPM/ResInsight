@@ -115,6 +115,8 @@ bool RiaResultNames::isCategoryResult( const QString& resultName )
     // Nested hybrid grid nesting level is a discrete category result
     if ( resultName.compare( RiaResultNames::refine(), Qt::CaseInsensitive ) == 0 ) return true;
 
+    if ( resultName == RiaResultNames::riAquifern() ) return true;
+
     return false;
 }
 
@@ -350,6 +352,30 @@ QString RiaResultNames::riPorvSgas()
 QString RiaResultNames::riPorvSoilSgas()
 {
     return "riPORV*(SOIL+SGAS)";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiaResultNames::aquifern()
+{
+    return "AQUIFERN";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiaResultNames::riAquifern()
+{
+    return "riAQUIFERN";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiaResultNames::riAquiferCount()
+{
+    return "riAQUIFERCOUNT";
 }
 
 //--------------------------------------------------------------------------------------------------
