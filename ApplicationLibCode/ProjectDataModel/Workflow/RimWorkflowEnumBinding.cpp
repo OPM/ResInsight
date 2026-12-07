@@ -34,6 +34,9 @@ RimWorkflowEnumBinding::RimWorkflowEnumBinding()
     CAF_PDM_InitFieldNoDefault( &m_choices, "Choices", "Choices" );
     m_choices.uiCapability()->setUiHidden( true );
 
+    CAF_PDM_InitField( &m_nullable, "Nullable", false, "Nullable" );
+    m_nullable.uiCapability()->setUiHidden( true );
+
     CAF_PDM_InitFieldNoDefault( &m_value, "Value", "Value" );
 }
 
@@ -46,8 +49,17 @@ void RimWorkflowEnumBinding::applySchema( const QJsonObject& fieldSchema )
 
     m_choices = QString::fromUtf8( QJsonDocument( fieldSchema.value( "enum" ).toArray() ).toJson( QJsonDocument::Compact ) );
 
+    m_nullable = fieldSchema.value( "nullable" ).toBool();
+
     const QJsonValue value = fieldSchema.value( "default" );
     m_value                = hasValue() ? RimWorkflowSchemaTools::textFromLiteral( value ) : QString();
+
+    // Only an entered None is a value; a model default of None leaves the field unset
+    if ( value.isNull() && fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool() )
+    {
+        m_value = RimWorkflowSchemaTools::textFromLiteral( QJsonValue::Null );
+        setHasValue( true );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -62,8 +74,17 @@ QJsonValue RimWorkflowEnumBinding::toJsonValue() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimWorkflowEnumBinding::isExplicitNull() const
+{
+    return hasValue() && !m_value().isEmpty() && toJsonValue().isNull();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RimWorkflowEnumBinding::displayValue() const
 {
+    if ( isExplicitNull() ) return "None";
     const QJsonValue value = toJsonValue();
     return value.isNull() ? "(not set)" : choiceLabel( value );
 }
@@ -93,7 +114,8 @@ QString RimWorkflowEnumBinding::choiceLabel( const QJsonValue& choice )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// A value that is not a choice, e.g. from input.yaml, is kept as an option so it is not changed silently
+/// A value that is not a choice, e.g. from input.yaml, is kept as an option so it is not changed
+/// silently. A field that is not required can be cleared, and an Optional field can be set to None.
 //--------------------------------------------------------------------------------------------------
 QList<caf::PdmOptionItemInfo> RimWorkflowEnumBinding::calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions )
 {
@@ -101,7 +123,9 @@ QList<caf::PdmOptionItemInfo> RimWorkflowEnumBinding::calculateValueOptions( con
     if ( fieldNeedingOptions != &m_value ) return options;
 
     const QJsonValue value = toJsonValue();
-    if ( value.isNull() ) options.push_back( caf::PdmOptionItemInfo( "(not set)", QString() ) );
+    if ( !m_required() || ( value.isNull() && !isExplicitNull() ) ) options.push_back( caf::PdmOptionItemInfo( "(not set)", QString() ) );
+    if ( m_nullable() || isExplicitNull() )
+        options.push_back( caf::PdmOptionItemInfo( "None", RimWorkflowSchemaTools::textFromLiteral( QJsonValue::Null ) ) );
 
     const QJsonArray choices = this->choices();
     if ( !value.isNull() && !choices.contains( value ) )

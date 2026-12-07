@@ -477,9 +477,9 @@ TEST( RimWorkflowJobSync, enumFieldsAreSelectedFromChoices )
             texts.append( option.optionUiText() );
         return texts;
     };
-    EXPECT_EQ( QStringList( { "1", "2" } ), optionTexts( input.items()[1] ) );
-    EXPECT_EQ( QStringList( { "NOT_A_CHOICE (not a choice)", "STATIC_NATIVE", "GENERATED" } ), optionTexts( input.items()[0] ) );
-    EXPECT_EQ( QStringList( { "(not set)", "x", "y" } ), optionTexts( input.items()[3] ) );
+    EXPECT_EQ( QStringList( { "(not set)", "1", "2" } ), optionTexts( input.items()[1] ) );
+    EXPECT_EQ( QStringList( { "(not set)", "NOT_A_CHOICE (not a choice)", "STATIC_NATIVE", "GENERATED" } ), optionTexts( input.items()[0] ) );
+    EXPECT_EQ( QStringList( { "(not set)", "None", "x", "y" } ), optionTexts( input.items()[3] ) );
 
     // A selected choice is stored
     caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[0]->valueField()->uiCapability(), QString( "GENERATED" ) );
@@ -491,7 +491,37 @@ TEST( RimWorkflowJobSync, enumFieldsAreSelectedFromChoices )
     read.buildFromSchema( fields );
     readThroughProjectFile( input, read );
     EXPECT_EQ( edited, read.jsonValues() );
-    EXPECT_EQ( QStringList( { "STATIC_NATIVE", "GENERATED" } ), optionTexts( read.items()[0] ) );
+    EXPECT_EQ( QStringList( { "(not set)", "STATIC_NATIVE", "GENERATED" } ), optionTexts( read.items()[0] ) );
+
+    // A required field can only be cleared while it is not set
+    QJsonObject required = fieldSchema( "level" );
+    required["required"] = true;
+    RimWorkflowTaskInput requiredInput;
+    requiredInput.buildFromSchema( QJsonArray{ required } );
+    EXPECT_EQ( QStringList( { "(not set)", "1", "2" } ), optionTexts( requiredInput.items()[0] ) );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( requiredInput.items()[0]->valueField()->uiCapability(), QString( "1" ) );
+    EXPECT_EQ( QStringList( { "1", "2" } ), optionTexts( requiredInput.items()[0] ) );
+
+    // An optional field can be cleared, or set to None
+    QMap<QString, QJsonValue> detached;
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[3]->valueField()->uiCapability(), QString() );
+    EXPECT_FALSE( read.jsonValues().contains( "optional_mode" ) );
+    read.syncFromSchema( fields, detached );
+    EXPECT_FALSE( read.jsonValues().contains( "optional_mode" ) );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[3]->valueField()->uiCapability(), QString( "null" ) );
+    read.syncFromSchema( fields, detached );
+    EXPECT_EQ( QJsonValue( QJsonValue::Null ), read.jsonValues().value( "optional_mode" ) );
+    EXPECT_TRUE( read.jsonValues().contains( "optional_mode" ) );
+    EXPECT_EQ( "None", read.items()[3]->displayValue() );
+
+    // A None in input.yaml is kept, also when the model default is not None
+    const QJsonObject withDefault{
+        { "properties", QJsonObject{ { "mode", QJsonObject{ { "enum", QJsonArray{ "x", "y" } }, { "default", "x" } } } } } };
+    RimWorkflowTaskInput fromYaml;
+    fromYaml.buildFromSchema(
+        QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "mode", withDefault, {}, QJsonObject{ { "mode", QJsonValue::Null } } ) } );
+    EXPECT_EQ( QJsonObject( { { "mode", QJsonValue::Null } } ), fromYaml.jsonValues() );
 }
 
 //--------------------------------------------------------------------------------------------------
