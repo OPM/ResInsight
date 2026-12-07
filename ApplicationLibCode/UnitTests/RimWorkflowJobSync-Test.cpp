@@ -417,10 +417,10 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
     copy.copyValuesFrom( input );
     EXPECT_EQ( expected, copy.jsonValues() );
 
-    // Rows without a key are kept, but not part of the value; a removed row is
+    // Rows added without a key are kept, but not part of the value; a removed row is
     auto* binding = dynamic_cast<RimWorkflowDictBinding*>( input.items()[1] );
     ASSERT_TRUE( binding );
-    binding->addEntry( QString(), 5 );
+    binding->addEntryByUi()->setValue( 5 );
     input.syncFromSchema( QJsonArray{ fieldSchema( "paths" ), fieldSchema( "counts" ) }, detached );
     EXPECT_EQ( 3u, binding->entries().size() );
     EXPECT_EQ( expected, input.jsonValues() );
@@ -460,11 +460,16 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
     duplicateBinding->removeEntryByUi( duplicateBinding->entries()[0] );
     EXPECT_FALSE( duplicateBinding->entries()[0]->isDuplicateKey() );
 
-    // Integer values are only read from integral numbers within the range of int
+    // Integer values are only read from integral numbers within the range of a 64-bit integer
     RimWorkflowDictEntry entry;
     entry.setValueType( "integer" );
-    for ( const auto& [value, expectedInt] :
-          std::vector<std::pair<QJsonValue, int>>{ { 2.0, 2 }, { " 7 ", 7 }, { 2.5, 0 }, { 1e12, 0 }, { "a", 0 } } )
+    for ( const auto& [value, expectedInt] : std::vector<std::pair<QJsonValue, qint64>>{ { 2.0, 2 },
+                                                                                         { " 7 ", 7 },
+                                                                                         { 2.5, 0 },
+                                                                                         { 1e12, 1000000000000 },
+                                                                                         { " 9007199254740993 ", 9007199254740993 },
+                                                                                         { 1e30, 0 },
+                                                                                         { "a", 0 } } )
     {
         entry.setValue( value );
         EXPECT_EQ( QJsonValue( expectedInt ), entry.value() );
@@ -512,7 +517,7 @@ TEST( RimWorkflowJobSync, emptyDictFieldsAndTheModelDefault )
     EXPECT_EQ( QJsonValue( QJsonObject() ), input.jsonValues().value( "with_default" ) );
 
     // A row without a key leaves the field unset until a key is entered, and survives a sync
-    noDefault->addEntry( QString(), 5 );
+    noDefault->addEntryByUi()->setValue( 5 );
     noDefault->removeEntryByUi( noDefault->addEntry( "tmp", 1 ) );
     EXPECT_EQ( 1u, noDefault->entries().size() );
     EXPECT_FALSE( input.jsonValues().contains( "no_default" ) );
@@ -520,6 +525,118 @@ TEST( RimWorkflowJobSync, emptyDictFieldsAndTheModelDefault )
     input.syncFromSchema( QJsonArray{ fieldSchema( "with_default" ), fieldSchema( "no_default" ) }, detached );
     EXPECT_EQ( 1u, noDefault->entries().size() );
     EXPECT_FALSE( input.jsonValues().contains( "no_default" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, dictValuesFromInputYamlAreKeptExactly )
+{
+    const QJsonObject inputSchema{
+        { "properties",
+          QJsonObject{ { "paths",
+                         QJsonObject{ { "type", "object" },
+                                      { "additionalProperties", QJsonObject{ { "type", "string" }, { "format", "path" } } } } },
+                       { "counts", QJsonObject{ { "type", "object" }, { "additionalProperties", QJsonObject{ { "type", "integer" } } } } } } } };
+
+    // An empty key is a key, and integers outside the range of int are kept
+    const QJsonObject configValues = QJsonDocument::fromJson( R"({"paths": {"": "file.roff", "grid": "grid.roff"},
+                                                                  "counts": {"big": 2147483648, "huge": 9007199254740993}})" )
+                                         .object();
+    ASSERT_EQ( QJsonValue( qint64( 9007199254740993 ) ), configValues.value( "counts" ).toObject().value( "huge" ) );
+    auto fields = [&]()
+    {
+        return QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "paths", inputSchema, {}, configValues ),
+                           RimWorkflowSchemaTools::configFieldSchema( "counts", inputSchema, {}, configValues ) };
+    };
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( fields() );
+    EXPECT_EQ( configValues, input.jsonValues() );
+    EXPECT_EQ( configValues, input.literalValues() );
+
+    QMap<QString, QJsonValue> detached;
+    input.syncFromSchema( fields(), detached );
+    EXPECT_EQ( configValues, input.jsonValues() );
+
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( fields() );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( configValues, read.jsonValues() );
+    read.syncFromSchema( fields(), detached );
+    EXPECT_EQ( configValues, read.jsonValues() );
+
+    // A row added in the table is part of the value when a key is entered, also an empty key
+    auto* binding = dynamic_cast<RimWorkflowDictBinding*>( input.items()[0] );
+    ASSERT_TRUE( binding );
+    auto* added = binding->addEntryByUi();
+    added->setValue( "other.roff" );
+    EXPECT_FALSE( added->isDuplicateKey() );
+    EXPECT_EQ( configValues, input.jsonValues() );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( added->findField( "Key" )->uiCapability(), QString( "other" ) );
+    EXPECT_TRUE( added->isKeyEntered() );
+    EXPECT_EQ( QJsonValue( "other.roff" ), input.jsonValues().value( "paths" ).toObject().value( "other" ) );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( added->findField( "Key" )->uiCapability(), QString() );
+    EXPECT_TRUE( added->isDuplicateKey() );
+    EXPECT_EQ( QJsonValue( "other.roff" ), input.jsonValues().value( "paths" ).toObject().value( "" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, nullableDictNoneIsKept )
+{
+    const QJsonObject dict{ { "type", "object" }, { "additionalProperties", QJsonObject{ { "type", "string" } } } };
+    const QJsonObject inputSchema{ { "properties",
+                                     QJsonObject{ { "names",
+                                                    QJsonObject{ { "anyOf", QJsonArray{ dict, QJsonObject{ { "type", "null" } } } },
+                                                                 { "default", QJsonObject{ { "a", "b" } } } } } } } };
+    const QJsonObject none{ { "names", QJsonValue::Null } };
+    auto              fields = [&]( const QJsonObject& configValues )
+    { return QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "names", inputSchema, {}, configValues ) }; };
+    EXPECT_TRUE( fields( {} )[0].toObject().value( "nullable" ).toBool() );
+    EXPECT_EQ( RimWorkflowDictBinding::classKeywordStatic(), RimWorkflowTaskInput::bindingClassKeyword( fields( {} )[0].toObject() ) );
+
+    // A None in input.yaml is kept, also when the model default is not None
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( fields( none ) );
+    EXPECT_EQ( none, input.jsonValues() );
+    EXPECT_EQ( none, input.literalValues() );
+    EXPECT_EQ( "None", input.items()[0]->displayValue() );
+
+    // ... through a sync with the model default, the project file and a removal and return of the field
+    QMap<QString, QJsonValue> detached;
+    input.syncFromSchema( fields( {} ), detached );
+    EXPECT_EQ( none, input.jsonValues() );
+
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( fields( {} ) );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( none, read.jsonValues() );
+
+    read.syncFromSchema( QJsonArray{}, detached );
+    read.syncFromSchema( fields( {} ), detached );
+    EXPECT_EQ( none, read.jsonValues() );
+    EXPECT_TRUE( detached.isEmpty() );
+
+    // A model default of None is not a value
+    const QJsonObject    noneDefault{ { "properties",
+                                        QJsonObject{ { "names",
+                                                       QJsonObject{ { "anyOf", QJsonArray{ dict, QJsonObject{ { "type", "null" } } } },
+                                                                    { "default", QJsonValue::Null } } } } } };
+    RimWorkflowTaskInput modelNone;
+    modelNone.buildFromSchema( QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "names", noneDefault, {}, {} ) } );
+    EXPECT_TRUE( modelNone.jsonValues().isEmpty() );
+
+    // Clearing None gives the rows, and editing the rows clears None
+    auto* binding = dynamic_cast<RimWorkflowDictBinding*>( input.items()[0] );
+    ASSERT_TRUE( binding );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( binding->findField( "IsNone" )->uiCapability(), false );
+    EXPECT_EQ( QJsonValue( QJsonObject() ), input.jsonValues().value( "names" ) );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( binding->findField( "IsNone" )->uiCapability(), true );
+    EXPECT_EQ( none, input.jsonValues() );
+    binding->addEntry( "x", "y" );
+    binding->removeEntryByUi( binding->addEntryByUi() );
+    EXPECT_EQ( QJsonValue( QJsonObject{ { "x", "y" } } ), input.jsonValues().value( "names" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -714,6 +831,52 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
     EXPECT_EQ( QJsonValue( QJsonArray{ "b" } ), singleTexts.jsonValues().value( "tags" ) );
     EXPECT_EQ( QJsonValue( QJsonArray{ 2 } ), singleTexts.jsonValues().value( "levels" ) );
     EXPECT_EQ( QJsonValue( "not a choice" ), singleTexts.jsonValues().value( "other" ) );
+    EXPECT_EQ( "not a choice", singleTexts.items()[2]->displayValue() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, nullableEnumListNoneIsKept )
+{
+    const QJsonObject list{ { "type", "array" }, { "items", QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "a", "b" } } } } };
+    const QJsonObject inputSchema{ { "properties",
+                                     QJsonObject{ { "tags",
+                                                    QJsonObject{ { "anyOf", QJsonArray{ list, QJsonObject{ { "type", "null" } } } },
+                                                                 { "default", QJsonArray{ "a" } } } } } } };
+    const QJsonObject none{ { "tags", QJsonValue::Null } };
+    auto              fields = [&]( const QJsonObject& configValues )
+    { return QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "tags", inputSchema, {}, configValues ) }; };
+    EXPECT_TRUE( fields( {} )[0].toObject().value( "nullable" ).toBool() );
+    EXPECT_EQ( RimWorkflowEnumListBinding::classKeywordStatic(), RimWorkflowTaskInput::bindingClassKeyword( fields( {} )[0].toObject() ) );
+
+    // A None in input.yaml is kept, also when the model default is not None
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( fields( none ) );
+    EXPECT_EQ( none, input.jsonValues() );
+    EXPECT_EQ( none, input.literalValues() );
+    EXPECT_EQ( "None", input.items()[0]->displayValue() );
+
+    // ... through a sync with the model default, the project file and a removal and return of the field
+    QMap<QString, QJsonValue> detached;
+    input.syncFromSchema( fields( {} ), detached );
+    EXPECT_EQ( none, input.jsonValues() );
+
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( fields( {} ) );
+    readThroughProjectFile( input, read );
+    EXPECT_EQ( none, read.jsonValues() );
+    EXPECT_EQ( none, read.literalValues() );
+
+    read.syncFromSchema( QJsonArray{}, detached );
+    read.syncFromSchema( fields( {} ), detached );
+    EXPECT_EQ( none, read.jsonValues() );
+    EXPECT_TRUE( detached.isEmpty() );
+
+    // Selecting values clears None, and clearing None without a selection leaves the field unset
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( read.items()[0]->valueField()->uiCapability(), QStringList( { "b" } ) );
+    EXPECT_EQ( QJsonValue( QJsonArray{ "b" } ), read.jsonValues().value( "tags" ) );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[0]->findField( "IsNone" )->uiCapability(), false );
+    EXPECT_TRUE( input.jsonValues().isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -770,6 +933,28 @@ TEST( RimWorkflowJobSync, legacyBindingValuesAreKept )
     optionalRemoved.syncFromSchema( optionalFields, detached );
     EXPECT_EQ( explicitNone, optionalRemoved.jsonValues() );
     EXPECT_TRUE( detached.isEmpty() );
+
+    // A legacy binding that is not set stays unset, also when the new field has a default
+    const QJsonArray unsetLegacy{ QJsonObject{ { "name", "mode" }, { "type", "string" } },
+                                  QJsonObject{ { "name", "levels" }, { "type", "array" } } };
+    const QJsonArray withDefaults{ QJsonObject{ { "name", "mode" }, { "type", "string" }, { "enum", QJsonArray{ "a", "b" } }, { "default", "a" } },
+                                   QJsonObject{ { "name", "levels" },
+                                                { "type", "array" },
+                                                { "item_enum", QJsonArray{ 1, 2 } },
+                                                { "default", QJsonArray{ 1 } } } };
+
+    RimWorkflowTaskInput unsetInput;
+    unsetInput.buildFromSchema( unsetLegacy );
+    ASSERT_TRUE( unsetInput.jsonValues().isEmpty() );
+    unsetInput.syncFromSchema( withDefaults, detached );
+    EXPECT_TRUE( unsetInput.jsonValues().isEmpty() );
+    EXPECT_EQ( RimWorkflowEnumBinding::classKeywordStatic(), unsetInput.items()[0]->classKeyword() );
+    EXPECT_EQ( RimWorkflowEnumListBinding::classKeywordStatic(), unsetInput.items()[1]->classKeyword() );
+
+    // A field without a legacy binding gets the default
+    RimWorkflowTaskInput newInput;
+    newInput.syncFromSchema( withDefaults, detached );
+    EXPECT_EQ( ( QJsonObject{ { "mode", "a" }, { "levels", QJsonArray{ 1 } } } ), newInput.jsonValues() );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -27,6 +27,8 @@
 //==================================================================================================
 /// A key and value of a dict config field, shown as a row in the table of RimWorkflowDictBinding.
 /// The value type is one of the types of RimWorkflowSchemaTools::dictValueType.
+/// A row added in the table is not part of the value until a key is entered, while an empty key
+/// of a row from a value (e.g. input.yaml) or with an entered key is a key.
 //==================================================================================================
 class RimWorkflowDictEntry : public caf::PdmObject
 {
@@ -37,6 +39,9 @@ public:
 
     QString key() const;
     void    setKey( const QString& key );
+
+    bool isKeyEntered() const;
+    void setKeyEntered( bool isEntered );
 
     QString valueType() const;
     void    setValueType( const QString& valueType );
@@ -57,10 +62,11 @@ private:
 
 private:
     caf::PdmField<QString>       m_key;
+    caf::PdmField<bool>          m_isKeyEntered;
     caf::PdmField<QString>       m_valueType;
     caf::PdmField<QString>       m_stringValue;
     caf::PdmField<caf::FilePath> m_pathValue;
-    caf::PdmField<int>           m_intValue;
+    caf::PdmField<qint64>        m_intValue;
     caf::PdmField<double>        m_doubleValue;
     caf::PdmField<bool>          m_boolValue;
     caf::PdmField<bool>          m_remove;

@@ -24,7 +24,7 @@
 
 //==================================================================================================
 /// A list of Enum or Literal values (e.g. `list[Literal["a", "b"]]`), selected with check boxes.
-/// The selected values are listed in the order of the choices.
+/// The selected values are listed in the order of the choices. An Optional list can be set to None.
 //==================================================================================================
 class RimWorkflowEnumListBinding : public RimWorkflowFieldBinding
 {
@@ -35,9 +35,11 @@ public:
 
     void       applySchema( const QJsonObject& fieldSchema ) override;
     QJsonValue toJsonValue() const override;
+    bool       isExplicitNull() const override;
     QString    displayValue() const override;
 
     caf::PdmFieldHandle* valueField() override;
+    void                 appendUiItems( caf::PdmUiOrdering& uiOrdering ) override;
 
     QJsonArray choices() const;
 
@@ -53,6 +55,8 @@ private:
 
 private:
     caf::PdmField<QString>              m_choices;
+    caf::PdmField<bool>                 m_nullable;
+    caf::PdmField<bool>                 m_isNone;
     caf::PdmField<QString>              m_value;
     caf::PdmField<std::vector<QString>> m_selection;
 };

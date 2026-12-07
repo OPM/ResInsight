@@ -337,11 +337,11 @@ unrecognised falls through to the string binding.
 | `pathlib.Path` / `pydantic.FilePath` / `pydantic.NewPath`        | `type: string`, `format: path` / `file-path` | `RimWorkflowFilePathBinding` | `PdmField<caf::FilePath>` (file mode) | Text field + `[Browse…]` (file dialog)   |
 | `pydantic.DirectoryPath`                                         | `type: string`, `format: directory-path` | `RimWorkflowFilePathBinding` | `PdmField<caf::FilePath>` (dir mode)  | Text field + `[Browse…]` (folder dialog) |
 | `Literal[...]` / `Enum` / `IntEnum` (also `Optional[...]`)            | `enum` (choices from `enum` / `const`) | `RimWorkflowEnumBinding`     | `PdmField<QString>` (literal text)  | Combo box of the choices; `(not set)` clears a field that is not required, `None` is offered for `Optional[...]`, a value outside the choices is kept and marked `(not a choice)`; strings are quoted when the choices mix strings and numbers |
-| `list[Literal[...]]` / `list[Enum]` (items not `Optional`)           | `type: array`, `item_enum`            | `RimWorkflowEnumListBinding` | `PdmField<std::vector<QString>>` (IO off) + JSON text | Check box list (`PdmUiTreeSelectionEditor`); selected values follow the order of the choices; a single number or choice in `input.yaml` is read as a list of one value |
+| `list[Literal[...]]` / `list[Enum]` (items not `Optional`)           | `type: array`, `item_enum`            | `RimWorkflowEnumListBinding` | `PdmField<std::vector<QString>>` (IO off) + JSON text | Check box list (`PdmUiTreeSelectionEditor`); selected values follow the order of the choices; a single number or choice in `input.yaml` is read as a list of one value; an `Optional` list has a `None` check box |
 | `bool`                                                           | `type: boolean`                       | `RimWorkflowBoolBinding`     | `PdmField<bool>`                    | Checkbox                                 |
 | `int`                                                            | `type: integer`                       | `RimWorkflowIntBinding`      | `PdmField<int>`                     | Spinbox                                  |
 | `float`                                                          | `type: number`                        | `RimWorkflowFloatBinding`    | `PdmField<double>`                  | Decimal text field                       |
-| `dict[str, T]`, `T` = `str` / `Path` / `int` / `float` / `bool`  | `type: object`, `dict_value_type`     | `RimWorkflowDictBinding`     | `PdmChildArrayField<RimWorkflowDictEntry*>` | Table of keys and values, Add Entry / Remove buttons |
+| `dict[str, T]`, `T` = `str` / `Path` / `int` / `float` / `bool`  | `type: object`, `dict_value_type`     | `RimWorkflowDictBinding`     | `PdmChildArrayField<RimWorkflowDictEntry*>` | Table of keys and values, Add Entry / Remove buttons; an `Optional` dict has a `None` check box |
 | `str` (or anything unrecognised)                                 | `type: string`                        | `RimWorkflowStringBinding`   | `PdmField<QString>`                 | Plain text field                         |
 
 \*`format` extraction goes through `pydantic.TypeAdapter(field).json_schema()`
@@ -356,12 +356,16 @@ flips between file-open and folder-pick dialogs based on the schema's format.
 
 `dict_value_type` is `string`, `path`, `directory-path`, `integer`, `number`
 or `boolean`. Dicts of models (e.g. `dict[str, WellPath]`) and of optional
-values are not configurable and stay connectable ports. Rows without a key
-are kept in the table but left out of the value. Duplicate keys are shown in
-red, and the last row with the key is used. A dict that is not required is
-unset while no row has a key, so the model default is used. When the model
+values are not configurable and stay connectable ports. Integer values are
+64-bit. Rows added in the table are kept but left out of the value until a key
+is entered; an empty key from `input.yaml`, or one entered in the table, is a
+key. Duplicate keys are shown in red, and the last row with the key is used. A
+dict that is not required is unset while no row has a key, so the model
+default is used. When the model
 default has entries (`dict_default_has_entries`), an empty table is an empty
-dict instead.
+dict instead. A `None` entered for an `Optional` dict or list of choices
+(`nullable`) is kept, also when the model default is not `None`; editing the
+rows or the selection clears it.
 
 ## Pre-filling from `input.yaml`
 

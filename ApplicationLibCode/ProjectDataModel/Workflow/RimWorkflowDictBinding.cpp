@@ -19,6 +19,7 @@
 #include "RimWorkflowDictBinding.h"
 
 #include "RimWorkflowDictEntry.h"
+#include "RimWorkflowSchemaTools.h"
 
 #include "cafPdmPointer.h"
 #include "cafPdmUiOrdering.h"
@@ -43,6 +44,11 @@ RimWorkflowDictBinding::RimWorkflowDictBinding()
     CAF_PDM_InitField( &m_defaultHasEntries, "DefaultHasEntries", false, "Default Has Entries" );
     m_defaultHasEntries.uiCapability()->setUiHidden( true );
 
+    CAF_PDM_InitField( &m_nullable, "Nullable", false, "Nullable" );
+    m_nullable.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitField( &m_isNone, "IsNone", false, "None" );
+
     CAF_PDM_InitFieldNoDefault( &m_entries, "Entries", "Entries" );
     m_entries.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );
     m_entries.uiCapability()->setUiTreeChildrenHidden( true );
@@ -56,13 +62,20 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
     const QString    valueType = fieldSchema.value( "dict_value_type" ).toString( "string" );
     const QJsonValue value     = fieldSchema.value( "default" );
 
-    // Keep the rows, including rows without a key, when the value is unchanged
-    const bool valueUnchanged = ( value.isUndefined() && !hasValue() ) || value == toJsonValue();
+    // Only an entered None is a value; a model default of None leaves the field unset
+    const bool isNone = value.isNull() && fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
+
+    // Keep the rows, including rows without a key and the rows of a None, when the value is unchanged
+    const bool valueUnchanged = isNone ? isExplicitNull()
+                                       : ( ( value.isUndefined() && !hasValue() ) || ( value == toJsonValue() && !isExplicitNull() ) );
     const bool keepEntries    = valueType == m_valueType() && valueUnchanged;
 
     RimWorkflowFieldBinding::applySchema( fieldSchema );
     m_valueType         = valueType;
     m_defaultHasEntries = fieldSchema.value( "dict_default_has_entries" ).toBool();
+    m_nullable          = fieldSchema.value( "nullable" ).toBool();
+    m_isNone            = isNone;
+    if ( isNone ) setHasValue( true );
 
     if ( keepEntries ) return;
 
@@ -74,16 +87,17 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Rows without a key are not part of the value, and the last row of a duplicate key is used
+/// Rows added in the table without an entered key are not part of the value, and the last row of a
+/// duplicate key is used
 //--------------------------------------------------------------------------------------------------
 QJsonValue RimWorkflowDictBinding::toJsonValue() const
 {
-    if ( !hasValue() ) return QJsonValue::Null;
+    if ( !hasValue() || m_isNone() ) return QJsonValue::Null;
 
     QJsonObject values;
     for ( const RimWorkflowDictEntry* entry : m_entries.childrenByType() )
     {
-        if ( !entry->key().isEmpty() ) values.insert( entry->key(), entry->value() );
+        if ( entry->isKeyEntered() ) values.insert( entry->key(), entry->value() );
     }
     return values;
 }
@@ -91,8 +105,17 @@ QJsonValue RimWorkflowDictBinding::toJsonValue() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictBinding::isExplicitNull() const
+{
+    return hasValue() && m_isNone();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RimWorkflowDictBinding::displayValue() const
 {
+    if ( isExplicitNull() ) return "None";
     const QJsonValue value = toJsonValue();
     if ( !value.isObject() ) return "(not set)";
     return QString::fromUtf8( QJsonDocument( value.toObject() ).toJson( QJsonDocument::Compact ) );
@@ -111,6 +134,11 @@ caf::PdmFieldHandle* RimWorkflowDictBinding::valueField()
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::appendUiItems( caf::PdmUiOrdering& uiOrdering )
 {
+    if ( m_nullable() || m_isNone() )
+    {
+        m_isNone.uiCapability()->setUiName( QString( "%1 is None" ).arg( fieldName() ) );
+        uiOrdering.add( &m_isNone );
+    }
     RimWorkflowFieldBinding::appendUiItems( uiOrdering );
     caf::PdmPointer<RimWorkflowDictBinding> self( this );
     uiOrdering.addNewButton( QString( "Add Entry to %1" ).arg( fieldName() ),
@@ -152,12 +180,22 @@ void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The row is not part of the value until a key is entered
+//--------------------------------------------------------------------------------------------------
+RimWorkflowDictEntry* RimWorkflowDictBinding::addEntryByUi()
+{
+    auto* entry = addEntry( QString(), QJsonValue() );
+    entry->setKeyEntered( false );
+    notifyEntriesChangedByUi();
+    return entry;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowDictBinding::addEntryByUi()
+void RimWorkflowDictBinding::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
-    addEntry( QString(), QJsonValue() );
-    notifyEntriesChangedByUi();
+    if ( changedField == &m_isNone ) notifyValueChangedByUi( m_isNone() || entriesAreValue() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -169,17 +207,27 @@ void RimWorkflowDictBinding::childFieldChangedByUi( const caf::PdmFieldHandle* c
 }
 
 //--------------------------------------------------------------------------------------------------
-/// A field that is not required is unset while no row has a key, so the model default is used.
-/// When the model default has entries, an empty table is an empty dict instead.
+/// A field that is not required is unset while no row has an entered key, so the model default is
+/// used. When the model default has entries, an empty table is an empty dict instead.
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictBinding::entriesAreValue() const
+{
+    const auto entries = m_entries.childrenByType();
+    return m_required() || m_defaultHasEntries() ||
+           std::any_of( entries.begin(), entries.end(), []( const RimWorkflowDictEntry* e ) { return e->isKeyEntered(); } );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Editing the rows clears a None
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::notifyEntriesChangedByUi()
 {
     updateDuplicateKeys();
 
-    const auto entries = m_entries.childrenByType();
-    const bool hasKey  = std::any_of( entries.begin(), entries.end(), []( const RimWorkflowDictEntry* e ) { return !e->key().isEmpty(); } );
-    notifyValueChangedByUi( m_required() || m_defaultHasEntries() || hasKey );
+    m_isNone = false;
+    notifyValueChangedByUi( entriesAreValue() );
     m_entries.uiCapability()->updateConnectedEditors();
+    m_isNone.uiCapability()->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -197,8 +245,10 @@ void RimWorkflowDictBinding::updateDuplicateKeys()
 {
     QMap<QString, int> keyCounts;
     for ( const RimWorkflowDictEntry* entry : m_entries.childrenByType() )
-        keyCounts[entry->key()]++;
+    {
+        if ( entry->isKeyEntered() ) keyCounts[entry->key()]++;
+    }
 
     for ( RimWorkflowDictEntry* entry : m_entries.childrenByType() )
-        entry->setDuplicateKey( !entry->key().isEmpty() && keyCounts.value( entry->key() ) > 1 );
+        entry->setDuplicateKey( entry->isKeyEntered() && keyCounts.value( entry->key() ) > 1 );
 }

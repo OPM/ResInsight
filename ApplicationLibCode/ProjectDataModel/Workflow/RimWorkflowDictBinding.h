@@ -25,7 +25,8 @@
 class RimWorkflowDictEntry;
 
 //==================================================================================================
-/// A dict config field with plain values, e.g. dict[str, Path], edited as a table of keys and values
+/// A dict config field with plain values, e.g. dict[str, Path], edited as a table of keys and values.
+/// An Optional dict can be set to None, which keeps the rows until None is cleared.
 //==================================================================================================
 class RimWorkflowDictBinding : public RimWorkflowFieldBinding
 {
@@ -36,6 +37,7 @@ public:
 
     void       applySchema( const QJsonObject& fieldSchema ) override;
     QJsonValue toJsonValue() const override;
+    bool       isExplicitNull() const override;
     QString    displayValue() const override;
 
     caf::PdmFieldHandle* valueField() override;
@@ -43,19 +45,23 @@ public:
 
     std::vector<RimWorkflowDictEntry*> entries() const;
     RimWorkflowDictEntry*              addEntry( const QString& key, const QJsonValue& value );
+    RimWorkflowDictEntry*              addEntryByUi();
     void                               removeEntryByUi( RimWorkflowDictEntry* entry );
 
 protected:
+    void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     void childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField ) override;
     void initAfterRead() override;
 
 private:
-    void addEntryByUi();
+    bool entriesAreValue() const;
     void updateDuplicateKeys();
     void notifyEntriesChangedByUi();
 
 private:
     caf::PdmField<QString>                         m_valueType;
     caf::PdmField<bool>                            m_defaultHasEntries;
+    caf::PdmField<bool>                            m_nullable;
+    caf::PdmField<bool>                            m_isNone;
     caf::PdmChildArrayField<RimWorkflowDictEntry*> m_entries;
 };
