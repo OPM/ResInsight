@@ -475,14 +475,12 @@ size_t RimWellEventTimeline::eventCount() const
 //--------------------------------------------------------------------------------------------------
 std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 {
-    // Store the timestamp for later use in schedule generation
-    m_lastAppliedTimestamp = date;
-
     // Get events up to the specified date (already sorted by date)
     std::vector<RimWellEvent*> eventsToApply = getEventsUpToDate( date );
 
     if ( eventsToApply.empty() )
     {
+        m_lastAppliedTimestamp = date;
         return {}; // Nothing to apply is not an error
     }
 
@@ -493,8 +491,8 @@ std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QD
         return std::unexpected( QString( "The event timeline has no well path collection." ) );
     }
 
-    bool    anyEventApplied = false;
-    QString firstFailure;
+    bool        anyEventApplied = false;
+    QStringList failures;
 
     // Apply each event based on its type
     for ( RimWellEvent* event : eventsToApply )
@@ -503,7 +501,7 @@ std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QD
         if ( !result )
         {
             RiaLogging::warning( result.error().toStdString() );
-            if ( firstFailure.isEmpty() ) firstFailure = result.error();
+            failures.push_back( result.error() );
         }
         else if ( result.value() )
         {
@@ -518,13 +516,14 @@ std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QD
         RimProject::current()->scheduleCreateDisplayModelAndRedrawAllViews();
     }
 
-    // Events that are not applicable (e.g. production data keywords) are valid input. Only report an error
-    // if events failed and nothing could be applied.
-    if ( !anyEventApplied && !firstFailure.isEmpty() )
+    // Events that are not applicable (e.g. production data keywords) are valid input and are not failures.
+    if ( !failures.isEmpty() )
     {
-        return std::unexpected( firstFailure );
+        return std::unexpected( failures.join( "\n" ) );
     }
 
+    // Store the timestamp for later use in schedule generation, only when all events were handled
+    m_lastAppliedTimestamp = date;
     return {};
 }
 
@@ -545,22 +544,30 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
             return false;
     }
 
+    const QString date     = event->eventDate().date().toString( Qt::ISODate );
+    const QString typeText = caf::AppEnum<RimWellEvent::EventType>::text( event->eventType() );
+
     // Find the well path by name
     RimWellPath* wellPath = wellPathCollection->wellPathByName( event->wellName() );
     if ( !wellPath )
     {
-        const QString date = event->eventDate().date().toString( Qt::ISODate );
         if ( event->wellName().isEmpty() )
         {
-            return std::unexpected( QString( "Event at %1 has no well path." ).arg( date ) );
+            return std::unexpected( QString( "%1 event at %2 has no well path." ).arg( typeText, date ) );
         }
-        return std::unexpected( QString( "Well path '%1' not found for event at %2." ).arg( event->wellName(), date ) );
+        return std::unexpected( QString( "Well path '%1' not found for %2 event at %3." ).arg( event->wellName(), typeText, date ) );
     }
 
-    auto toResult = [&event]( bool applied ) -> std::expected<bool, QString>
+    auto toResult = [&]( bool applied ) -> std::expected<bool, QString>
     {
-        if ( !applied ) return std::unexpected( QString( "Unable to apply event for well '%1'." ).arg( event->wellName() ) );
+        if ( !applied )
+            return std::unexpected( QString( "Unable to apply %1 event at %2 for well '%3'." ).arg( typeText, date, event->wellName() ) );
         return true;
+    };
+
+    auto unexpectedType = [&]() -> std::expected<bool, QString>
+    {
+        return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) );
     };
 
     {
@@ -572,7 +579,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
                 {
                     return toResult( applyPerfEvent( *perfEvent, *wellPath ) );
                 }
-                break;
+                return unexpectedType();
             }
             case RimWellEvent::EventType::SEGMENT:
             {
@@ -580,7 +587,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
                 {
                     return toResult( applySegmentEvent( *segmentEvent, *wellPath ) );
                 }
-                break;
+                return unexpectedType();
             }
             case RimWellEvent::EventType::VALVE:
             {
@@ -588,7 +595,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
                 {
                     return toResult( applyValveEvent( *valveEvent, *wellPath ) );
                 }
-                break;
+                return unexpectedType();
             }
             case RimWellEvent::EventType::WELLSPEC:
             {
@@ -596,7 +603,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
                 {
                     return toResult( applyWellSpecEvent( *wellSpecEvent, *wellPath ) );
                 }
-                break;
+                return unexpectedType();
             }
             case RimWellEvent::EventType::WSTATE:
             case RimWellEvent::EventType::WCONTROL:
@@ -750,8 +757,9 @@ bool RimWellEventTimeline::applyValveEvent( RimWellEventValve& event, RimWellPat
 
     if ( !targetPerf )
     {
-        // No matching perforation found - valve cannot be placed
-        return false;
+        // No matching perforation found - the valve is skipped. This is not treated as a failure, as valves
+        // outside all perforations are accepted input.
+        return true;
     }
 
     // Create a new valve

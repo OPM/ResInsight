@@ -3244,12 +3244,16 @@ class TestSimulatorEventsIntegration:
     def test_set_timestamp_with_only_schedule_keyword_events(
         self, project_with_case_and_wells
     ):
-        _, _, timeline = project_with_case_and_wells
-        timeline.add_keyword_event_internal(
-            event_date="2019-01-01", keyword_name="RPTRST"
+        project, case, timeline = project_with_case_and_wells
+        document = parse_simulator_events(
+            "SIMEVENTS 1.2\nSCHEDULE\n2019-01-01 RPTRST BASIC=2\n"
         )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
 
         timeline.set_timestamp(timestamp="2019-01-05")
+
+        assert "RPTRST" in timeline.generate_schedule_text(eclipse_case=case)
 
     def test_set_timestamp_fails_when_events_reference_unknown_well(
         self, project_with_case_and_wells
@@ -3263,6 +3267,41 @@ class TestSimulatorEventsIntegration:
 
         with pytest.raises(rips.exception.RipsError, match="no well path"):
             timeline.set_timestamp(timestamp="2019-01-05")
+
+    def test_set_timestamp_fails_when_only_some_events_fail(
+        self, project_with_case_and_wells
+    ):
+        project, _, timeline = project_with_case_and_wells
+        well_ok, well_deleted = project.well_paths()[0], project.well_paths()[1]
+        timeline.add_perf_event(
+            event_date="2019-01-01", well_path=well_ok, start_md=10.0, end_md=20.0
+        )
+        timeline.add_perf_event(
+            event_date="2019-01-01", well_path=well_deleted, start_md=10.0, end_md=20.0
+        )
+        well_deleted.delete()
+
+        with pytest.raises(rips.exception.RipsError, match="no well path"):
+            timeline.set_timestamp(timestamp="2019-01-05")
+
+        perforations = well_ok.completions().perforations().perforations()
+        assert len(perforations) == 1
+
+    def test_set_timestamp_applies_well_event_alongside_keyword_event(
+        self, project_with_case_and_wells
+    ):
+        project, _, timeline = project_with_case_and_wells
+        well = project.well_paths()[0]
+        timeline.add_keyword_event_internal(
+            event_date="2019-01-01", keyword_name="RPTRST"
+        )
+        timeline.add_perf_event(
+            event_date="2019-01-01", well_path=well, start_md=10.0, end_md=20.0
+        )
+
+        timeline.set_timestamp(timestamp="2019-01-05")
+
+        assert len(well.completions().perforations().perforations()) == 1
 
     def test_restart_truncates_generated_schedule(self, project_with_case_and_wells):
         project, case, timeline = project_with_case_and_wells

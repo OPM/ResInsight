@@ -116,7 +116,8 @@ public:
     size_t eventCount() const;
 
     // Apply events up to a given date (creates actual completions from event data).
-    // Returns an error if events failed to apply and none could be applied.
+    // Returns an error listing all applicable events that failed to apply. Events that do not modify
+    // well state (e.g. keywords) are ignored.
     std::expected<void, QString> applyEventsUpToDate( const QDateTime& date );
 
     // Get the last applied timestamp (returns invalid QDateTime if no timestamp was set)
