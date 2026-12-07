@@ -108,11 +108,11 @@ void RimWorkflowFieldBinding::fieldChangedByUi( const caf::PdmFieldHandle* chang
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// `hasValue` is false when the value was cleared by the user
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowFieldBinding::notifyValueChangedByUi()
+void RimWorkflowFieldBinding::notifyValueChangedByUi( bool hasValue )
 {
-    m_hasValue = true;
+    m_hasValue = hasValue;
     if ( auto* mainWindow = RiuMainWindow::instance() ) mainWindow->workflowBindingChanged( this );
 }
 

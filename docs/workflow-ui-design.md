@@ -357,7 +357,8 @@ flips between file-open and folder-pick dialogs based on the schema's format.
 `dict_value_type` is `string`, `path`, `directory-path`, `integer`, `number`
 or `boolean`. Dicts of models (e.g. `dict[str, WellPath]`) and of optional
 values are not configurable and stay connectable ports. Rows without a key
-are kept in the table but left out of the value.
+are kept in the table but left out of the value. Removing the last row of a
+dict that is not required leaves the field unset.
 
 ## Pre-filling from `input.yaml`
 

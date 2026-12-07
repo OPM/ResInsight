@@ -127,13 +127,13 @@ RimWorkflowDictEntry* RimWorkflowDictBinding::addEntry( const QString& key, cons
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Removing the last row of a field that is not required leaves the field unset
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
 {
     m_entries.removeChild( entry );
     delete entry;
-    notifyValueChangedByUi();
+    notifyValueChangedByUi( m_required() || !m_entries.empty() );
     updateConnectedEditors();
 }
 
