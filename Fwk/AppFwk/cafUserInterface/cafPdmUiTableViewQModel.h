@@ -71,6 +71,9 @@ private slots:
 
 private:
     caf::PdmUiFieldHandle* m_fieldHandle;
+
+    // Guards access to the field, as the object of the row can be deleted while the button exists
+    PdmPointer<PdmObjectHandle> m_ownerObject;
 };
 
 //--------------------------------------------------------------------------------------------------
