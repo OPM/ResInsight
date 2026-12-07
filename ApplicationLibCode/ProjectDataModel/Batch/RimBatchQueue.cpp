@@ -96,7 +96,7 @@ std::pair<std::unique_ptr<RimProcess>, QString> RimBatchQueue::runCommand( QStri
 //--------------------------------------------------------------------------------------------------
 std::pair<bool, QStringList> RimBatchQueue::runCommand( QStringList command )
 {
-    RimProcess proc( false /*no logging*/ );
+    RimProcess proc( true /*no logging*/ );
 
     QStringList cmdList;
     cmdList.append( command );
@@ -117,7 +117,7 @@ std::pair<bool, QStringList> RimBatchQueue::runCommand( QStringList command )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::pair<bool, QString> RimBatchQueue::buildLaunchScript( RimProcessList* procList )
+std::pair<bool, QString> RimBatchQueue::buildLaunchScript( RimProcessList* procList, QString stdOutFileName )
 {
     if ( ( procList == nullptr ) || procList->commands().empty() )
     {
@@ -146,10 +146,22 @@ std::pair<bool, QString> RimBatchQueue::buildLaunchScript( RimProcessList* procL
         out << launchScriptDirective() << " " << additionalOptions << "\n\n";
     }
 
+    // make script fail at first error
+    out << "set -e\n\n";
+
+    QString redirectOperator = " > ";
     for ( auto& cmdline : procList->commands() )
     {
         QString cmdStr = cmdline.join( " " );
-        out << cmdStr << "\n";
+        if ( m_stdOutFileName.isEmpty() || cmdStr.contains( ">" ) )
+        {
+            out << cmdStr << "\n";
+        }
+        else
+        {
+            out << cmdStr << redirectOperator << stdOutFileName << "\n";
+            redirectOperator = " >> ";
+        }
     }
     out << "\n";
 

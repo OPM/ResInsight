@@ -41,7 +41,6 @@ RimBatchQueueLsf::~RimBatchQueueLsf()
 QStringList RimBatchQueueLsf::generateCommand( QString script,
                                                QString jobName,
                                                QString workDir,
-                                               QString stdOutLog,
                                                QString stdErrLog,
                                                QString queueName,
                                                bool    exclusive,
@@ -69,7 +68,7 @@ QStringList RimBatchQueueLsf::generateCommand( QString script,
         arguments << "-cwd";
         arguments << workDir;
         arguments << "-o";
-        arguments << stdOutLog;
+        arguments << "/dev/null";
         arguments << "-e";
         arguments << stdErrLog;
     }
