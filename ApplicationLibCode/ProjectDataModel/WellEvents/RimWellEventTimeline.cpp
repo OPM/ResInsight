@@ -566,9 +566,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
     };
 
     auto unexpectedType = [&]() -> std::expected<bool, QString>
-    {
-        return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) );
-    };
+    { return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) ); };
 
     {
         switch ( event->eventType() )
