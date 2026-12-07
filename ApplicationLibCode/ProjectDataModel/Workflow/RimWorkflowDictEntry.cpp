@@ -29,6 +29,7 @@
 #include "cafPdmUiPushButtonEditor.h"
 #include "cafPdmUiTableViewEditor.h"
 
+#include <QColor>
 #include <QTimer>
 
 #include <cmath>
@@ -145,6 +146,24 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
         m_boolValue = value.toBool();
     else
         m_stringValue = value.isString() ? value.toString() : value.toVariant().toString();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictEntry::isDuplicateKey() const
+{
+    return m_isDuplicateKey;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A duplicate key is shown in red, as only the last row with the key is part of the value
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setDuplicateKey( bool isDuplicate )
+{
+    m_isDuplicateKey = isDuplicate;
+    m_key.uiCapability()->setUiContentTextColor( isDuplicate ? QColor( Qt::red ) : QColor() );
+    m_key.uiCapability()->setUiToolTip( isDuplicate ? "Duplicate key, the last row with this key is used" : QString() );
 }
 
 //--------------------------------------------------------------------------------------------------

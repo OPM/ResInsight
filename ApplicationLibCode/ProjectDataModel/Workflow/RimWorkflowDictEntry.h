@@ -44,6 +44,9 @@ public:
     QJsonValue value() const;
     void       setValue( const QJsonValue& value );
 
+    bool isDuplicateKey() const;
+    void setDuplicateKey( bool isDuplicate );
+
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
@@ -61,4 +64,6 @@ private:
     caf::PdmField<double>        m_doubleValue;
     caf::PdmField<bool>          m_boolValue;
     caf::PdmField<bool>          m_remove;
+
+    bool m_isDuplicateKey = false;
 };
