@@ -1062,6 +1062,10 @@ std::vector<RigMswBranch> buildFractureBranches( RimEclipseCase*                
     // the well no matter in what order the fractures were created. The order also decides which
     // fracture connects a grid cell shared by two of them.
     auto fractures = wellPath->fractureCollection()->activeFractures();
+
+    // A fracture without a fracture template has no geometry and cannot be exported
+    std::erase_if( fractures, []( const RimWellPathFracture* fracture ) { return fracture->fractureTemplate() == nullptr; } );
+
     std::stable_sort( fractures.begin(),
                       fractures.end(),
                       []( const RimWellPathFracture* lhs, const RimWellPathFracture* rhs )
