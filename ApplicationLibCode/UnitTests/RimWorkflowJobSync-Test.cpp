@@ -445,6 +445,16 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
     while ( !requiredBinding->entries().empty() )
         requiredBinding->removeEntryByUi( requiredBinding->entries().front() );
     EXPECT_EQ( QJsonValue( QJsonObject() ), requiredInput.jsonValues().value( "counts" ) );
+
+    // Integer values are only read from integral numbers within the range of int
+    RimWorkflowDictEntry entry;
+    entry.setValueType( "integer" );
+    for ( const auto& [value, expectedInt] :
+          std::vector<std::pair<QJsonValue, int>>{ { 2.0, 2 }, { " 7 ", 7 }, { 2.5, 0 }, { 1e12, 0 }, { "a", 0 } } )
+    {
+        entry.setValue( value );
+        EXPECT_EQ( QJsonValue( expectedInt ), entry.value() );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

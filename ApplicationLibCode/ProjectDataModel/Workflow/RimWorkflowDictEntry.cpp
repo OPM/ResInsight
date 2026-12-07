@@ -18,7 +18,10 @@
 
 #include "RimWorkflowDictEntry.h"
 
+#include "RiaLogging.h"
+
 #include "RimWorkflowDictBinding.h"
+#include "RimWorkflowSchemaTools.h"
 
 #include "cafPdmPointer.h"
 #include "cafPdmUiFilePathEditor.h"
@@ -28,7 +31,32 @@
 
 #include <QTimer>
 
+#include <cmath>
+#include <limits>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowDictEntry, "WorkflowDictEntry" );
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Integral numbers and number texts within the range of int. Other values give 0 and a warning.
+//--------------------------------------------------------------------------------------------------
+int intFromJson( const QJsonValue& value )
+{
+    if ( value.isNull() || value.isUndefined() ) return 0;
+
+    bool   ok     = value.isDouble();
+    double number = value.toDouble();
+    if ( value.isString() ) number = value.toString().trimmed().toDouble( &ok );
+
+    if ( ok && std::trunc( number ) == number && number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max() )
+        return static_cast<int>( number );
+
+    RiaLogging::warning(
+        QString( "Workflow: %1 is not an integer, using 0" ).arg( RimWorkflowSchemaTools::textFromLiteral( value ) ).toStdString() );
+    return 0;
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -110,7 +138,7 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
     if ( type == "path" || type == "directory-path" )
         m_pathValue = value.toString();
     else if ( type == "integer" )
-        m_intValue = value.toInt();
+        m_intValue = intFromJson( value );
     else if ( type == "number" )
         m_doubleValue = value.toDouble();
     else if ( type == "boolean" )
