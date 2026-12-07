@@ -585,13 +585,16 @@ void RimWellPath::initAfterRead()
     m_completions->segmentCollection()->importLegacyData( m_completionSettings->mswCompletionParameters() );
 
     // WELSEGS settings were stored in the completion settings by some project file versions
-    if ( m_completionSettings->obsoletePressureDrop() != RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION )
+    auto* segmentCollection = m_completions->segmentCollection();
+    if ( segmentCollection->pressureDrop() == RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION &&
+         m_completionSettings->obsoletePressureDrop() != RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION )
     {
-        m_completions->segmentCollection()->setPressureDrop( m_completionSettings->obsoletePressureDrop() );
+        segmentCollection->setPressureDrop( m_completionSettings->obsoletePressureDrop() );
     }
-    if ( m_completionSettings->obsoleteLengthAndDepth() != RimCompletionEnums::LengthAndDepthType::ABS )
+    if ( segmentCollection->lengthAndDepth() == RimCompletionEnums::LengthAndDepthType::ABS &&
+         m_completionSettings->obsoleteLengthAndDepth() != RimCompletionEnums::LengthAndDepthType::ABS )
     {
-        m_completions->segmentCollection()->setLengthAndDepth( m_completionSettings->obsoleteLengthAndDepth() );
+        segmentCollection->setLengthAndDepth( m_completionSettings->obsoleteLengthAndDepth() );
     }
 
     // Migrate an old direct file path reference into the project-level well formations collection.

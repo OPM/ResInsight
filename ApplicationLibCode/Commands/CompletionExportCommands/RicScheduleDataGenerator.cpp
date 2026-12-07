@@ -94,7 +94,7 @@ auto specDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& we
         auto* specEvent = dynamic_cast<EventT*>( event );
         if ( !specEvent ) continue;
         if ( !firstEvent || specEvent->eventDate() < firstEvent->eventDate() ) firstEvent = specEvent;
-        if ( specEvent->eventDate() <= date && ( !latestEvent || specEvent->eventDate() > latestEvent->eventDate() ) )
+        if ( specEvent->eventDate() <= date && ( !latestEvent || specEvent->eventDate() >= latestEvent->eventDate() ) )
         {
             latestEvent = specEvent;
         }
