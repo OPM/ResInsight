@@ -446,6 +446,20 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
         requiredBinding->removeEntryByUi( requiredBinding->entries().front() );
     EXPECT_EQ( QJsonValue( QJsonObject() ), requiredInput.jsonValues().value( "counts" ) );
 
+    // Duplicate keys are flagged, and the last row is used
+    RimWorkflowTaskInput duplicates;
+    duplicates.buildFromSchema( QJsonArray{ counts } );
+    auto* duplicateBinding = dynamic_cast<RimWorkflowDictBinding*>( duplicates.items()[0] );
+    ASSERT_TRUE( duplicateBinding );
+    duplicateBinding->addEntry( "a", 3 );
+    duplicateBinding->removeEntryByUi( duplicateBinding->entries()[1] );
+    ASSERT_EQ( 2u, duplicateBinding->entries().size() );
+    EXPECT_TRUE( duplicateBinding->entries()[0]->isDuplicateKey() );
+    EXPECT_TRUE( duplicateBinding->entries()[1]->isDuplicateKey() );
+    EXPECT_EQ( QJsonObject( { { "a", 3 } } ), duplicates.jsonValues().value( "counts" ).toObject() );
+    duplicateBinding->removeEntryByUi( duplicateBinding->entries()[0] );
+    EXPECT_FALSE( duplicateBinding->entries()[0]->isDuplicateKey() );
+
     // Integer values are only read from integral numbers within the range of int
     RimWorkflowDictEntry entry;
     entry.setValueType( "integer" );

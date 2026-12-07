@@ -47,9 +47,11 @@ public:
 
 protected:
     void childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField ) override;
+    void initAfterRead() override;
 
 private:
     void addEntryByUi();
+    void updateDuplicateKeys();
 
 private:
     caf::PdmField<QString>                         m_valueType;

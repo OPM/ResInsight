@@ -25,6 +25,7 @@
 
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMap>
 
 CAF_PDM_SOURCE_INIT( RimWorkflowDictBinding, "WorkflowDictBinding" );
 
@@ -61,10 +62,11 @@ void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
     const QJsonObject values = value.toObject();
     for ( auto it = values.begin(); it != values.end(); ++it )
         addEntry( it.key(), it.value() );
+    updateDuplicateKeys();
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Rows without a key are not part of the value
+/// Rows without a key are not part of the value, and the last row of a duplicate key is used
 //--------------------------------------------------------------------------------------------------
 QJsonValue RimWorkflowDictBinding::toJsonValue() const
 {
@@ -133,6 +135,7 @@ void RimWorkflowDictBinding::removeEntryByUi( RimWorkflowDictEntry* entry )
 {
     m_entries.removeChild( entry );
     delete entry;
+    updateDuplicateKeys();
     notifyValueChangedByUi( m_required() || !m_entries.empty() );
     updateConnectedEditors();
 }
@@ -152,5 +155,30 @@ void RimWorkflowDictBinding::addEntryByUi()
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowDictBinding::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
-    if ( changedChildField == &m_entries ) notifyValueChangedByUi();
+    if ( changedChildField != &m_entries ) return;
+
+    updateDuplicateKeys();
+    notifyValueChangedByUi();
+    updateConnectedEditors();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictBinding::initAfterRead()
+{
+    updateDuplicateKeys();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictBinding::updateDuplicateKeys()
+{
+    QMap<QString, int> keyCounts;
+    for ( const RimWorkflowDictEntry* entry : m_entries.childrenByType() )
+        keyCounts[entry->key()]++;
+
+    for ( RimWorkflowDictEntry* entry : m_entries.childrenByType() )
+        entry->setDuplicateKey( !entry->key().isEmpty() && keyCounts.value( entry->key() ) > 1 );
 }
