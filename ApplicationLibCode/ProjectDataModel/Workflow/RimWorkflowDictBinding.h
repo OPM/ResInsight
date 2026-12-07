@@ -27,6 +27,7 @@ class RimWorkflowDictEntry;
 //==================================================================================================
 /// A dict config field with plain values, e.g. dict[str, Path], edited as a table of keys and values.
 /// An Optional dict can be set to None, which keeps the rows until None is cleared.
+/// A value that is not a dict, e.g. from input.yaml, is kept as it is until the rows are edited.
 //==================================================================================================
 class RimWorkflowDictBinding : public RimWorkflowFieldBinding
 {
@@ -63,5 +64,6 @@ private:
     caf::PdmField<bool>                            m_defaultHasEntries;
     caf::PdmField<bool>                            m_nullable;
     caf::PdmField<bool>                            m_isNone;
+    caf::PdmField<QString>                         m_notDictValue;
     caf::PdmChildArrayField<RimWorkflowDictEntry*> m_entries;
 };

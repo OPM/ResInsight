@@ -582,6 +582,92 @@ TEST( RimWorkflowJobSync, dictValuesFromInputYamlAreKeptExactly )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, dictAndEnumListValuesOfOtherTypesAreKept )
+{
+    const QJsonObject inputSchema{
+        { "properties",
+          QJsonObject{ { "names", QJsonObject{ { "type", "object" }, { "additionalProperties", QJsonObject{ { "type", "string" } } } } },
+                       { "tags",
+                         QJsonObject{ { "type", "array" },
+                                      { "items", QJsonObject{ { "type", "string" }, { "enum", QJsonArray{ "a", "b" } } } } } } } } };
+
+    // Values of the wrong type in input.yaml are kept, also text that is JSON
+    for ( const QJsonValue& wrong : { QJsonValue( "text" ), QJsonValue( QJsonArray{ 1, 2 } ), QJsonValue( 3 ), QJsonValue( "" ) } )
+    {
+        for ( const QJsonValue& tagsValue : { QJsonValue( QJsonObject{ { "x", 1 } } ), QJsonValue( "[\"a\"]" ), QJsonValue( "c" ) } )
+        {
+            const QJsonObject configValues{ { "names", wrong }, { "tags", tagsValue } };
+            auto              fields = [&]()
+            {
+                return QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "names", inputSchema, {}, configValues ),
+                                   RimWorkflowSchemaTools::configFieldSchema( "tags", inputSchema, {}, configValues ) };
+            };
+
+            RimWorkflowTaskInput input;
+            input.buildFromSchema( fields() );
+            EXPECT_EQ( configValues, input.jsonValues() );
+
+            QMap<QString, QJsonValue> detached;
+            input.syncFromSchema( fields(), detached );
+            EXPECT_EQ( configValues, input.jsonValues() );
+
+            RimWorkflowTaskInput read;
+            read.buildFromSchema( QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "names", inputSchema, {}, {} ),
+                                              RimWorkflowSchemaTools::configFieldSchema( "tags", inputSchema, {}, {} ) } );
+            readThroughProjectFile( input, read );
+            EXPECT_EQ( configValues, read.jsonValues() );
+        }
+    }
+
+    const QJsonObject    configValues{ { "names", "text" }, { "tags", QJsonObject{ { "x", 1 } } } };
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( QJsonArray{ RimWorkflowSchemaTools::configFieldSchema( "names", inputSchema, {}, configValues ),
+                                       RimWorkflowSchemaTools::configFieldSchema( "tags", inputSchema, {}, configValues ) } );
+    EXPECT_EQ( "text (not a dict)", input.items()[0]->displayValue() );
+    EXPECT_EQ( R"({"x":1})", input.items()[1]->displayValue() );
+
+    // Editing the rows or the selection replaces the value
+    auto* dict = dynamic_cast<RimWorkflowDictBinding*>( input.items()[0] );
+    ASSERT_TRUE( dict );
+    auto* added = dict->addEntryByUi();
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( added->findField( "Key" )->uiCapability(), QString( "k" ) );
+    EXPECT_EQ( QJsonValue( QJsonObject{ { "k", "" } } ), input.jsonValues().value( "names" ) );
+
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( input.items()[1]->valueField()->uiCapability(), QStringList( { "b" } ) );
+    EXPECT_EQ( QJsonValue( QJsonArray{ "b" } ), input.jsonValues().value( "tags" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, enumListPlainTextOfOldProjectFilesIsKept )
+{
+    const QJsonObject fieldSchema{ { "name", "tags" }, { "type", "array" }, { "item_enum", QJsonArray{ "a", "b" } } };
+
+    // Project files before NotListValue stored a value that is not a list as plain text
+    RimWorkflowEnumListBinding binding;
+    binding.applySchema( fieldSchema );
+    binding.readObjectFromXmlString( R"(<WorkflowEnumListBinding><FieldName>tags</FieldName><HasValue>true</HasValue><Value>c</Value></WorkflowEnumListBinding>)",
+                                     caf::PdmDefaultObjectFactory::instance() );
+    binding.initAfterReadRecursively();
+    EXPECT_EQ( QJsonValue( "c" ), binding.toJsonValue() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, dictStringValuesOfOtherTypesAreText )
+{
+    RimWorkflowDictEntry entry;
+    entry.setValue( true );
+    EXPECT_EQ( QJsonValue( "true" ), entry.value() );
+    entry.setValue( 2.5 );
+    EXPECT_EQ( QJsonValue( "2.5" ), entry.value() );
+    entry.setValue( QJsonObject{ { "a", 1 } } );
+    EXPECT_EQ( QJsonValue( R"({"a":1})" ), entry.value() );
+    entry.setValue( QJsonArray{ 1, "x" } );
+    EXPECT_EQ( QJsonValue( R"([1,"x"])" ), entry.value() );
+    entry.setValue( QJsonValue::Null );
+    EXPECT_EQ( QJsonValue( "" ), entry.value() );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowJobSync, nullableDictNoneIsKept )
 {
     const QJsonObject dict{ { "type", "object" }, { "additionalProperties", QJsonObject{ { "type", "string" } } } };

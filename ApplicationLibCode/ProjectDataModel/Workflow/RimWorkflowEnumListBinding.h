@@ -25,6 +25,7 @@
 //==================================================================================================
 /// A list of Enum or Literal values (e.g. `list[Literal["a", "b"]]`), selected with check boxes.
 /// The selected values are listed in the order of the choices. An Optional list can be set to None.
+/// A value that is not a list, e.g. from input.yaml, is kept as it is until values are selected.
 //==================================================================================================
 class RimWorkflowEnumListBinding : public RimWorkflowFieldBinding
 {
@@ -58,5 +59,6 @@ private:
     caf::PdmField<bool>                 m_nullable;
     caf::PdmField<bool>                 m_isNone;
     caf::PdmField<QString>              m_value;
+    caf::PdmField<QString>              m_notListValue;
     caf::PdmField<std::vector<QString>> m_selection;
 };

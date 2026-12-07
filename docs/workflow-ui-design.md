@@ -366,6 +366,9 @@ default has entries (`dict_default_has_entries`), an empty table is an empty
 dict instead. A `None` entered for an `Optional` dict or list of choices
 (`nullable`) is kept, also when the model default is not `None`; editing the
 rows or the selection clears it.
+A value from `input.yaml` that is not a dict, or not a list for a list of
+choices, is kept as it is and shown read-only until the rows or the selection
+are edited. A string dict value that is a list or dict is used as its JSON text.
 
 ## Pre-filling from `input.yaml`
 

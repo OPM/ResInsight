@@ -226,8 +226,18 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
         m_doubleValue = doubleFromJson( value );
     else if ( type == "boolean" )
         m_boolValue = boolFromJson( value );
+    else if ( value.isString() )
+        m_stringValue = value.toString();
+    else if ( value.isNull() || value.isUndefined() )
+        m_stringValue = QString();
+    else if ( value.isBool() || value.isDouble() )
+        m_stringValue = RimWorkflowSchemaTools::textFromLiteral( value );
     else
-        m_stringValue = value.isString() ? value.toString() : value.toVariant().toString();
+    {
+        // Lists and dicts are kept as their JSON text
+        warnInvalidValue( value, "a string", "its JSON text" );
+        m_stringValue = RimWorkflowSchemaTools::textFromLiteral( value );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -246,6 +256,14 @@ void RimWorkflowDictEntry::setDuplicateKey( bool isDuplicate )
     m_isDuplicateKey = isDuplicate;
     m_key.uiCapability()->setUiContentTextColor( isDuplicate ? QColor( Qt::red ) : QColor() );
     m_key.uiCapability()->setUiToolTip( isDuplicate ? "Duplicate key, the last row with this key is used" : QString() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Whether the Remove button of the row was pressed, and the row is about to be removed
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictEntry::isRemoveRequested() const
+{
+    return m_removeRequested;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -282,12 +300,16 @@ void RimWorkflowDictEntry::fieldChangedByUi( const caf::PdmFieldHandle* changedF
 
     m_remove = false;
 
+    // The binding skips the change notification of the button, as removing the row notifies
+    m_removeRequested = true;
+
     // The push button of this row is the sender, so the row is deleted after the button is done
     caf::PdmPointer<RimWorkflowDictEntry> entry( this );
     QTimer::singleShot( 0,
                         [entry]()
                         {
                             if ( !entry ) return;
+                            entry->m_removeRequested = false;
                             if ( auto* binding = entry->firstAncestorOrThisOfType<RimWorkflowDictBinding>() )
                                 binding->removeEntryByUi( entry.p() );
                         } );
