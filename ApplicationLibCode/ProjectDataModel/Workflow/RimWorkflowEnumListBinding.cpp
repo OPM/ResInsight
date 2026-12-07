@@ -177,16 +177,17 @@ void RimWorkflowEnumListBinding::setValues( const QJsonArray& values )
 //--------------------------------------------------------------------------------------------------
 QJsonArray RimWorkflowEnumListBinding::selectedValues() const
 {
-    QJsonArray selected;
-    QJsonArray selectedChoices;
+    const QJsonArray choices = this->choices();
+    QJsonArray       selected;
+    QJsonArray       selectedChoices;
     for ( const QString& text : m_selection() )
     {
         const QJsonValue value = RimWorkflowSchemaTools::literalFromText( text );
         if ( selected.contains( value ) || selectedChoices.contains( value ) ) continue;
-        ( choices().contains( value ) ? selectedChoices : selected ).append( value );
+        ( choices.contains( value ) ? selectedChoices : selected ).append( value );
     }
 
-    for ( const QJsonValue& choice : choices() )
+    for ( const QJsonValue& choice : choices )
     {
         if ( selectedChoices.contains( choice ) ) selected.append( choice );
     }
