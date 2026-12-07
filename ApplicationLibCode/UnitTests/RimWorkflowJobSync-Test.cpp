@@ -560,6 +560,39 @@ TEST( RimWorkflowJobSync, enumListFieldsAreSelectedWithCheckBoxes )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, legacyBindingValuesAreKept )
+{
+    // Enum and Literal fields used to be string, integer and list bindings
+    const QJsonArray  legacyFields{ QJsonObject{ { "name", "mode" }, { "type", "string" }, { "default", "b" } },
+                                   QJsonObject{ { "name", "level" }, { "type", "integer" }, { "default", 2 } },
+                                   QJsonObject{ { "name", "mixed" }, { "type", "string" }, { "default", "1" } },
+                                   QJsonObject{ { "name", "levels" }, { "type", "array" }, { "default", QJsonArray{ "3", 1 } } } };
+    const QJsonArray  fields{ QJsonObject{ { "name", "mode" }, { "type", "string" }, { "enum", QJsonArray{ "a", "b" } } },
+                             QJsonObject{ { "name", "level" }, { "type", "integer" }, { "enum", QJsonArray{ 1, 2 } } },
+                             QJsonObject{ { "name", "mixed" }, { "type", "string" }, { "enum", QJsonArray{ 1, "a" } } },
+                             QJsonObject{ { "name", "levels" }, { "type", "array" }, { "item_enum", QJsonArray{ 1, 2, 3 } } } };
+    const QJsonObject expected{ { "mode", "b" }, { "level", 2 }, { "mixed", 1 }, { "levels", QJsonArray{ 3, 1 } } };
+
+    // Bindings read from an existing project file
+    RimWorkflowTaskInput      input;
+    QMap<QString, QJsonValue> detached;
+    input.buildFromSchema( legacyFields );
+    input.syncFromSchema( fields, detached );
+    EXPECT_EQ( expected, input.jsonValues() );
+    EXPECT_TRUE( detached.isEmpty() );
+    EXPECT_EQ( RimWorkflowEnumBinding::classKeywordStatic(), input.items()[0]->classKeyword() );
+    EXPECT_EQ( RimWorkflowEnumListBinding::classKeywordStatic(), input.items()[3]->classKeyword() );
+
+    // Detached values of legacy bindings
+    RimWorkflowTaskInput removed;
+    removed.buildFromSchema( legacyFields );
+    removed.syncFromSchema( QJsonArray{}, detached );
+    removed.syncFromSchema( fields, detached );
+    EXPECT_EQ( expected, removed.jsonValues() );
+    EXPECT_TRUE( detached.isEmpty() );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowEditing, copyPythonModules )
 {
     QTemporaryDir directory;
