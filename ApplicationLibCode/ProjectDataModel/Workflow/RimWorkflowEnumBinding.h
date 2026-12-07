@@ -25,6 +25,7 @@
 //==================================================================================================
 /// An Enum or Literal config field, selected in a combo box. The value is stored as the literal
 /// text of the choice (see RimWorkflowSchemaTools::textFromLiteral), so integer choices keep their type.
+/// An empty text is not set, and the text `null` is an entered None.
 //==================================================================================================
 class RimWorkflowEnumBinding : public RimWorkflowFieldBinding
 {
@@ -35,6 +36,7 @@ public:
 
     void       applySchema( const QJsonObject& fieldSchema ) override;
     QJsonValue toJsonValue() const override;
+    bool       isExplicitNull() const override;
     QString    displayValue() const override;
 
     caf::PdmFieldHandle* valueField() override;
@@ -48,5 +50,6 @@ protected:
 
 private:
     caf::PdmField<QString> m_choices;
+    caf::PdmField<bool>    m_nullable;
     caf::PdmField<QString> m_value;
 };

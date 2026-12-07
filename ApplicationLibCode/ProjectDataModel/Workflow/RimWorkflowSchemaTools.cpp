@@ -582,7 +582,11 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
     if ( !format.isEmpty() ) entry["format"] = format;
 
     const QJsonArray choices = enumChoices( typeSchema );
-    if ( !choices.isEmpty() ) entry["enum"] = choices;
+    if ( !choices.isEmpty() )
+    {
+        entry["enum"] = choices;
+        if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
+    }
 
     // Lists of plain values are edited as lists, other lists as JSON text. The list editors cannot
     // hold null, so lists of optional values are also edited as JSON text.
