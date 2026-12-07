@@ -651,17 +651,18 @@ void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
     {
         if ( !wellPath->isTopLevelWellPath() || wellsWithSegmentSpec.contains( wellPath ) || !wellPath->segmentCollection() ) continue;
 
+        const auto settings        = wellPath->segmentCollection()->segmentSpecData();
         const bool hasPressureDrop = std::ranges::any_of( wellSpecs,
-                                                          []( const RimWellEventWellSpec* wellSpec )
+                                                          [&settings]( const RimWellEventWellSpec* wellSpec )
                                                           {
                                                               const auto defaultPressureDrop =
                                                                   RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION;
                                                               return wellSpec->obsoletePressureDrop() != defaultPressureDrop ||
+                                                                     wellSpec->obsoletePressureDrop() != settings.pressureDrop ||
                                                                      wellSpec->obsoleteBaselinePressureDrop() != defaultPressureDrop;
                                                           } );
         if ( !hasPressureDrop ) continue;
 
-        const auto settings = wellPath->segmentCollection()->segmentSpecData();
         for ( auto* wellSpec : wellSpecs )
         {
             auto data             = settings;
