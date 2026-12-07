@@ -22,6 +22,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -39,6 +40,18 @@ RigIndexIjkResultCalculator::RigIndexIjkResultCalculator( RigCaseCellResultsData
 RigIndexIjkResultCalculator::~RigIndexIjkResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigIndexIjkResultCalculator::providedResults() const
+{
+    return { RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( m_resultsData->isRadialModel() ) ),
+             RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( m_resultsData->isRadialModel() ) ),
+             RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) };
+}
+
+static RigEclipseResultCalculatorRegistrar<RigIndexIjkResultCalculator> s_registrar( "RigIndexIjkResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

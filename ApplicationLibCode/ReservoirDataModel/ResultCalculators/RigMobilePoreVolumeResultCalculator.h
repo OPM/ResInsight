@@ -33,6 +33,8 @@ class RigMobilePoreVolumeResultCalculator : public RigEclipseResultCalculator
 public:
     RigMobilePoreVolumeResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigMobilePoreVolumeResultCalculator() override;
-    bool isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    bool                                 isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
+    void                                 calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    std::vector<RigEclipseResultAddress> providedResults() const override;
+    std::vector<Dependency>              dependencies( const RigEclipseResultAddress& resVarAddr ) const override;
 };

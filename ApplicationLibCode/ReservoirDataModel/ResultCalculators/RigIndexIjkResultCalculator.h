@@ -33,6 +33,7 @@ class RigIndexIjkResultCalculator : public RigEclipseResultCalculator
 public:
     RigIndexIjkResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigIndexIjkResultCalculator() override;
-    bool isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    bool                                 isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
+    void                                 calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    std::vector<RigEclipseResultAddress> providedResults() const override;
 };

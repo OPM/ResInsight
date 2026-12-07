@@ -22,6 +22,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -41,6 +42,32 @@ RigMobilePoreVolumeResultCalculator::RigMobilePoreVolumeResultCalculator( RigCas
 RigMobilePoreVolumeResultCalculator::~RigMobilePoreVolumeResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigMobilePoreVolumeResultCalculator::providedResults() const
+{
+    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ) ) )
+    {
+        return {};
+    }
+
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() ) };
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultCalculator::Dependency>
+    RigMobilePoreVolumeResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+{
+    return { { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ), true },
+             { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "SWCR" ), false },
+             { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "MULTPV" ), false } };
+}
+
+static RigEclipseResultCalculatorRegistrar<RigMobilePoreVolumeResultCalculator> s_registrar( "RigMobilePoreVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

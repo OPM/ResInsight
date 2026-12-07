@@ -22,6 +22,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
 
@@ -39,6 +40,16 @@ RigCellVolumeResultCalculator::RigCellVolumeResultCalculator( RigCaseCellResults
 RigCellVolumeResultCalculator::~RigCellVolumeResultCalculator()
 {
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigCellVolumeResultCalculator::providedResults() const
+{
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) };
+}
+
+static RigEclipseResultCalculatorRegistrar<RigCellVolumeResultCalculator> s_registrar( "RigCellVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -86,7 +97,4 @@ void RigCellVolumeResultCalculator::calculate( const RigEclipseResultAddress& re
             }
         }
     }
-
-    // Clear oil volume so it will have to be recalculated.
-    m_resultsData->clearScalarResult( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() );
 }
