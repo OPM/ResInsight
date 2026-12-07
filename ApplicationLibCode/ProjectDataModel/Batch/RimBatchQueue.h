@@ -57,7 +57,7 @@ protected:
     std::pair<std::unique_ptr<RimProcess>, QString> runCommand( QStringList command, std::shared_ptr<RimProcessMonitor> monitor );
     std::pair<bool, QStringList>                    runCommand( QStringList command );
 
-    std::pair<bool, QString> buildLaunchScript( RimProcessList* procList );
+    std::pair<bool, QString> buildLaunchScript( RimProcessList* procList, QString stdOutFileName );
     QString                  generateJobName( QString candidate );
     void                     readStdOutErrIntoProcessLog();
     void                     cleanUpOldLogFiles();

@@ -35,7 +35,6 @@ public:
     QStringList generateCommand( QString script,
                                  QString jobName,
                                  QString workDir,
-                                 QString stdOutLog,
                                  QString stdErrLog,
                                  QString queueName,
                                  bool    exclusive,

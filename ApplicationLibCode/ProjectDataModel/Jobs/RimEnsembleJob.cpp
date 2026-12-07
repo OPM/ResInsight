@@ -46,6 +46,7 @@
 #include "cafPdmUiTreeAttributes.h"
 #include "cafPdmUiTreeSelectionEditor.h"
 #include "cafPdmUiTreeViewEditor.h"
+#include "cafProgressInfo.h"
 
 #include <QFile>
 
@@ -275,6 +276,10 @@ std::vector<std::string> RimEnsembleJob::selectedRealizationFileNames() const
 //--------------------------------------------------------------------------------------------------
 bool RimEnsembleJob::execute()
 {
+    caf::ProgressInfo prepProgress( 1, name(), false );
+
+    auto prepRun = prepProgress.task( "Preparing ensemble for run, please wait..." );
+
     auto realizations = setUpSelectedRealizations();
 
     if ( realizations.empty() )

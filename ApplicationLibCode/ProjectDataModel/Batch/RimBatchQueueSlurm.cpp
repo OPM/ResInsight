@@ -84,15 +84,6 @@ bool RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
 
     QString workDir = procList->workingDirectory();
 
-    // build launch script
-    auto [builtOk, script] = buildLaunchScript( procList.get() );
-    if ( !builtOk )
-    {
-        m_batchCallback->onFinished( false );
-        RiaLogging::warning( QString( script ).toStdString() );
-        return false;
-    }
-
     QString jobName  = generateJobName( procList->name() );
     m_stdOutFileName = QString( "%1/%2.out" ).arg( workDir ).arg( jobName );
     m_stdErrFileName = QString( "%1/%2.err" ).arg( workDir ).arg( jobName );
@@ -104,13 +95,26 @@ bool RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
     if ( useWsl )
     {
         workDir = RiaWslTools::convertToWslPath( workDir );
-        script  = RiaWslTools::convertToWslPath( script );
         stdOut  = RiaWslTools::convertToWslPath( stdOut );
         stdErr  = RiaWslTools::convertToWslPath( stdErr );
     }
 
+    // build launch script
+    auto [builtOk, script] = buildLaunchScript( procList.get(), stdOut );
+    if ( !builtOk )
+    {
+        m_batchCallback->onFinished( false );
+        RiaLogging::warning( QString( script ).toStdString() );
+        return false;
+    }
+
+    if ( useWsl )
+    {
+        script = RiaWslTools::convertToWslPath( script );
+    }
+
     QStringList arguments =
-        generateCommand( script, jobName, workDir, stdOut, stdErr, prefs->queueName(), prefs->exclusiveJob(), nProcessesPerTask, blockingWait );
+        generateCommand( script, jobName, workDir, stdErr, prefs->queueName(), prefs->exclusiveJob(), nProcessesPerTask, blockingWait );
 
     if ( blockingWait )
     {
@@ -177,7 +181,6 @@ bool RimBatchQueueSlurm::queueCommands( std::shared_ptr<RimProcessList> procList
 QStringList RimBatchQueueSlurm::generateCommand( QString script,
                                                  QString jobName,
                                                  QString workDir,
-                                                 QString stdOutLog,
                                                  QString stdErrLog,
                                                  QString queueName,
                                                  bool    exclusive,
@@ -195,12 +198,13 @@ QStringList RimBatchQueueSlurm::generateCommand( QString script,
     {
         arguments << "--exclusive";
     }
+
     if ( !workDir.isEmpty() )
     {
         arguments << "-D";
         arguments << workDir;
         arguments << "-o";
-        arguments << stdOutLog;
+        arguments << "/dev/null";
         arguments << "-e";
         arguments << stdErrLog;
     }
