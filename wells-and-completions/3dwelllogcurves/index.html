@@ -142,6 +142,18 @@ Creating new 3D Well Log Curves Add a new 3D well log curve by selecting a Well 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/3dwelllogcurves/index.html">
@@ -208,22 +220,22 @@ Creating new 3D Well Log Curves Add a new 3D well log curve by selecting a Well 
 
 <h1 id="3d-well-log-plots">3D Well Log Plots</h1>
 
-<p><a href="#R-image-e2b72c07bac2c1e0e6c3739e76b9ed80" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png" style="height: auto;" width="658"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e2b72c07bac2c1e0e6c3739e76b9ed80"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png"></a></p>
+<p><a href="#R-image-ba60019ed5a5b45f56baf9444b9e002a" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png" style="height: auto;" width="658"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ba60019ed5a5b45f56baf9444b9e002a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png"></a></p>
 <p>ResInsight can display well logs curves directly in the 3D view with a subset of the functionality of the full <a href="/plot-window/welllogsandplots/index.html">2D Well Log Plot Editor</a>. The curves will be drawn in a plane next to or centered on the well trajectory they belong to and can display well log data from a simulation model and from imported LAS-files.</p>
 <h2 id="creating-new-3d-well-log-curves">Creating new 3D Well Log Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Add a new 3D well log curve by selecting a Well Path in the Project Tree, right-clicking and selecting <strong>3D Well Log Curves</strong> and <strong>Add 3D Well Log Curve</strong>.</p>
-<p><a href="#R-image-ecb5e28b44e614d86d5a2ea27c438823" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesCreate.png" style="height: auto;" width="503"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ecb5e28b44e614d86d5a2ea27c438823"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesCreate.png"></a></p>
+<p><a href="#R-image-d549d55ffb2198554e3ce08fef3daad6" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesCreate.png" style="height: auto;" width="503"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d549d55ffb2198554e3ce08fef3daad6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesCreate.png"></a></p>
 <h2 id="deleting-3d-well-log-curves">Deleting 3D Well Log Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Delete one or more 3D well log curves by selecting them in the project tree, right-clicking on one of the selected items and choosing <strong>Delete 3D Well Log Curve(s)</strong>. The curves will be deleted with no further confirmation.</p>
-<p><a href="#R-image-49ece60023deba77c56fc1205242a0e5" class="lightbox-link"><img class="lazy lightbox figure-image" height="185" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesDelete.png" style="height: auto;" width="395"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-49ece60023deba77c56fc1205242a0e5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesDelete.png"></a></p>
+<p><a href="#R-image-43c56bcef6dd52f504f0c3c475aa7c2b" class="lightbox-link"><img class="lazy lightbox figure-image" height="185" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesDelete.png" style="height: auto;" width="395"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-43c56bcef6dd52f504f0c3c475aa7c2b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurvesDelete.png"></a></p>
 <h2 id="configuring-the-3d-well-log-curves">Configuring the 3D Well Log Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <h3 id="3d-track-and-draw-plane-appearance">3D Track and Draw Plane Appearance<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Each 3D well log curve belongs to a 3D Track which in turn is attached to a well path. The 3D track itself contains some settings related to the display of the curves.</p>
-<p><a href="#R-image-4b19a6a94b45f8dc23fff4a39a1d1693" class="lightbox-link"><img class="lazy lightbox figure-image" height="110" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneAppearance.png" style="height: auto;" width="365"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4b19a6a94b45f8dc23fff4a39a1d1693"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneAppearance.png"></a></p>
+<p><a href="#R-image-804e174c2be0a70c80a1c8b47636489b" class="lightbox-link"><img class="lazy lightbox figure-image" height="110" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneAppearance.png" style="height: auto;" width="365"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-804e174c2be0a70c80a1c8b47636489b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneAppearance.png"></a></p>
 <table>
 	<thead>
 			<tr>
@@ -254,8 +266,8 @@ Creating new 3D Well Log Curves Add a new 3D well log curve by selecting a Well 
 <p>In addition to the 3D track configuration, each 3D well log curve may be configured in its Property Editor. Here settings are grouped into three categories: Data Selection, Appearance and Name Generation.</p>
 <h4 id="data-selection">Data Selection<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>The <strong>Curve Data</strong> configuration allows you to select a case, result type, property and time step to plot.</p>
-<p><a href="#R-image-c2864594e4db39bccd213f0678dfb79a" class="lightbox-link"><img class="lazy lightbox figure-image" height="202" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveData.png" style="height: auto;" width="340"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2864594e4db39bccd213f0678dfb79a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveData.png"></a></p>
+<p><a href="#R-image-3487bfc21226fd7753a047b6cd9b52be" class="lightbox-link"><img class="lazy lightbox figure-image" height="202" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveData.png" style="height: auto;" width="340"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3487bfc21226fd7753a047b6cd9b52be"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveData.png"></a></p>
 <table>
 	<thead>
 			<tr>
@@ -284,11 +296,11 @@ Creating new 3D Well Log Curves Add a new 3D well log curve by selecting a Well 
 </table>
 <h4 id="appearance">Appearance<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>In the <strong>Curve Appearance</strong> box, the curve can be assigned to a draw plane, the color can be changed and a range of curve values applied. The range of the result property can be set with the minimum and maximum curve value settings. The curve range is by default set to the minimum and maximum values found in the data set and these values are retained in the label if different values have been chosen.</p>
-<p><a href="#R-image-435ddc8c610dfcf4eeab3d2b4fd5cf18" class="lightbox-link"><img class="lazy lightbox figure-image" height="147" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveConfiguration.png" style="height: auto;" width="344"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-435ddc8c610dfcf4eeab3d2b4fd5cf18"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveConfiguration.png"></a></p>
+<p><a href="#R-image-e1069b14e0fb2331b9ae48440108bf74" class="lightbox-link"><img class="lazy lightbox figure-image" height="147" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveConfiguration.png" style="height: auto;" width="344"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e1069b14e0fb2331b9ae48440108bf74"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_CurveConfiguration.png"></a></p>
 <p>The draw plane can be vertical (above well path, centered and below well path) and horizontal (left, centered and right). If multiple curves are added and assigned to the same draw plane, they will appear in the same curve plot.</p>
-<p><a href="#R-image-dc296cd44bb007bec5825f315debd4ba" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneSelection.png" style="height: auto;" width="348"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-dc296cd44bb007bec5825f315debd4ba"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneSelection.png"></a></p>
+<p><a href="#R-image-c22dae4866f5786af3d3d1eb047d1ace" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneSelection.png" style="height: auto;" width="348"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c22dae4866f5786af3d3d1eb047d1ace"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves_DrawPlaneSelection.png"></a></p>
 <h4 id="name-generation">Name Generation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>Finally the name of the curve is created automatically from a set of parameters such as case, view, etc. The parameters that should make up the curve name can be selected in the <strong>Curve Name</strong> box. Only extraction log curves have multiple settings here. The automatic name generation will be automatically switched off if the curve has been renamed manually and can be switched back on by checking the <strong>Generate Name Automatically</strong> tick box.</p>
 

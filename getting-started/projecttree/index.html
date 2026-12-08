@@ -142,6 +142,18 @@ Multiple selection and collective actions Multiple selection of items in ResInsi
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/getting-started/projecttree/index.html">
@@ -202,14 +214,14 @@ Multiple selection and collective actions Multiple selection of items in ResInsi
 
 <h1 id="project-tree">Project Tree</h1>
 
-<p><a href="#R-image-db5dbaa732bff802464c4cf87181870f" class="lightbox-link"><img class="lazy lightbox figure-image" height="1163" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeAndWindow.png" style="height: auto;" width="1590"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-db5dbaa732bff802464c4cf87181870f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeAndWindow.png"></a></p>
+<p><a href="#R-image-a24ade1118bec45769dc20aafb79e5d0" class="lightbox-link"><img class="lazy lightbox figure-image" height="1163" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeAndWindow.png" style="height: auto;" width="1590"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a24ade1118bec45769dc20aafb79e5d0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeAndWindow.png"></a></p>
 <p>As described in <a href="/getting-started/overview/index.html">Overview</a>, ResInsight has two main windows, one for 3D related visualizations and one for 2D graphs and plots. The content and appearance of displayed information is managed and controlled by the <strong>Project Tree</strong> and the <strong>Plots</strong> windows. Some of their general functionality is described and exemplified below.</p>
 <h2 id="multiple-selection-and-collective-actions">Multiple selection and collective actions<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Multiple selection of items in ResInsight offers an entrance to powerful combinations and collective actions.
 To exemplify, consider the plot of <em>Bottom Hole Pressure</em> for a number of wells atop this page. By multi-selection in <strong>Plots</strong>, you may for instance change the color of multiple curves as shown below.</p>
-<p><a href="#R-image-6ebdb4254e9e697d1b5438c988276966" class="lightbox-link"><img class="lazy lightbox figure-image" height="887" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeMultiSelectAction.png" style="height: auto;" width="1502"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6ebdb4254e9e697d1b5438c988276966"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeMultiSelectAction.png"></a></p>
+<p><a href="#R-image-dd6cf45af81cf2631ccb5c53cee7ccdb" class="lightbox-link"><img class="lazy lightbox figure-image" height="887" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeMultiSelectAction.png" style="height: auto;" width="1502"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-dd6cf45af81cf2631ccb5c53cee7ccdb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeMultiSelectAction.png"></a></p>
 <p>Several options are available for multi selection of items which can be used in combination for efficiency and convenience:</p>
 <ul>
 <li><strong>Ctrl + left mouse button</strong> for selecting individual items</li>
@@ -223,12 +235,12 @@ To exemplify, consider the plot of <em>Bottom Hole Pressure</em> for a number of
 </ul>
 </li>
 </ul>
-<p><a href="#R-image-c37ac19eb793d9d3f0fe58d09d621b74" class="lightbox-link"><img class="lazy lightbox figure-image" height="473" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeItemMenu.png" style="height: auto;" width="473"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c37ac19eb793d9d3f0fe58d09d621b74"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeItemMenu.png"></a></p>
+<p><a href="#R-image-be3d9d05a5d197b5dc572a5d657e5e5d" class="lightbox-link"><img class="lazy lightbox figure-image" height="473" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeItemMenu.png" style="height: auto;" width="473"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-be3d9d05a5d197b5dc572a5d657e5e5d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightPlotProjectTreeItemMenu.png"></a></p>
 <h2 id="context-sensitive-help">Context sensitive help<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight offers context sensitive help for any item in project tree. Most convenient is just to press the <strong>F1</strong> help key for any selected item. Alternatively, you may right-click an item and invoke menu item <strong>Search Help For</strong>.</p>
-<p><a href="#R-image-245c5e68b3cc9c8b3a976a6fbe91cb48" class="lightbox-link"><img class="lazy lightbox figure-image" height="77" loading="lazy" src="/images/getting-started/ContextSensitiveHelp.png" style="height: auto;" width="394"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-245c5e68b3cc9c8b3a976a6fbe91cb48"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ContextSensitiveHelp.png"></a></p>
+<p><a href="#R-image-485df6454b333c6ac306a8ea8bf8d2ff" class="lightbox-link"><img class="lazy lightbox figure-image" height="77" loading="lazy" src="/images/getting-started/ContextSensitiveHelp.png" style="height: auto;" width="394"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-485df6454b333c6ac306a8ea8bf8d2ff"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ContextSensitiveHelp.png"></a></p>
 
   <footer class="footline">
   </footer>

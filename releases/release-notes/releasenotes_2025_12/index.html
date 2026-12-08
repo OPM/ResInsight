@@ -146,6 +146,18 @@ Relative Permeability and PVT Plots">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2025_12/index.html">
@@ -212,13 +224,13 @@ Relative Permeability and PVT Plots">
 <h1 id="whats-new-in-202512">What&#39;s New in 2025.12</h1>
 
 <h2 id="radial-grid">Radial Grid<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-b7310135c6608e053e3c86167af2ddda" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/import/radial-grid-overview.png" style="height: auto;" width="929"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b7310135c6608e053e3c86167af2ddda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/radial-grid-overview.png"></a></p>
+<p><a href="#R-image-35658204cff2a69d7929246be035f499" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/import/radial-grid-overview.png" style="height: auto;" width="929"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-35658204cff2a69d7929246be035f499"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/radial-grid-overview.png"></a></p>
 <p>ResInsight now supports radial grids, enabling visualization and analysis of reservoir models that use radial coordinate systems. This feature is particularly useful for well-centric models and near-wellbore analysis.</p>
 <p><a href="/import/radialgrid/index.html">Radial Grids</a></p>
 <h2 id="relative-permeability-and-pvt-plots">Relative Permeability and PVT Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-7b2064ad391cb0951b3343d5fcfe4289" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/3d-main-window/RelativePermeability.png" style="height: auto;" width="1142"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7b2064ad391cb0951b3343d5fcfe4289"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RelativePermeability.png"></a></p>
+<p><a href="#R-image-90fd0f43e45f40926f40e190ec6e4aed" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/3d-main-window/RelativePermeability.png" style="height: auto;" width="1142"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-90fd0f43e45f40926f40e190ec6e4aed"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RelativePermeability.png"></a></p>
 <p><strong>New Features</strong></p>
 <ul>
 <li>Imbibition Curve Support: Added display and styling for imbibition relative permeability curves, with visual differentiation from drainage curves</li>

@@ -146,6 +146,18 @@ Performance Hints">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2024_12/index.html">
@@ -215,14 +227,14 @@ Performance Hints">
 <p><a href="/misc/preferences/index.html#grid">Preferences</a></p>
 <p><a href="/best-practices/performancehints/index.html">Performance Hints</a></p>
 <h2 id="quick-access-view">Quick Access View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-d098153c30e49adadd0e1a7d7cbb07c0" class="lightbox-link"><img class="lazy lightbox figure-image" height="770" loading="lazy" src="/images/3d-main-window/quick-access-main.png" style="height: auto;" width="1049"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d098153c30e49adadd0e1a7d7cbb07c0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/quick-access-main.png"></a></p>
+<p><a href="#R-image-7dcdb75b832092098b7cdfc7bad182bf" class="lightbox-link"><img class="lazy lightbox figure-image" height="770" loading="lazy" src="/images/3d-main-window/quick-access-main.png" style="height: auto;" width="1049"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7dcdb75b832092098b7cdfc7bad182bf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/quick-access-main.png"></a></p>
 <p>For large projects with numerous views and grid models, navigating to specific information can sometimes be time-consuming. To address this, we&rsquo;ve introduced a dedicated dialog called <strong>Quick Access</strong>. This dialog displays selected information from a view, making it easier to find what you need efficiently.</p>
 <p>By default, the <strong>Quick Access</strong> dialog is located to the right of the 3D views.</p>
 <p><a href="/3d-main-window/quickaccess/index.html">Quick Access</a></p>
 <h2 id="cloud-services">Cloud Services<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-8f43ef4bf6c3ba4eafff8ff5e399bab5" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8f43ef4bf6c3ba4eafff8ff5e399bab5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
+<p><a href="#R-image-d89646a3590eeffbd85867d33a56eb91" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d89646a3590eeffbd85867d33a56eb91"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
 <p>When accessing cloud services, an authentication token is saved to a file in your home folder. Occasionally, this token may become invalid, leading to a failure in establishing a cloud connection. If this occurs, you can resolve the issue by using the <strong>Delete Token</strong> button in the <strong>Preferences</strong> menu. Once the token is deleted, the authentication dialog will appear the next time you attempt to access cloud services, and a new token will be generated automatically.</p>
 <p><a href="/import/cloudservices/index.html">Cloud Services</a></p>
 <p><a href="/misc/preferences/index.html#importexport">Cloud Services Preferences</a></p>

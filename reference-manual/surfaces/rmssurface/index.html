@@ -146,6 +146,18 @@ Example IRAP text file -996 440 25.000000 25.000000 461500.000000 468475.000000 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/reference-manual/surfaces/rmssurface/index.html">

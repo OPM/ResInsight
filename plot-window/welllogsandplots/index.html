@@ -150,6 +150,18 @@ A new plot with a single Track and Curve is created matching active case and sel
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/welllogsandplots/index.html">
@@ -231,8 +243,8 @@ A new plot with a single Track and Curve is created matching active case and sel
 
 <h1 id="well-log-plots">Well Log Plots</h1>
 
-<p><a href="#R-image-6e9a83f9a3e4971b3360803492214ee1" class="lightbox-link"><img class="lazy lightbox figure-image" height="1189" loading="lazy" src="/images/plot-window/WellLogPlotOverview.png" style="height: auto;" width="1442"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6e9a83f9a3e4971b3360803492214ee1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotOverview.png"></a></p>
+<p><a href="#R-image-d55ef189a8f37fb44c80669926765ae5" class="lightbox-link"><img class="lazy lightbox figure-image" height="1189" loading="lazy" src="/images/plot-window/WellLogPlotOverview.png" style="height: auto;" width="1442"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d55ef189a8f37fb44c80669926765ae5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotOverview.png"></a></p>
 <p>ResInsight can display well logs by extracting data from a simulation model along a well trajectory and from imported LAS-files. Extracted simulation data can be exported to LAS-files for further processing.</p>
 <h2 id="well-log-plots">Well Log Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Well log plots can be created in several ways:</p>
@@ -251,8 +263,8 @@ A plot is created with one <strong>Track</strong> and <strong>Curve</strong>.</l
 in the <strong>Project Tree</strong> and select <strong>Import-&gt;Import Well Logs from file</strong>.</li>
 </ol>
 <p>Each <strong>Well Log Plot</strong> can contain several <em>Tracks</em>, and each <strong>Track</strong> can contain several <strong>Curves</strong>.</p>
-<p><a href="#R-image-0590bc5639be082810e81290417cb440" class="lightbox-link"><img class="lazy lightbox figure-image" height="316" loading="lazy" src="/images/plot-window/WellLogPlotWindow.png" style="height: auto;" width="344"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0590bc5639be082810e81290417cb440"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotWindow.png"></a></p>
+<p><a href="#R-image-f0f19e1ad6d808a4f23b26fd60d50c6c" class="lightbox-link"><img class="lazy lightbox figure-image" height="316" loading="lazy" src="/images/plot-window/WellLogPlotWindow.png" style="height: auto;" width="344"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f0f19e1ad6d808a4f23b26fd60d50c6c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotWindow.png"></a></p>
 <p>Tracks and Curves can be organized using <strong>drag and drop</strong> of their entries in the <strong>Plot Project Tree</strong>. Tracks can be moved from one plot to another and you can alter the order of tracks within a Well Log Plot by drag and drop. In addition, <em>Curves</em> can be moved from one <em>Track</em> to another. Furthermore, <strong>copy and paste</strong> of a <em>Well Log Plot</em>, <em>Track</em>, and <em>Curve</em> is possible by right-clicking their entry.</p>
 <h3 id="measured-depth-md-true-vertical-depth-tvd-true-vertical-depth-rkb-tvdrkb-and-pseudo-length-pl">Measured Depth (MD), True Vertical Depth (TVD), True Vertical Depth RKB (TVDRKB) and Pseudo Length (PL)<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>All <strong>Tracks</strong> in the same Well Log Plot always display the same depth range, and share the <em>True Vertical Depth (TVD)</em> or <em>Measured Depth (MD)</em> setting. In the property panel of the plot, the exact depth range can be adjusted along with the depth type setting (TVD/MD).</p>
@@ -264,31 +276,31 @@ in the <strong>Project Tree</strong> and select <strong>Import-&gt;Import Well L
 Pressing and holding <strong>CTRL</strong> while using the mouse wheel will allow you to zoom in or out depth-wise, towards the mouse position.</p>
 <h3 id="depth-marker-line">Depth Marker Line<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>If there are multiple tracks in the same plot, it can be useful to show a horizontal line across the plot based on the location of the mouse cursor. This can be activated from the <strong>Property Editor</strong> of a <strong>Well Log Plot</strong>.</p>
-<p><a href="#R-image-e21bf0e43e1da864d260e272f9374980" class="lightbox-link"><img class="lazy lightbox figure-image" height="318" loading="lazy" src="/images/plot-window/well-log-track-depth-axis.png" style="height: auto;" width="370"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e21bf0e43e1da864d260e272f9374980"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/well-log-track-depth-axis.png"></a></p>
+<p><a href="#R-image-dee1a12508efa39d0c7a194fd5aeb608" class="lightbox-link"><img class="lazy lightbox figure-image" height="318" loading="lazy" src="/images/plot-window/well-log-track-depth-axis.png" style="height: auto;" width="370"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-dee1a12508efa39d0c7a194fd5aeb608"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/well-log-track-depth-axis.png"></a></p>
 <h3 id="accessing-plot-data">Accessing Plot Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Right-click a Well Log Plot and select <strong>Show Plot Data</strong> to show a window containing the plot data in ascii format. The content of this window is easy to copy and paste into Excel or other tools for further processing.</p>
 <p>It is also possible to save the ascii data to a file by selecting a Well Log Plot in the <strong>Plot Project Tree</strong> and use the right-click command <strong>Export Plot Data to Text File</strong>.</p>
 <h2 id="tracks">Tracks<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Tracks can be created by right-clicking a <strong>Well Log Plot</strong> and select <strong>New Track</strong>.</p>
 <p>The settings of each Track is controlled by the Property Editor. The figure below shows settings for the middle Track shown in the figure at top of this page.</p>
-<p><a href="#R-image-ad548522baf3cd85086a4107b747da16" class="lightbox-link"><img class="lazy lightbox figure-image" height="648" loading="lazy" src="/images/plot-window/TrackProperties.png" style="height: auto;" width="364"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad548522baf3cd85086a4107b747da16"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/TrackProperties.png"></a></p>
+<p><a href="#R-image-53a8daad17c92ce70c849e7cbf48ee5c" class="lightbox-link"><img class="lazy lightbox figure-image" height="648" loading="lazy" src="/images/plot-window/TrackProperties.png" style="height: auto;" width="364"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-53a8daad17c92ce70c849e7cbf48ee5c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/TrackProperties.png"></a></p>
 <p>A track controls the x-axis range of the display which is set in the property panel. In addition to the range, logarithmic display is controlled by checking <strong>Logarithmic Scale</strong>, grid lines are controlled by the <strong>Show Grid Lines</strong> option.</p>
 <p>A track can show formations as annotated depth regions. See <a href="/plot-window/welllogformations/index.html">Formations in Well Log Plots</a>.</p>
 <p>It is also possible to visualize <a href="/wells-and-completions/wellpaths/index.html#casing-design">Well Attributes</a> such as casing and liners. The following images show some of the possibilities in which the first track shows cross sections of a well and the second track shows a radial view labeled with formations.</p>
-<p><a href="#R-image-f37b55a597baf6e3b1c65e3607abed97" class="lightbox-link"><img class="lazy lightbox figure-image" height="803" loading="lazy" src="/images/plot-window/WellAttributeBothSides.png" style="height: auto;" width="588"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f37b55a597baf6e3b1c65e3607abed97"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAttributeBothSides.png"></a></p>
-<p><a href="#R-image-950b023a0332b616536bd4c68bc3e9f0" class="lightbox-link"><img class="lazy lightbox figure-image" height="1004" loading="lazy" src="/images/plot-window/WellLogTracksWidth.png" style="height: auto;" width="1177"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-950b023a0332b616536bd4c68bc3e9f0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogTracksWidth.png"></a></p>
+<p><a href="#R-image-a61575ef71283d4b9c563ac7dd019b98" class="lightbox-link"><img class="lazy lightbox figure-image" height="803" loading="lazy" src="/images/plot-window/WellAttributeBothSides.png" style="height: auto;" width="588"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a61575ef71283d4b9c563ac7dd019b98"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAttributeBothSides.png"></a></p>
+<p><a href="#R-image-235b9646c6bf05e4307237e0e83bddee" class="lightbox-link"><img class="lazy lightbox figure-image" height="1004" loading="lazy" src="/images/plot-window/WellLogTracksWidth.png" style="height: auto;" width="1177"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-235b9646c6bf05e4307237e0e83bddee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogTracksWidth.png"></a></p>
 <h2 id="curves">Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Curves can be created by right-clicking a <strong>Track</strong> in the <strong>Plot Project Tree</strong> or by the commands mentioned above.
 The two types of curves are <em>Well Log Extraction Curves</em> and <em>Well Log LAS Curves</em>.</p>
 <h3 id="well-log-extraction-curves">Well Log Extraction Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Extraction curves acts as an artificial well log curves. Instead of probing the real well, a simulation model is probed instead.</p>
 <p>The property panel for an eclipse model is shown below:</p>
-<p><a href="#R-image-b8b7d75451a22c6a2e837c1b072cbdc0" class="lightbox-link"><img class="lazy lightbox figure-image" height="716" loading="lazy" src="/images/plot-window/WellLogExtractionCurveProperties.png" style="height: auto;" width="381"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b8b7d75451a22c6a2e837c1b072cbdc0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogExtractionCurveProperties.png"></a></p>
+<p><a href="#R-image-e5d9d5fa665364b4fc9cbdf137862424" class="lightbox-link"><img class="lazy lightbox figure-image" height="716" loading="lazy" src="/images/plot-window/WellLogExtractionCurveProperties.png" style="height: auto;" width="381"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e5d9d5fa665364b4fc9cbdf137862424"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogExtractionCurveProperties.png"></a></p>
 <p>The first group of options controls all the input needed to setup curve data extraction. The selection of result value is somewhat different between geomechanical
 cases and Eclipse cases. Time step can be specified for dynamic properties.</p>
 <p>Curve visual appearance and naming is controlled by the <strong>Appearance</strong> and <strong>Curve Name</strong> sections.
@@ -318,12 +330,12 @@ The source stepping icons
 <img src="https://resinsight.org/images/plot-window/SummarySourceSteppingIcons.png" style="display:inline; vertical-align:middle; margin:0">
  allows to quickly step through cases, wells, and timesteps c.f.
 <a href="/plot-window/summarysourcestepping/index.html">Summary Plot Source Stepping</a>.</p>
-<p><a href="#R-image-679306a43b9a1ed50c118ccd11641cb2" class="lightbox-link"><img class="lazy lightbox figure-image" height="566" loading="lazy" src="/images/plot-window/WellLogPlotDataSource.png" style="height: auto;" width="1163"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-679306a43b9a1ed50c118ccd11641cb2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotDataSource.png"></a></p>
+<p><a href="#R-image-d81d26ba11b1f1cfe07e5df16850e53a" class="lightbox-link"><img class="lazy lightbox figure-image" height="566" loading="lazy" src="/images/plot-window/WellLogPlotDataSource.png" style="height: auto;" width="1163"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d81d26ba11b1f1cfe07e5df16850e53a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogPlotDataSource.png"></a></p>
 <p>To change data source for curves, select the curves for which you wish to change source and select <strong>Change Data Source</strong> from the right-click menu.
 The following dialog will appear:</p>
-<p><a href="#R-image-0990420b2cef9036d0b146398abb9394" class="lightbox-link"><img class="lazy lightbox figure-image" height="238" loading="lazy" src="/images/plot-window/WellLogExtractionChangeDataSource.png" style="height: auto;" width="516"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0990420b2cef9036d0b146398abb9394"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogExtractionChangeDataSource.png"></a></p>
+<p><a href="#R-image-c069cff1d49221a5a4ff2256a1e977f7" class="lightbox-link"><img class="lazy lightbox figure-image" height="238" loading="lazy" src="/images/plot-window/WellLogExtractionChangeDataSource.png" style="height: auto;" width="516"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c069cff1d49221a5a4ff2256a1e977f7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogExtractionChangeDataSource.png"></a></p>
 <p>In both cases, the following parameters are available to change:</p>
 <ul>
 <li><strong>Case</strong> &ndash; Applies the selected case to all the curves.</li>
@@ -337,8 +349,8 @@ The following dialog will appear:</p>
 <h3 id="well-log-las-curves">Well Log LAS Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>LAS-curves shows the values in a particular channel in a LAS-file.</p>
 <p>The property panel of a LAS-curve is shown below:</p>
-<p><a href="#R-image-7d164eb152f2471889bbcf1cd5e85da1" class="lightbox-link"><img class="lazy lightbox figure-image" height="449" loading="lazy" src="/images/plot-window/WellLogLasCurveProperties.png" style="height: auto;" width="335"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7d164eb152f2471889bbcf1cd5e85da1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogLasCurveProperties.png"></a></p>
+<p><a href="#R-image-67b3544a4b62f5dcd3d7876c8a3af79b" class="lightbox-link"><img class="lazy lightbox figure-image" height="449" loading="lazy" src="/images/plot-window/WellLogLasCurveProperties.png" style="height: auto;" width="335"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-67b3544a4b62f5dcd3d7876c8a3af79b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogLasCurveProperties.png"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">
@@ -354,8 +366,8 @@ The following dialog will appear:</p>
 <p>See <a href="/wells-and-completions/wellpaths/index.html#importing-well-log-files">Importing Well Log Files</a> for details on LAS file import.</p>
 <h3 id="exporting-las-files">Exporting LAS-files<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A set of curves can be exported to LAS files by right-clicking the curves, well log track, or well log plots in <strong>Plot Project Tree</strong> and select <strong>Export To LAS Files &hellip;</strong>. An export dialog is displayed, allowing the user to configure how to export curve data.</p>
-<p><a href="#R-image-ebbcc09fca4029c8aac406cc4e5261f0" class="lightbox-link"><img class="lazy lightbox figure-image" height="368" loading="lazy" src="/images/plot-window/export_to_las_files.png" style="height: auto;" width="504"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ebbcc09fca4029c8aac406cc4e5261f0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/export_to_las_files.png"></a></p>
+<p><a href="#R-image-2bd6012abe762f8b77be4b03c872f449" class="lightbox-link"><img class="lazy lightbox figure-image" height="368" loading="lazy" src="/images/plot-window/export_to_las_files.png" style="height: auto;" width="504"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2bd6012abe762f8b77be4b03c872f449"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/export_to_las_files.png"></a></p>
 <ul>
 <li><strong>Export Folder</strong> &ndash; Location of the exported LAS files, one file per unique triplet of well path, case and time step.</li>
 <li><strong>Resampling</strong> &ndash; If enabled, all curves are resampled at the given resample interval before export.</li>

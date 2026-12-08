@@ -146,6 +146,18 @@ Export Folder - Folder for the exported well path file(s). The folder will be cr
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/exportwellpaths/index.html">
@@ -198,8 +210,8 @@ Export Folder - Folder for the exported well path file(s). The folder will be cr
 
 <p>In order to export well paths to dev files, select the menu item <strong>File -&gt; Export -&gt; Export Visible Well Paths</strong> or select one or more well paths and then select one of the items in the sub menu <strong>Export Well Paths</strong>.</p>
 <p>A dialog appears after selecting an export well path command.</p>
-<p><a href="#R-image-1a12411295ec6ffb32cee518c4bfac40" class="lightbox-link"><img class="lazy lightbox figure-image" height="152" loading="lazy" src="/images/export/ExportWellPathsDialog.png" style="height: auto;" width="602"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1a12411295ec6ffb32cee518c4bfac40"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportWellPathsDialog.png"></a></p>
+<p><a href="#R-image-9dc2c712688e4baa8b0b5f28da0dc893" class="lightbox-link"><img class="lazy lightbox figure-image" height="152" loading="lazy" src="/images/export/ExportWellPathsDialog.png" style="height: auto;" width="602"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9dc2c712688e4baa8b0b5f28da0dc893"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportWellPathsDialog.png"></a></p>
 <ul>
 <li><strong>Export Folder</strong> - Folder for the exported well path file(s). The folder will be created when performing the export and the names of the exported file(s) will be on the format &lt;well name&gt;.dev</li>
 <li><strong>MD Step Size</strong> - Spacing (measured depth) between samples along the well path in the exported file</li>

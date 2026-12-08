@@ -142,6 +142,18 @@ General Group Name: The name of the job. The name will also be used for the gene
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/opm-flow-integration/jobproperties/index.html">
@@ -211,8 +223,8 @@ General Group Name: The name of the job. The name will also be used for the gene
 
 <h3 id="overview">Overview<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When you select an OPM Flow Job in the Scripts/Jobs project tree, the property editor allows you adjust the job settings.</p>
-<p><a href="#R-image-babf71ca6b7c815efc16ac77eedb57ea" class="lightbox-link"><img alt="Job Properties Overview - OPM Flow" class="lazy lightbox figure-image" height="478" loading="lazy" src="/images/opm-flow-integration/jobproperties.png" style="height: auto;" width="432"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-babf71ca6b7c815efc16ac77eedb57ea"><img alt="Job Properties Overview - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/jobproperties.png"></a></p>
+<p><a href="#R-image-662789ae826e38df084dfd931d245ff1" class="lightbox-link"><img alt="Job Properties Overview - OPM Flow" class="lazy lightbox figure-image" height="478" loading="lazy" src="/images/opm-flow-integration/jobproperties.png" style="height: auto;" width="432"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-662789ae826e38df084dfd931d245ff1"><img alt="Job Properties Overview - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/jobproperties.png"></a></p>
 <h3 id="general-group">General Group<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p><strong>Name</strong>: The name of the job. The name will also be used for the generated DATA file that is sent to OPM Flow when you start the job.</p>
 <p><strong>Input Data File</strong>: Shows the input selected when the job was created. It is a read only setting. If you want to use a different input file, you will have to create a new job.</p>
@@ -224,13 +236,13 @@ General Group Name: The name of the job. The name will also be used for the gene
 <h3 id="opm-flow-group">OPM Flow Group<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p><strong>Run</strong>: Click the Run button to start the OPM Flow Simulation. Refer to the <a href="/opm-flow-integration/runningopmflowjobs/index.html">Running an OPM Flow Job</a> page for more information about this.</p>
 <p><strong>Pause before running OPM Flow</strong>: When this option is turned on (checked), ResInsight will generate all the input for OPM Flow in the working folder, and then ask the user if the job should be started or not:</p>
-<p><a href="#R-image-24934069fc0d7ea8b83580f8f059716d" class="lightbox-link"><img alt="Job Pause - OPM Flow" class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/opm-flow-integration/opmpause.png" style="height: auto;" width="486"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-24934069fc0d7ea8b83580f8f059716d"><img alt="Job Pause - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/opmpause.png"></a></p>
+<p><a href="#R-image-65cb087ce4404f03b58f22ebcd9d6d66" class="lightbox-link"><img alt="Job Pause - OPM Flow" class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/opm-flow-integration/opmpause.png" style="height: auto;" width="486"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-65cb087ce4404f03b58f22ebcd9d6d66"><img alt="Job Pause - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/opmpause.png"></a></p>
 <p>This allows you to manually check and/or edit the generated DATA file in a text editor before OPM Flow is started. Click <em>OK</em> to start the job or <em>Cancel</em> to not start it.</p>
 <p><strong>Process Control</strong>, <strong>Simulator Options</strong>, <strong>Solver Settings</strong>, <strong>Convergence Tolerances</strong>: These groups allow you to control the command line parameters sent to OPM Flow when you run the job. The default settings are read from the <a href="/opm-flow-integration/opmflowpreferences/index.html">OPM Flow global preferences</a> when the job is first created.</p>
 <h3 id="date-settings-group">Date Settings Group<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-ae180755eaca2492a63492e7721b4c57" class="lightbox-link"><img alt="Date Settings - OPM Flow" class="lazy lightbox figure-image" height="169" loading="lazy" src="/images/opm-flow-integration/datesettings.png" style="height: auto;" width="406"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ae180755eaca2492a63492e7721b4c57"><img alt="Date Settings - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/datesettings.png"></a></p>
+<p><a href="#R-image-b1d374c6a64c77b960eee8d12418d836" class="lightbox-link"><img alt="Date Settings - OPM Flow" class="lazy lightbox figure-image" height="169" loading="lazy" src="/images/opm-flow-integration/datesettings.png" style="height: auto;" width="406"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b1d374c6a64c77b960eee8d12418d836"><img alt="Date Settings - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/datesettings.png"></a></p>
 <p><em>NOTE</em>: These settings only works if the input DATA file contains DATE keywords.</p>
 <p><strong>Stop Simulation at Date</strong>:  If this option is turned on (checked), the simulation will stop at the selected date (an END keyword will be inserted).</p>
 <p><strong>Append Extra Dates</strong>: If this option is turned on (checked), extra dates will be added at the end of the schedule section.</p>

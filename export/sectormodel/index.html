@@ -146,6 +146,18 @@ Exporting Grid and Faults">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/sectormodel/index.html">
@@ -215,11 +227,11 @@ Exporting Grid and Faults">
 simulations on the sub-section.</p>
 <h3 id="exporting-a-sector-model">Exporting a Sector Model<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>To launch the export dialog, right-click on either the <strong>3D-view</strong> in question or the <strong>Cell Result</strong>.</p>
-<p><a href="#R-image-7a582c03129846bd020d98aeb271d676" class="lightbox-link"><img class="lazy lightbox figure-image" height="214" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png" style="height: auto;" width="486"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7a582c03129846bd020d98aeb271d676"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png"></a></p>
+<p><a href="#R-image-3115993a53411bf2c3c43a0301dfc0a1" class="lightbox-link"><img class="lazy lightbox figure-image" height="214" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png" style="height: auto;" width="486"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3115993a53411bf2c3c43a0301dfc0a1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png"></a></p>
 <h3 id="exporting-grid-and-faults">Exporting Grid and Faults<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-1df347f21c5da9c4c1756738d1b13db1" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/ExportSectorModel_Grid.png" style="height: auto;" width="677"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1df347f21c5da9c4c1756738d1b13db1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_Grid.png"></a></p>
+<p><a href="#R-image-a578d77026f3da6f3a24f97a668f1d1f" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/ExportSectorModel_Grid.png" style="height: auto;" width="677"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a578d77026f3da6f3a24f97a668f1d1f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_Grid.png"></a></p>
 <h4 id="grid-export">Grid Export<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>The Export dialog will allow the user to export grid data as ASCII (a reservoir simulation input grid) to a specific file name by checking the <strong>Export Grid Data</strong> option.
 If the option <strong>Export in Local Coordinates</strong> is checked, the UTM-portion of the coordinates will be stripped and the Grid will
@@ -240,8 +252,8 @@ inactive (ACTNUM = 0) in the exported grid.</p>
 <p>Optionally export fault data to a separate fault file or append to the existing grid. Also, fault data can be omitted by choosing &ldquo;Do not Export&rdquo; from the
 <strong>Export Fault Data</strong> drop down list.</p>
 <h3 id="exporting-parameters">Exporting Parameters<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-ad44fdc87b1b018f8ae28b733ce2312f" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/ExportSectorModel_Parameters.png" style="height: auto;" width="677"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad44fdc87b1b018f8ae28b733ce2312f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_Parameters.png"></a></p>
+<p><a href="#R-image-3feae717a2837f17c546e81f006a307c" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/ExportSectorModel_Parameters.png" style="height: auto;" width="677"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3feae717a2837f17c546e81f006a307c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_Parameters.png"></a></p>
 <p>The Static result values in the Grid may be exported as reservoir simulation input parameters. The default parameters are
 EQLNUM, FIPNUM, NTG, PERMX, PERMY, PERMZ, PORO, PVTNUM, SATNUM and SWATINIT. ACTNUM is exported by default in the Grid Export file.</p>
 <p>Other statuc result variables may be selected.</p>

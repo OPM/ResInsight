@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summaryplottemplate/index.html">
@@ -200,13 +212,13 @@
 
 <h1 id="summary-plot-template">Summary Plot Template</h1>
 
-<p><a href="#R-image-ff8fb7a6ab9dbf83a378665b7b3a49d3" class="lightbox-link"><img class="lazy lightbox figure-image" height="869" loading="lazy" src="/images/plot-window/SummaryPlotTemplate.png" style="height: auto;" width="1193"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ff8fb7a6ab9dbf83a378665b7b3a49d3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplate.png"></a></p>
+<p><a href="#R-image-f00a53cc9123ea1c394d7f2f1571f120" class="lightbox-link"><img class="lazy lightbox figure-image" height="869" loading="lazy" src="/images/plot-window/SummaryPlotTemplate.png" style="height: auto;" width="1193"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f00a53cc9123ea1c394d7f2f1571f120"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplate.png"></a></p>
 <h2 id="template-creation">Template creation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A summary plot template is defined by a number of subplots and curves with preset appearance and vector names.
 Having tailored a plot setup, the user can save the setup as a template for later reuse via the <strong>Plots</strong> window right-click command <strong>Save As Plot Template</strong> which pops the <strong>Export Plot Template</strong> dialog seen above.</p>
-<p><a href="#R-image-260d9abdc25831fc833ba6db43930f3f" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSave.png" style="height: auto;" width="375"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-260d9abdc25831fc833ba6db43930f3f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSave.png"></a></p>
+<p><a href="#R-image-9100b8fbd5a8af0eb988a5d2d7a25fb0" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSave.png" style="height: auto;" width="375"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9100b8fbd5a8af0eb988a5d2d7a25fb0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSave.png"></a></p>
 <p>A Summary Plot Template can subsequently be used for summary plotting of various data sources. The data sources that can be selected and varied by the user are:</p>
 <ul>
 <li>case(s), ensemble(s), and realization(s)</li>
@@ -215,8 +227,8 @@ Having tailored a plot setup, the user can save the setup as a template for late
 <p>When saving a Summary Plot Template, ResInsight incorporates by default placeholders for using the template in conjunction with various wells, groups, and regions.
 On the other hand, expand and check the appropriate boxes if you want to <strong>persist</strong> the specific wells, groups, and/or regions as part of the plot template definition.
 To exemplify, checking <em>Wells</em> for persistence enables plotting of data for the exact wells of the template in conjunction with any ensemble realization.</p>
-<p><a href="#R-image-e23ce84995561d5be8c2a1ffea89e475" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSavePersistentObjectNames.png" style="height: auto;" width="404"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e23ce84995561d5be8c2a1ffea89e475"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSavePersistentObjectNames.png"></a></p>
+<p><a href="#R-image-f63236adfb38bcc8b652ca39c0c11349" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSavePersistentObjectNames.png" style="height: auto;" width="404"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f63236adfb38bcc8b652ca39c0c11349"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateSavePersistentObjectNames.png"></a></p>
 <p>Upon export, ResInsight automatically categorizes the template as an <strong>Ensemble Template</strong> if the template involves plotting of data for an ensemble.
 Otherwise the template is categorized as a <strong>Summary Case</strong> template.
 Ensemble Templates are listed with the icon
@@ -238,12 +250,12 @@ while Summary Case templates are listed with the icon
 in the <a href="/plot-window/summaryplottemplate/index.html#templates-window">Templates Window</a>, c.f. below.</p>
 <p>Each summary plot template is stored in a single file on disk. ResInsight searches a set of directories for template files which are listed and managed by <a href="/misc/preferences/index.html#plotting"><strong>Plotting Preferences</strong></a>.
 Given a new path, ResInsight will ask the user to confirm whether the path of the stored template is to be included in subsequent searches for templates.</p>
-<p><a href="#R-image-245b9e2c4695d633a753e4ed2c04a37d" class="lightbox-link"><img class="lazy lightbox figure-image" height="143" loading="lazy" src="/images/plot-window/SummaryPlotTemplatePath.png" style="height: auto;" width="411"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-245b9e2c4695d633a753e4ed2c04a37d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplatePath.png"></a></p>
+<p><a href="#R-image-002915d8aa44aa3bf3c82f4d338d3953" class="lightbox-link"><img class="lazy lightbox figure-image" height="143" loading="lazy" src="/images/plot-window/SummaryPlotTemplatePath.png" style="height: auto;" width="411"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-002915d8aa44aa3bf3c82f4d338d3953"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplatePath.png"></a></p>
 <h2 id="template-usage">Template usage<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Right-clicking in <strong>Data Sources</strong> and clicking <strong>Create Summary Plot from Template</strong> will list available summary plot templates for selection. To reapply the previously used template, invoke <strong>Create Plot from Last Used Template</strong> or simply press <strong>Ctrl-T</strong>. Both approaces create a summary plot according to template.</p>
-<p><a href="#R-image-984d3af64ff983c31d1f2f419e04dfce" class="lightbox-link"><img class="lazy lightbox figure-image" height="354" loading="lazy" src="/images/plot-window/SummaryPlotTemplateUsage.png" style="height: auto;" width="472"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-984d3af64ff983c31d1f2f419e04dfce"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateUsage.png"></a></p>
+<p><a href="#R-image-e95ce7c91b5edc59e6f9cfc6d8e1ca9b" class="lightbox-link"><img class="lazy lightbox figure-image" height="354" loading="lazy" src="/images/plot-window/SummaryPlotTemplateUsage.png" style="height: auto;" width="472"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e95ce7c91b5edc59e6f9cfc6d8e1ca9b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateUsage.png"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">
@@ -258,8 +270,8 @@ Given a new path, ResInsight will ask the user to confirm whether the path of th
 <p>Default templates is a powerful feature to automate the generation of summary plots when importing a summary case or ensemble. The basis for automation is the selection of one or more default templates.</p>
 <p>Specify each default template by right-clicking in the <strong>Templates</strong> window.
 Then activate the use of default templates by specifying <strong>Use Plot Templates</strong> in the <strong>Plotting tab</strong> of Preferences, c.f. menu option <a href="/misc/preferences/index.html#plotting"><strong>Edit→Preferences</strong></a>.</p>
-<p><a href="#R-image-6719831c12ebed2dd021515dc8cb8dc2" class="lightbox-link"><img class="lazy lightbox figure-image" height="317" loading="lazy" src="/images/plot-window/SummaryPlotTemplateWindow.png" style="height: auto;" width="612"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6719831c12ebed2dd021515dc8cb8dc2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateWindow.png"></a></p>
+<p><a href="#R-image-884477ce426a5bcb435ed656a69612f7" class="lightbox-link"><img class="lazy lightbox figure-image" height="317" loading="lazy" src="/images/plot-window/SummaryPlotTemplateWindow.png" style="height: auto;" width="612"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-884477ce426a5bcb435ed656a69612f7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotTemplateWindow.png"></a></p>
 <p>As shown, default templates are listed with a green color in their icon.
 Both 
 

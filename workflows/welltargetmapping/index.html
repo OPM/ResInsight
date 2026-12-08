@@ -146,6 +146,18 @@ Configuration Import a grid model, and from the right-click menu of a grid model
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/workflows/welltargetmapping/index.html">
@@ -209,14 +221,14 @@ Configuration Import a grid model, and from the right-click menu of a grid model
 
 <h1 id="well-target-mapping">Well Target Mapping</h1>
 
-<p><a href="#R-image-f0c266fcf59b423452cbbde5548170ca" class="lightbox-link"><img class="lazy lightbox figure-image" height="754" loading="lazy" src="/images/workflows/well-target-mapping.png" style="height: auto;" width="1726"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f0c266fcf59b423452cbbde5548170ca"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping.png"></a></p>
+<p><a href="#R-image-ca8e57535c3113e4f9e73aac0c9e0fa9" class="lightbox-link"><img class="lazy lightbox figure-image" height="754" loading="lazy" src="/images/workflows/well-target-mapping.png" style="height: auto;" width="1726"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ca8e57535c3113e4f9e73aac0c9e0fa9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping.png"></a></p>
 <p>Automatically identify new well target candidates by identifying connected cluster of cells based on user defined threshold values.</p>
 <p><a href="https://youtu.be/O-ms2ImgAwM?si=T_F_EdmeLDqE5_CN" rel="external">Video Tutorial: Well Target Mapping</a></p>
 <h2 id="configuration">Configuration<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Import a grid model, and from the right-click menu of a grid model select <strong>&ldquo;New Well Target Mapping&rdquo;</strong>. A <strong>Well Target Mapping</strong> object is displayed with the following options:</p>
-<p><a href="#R-image-9a7812a04df7b4c318bb59885bd7b527" class="lightbox-link"><img class="lazy lightbox figure-image" height="514" loading="lazy" src="/images/workflows/well-target-mapping-properties.png" style="height: auto;" width="423"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9a7812a04df7b4c318bb59885bd7b527"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping-properties.png"></a></p>
+<p><a href="#R-image-b8ff0ce2ede1116dad3c1716524bf5dc" class="lightbox-link"><img class="lazy lightbox figure-image" height="514" loading="lazy" src="/images/workflows/well-target-mapping-properties.png" style="height: auto;" width="423"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b8ff0ce2ede1116dad3c1716524bf5dc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping-properties.png"></a></p>
 <p>Click <strong>Generate</strong> button to compute well target candidates for the grid model. Several results will be computed and available for selection in the <strong>Generated</strong> section for <strong>Cell Results</strong>. The first available view will be used to display the well target clusters.</p>
 <p><strong>Result</strong></p>
 <ul>

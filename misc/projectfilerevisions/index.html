@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/projectfilerevisions/index.html">
@@ -206,8 +218,8 @@
 <p>A backup of a project file is added to a project file database when the project file is saved. The backup file is named with the extension <em><code>*.rspdb</code></em> and is stored in the same directory as the project file. The backup file is created with the same content as the project file at the time of the save operation.</p>
 <h3 id="restore-revision-from-backup">Restore Revision from Backup<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>All revisions in the project database can be restored by selecting <strong>File &gt; Restore Previous Project Versions&hellip;</strong>.</p>
-<p><a href="#R-image-cafd75282241147df9081e442477a9f2" class="lightbox-link"><img class="lazy lightbox figure-image" height="223" loading="lazy" src="/images/misc/ProjectFileRevisions.png" style="height: auto;" width="284"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cafd75282241147df9081e442477a9f2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/ProjectFileRevisions.png"></a></p>
+<p><a href="#R-image-b34e3b9aa681c4fa13da1a486641a6db" class="lightbox-link"><img class="lazy lightbox figure-image" height="223" loading="lazy" src="/images/misc/ProjectFileRevisions.png" style="height: auto;" width="284"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b34e3b9aa681c4fa13da1a486641a6db"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/ProjectFileRevisions.png"></a></p>
 <p>In the dialog, specify:</p>
 <ul>
 <li><strong>Recent Project Files</strong> &ndash; Select a recently used project to fill in the fields below</li>

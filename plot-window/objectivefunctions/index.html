@@ -142,6 +142,18 @@ Using Objective Functions Curve coloring by Objective Function is activated as s
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/objectivefunctions/index.html">
@@ -203,13 +215,13 @@ Using Objective Functions Curve coloring by Objective Function is activated as s
 
 <h1 id="objective-functions">Objective Functions</h1>
 
-<p><a href="#R-image-07ec97f34ae13413da14b94ed692003a" class="lightbox-link"><img class="lazy lightbox figure-image" height="870" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotColoring.png" style="height: auto;" width="1227"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-07ec97f34ae13413da14b94ed692003a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotColoring.png"></a></p>
+<p><a href="#R-image-a1ab773939060f0a0043b239cd878485" class="lightbox-link"><img class="lazy lightbox figure-image" height="870" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotColoring.png" style="height: auto;" width="1227"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1ab773939060f0a0043b239cd878485"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotColoring.png"></a></p>
 <p>An <strong>Objective Function</strong> is used to color the curves of an ensemble plot in ResInsight to highlight characteristics by a function definition based on individual summary vectors. As shown in the example above, the legend relates colours to values as calculated by a particular objective function and shows the use and formula of the objective function in the plot.</p>
 <h2 id="using-objective-functions">Using Objective Functions<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Curve coloring by <strong>Objective Function</strong> is activated as shown below.</p>
-<p><a href="#R-image-7d2436cb894c1fbd5c8c19a34d37aa50" class="lightbox-link"><img class="lazy lightbox figure-image" height="469" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotProjectTree.png" style="height: auto;" width="456"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7d2436cb894c1fbd5c8c19a34d37aa50"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotProjectTree.png"></a></p>
+<p><a href="#R-image-e095748c8ff3fd77911ea04fc55e0038" class="lightbox-link"><img class="lazy lightbox figure-image" height="469" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotProjectTree.png" style="height: auto;" width="456"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e095748c8ff3fd77911ea04fc55e0038"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsPlotProjectTree.png"></a></p>
 <p><strong>Objective Function</strong></p>
 <p>ResInsight uses the following objective function definition:</p>
 <p>$ F = \frac {1} {N} \Sigma (\frac{  \mid (t_i - tH_i) \mid }{ \epsilon * tH_i } )^n $</p>
@@ -233,18 +245,18 @@ Using Objective Functions Curve coloring by Objective Function is activated as s
 </li>
 </ul>
 <p>A Custom Objective Function is created by invoking the context menu on the <strong>Custom Objective Functions</strong> item in <strong>Plot Project Tree</strong>.</p>
-<p><a href="#R-image-980d8974fb6730dbcd4764337646d900" class="lightbox-link"><img class="lazy lightbox figure-image" height="207" loading="lazy" src="/images/plot-window/ObjectiveFunctionsCustomFunction.png" style="height: auto;" width="651"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-980d8974fb6730dbcd4764337646d900"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsCustomFunction.png"></a></p>
+<p><a href="#R-image-2bfb2378d91f1abc0d2d42f97b776883" class="lightbox-link"><img class="lazy lightbox figure-image" height="207" loading="lazy" src="/images/plot-window/ObjectiveFunctionsCustomFunction.png" style="height: auto;" width="651"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2bfb2378d91f1abc0d2d42f97b776883"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsCustomFunction.png"></a></p>
 <p>Adding a new weighted function expression to an existing objective function is performed by invoking the context menu as shown below.</p>
-<p><a href="#R-image-17988ae802fe9d87cd4c98fa960ef885" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/plot-window/ObjectiveFunctionsWeightsNaming.png" style="height: auto;" width="636"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-17988ae802fe9d87cd4c98fa960ef885"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsWeightsNaming.png"></a></p>
+<p><a href="#R-image-4f359dcb83d320b73c480ba3bfd15378" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/plot-window/ObjectiveFunctionsWeightsNaming.png" style="height: auto;" width="636"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4f359dcb83d320b73c480ba3bfd15378"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsWeightsNaming.png"></a></p>
 <h2 id="display-settings">Display settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Changing objective function can be performed by the property editor of actual ensemble. The property editor also allows toggling the display of formula by the <em>Show Formula in Plot</em> check-box and setting of time step range.</p>
-<p><a href="#R-image-b6246d289d235e827d72ba3747a4b6db" class="lightbox-link"><img class="lazy lightbox figure-image" height="386" loading="lazy" src="/images/plot-window/ObjectiveFunctionsSettings.png" style="height: auto;" width="451"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b6246d289d235e827d72ba3747a4b6db"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsSettings.png"></a></p>
+<p><a href="#R-image-e29cd21f9308d13e5d646d7d9346588d" class="lightbox-link"><img class="lazy lightbox figure-image" height="386" loading="lazy" src="/images/plot-window/ObjectiveFunctionsSettings.png" style="height: auto;" width="451"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e29cd21f9308d13e5d646d7d9346588d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsSettings.png"></a></p>
 <p>As seen below, selected range is displayed by color frame and labels in plot background. The range determines the  time range for which the objective function is utilized for coloring the curves.</p>
-<p><a href="#R-image-2512972d1b2572bff5a4ed6ac1b6c3f3" class="lightbox-link"><img class="lazy lightbox figure-image" height="717" loading="lazy" src="/images/plot-window/ObjectiveFunctionsRangeDisplay.png" style="height: auto;" width="1140"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2512972d1b2572bff5a4ed6ac1b6c3f3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsRangeDisplay.png"></a></p>
+<p><a href="#R-image-d6b04dc1d88968e52dc0f94e51648785" class="lightbox-link"><img class="lazy lightbox figure-image" height="717" loading="lazy" src="/images/plot-window/ObjectiveFunctionsRangeDisplay.png" style="height: auto;" width="1140"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d6b04dc1d88968e52dc0f94e51648785"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ObjectiveFunctionsRangeDisplay.png"></a></p>
 
   <footer class="footline">
   </footer>

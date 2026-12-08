@@ -146,6 +146,18 @@ Radial Grids Import of radial grids including local grid refinement(LGR) are now
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2023_03/index.html">
@@ -213,29 +225,29 @@ Radial Grids Import of radial grids including local grid refinement(LGR) are now
 <h1 id="whats-new-in-202303">What&#39;s New in 2023.03</h1>
 
 <h2 id="calculator-improvements">Calculator Improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-39ff07f3f156b26d423f1acab376e1ca" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png" style="height: auto;" width="1147"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-39ff07f3f156b26d423f1acab376e1ca"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png"></a></p>
+<p><a href="#R-image-48e418789686c0981adad1ec6423e1ba" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png" style="height: auto;" width="1147"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-48e418789686c0981adad1ec6423e1ba"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png"></a></p>
 <p>A calculated summary vector is now by default available for all wells, all cases and all ensembles.</p>
 <p><a href="/calculated-data/curvecalculator/index.html">[Summary Calculator]</a>  <a href="/calculated-data/calculatorexpressions/index.html">[Calculator Expressions]</a> <a href="/calculated-data/grid-property-calculations/gridpropertycalculator/index.html">[Grid Calculator]</a></p>
 <h2 id="radial-grids">Radial Grids<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-4189b530c8d0575738c726f8dcdb59b2" class="lightbox-link"><img class="lazy lightbox figure-image" height="609" loading="lazy" src="/images/3d-main-window/radial-grid.png" style="height: auto;" width="966"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4189b530c8d0575738c726f8dcdb59b2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/radial-grid.png"></a></p>
+<p><a href="#R-image-a53d068796637724912e61c83a71c562" class="lightbox-link"><img class="lazy lightbox figure-image" height="609" loading="lazy" src="/images/3d-main-window/radial-grid.png" style="height: auto;" width="966"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a53d068796637724912e61c83a71c562"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/radial-grid.png"></a></p>
 <p>Import of radial grids including local grid refinement(LGR) are now supported. Using I and J range filters will filter the grid case based on angle and radius (Theta and R).</p>
 <h2 id="multi-segment-well-improvements">Multi Segment Well Improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-9ac386512d8ac978b9ec6ec10c3aa484" class="lightbox-link"><img class="lazy lightbox figure-image" height="700" loading="lazy" src="/images/getting-started/msw_with_valves.png" style="height: auto;" width="1625"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9ac386512d8ac978b9ec6ec10c3aa484"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/msw_with_valves.png"></a></p>
+<p><a href="#R-image-c09fcbf4589275cb0ba19034531e0f31" class="lightbox-link"><img class="lazy lightbox figure-image" height="700" loading="lazy" src="/images/getting-started/msw_with_valves.png" style="height: auto;" width="1625"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c09fcbf4589275cb0ba19034531e0f31"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/msw_with_valves.png"></a></p>
 <p><a href="/wells-and-completions/simulationwells/index.html">Multi Segmented Wells - MSW</a> is updated with new features and improved visualization</p>
 <ul>
 <li>Fixes wrong well geometry for some cases</li>
 <li>Added optional visualization of valves</li>
 </ul>
 <h2 id="well-allocation-over-time">Well Allocation Over Time<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-f4d2cb0985d26321eb0aa17275b8d4db" class="lightbox-link"><img class="lazy lightbox figure-image" height="727" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png" style="height: auto;" width="1295"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f4d2cb0985d26321eb0aa17275b8d4db"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png"></a></p>
+<p><a href="#R-image-77b24267cc9b5f5f47c6ae00dad4f951" class="lightbox-link"><img class="lazy lightbox figure-image" height="727" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png" style="height: auto;" width="1295"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-77b24267cc9b5f5f47c6ae00dad4f951"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png"></a></p>
 <p>Use <a href="/plot-window/flow-diagnostics-plots/wellallocationovertimeplot/index.html">Well Allocation Over Time</a> to see the allocation over multiple restart time steps.</p>
 <h2 id="depth-plot">Depth Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-494ae46d6a9a365a2ce2a8425319149e" class="lightbox-link"><img class="lazy lightbox figure-image" height="871" loading="lazy" src="/images/3d-main-window/DepthPlotIn3D.png" style="height: auto;" width="1346"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-494ae46d6a9a365a2ce2a8425319149e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/DepthPlotIn3D.png"></a></p>
+<p><a href="#R-image-cdafbe2b0822cf2015e8f845bce96632" class="lightbox-link"><img class="lazy lightbox figure-image" height="871" loading="lazy" src="/images/3d-main-window/DepthPlotIn3D.png" style="height: auto;" width="1346"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cdafbe2b0822cf2015e8f845bce96632"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/DepthPlotIn3D.png"></a></p>
 <p>The <a href="/3d-main-window/depthplot/index.html">[Depth Plot]</a> can be used to display values for all K-cells for one or multiple selected IJ cells.</p>
 <h2 id="summary-plot-improvements">Summary Plot Improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>

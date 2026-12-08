@@ -146,6 +146,18 @@ Relative Results (Time Lapse Results) ResInsight can calculate and display relat
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/derivedresultsgeomech/index.html">
@@ -252,8 +264,8 @@ When enabled, every result variable is calculated as:</p>
 <li>$t$ is the current time step</li>
 </ul>
 <p>Select the appropriate <strong>Base Time Step</strong> option in the <strong>Difference Options</strong> group to enable the time lapse result.</p>
-<p><a href="#R-image-33b38bdbd6f198e2eaafb91825d023a4" class="lightbox-link"><img class="lazy lightbox figure-image" height="568" loading="lazy" src="/images/appendix/DerivedRelativeResults.png" style="height: auto;" width="347"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-33b38bdbd6f198e2eaafb91825d023a4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/DerivedRelativeResults.png"></a></p>
+<p><a href="#R-image-53996970eb8f5362ee7c93a2fdb4931c" class="lightbox-link"><img class="lazy lightbox figure-image" height="568" loading="lazy" src="/images/appendix/DerivedRelativeResults.png" style="height: auto;" width="347"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-53996970eb8f5362ee7c93a2fdb4931c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/DerivedRelativeResults.png"></a></p>
 <p>Note: Relative Results calculated based on Gamma values and Stress Anisotropy are calculated slightly differently:</p>
 <p>Gamma:</p>
 <p>$Gamma_{i[t-b]} = \frac{ST_{i[t]} - ST_{i[b]}}{ POR_{[t]} - POR_{[b]}  }$</p>
@@ -334,8 +346,8 @@ When enabled, every result variable is calculated as:</p>
 <li>Friction angle</li>
 </ul>
 <p>In the following they are denoted s0 and fa respectively. Some of the derived results use these constants, that can be changed in the property panel of the Case.</p>
-<p><a href="#R-image-e8e4f287fe7c71c515000e0034b57362" class="lightbox-link"><img class="lazy lightbox figure-image" height="227" loading="lazy" src="/images/appendix/GeoMechCasePropertyPanel.png" style="height: auto;" width="301"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e8e4f287fe7c71c515000e0034b57362"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/GeoMechCasePropertyPanel.png"></a></p>
+<p><a href="#R-image-d3127deb29df5410f30449a684fad005" class="lightbox-link"><img class="lazy lightbox figure-image" height="227" loading="lazy" src="/images/appendix/GeoMechCasePropertyPanel.png" style="height: auto;" width="301"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d3127deb29df5410f30449a684fad005"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/GeoMechCasePropertyPanel.png"></a></p>
 <h3 id="compaction">COMPACTION<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Compaction is the difference in vertical displacement (U3) between a grid node and a specified reference K layer.
 The reference K layer is specified in the property editor.</p>

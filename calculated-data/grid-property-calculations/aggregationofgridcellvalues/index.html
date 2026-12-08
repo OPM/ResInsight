@@ -142,6 +142,18 @@ Import an ensemble of grid models with identical IJK into a Grid Case Group. Cre
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/grid-property-calculations/aggregationofgridcellvalues/index.html">
@@ -216,8 +228,8 @@ Import an ensemble of grid models with identical IJK into a Grid Case Group. Cre
 <li>Make sure <strong>Apply to All Cases</strong> is checked.</li>
 <li>The individual values for each realization and time step is displayed as text in <strong>Messages</strong>. The statistics for each time step is displayed at the bottom.</li>
 </ul>
-<p><a href="#R-image-56c5fed898efdc35d5526276a9f37366" class="lightbox-link"><img alt="image" class="lazy lightbox figure-image" loading="lazy" src="https://github.com/OPM/ResInsight/assets/1793152/bf53a448-94ce-4fbb-850e-b912c060a6d4" style="height: auto;"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-56c5fed898efdc35d5526276a9f37366"><img alt="image" class="lazy lightbox lightbox-image" loading="lazy" src="https://github.com/OPM/ResInsight/assets/1793152/bf53a448-94ce-4fbb-850e-b912c060a6d4"></a></p>
+<p><a href="#R-image-a863a74d3884399a04cead189946884e" class="lightbox-link"><img alt="image" class="lazy lightbox figure-image" loading="lazy" src="https://github.com/OPM/ResInsight/assets/1793152/bf53a448-94ce-4fbb-850e-b912c060a6d4" style="height: auto;"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a863a74d3884399a04cead189946884e"><img alt="image" class="lazy lightbox lightbox-image" loading="lazy" src="https://github.com/OPM/ResInsight/assets/1793152/bf53a448-94ce-4fbb-850e-b912c060a6d4"></a></p>
 <p>See draft workflow with screenshots here:
 <a href="https://github.com/OPM/ResInsight/discussions/10913" rel="external">https://github.com/OPM/ResInsight/discussions/10913</a></p>
 

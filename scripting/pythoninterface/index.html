@@ -142,6 +142,18 @@ Start ResInsight from Python Communicate with a running ResInsight instance Load
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/scripting/pythoninterface/index.html">
@@ -192,8 +204,8 @@ Start ResInsight from Python Communicate with a running ResInsight instance Load
 
 <h1 id="python-interface">Python Interface</h1>
 
-<p><a href="#R-image-7cde2e2b4e6e5be9de3dd501a6a27824" class="lightbox-link"><img class="lazy lightbox figure-image" height="203" loading="lazy" src="/images/scripting/python-logo-master-v3-TM.png" style="height: auto;" width="601"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7cde2e2b4e6e5be9de3dd501a6a27824"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/python-logo-master-v3-TM.png"></a></p>
+<p><a href="#R-image-bc7bf260e2a243da1ded0acd0fa5de13" class="lightbox-link"><img class="lazy lightbox figure-image" height="203" loading="lazy" src="/images/scripting/python-logo-master-v3-TM.png" style="height: auto;" width="601"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bc7bf260e2a243da1ded0acd0fa5de13"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/python-logo-master-v3-TM.png"></a></p>
 <p>ResInsight provides a robust programming interface that allows you to interact with a running ResInsight instance using <a href="https://www.python.org/download/releases/3.0/" rel="external">Python 3</a>. This interface enables you to:</p>
 <ul>
 <li>Start ResInsight from Python</li>

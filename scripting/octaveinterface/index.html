@@ -150,6 +150,18 @@ Octave Script Management Octave scripts are available in the Scripts folder in t
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/scripting/octaveinterface/index.html">
@@ -245,8 +257,8 @@ Octave Script Management Octave scripts are available in the Scripts folder in t
 </details>
 <h2 id="octave-script-management">Octave Script Management<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Octave scripts are available in the <strong>Scripts</strong> folder in the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-948a4c1a5b128afbf93d21977a3b23c3" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/scripting/OctaveScriptTree.png" style="height: auto;" width="173"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-948a4c1a5b128afbf93d21977a3b23c3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/OctaveScriptTree.png"></a></p>
+<p><a href="#R-image-3bd72d01cddf007dd12d4ebf09d2f853" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/scripting/OctaveScriptTree.png" style="height: auto;" width="173"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3bd72d01cddf007dd12d4ebf09d2f853"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/OctaveScriptTree.png"></a></p>
 <p>This folder contains an entry for each of the directories you have added as a <strong>Script Folder</strong>. Each of the folder lists available <em><code>*.m</code></em> files and sub directories.</p>
 <h3 id="adding-script-folders">Adding Script Folders<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>You can add directories by right-clicking the <strong>Scripts</strong> item to access the right-click menu.</p>
@@ -261,12 +273,12 @@ Octave Script Management Octave scripts are available in the Scripts folder in t
 <p>A script can be started by navigating to the script in the <strong>Project Tree</strong>, and selecting <strong>Execute</strong> from the right-click menu. The currently active case (The one with the active 3D View) will then be set as ResInsight&rsquo;s <em>Current Case</em>, and the script is executed once.</p>
 <h3 id="executing-a-script-for-each-selected-case">Executing a Script for Each Selected Case<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>One script can be executed on many cases by first selecting a set of cases, and then activating <strong>Execute script</strong> from the right-click menu on the case selection. The script is then executed once per selected case setting the ResInsight&rsquo;s <em>Current Case</em> each time.</p>
-<p><a href="#R-image-4597064c743bbc62707bcc35ad9d504f" class="lightbox-link"><img class="lazy lightbox figure-image" height="367" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png" style="height: auto;" width="672"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4597064c743bbc62707bcc35ad9d504f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png"></a></p>
+<p><a href="#R-image-dd0868137fc74a8235e696b9e98be4e4" class="lightbox-link"><img class="lazy lightbox figure-image" height="367" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png" style="height: auto;" width="672"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-dd0868137fc74a8235e696b9e98be4e4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png"></a></p>
 <h3 id="process-monitor">Process Monitor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When an Octave script is executed, the <strong>Process Monitor</strong> pops up and displays the output from Octave during the script execution as displayed below:</p>
-<p><a href="#R-image-f3e9bf7290ce1ab6c5da0eb0bf68522e" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/scripting/ProcessMonitor.png" style="height: auto;" width="703"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f3e9bf7290ce1ab6c5da0eb0bf68522e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ProcessMonitor.png"></a></p>
+<p><a href="#R-image-d0d3217529fe2a03596bc8c96d195a9d" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/scripting/ProcessMonitor.png" style="height: auto;" width="703"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d0d3217529fe2a03596bc8c96d195a9d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ProcessMonitor.png"></a></p>
 <p>In addition to the output from the script, it prints a start and stop time stamp. The <strong>Clear</strong>-button deletes all the text in the monitor, and the <strong>Stop</strong>-button tries to kill the running Octave process.</p>
 <h2 id="octave-script-examples">Octave Script Examples<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Here are some example-scripts that illustrates the use of the octave interface.</p>

@@ -142,6 +142,18 @@ Commands Several commands are available as right-click commands on a simulation 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/simulationwells/index.html">
@@ -219,8 +231,8 @@ Commands Several commands are available as right-click commands on a simulation 
 
 <h1 id="simulation-wells">Simulation Wells</h1>
 
-<p><a href="#R-image-6a260c9e6f3d39bbde3bef8d65c19ec2" class="lightbox-link"><img class="lazy lightbox figure-image" height="487" loading="lazy" src="/images/3d-main-window/SimulationWells.png" style="height: auto;" width="1069"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6a260c9e6f3d39bbde3bef8d65c19ec2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWells.png"></a></p>
+<p><a href="#R-image-1c6464c7d6558505e3d71ebed4b8d3fc" class="lightbox-link"><img class="lazy lightbox figure-image" height="487" loading="lazy" src="/images/3d-main-window/SimulationWells.png" style="height: auto;" width="1069"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1c6464c7d6558505e3d71ebed4b8d3fc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWells.png"></a></p>
 <p>This section describes how wells defined in the simulation are displayed, and how to control the different aspects of their visualization.</p>
 <h2 id="commands">Commands<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Several commands are available as right-click commands on a simulation well. These commands are available either by right-clicking  the well in the <strong>3D View</strong> or in the <strong>Project Tree</strong>.</p>
@@ -249,8 +261,8 @@ allocation for the selected well. If the case has no Fluxes the well flow rates 
 <p>If an option is overridden in any of the wells, this will be indicated in the corresponding top level toggle which will be partially checked. Toggling such a setting will overwrite the ones set on the individual level.</p>
 <p>In the following are the different parts of the <strong>Simulation Wells</strong> property panel explained.</p>
 <h3 id="visibility">Visibility<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-c28017dd6e7d5b43ff07bffb776cf50e" class="lightbox-link"><img class="lazy lightbox figure-image" height="171" loading="lazy" src="/images/3d-main-window/SimulationWellsVisibilityProperties.png" style="height: auto;" width="275"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c28017dd6e7d5b43ff07bffb776cf50e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsVisibilityProperties.png"></a></p>
+<p><a href="#R-image-cecf936c2c58d407a67aed279cf11b53" class="lightbox-link"><img class="lazy lightbox figure-image" height="171" loading="lazy" src="/images/3d-main-window/SimulationWellsVisibilityProperties.png" style="height: auto;" width="275"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cecf936c2c58d407a67aed279cf11b53"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsVisibilityProperties.png"></a></p>
 <p>These options controls the visibility of different aspects of the simulation wells.</p>
 <ul>
 <li><strong>Wells Through Visible Cells Only</strong> &ndash; This option will only show wells with connections to cells deemed visible by the combined result of <strong>Range Filters</strong> and <strong>Property Filters</strong>.</li>
@@ -265,16 +277,16 @@ These arrows are based on Flow Diagnostics calculations, and are only available 
 Arrows representing communication in the opposite direction from what is expected (eg. producers supporting another well due to cross flow) are displayed in a layer &ldquo;under&rdquo; the other arrows, to make them easier to see.</li>
 </ul>
 <h3 id="well-cells-and-fence">Well Cells and Fence<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-f31d8d026de164d8b4627cbaaf9f4425" class="lightbox-link"><img class="lazy lightbox figure-image" height="105" loading="lazy" src="/images/3d-main-window/SimulationWellsWellCellsProperties.png" style="height: auto;" width="306"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f31d8d026de164d8b4627cbaaf9f4425"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsWellCellsProperties.png"></a></p>
+<p><a href="#R-image-fe285fd34f852ffc53f84345eacdc97f" class="lightbox-link"><img class="lazy lightbox figure-image" height="105" loading="lazy" src="/images/3d-main-window/SimulationWellsWellCellsProperties.png" style="height: auto;" width="306"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fe285fd34f852ffc53f84345eacdc97f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsWellCellsProperties.png"></a></p>
 <ul>
 <li><strong>Show Well Cells</strong> &ndash; This option toggles whether to add the well connection cells to the set of visible cells. If no cell filters are active, toggling this option will conveniently hide all other cells, displaying only the requested well cells.</li>
 <li><strong>Show Well Cell Fence</strong> &ndash; This options toggles whether to add all cells in a given direction ( I, J or K) to the set of visible cells, which has a connecting cell within its set.</li>
 <li><strong>Well Fence direction</strong> &ndash; Controls whether to add extensions of the well cells in the I, J or K direction to the set of visible cells</li>
 </ul>
 <h3 id="size-scaling">Size Scaling<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-27592d30b1fcb9d2577ae2f8b42ed0bb" class="lightbox-link"><img class="lazy lightbox figure-image" height="119" loading="lazy" src="/images/3d-main-window/SimulationWellsScalingProperties.png" style="height: auto;" width="305"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-27592d30b1fcb9d2577ae2f8b42ed0bb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsScalingProperties.png"></a></p>
+<p><a href="#R-image-c6d308144c51a611fad37b1fd9b7085a" class="lightbox-link"><img class="lazy lightbox figure-image" height="119" loading="lazy" src="/images/3d-main-window/SimulationWellsScalingProperties.png" style="height: auto;" width="305"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c6d308144c51a611fad37b1fd9b7085a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsScalingProperties.png"></a></p>
 <ul>
 <li><strong>Well Head Scale</strong> &ndash; Scales the arrow displaying the production status of the well</li>
 <li><strong>Pipe Radius Scale</strong> &ndash; Scaling the pipe radius by the average i,j cell size.</li>
@@ -282,10 +294,10 @@ Arrows representing communication in the opposite direction from what is expecte
 </ul>
 <p>Open Simulation Wells will be drawn with a slightly larger radius than closed wells. This makes open wells easier to see when they occupy the same cells as closed ones.</p>
 <h3 id="colors">Colors<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-447dc198b6b3a51dd01ecfecb00a168e" class="lightbox-link"><img class="lazy lightbox figure-image" height="137" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties.png" style="height: auto;" width="275"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-447dc198b6b3a51dd01ecfecb00a168e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties.png"></a></p>
-<p><a href="#R-image-6cf03fb98d295b95e6869cc549ee6bed" class="lightbox-link"><img class="lazy lightbox figure-image" height="142" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties_Uniform.png" style="height: auto;" width="265"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6cf03fb98d295b95e6869cc549ee6bed"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties_Uniform.png"></a></p>
+<p><a href="#R-image-e7d4613b72d455e22efd93d15bfa1cef" class="lightbox-link"><img class="lazy lightbox figure-image" height="137" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties.png" style="height: auto;" width="275"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e7d4613b72d455e22efd93d15bfa1cef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties.png"></a></p>
+<p><a href="#R-image-a1fac9d818fdcece241fbb2d51c6348f" class="lightbox-link"><img class="lazy lightbox figure-image" height="142" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties_Uniform.png" style="height: auto;" width="265"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1fac9d818fdcece241fbb2d51c6348f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsColorsProperties_Uniform.png"></a></p>
 <ul>
 <li><strong>Color Pipe Connections</strong> &ndash; Applies a red, green, blue or gray color to the section of the pipe touching a connection cell indicating the production status of the connection. Gas injection, oil production, water injection or closed respectively.</li>
 <li><strong>Label Color</strong> &ndash; Sets the well label color in the 3D view.</li>
@@ -297,15 +309,15 @@ Arrows representing communication in the opposite direction from what is expecte
 <li><strong>Uniform Default Color</strong> &ndash; Selecting this will apply the same color (made available in the <strong>Uniform Well Color</strong> option to all simulation wells.</li>
 </ul>
 <h3 id="well-pipe-geometry">Well Pipe Geometry<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-f827fa2ae6b518071c73a46b4b6a1714" class="lightbox-link"><img class="lazy lightbox figure-image" height="85" loading="lazy" src="/images/3d-main-window/SimulationWellsPipeGeometryProperties.png" style="height: auto;" width="305"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f827fa2ae6b518071c73a46b4b6a1714"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsPipeGeometryProperties.png"></a></p>
+<p><a href="#R-image-295bb0cfc0aba3ba2fdba7ca3fecc658" class="lightbox-link"><img class="lazy lightbox figure-image" height="85" loading="lazy" src="/images/3d-main-window/SimulationWellsPipeGeometryProperties.png" style="height: auto;" width="305"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-295bb0cfc0aba3ba2fdba7ca3fecc658"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsPipeGeometryProperties.png"></a></p>
 <ul>
 <li><strong>Type</strong> &ndash; Controls whether the pipe will go from cell center to cell center or in a smoother trajectory.</li>
 <li><strong>Branch Detection</strong> &ndash; Enables splitting of wells into branches based on the positions of the connection cells.  This option applies to ordinary wells only and has no effect on multi segment wells (MSW).</li>
 </ul>
 <h3 id="advanced">Advanced<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-047de063a2dfbaa760df73f0d116dea9" class="lightbox-link"><img class="lazy lightbox figure-image" height="95" loading="lazy" src="/images/3d-main-window/SimulationWellsAdvancedProperties.png" style="height: auto;" width="306"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-047de063a2dfbaa760df73f0d116dea9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsAdvancedProperties.png"></a></p>
+<p><a href="#R-image-931b6710a8706561c3d9e0970fa3d016" class="lightbox-link"><img class="lazy lightbox figure-image" height="95" loading="lazy" src="/images/3d-main-window/SimulationWellsAdvancedProperties.png" style="height: auto;" width="306"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-931b6710a8706561c3d9e0970fa3d016"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SimulationWellsAdvancedProperties.png"></a></p>
 <ul>
 <li><strong>Well Cell Transparency</strong> &ndash; Controls the transparency level for the well cells.</li>
 <li><strong>Well Head Position</strong> &ndash; Controls the depth position of the wellhead. Either relative to the top of the active cells in the relevant IJ-column, or relative to the highest active cell overall.</li>
@@ -313,18 +325,18 @@ Arrows representing communication in the opposite direction from what is expecte
 <h3 id="disks">Disks<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Disks may be used to visualize production and injection rates and cumulative production and injection with oil, gas, and water phases shown in green, red, and blue, respectively. Optionally, the quantity of production and injection can be displayed.</p>
 <p>Display of <strong>Disks</strong> are enabled from <strong>Simulations Wells</strong>, c.f. figure below. <em>Property Type</em> defaults to predefined production and injection properties but also allows for selection of a single property. When showing <em>Quantity Labels</em>, it is often useful to also activate <em>Show Label Background</em>.</p>
-<p><a href="#R-image-5d11691b4e78f20f2b9c28cc456f0a6c" class="lightbox-link"><img class="lazy lightbox figure-image" height="521" loading="lazy" src="/images/3d-main-window/WellDisks.png" style="height: auto;" width="1051"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5d11691b4e78f20f2b9c28cc456f0a6c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellDisks.png"></a></p>
+<p><a href="#R-image-0ee4d00e14af813bdd0efb303ea37914" class="lightbox-link"><img class="lazy lightbox figure-image" height="521" loading="lazy" src="/images/3d-main-window/WellDisks.png" style="height: auto;" width="1051"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0ee4d00e14af813bdd0efb303ea37914"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellDisks.png"></a></p>
 <h2 id="individual-simulation-well-options">Individual Simulation Well options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-714745d457367231a184b42d075278e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="378" loading="lazy" src="/images/3d-main-window/WellProperties.png" style="height: auto;" width="280"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-714745d457367231a184b42d075278e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellProperties.png"></a></p>
+<p><a href="#R-image-0b23e73062bd1aef5bbee10888641e9f" class="lightbox-link"><img class="lazy lightbox figure-image" height="378" loading="lazy" src="/images/3d-main-window/WellProperties.png" style="height: auto;" width="280"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0b23e73062bd1aef5bbee10888641e9f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellProperties.png"></a></p>
 <p>Each of the wells has a set of individual settings which corresponds to the setting on the global level. See the documentation of <a href="/wells-and-completions/simulationwells/index.html#overall-settings-for-simulation-wells">Overall Settings for Simulation Wells</a>.</p>
 <p>Except for the <strong>Size Scaling</strong>, these options will override the corresponding setting on the global level,
 and will result in a partially checked state on the corresponding toggle in the <strong>Simulation Wells</strong> property panel.
 The <strong>Size Scaling</strong> options, however, works relative to the scaling level set on the top level.</p>
 <h2 id="well-pipes-of-multi-segment-wells">Well Pipes of Multi Segment Wells<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-61fd7e8fb4f6177524c46cf9e7065b96" class="lightbox-link"><img class="lazy lightbox figure-image" height="700" loading="lazy" src="/images/getting-started/msw_with_valves.png" style="height: auto;" width="1625"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-61fd7e8fb4f6177524c46cf9e7065b96"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/msw_with_valves.png"></a></p>
+<p><a href="#R-image-64882d48e81ef93e67ec1b8903fe9e48" class="lightbox-link"><img class="lazy lightbox figure-image" height="700" loading="lazy" src="/images/getting-started/msw_with_valves.png" style="height: auto;" width="1625"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-64882d48e81ef93e67ec1b8903fe9e48"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/msw_with_valves.png"></a></p>
 <p>ResInsight reads the MSW information in the result files and uses that to create a topologically correct visualization of the Multi Segment Well. Valves are visualized on the pipe geometry.</p>
 <p>Reading this information is somewhat time consuming, and can be turned off in <a href="/misc/preferences/index.html"> Preferences </a>.</p>
 <h3 id="geometry-approximation">Geometry Approximation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>

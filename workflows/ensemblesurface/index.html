@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/workflows/ensemblesurface/index.html">
@@ -201,24 +213,24 @@
 
 <h1 id="ensemble-surface">Ensemble Surface</h1>
 
-<p><a href="#R-image-386dbdd94dffd7b63db4dd935b53f2ff" class="lightbox-link"><img class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/surface/surface-in-3d.png" style="height: auto;" width="1070"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-386dbdd94dffd7b63db4dd935b53f2ff"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-in-3d.png"></a></p>
+<p><a href="#R-image-1dd56a9b84f5b4d8a4b4973a258d57bb" class="lightbox-link"><img class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/surface/surface-in-3d.png" style="height: auto;" width="1070"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1dd56a9b84f5b4d8a4b4973a258d57bb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-in-3d.png"></a></p>
 <h2 id="introduction">Introduction<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To study the structural uncertainty, ResInsight enables the user to create and import an ensemble of surfaces and compute the statistical surfaces based on this ensemble. This page describes the interactive workflow, but in many cases it can be useful to create scripts related to management of <strong>Ensemble Surfaces</strong>. See  <a href="https://api.resinsight.org/en/stable/PythonExamples.html" rel="external">Python Examples</a> for more details.</p>
 <h2 id="create-ensemble-surface">Create Ensemble Surface<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
 <li>
 <p>From the right-click menu of surfaces, select <strong>Import Ensemble Surface</strong>
-<a href="#R-image-b827d3fb0be588e981ea95035c40431e" class="lightbox-link"><img class="lazy lightbox figure-image" height="131" loading="lazy" src="/images/workflows/create_ensemble_surface_menu.png" style="height: auto;" width="427"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b827d3fb0be588e981ea95035c40431e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/create_ensemble_surface_menu.png"></a></p>
+<a href="#R-image-5f524d05fc6e7d286b25ea50c170ba57" class="lightbox-link"><img class="lazy lightbox figure-image" height="131" loading="lazy" src="/images/workflows/create_ensemble_surface_menu.png" style="height: auto;" width="427"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5f524d05fc6e7d286b25ea50c170ba57"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/create_ensemble_surface_menu.png"></a></p>
 </li>
 <li>
 <p>Select the ensemble grid models to create surfaces for, either <strong>&quot;*.EGRID&quot;</strong> or <strong>&quot;*.GRDECL&quot;</strong></p>
 </li>
 <li>
 <p>In the following dialog, select the K layers. Control if the generated surfaces should be imported into an ensemble surface immediately.
-<a href="#R-image-4a4f3eb75ad2c9a8d2dae703f1a59610" class="lightbox-link"><img class="lazy lightbox figure-image" height="451" loading="lazy" src="/images/workflows/ensemble_surface_select_k_layers.png" style="height: auto;" width="360"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4a4f3eb75ad2c9a8d2dae703f1a59610"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/ensemble_surface_select_k_layers.png"></a></p>
+<a href="#R-image-1d8aab915f23447724603345486f4e86" class="lightbox-link"><img class="lazy lightbox figure-image" height="451" loading="lazy" src="/images/workflows/ensemble_surface_select_k_layers.png" style="height: auto;" width="360"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1d8aab915f23447724603345486f4e86"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/ensemble_surface_select_k_layers.png"></a></p>
 </li>
 </ul>
 <h2 id="import-ensemble-surface">Import Ensemble Surface<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -226,26 +238,26 @@
 <ul>
 <li>
 <p>From the right-click menu of surfaces, select <strong>Import Ensemble Surface</strong>
-<a href="#R-image-02e4aedac05aaa61d5dbdddf17950589" class="lightbox-link"><img class="lazy lightbox figure-image" height="194" loading="lazy" src="/images/surface/import-ensemble-surface.png" style="height: auto;" width="406"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-02e4aedac05aaa61d5dbdddf17950589"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/import-ensemble-surface.png"></a></p>
+<a href="#R-image-901236d9d2317f7c5692db35076d5027" class="lightbox-link"><img class="lazy lightbox figure-image" height="194" loading="lazy" src="/images/surface/import-ensemble-surface.png" style="height: auto;" width="406"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-901236d9d2317f7c5692db35076d5027"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/import-ensemble-surface.png"></a></p>
 </li>
 <li>
 <p>In the ensemble import dialog, select the surface files for import into ensembles
-<a href="#R-image-b99de59cb6db60be2942f0b085963e53" class="lightbox-link"><img class="lazy lightbox figure-image" height="712" loading="lazy" src="/images/surface/ensemble-surface-file-selection.png" style="height: auto;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b99de59cb6db60be2942f0b085963e53"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/ensemble-surface-file-selection.png"></a></p>
+<a href="#R-image-1cab7b858441a439fd399603650ee474" class="lightbox-link"><img class="lazy lightbox figure-image" height="712" loading="lazy" src="/images/surface/ensemble-surface-file-selection.png" style="height: auto;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1cab7b858441a439fd399603650ee474"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/ensemble-surface-file-selection.png"></a></p>
 </li>
 <li>
 <p>One or multiple ensemble surface objects will be created
-<a href="#R-image-3cda05e4db80d59496df5c33b52c422f" class="lightbox-link"><img class="lazy lightbox figure-image" height="237" loading="lazy" src="/images/surface/surface-project-tree.png" style="height: auto;" width="271"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3cda05e4db80d59496df5c33b52c422f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-project-tree.png"></a></p>
+<a href="#R-image-b960ba308e48c779a6798fbc452a2d8a" class="lightbox-link"><img class="lazy lightbox figure-image" height="237" loading="lazy" src="/images/surface/surface-project-tree.png" style="height: auto;" width="271"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b960ba308e48c779a6798fbc452a2d8a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-project-tree.png"></a></p>
 </li>
 <li>
 <p>Import one source grid model and create a 3D view</p>
 </li>
 <li>
 <p>Control the visibility of the statistics surfaces in the <strong>Surfaces</strong> section in the <strong>Property Editor</strong> for the 3D view
-<a href="#R-image-91f039bb33e02670fd3b787cbd6ebd7d" class="lightbox-link"><img class="lazy lightbox figure-image" height="477" loading="lazy" src="/images/surface/surface-in-view-project-tree.png" style="height: auto;" width="372"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-91f039bb33e02670fd3b787cbd6ebd7d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-in-view-project-tree.png"></a></p>
+<a href="#R-image-0710d56251f1fbc725fcb86e06051776" class="lightbox-link"><img class="lazy lightbox figure-image" height="477" loading="lazy" src="/images/surface/surface-in-view-project-tree.png" style="height: auto;" width="372"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0710d56251f1fbc725fcb86e06051776"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/surface-in-view-project-tree.png"></a></p>
 </li>
 </ul>
 <h2 id="show-uncertainty-on-intersections">Show uncertainty on intersections<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -261,16 +273,16 @@
 </li>
 <li>
 <p>From the right-click menu, select <strong>Create Intersection Band</strong>
-<a href="#R-image-c5c861f5f03d2b6619a32759c3871cc0" class="lightbox-link"><img class="lazy lightbox figure-image" height="126" loading="lazy" src="/images/surface/create-surface-intersection-band.png" style="height: auto;" width="496"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c5c861f5f03d2b6619a32759c3871cc0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/create-surface-intersection-band.png"></a></p>
+<a href="#R-image-f0cbf6f160fb439a6bf95b6d90346575" class="lightbox-link"><img class="lazy lightbox figure-image" height="126" loading="lazy" src="/images/surface/create-surface-intersection-band.png" style="height: auto;" width="496"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f0cbf6f160fb439a6bf95b6d90346575"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/create-surface-intersection-band.png"></a></p>
 </li>
 <li>
 <p>Optionally add an Intersection Curve</p>
 </li>
 <li>
 <p>Adjust options for the intersection bands and curves
-<a href="#R-image-9556e63b99dbe3593cce1af58649836f" class="lightbox-link"><img class="lazy lightbox figure-image" height="241" loading="lazy" src="/images/surface/intersection-band-in-3d-view.png" style="height: auto;" width="1172"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9556e63b99dbe3593cce1af58649836f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/intersection-band-in-3d-view.png"></a></p>
+<a href="#R-image-bad62b13997a735999f8bcb0816fd8c7" class="lightbox-link"><img class="lazy lightbox figure-image" height="241" loading="lazy" src="/images/surface/intersection-band-in-3d-view.png" style="height: auto;" width="1172"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bad62b13997a735999f8bcb0816fd8c7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/surface/intersection-band-in-3d-view.png"></a></p>
 </li>
 </ul>
 <h2 id="related-documentation">Related documentation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

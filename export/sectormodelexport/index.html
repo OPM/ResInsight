@@ -146,6 +146,18 @@ The export uses the source DATA file as a template: the grid and grid properties
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/sectormodelexport/index.html">
@@ -218,8 +230,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 
 <p>The <strong>Sector Model Export</strong> feature exports a subset of a simulation model to a standalone DATA file that can be used as input for a new simulation. It supports boundary conditions, grid refinement, model padding, and optional direct integration with an OPM Flow simulation job.</p>
 <p>To launch the wizard, right-click on a <strong>3D View</strong> and select <strong>Export Sector Model</strong>.</p>
-<p><a href="#R-image-0a53fea877f68ac0cd5bbc4b2a19d6ae" class="lightbox-link"><img class="lazy lightbox figure-image" height="680" loading="lazy" src="/images/export/SectorModel_RightClick.png" style="height: auto;" width="1160"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0a53fea877f68ac0cd5bbc4b2a19d6ae"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_RightClick.png"></a></p>
+<p><a href="#R-image-7d148431f01c067cc9f7d28e8880ae56" class="lightbox-link"><img class="lazy lightbox figure-image" height="680" loading="lazy" src="/images/export/SectorModel_RightClick.png" style="height: auto;" width="1160"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7d148431f01c067cc9f7d28e8880ae56"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_RightClick.png"></a></p>
 <p>The export uses the source DATA file as a template: the grid and grid properties are cropped to the selected sector, and keywords referencing IJK ranges are rewritten so they remain valid in the sector coordinate system. This includes box-indexed keywords (EQUALS, MULTIPLY, BOX, COPY, ADD), aquifer keywords (AQUCON, AQUANCON, AQUNUM), non-neighbor connections (EDITNNC), faults, and well keywords (WELSPECS, COMPDAT, COMPSEGS) for the wells that intersect the sector.</p>
 <p>The export is configured through a step-by-step wizard with the following pages.</p>
 <hr>
@@ -234,8 +246,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 </ul>
 </li>
 </ul>
-<p><a href="#R-image-34e289344b587ee923028c8093f01c3c" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/export/SectorModel_GeneralSettings.png" style="height: auto;" width="624"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-34e289344b587ee923028c8093f01c3c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_GeneralSettings.png"></a></p>
+<p><a href="#R-image-eba473170043330f74e2646ff23d4d7f" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/export/SectorModel_GeneralSettings.png" style="height: auto;" width="624"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-eba473170043330f74e2646ff23d4d7f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_GeneralSettings.png"></a></p>
 <hr>
 <h2 id="sector-model-definition">Sector Model Definition<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Select which cells to include in the export.</p>
@@ -255,8 +267,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 </li>
 </ul>
 <p>The dialog shows the <strong>Total cells to export</strong> to help assess the size of the sector model.</p>
-<p><a href="#R-image-1a304b92f7778e4f7cb5666df0732329" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/export/SectorModel_Definition.png" style="height: auto;" width="626"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1a304b92f7778e4f7cb5666df0732329"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_Definition.png"></a></p>
+<p><a href="#R-image-d5aade174faba8fae91474c48dfd093f" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/export/SectorModel_Definition.png" style="height: auto;" width="626"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d5aade174faba8fae91474c48dfd093f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_Definition.png"></a></p>
 <hr>
 <h2 id="refinement">Refinement<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The exported grid can optionally be refined by subdividing cells within one or more refinement regions.</p>
@@ -277,15 +289,15 @@ The export uses the source DATA file as a template: the grid and grid properties
 </li>
 </ul>
 <p>Refinement can be enabled independently per direction with <strong>Enable I Refinement</strong>, <strong>Enable J Refinement</strong> and <strong>Enable K Refinement</strong>.</p>
-<p><a href="#R-image-c4c8e022e30e8302150406824dd3dcda" class="lightbox-link"><img class="lazy lightbox figure-image" height="1023" loading="lazy" src="/images/export/SectorModel_RefinementRegion.png" style="height: auto;" width="977"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c4c8e022e30e8302150406824dd3dcda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_RefinementRegion.png"></a></p>
+<p><a href="#R-image-77d3ecbf6c10879397f73f353398279f" class="lightbox-link"><img class="lazy lightbox figure-image" height="1023" loading="lazy" src="/images/export/SectorModel_RefinementRegion.png" style="height: auto;" width="977"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-77d3ecbf6c10879397f73f353398279f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_RefinementRegion.png"></a></p>
 <h3 id="refinement-wizard-page">Refinement Wizard Page<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The wizard page selects which regions to use in the export:</p>
 <ul>
 <li><strong>Regions to Include in Export</strong> &ndash; Check the refinement regions to apply. Existing regions are preselected. Each selected region must lie entirely within the exported sector box.</li>
 </ul>
-<p><a href="#R-image-20664bb2a5ac1d8f9b6a8121ee1b1819" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/export/SectorModel_Refinement.png" style="height: auto;" width="627"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-20664bb2a5ac1d8f9b6a8121ee1b1819"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_Refinement.png"></a></p>
+<p><a href="#R-image-446be13de36962bbcc357dd56705e78f" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/export/SectorModel_Refinement.png" style="height: auto;" width="627"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-446be13de36962bbcc357dd56705e78f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_Refinement.png"></a></p>
 <p>Grid result values are not interpolated when refining; all sub-cells inherit the value of their parent cell. The MINPV value in the exported DATA file is scaled down automatically to match the refinement, so that refined sub-cells are not deactivated by the pore volume threshold.</p>
 <hr>
 <h2 id="boundary-conditions">Boundary Conditions<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -298,8 +310,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 </ul>
 </li>
 </ul>
-<p><a href="#R-image-08881f2438d12e512017a0b59e66db75" class="lightbox-link"><img class="lazy lightbox figure-image" height="502" loading="lazy" src="/images/export/SectorModel_BoundaryConditions.png" style="height: auto;" width="629"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-08881f2438d12e512017a0b59e66db75"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_BoundaryConditions.png"></a></p>
+<p><a href="#R-image-0e8d84d808da936e1adcc4b66a2b800f" class="lightbox-link"><img class="lazy lightbox figure-image" height="502" loading="lazy" src="/images/export/SectorModel_BoundaryConditions.png" style="height: auto;" width="629"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0e8d84d808da936e1adcc4b66a2b800f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_BoundaryConditions.png"></a></p>
 <hr>
 <h2 id="keyword-adjustments">Keyword Adjustments<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Control which keywords from the source DATA file are excluded from the exported sector model.</p>
@@ -331,8 +343,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 <li><strong>Enforce Monotonic Z-Corners</strong> &ndash; Ensures that Z-corner values are monotonically increasing.</li>
 <li><strong>Make Pillars Vertical</strong> &ndash; Forces the pillars of padding cells to be vertical.</li>
 </ul>
-<p><a href="#R-image-247f99b02fc37faeb7f33da7576859bf" class="lightbox-link"><img class="lazy lightbox figure-image" height="504" loading="lazy" src="/images/export/SectorModel_ModelPadding.png" style="height: auto;" width="623"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-247f99b02fc37faeb7f33da7576859bf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_ModelPadding.png"></a></p>
+<p><a href="#R-image-86e0f1bdc6200d9483422ccc90e832a3" class="lightbox-link"><img class="lazy lightbox figure-image" height="504" loading="lazy" src="/images/export/SectorModel_ModelPadding.png" style="height: auto;" width="623"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-86e0f1bdc6200d9483422ccc90e832a3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_ModelPadding.png"></a></p>
 <hr>
 <h2 id="simulation-job-settings">Simulation Job Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Optionally create an OPM Flow simulation job from the exported sector model, and/or immediately run it.</p>
@@ -345,8 +357,8 @@ The export uses the source DATA file as a template: the grid and grid properties
 </li>
 <li><strong>Start Simulation Job After Export</strong> &ndash; When checked, all existing OPM Flow jobs that use the exported sector model file as input will be started automatically after the export completes.</li>
 </ul>
-<p><a href="#R-image-cbee820d607e3a2253e694debbf7da7e" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/SectorModel_SimulationJob.png" style="height: auto;" width="626"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cbee820d607e3a2253e694debbf7da7e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_SimulationJob.png"></a></p>
+<p><a href="#R-image-44fd866b1fa6f4b9459d9aed7e45ee90" class="lightbox-link"><img class="lazy lightbox figure-image" height="510" loading="lazy" src="/images/export/SectorModel_SimulationJob.png" style="height: auto;" width="626"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-44fd866b1fa6f4b9459d9aed7e45ee90"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SectorModel_SimulationJob.png"></a></p>
 <p>See <a href="/opm-flow-integration/index.html">OPM Flow Integration</a> for more details on working with simulation jobs.</p>
 
   <footer class="footline">

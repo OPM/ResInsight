@@ -142,6 +142,18 @@ Summary Cross Plot Curves New cross plot curves are created by using the right-c
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summarycrossplots/index.html">
@@ -206,8 +218,8 @@ Summary Cross Plot Curves New cross plot curves are created by using the right-c
 
 <h1 id="summary-cross-plot">Summary Cross Plot</h1>
 
-<p><a href="#R-image-e4fc18005d00198b927faf8cd421a82c" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png" style="height: auto;" width="868"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e4fc18005d00198b927faf8cd421a82c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png"></a></p>
+<p><a href="#R-image-61ac70be0656d118474a3e4bf50bccd3" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png" style="height: auto;" width="868"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-61ac70be0656d118474a3e4bf50bccd3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png"></a></p>
 <p>A <strong>Summary Cross Plot</strong> is a window displaying a graph in the main area of the <strong>Plot Main Window</strong>. It is very similar to an ordinary <a href="/plot-window/summaryplots/index.html">Summary Plot</a>, but the x-axis displays summary vector values instead of time. <a href="/plot-window/regressionanalysis/index.html">Regression analysis</a> is supported on single cross plot curves and ensemble statistics curves.</p>
 <h2 id="summary-cross-plot-curves">Summary Cross Plot Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>New cross plot curves are created by using the right-click command 
@@ -218,18 +230,18 @@ Summary Cross Plot Curves New cross plot curves are created by using the right-c
 <img src="https://resinsight.org/images/plot-window/SummaryCurve16x16.png" style="display:inline; vertical-align:middle; margin:0">
  <strong>New Summary Cross Plot Curve</strong> on a summary plot.</p>
 <p>Cross plot curves can also be created from the right-click menu in the <strong>Summary Data Sources</strong>.
-<a href="#R-image-69ee717ec631e7124c625e6403d1bb03" class="lightbox-link"><img class="lazy lightbox figure-image" height="219" loading="lazy" src="/images/plot-window/SummaryCrossPlot_createFromSubMenu.png" style="height: auto;" width="626"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-69ee717ec631e7124c625e6403d1bb03"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot_createFromSubMenu.png"></a></p>
+<a href="#R-image-94a562070f14fa4ae59db92098573d96" class="lightbox-link"><img class="lazy lightbox figure-image" height="219" loading="lazy" src="/images/plot-window/SummaryCrossPlot_createFromSubMenu.png" style="height: auto;" width="626"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-94a562070f14fa4ae59db92098573d96"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot_createFromSubMenu.png"></a></p>
 <p>The combination of cross plot curves are defined in <a href="/misc/preferences/index.html#plotting">Plotting Preferences</a>. Select the cross plot curve object to modify the properties for the curve. Make sure that the <strong>Axis Type</strong> is set to <strong>Summary Vector</strong>.</p>
-<p><a href="#R-image-d5772d3f14ec2f3cafa27de217bda8c8" class="lightbox-link"><img class="lazy lightbox figure-image" height="676" loading="lazy" src="/images/plot-window/SummaryCrossPlotCurvePropertyEditor.png" style="height: auto;" width="340"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d5772d3f14ec2f3cafa27de217bda8c8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlotCurvePropertyEditor.png"></a></p>
+<p><a href="#R-image-851a5226d0b9aac5da0c8ed351b10bb6" class="lightbox-link"><img class="lazy lightbox figure-image" height="676" loading="lazy" src="/images/plot-window/SummaryCrossPlotCurvePropertyEditor.png" style="height: auto;" width="340"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-851a5226d0b9aac5da0c8ed351b10bb6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlotCurvePropertyEditor.png"></a></p>
 <p>In this property editor, there is an additional group called <strong>Summary Vector X Axis</strong>. Like the other property editor groups, the vector selection groups works the same way as in the ordinary summary plot.</p>
 <p>See the <a href="/plot-window/summaryplots/index.html#editing-a-summary-curve">detailed description</a>.</p>
 <h2 id="summary-cross-plot-ensemble">Summary Cross Plot Ensemble<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>When computing statistics curves for the ensemble, the x-axis is divided into bins. For each bin, all values are collected. A minimum realization count is used decide if there are enough realizations to compute statistics. The number of bins and realization count threshold can be set in the <strong>Property Editor</strong> for the ensemble.</p>
 <p>When creating cross plots based on ensembles, the appearance of curves can be adjusted in the property editor. Note that the appearance of statistics curves also can be customized in the <strong>Statistics</strong> group. <a href="/plot-window/regressionanalysis/index.html">Regression analysis</a> is supported on ensemble statistics curves.</p>
-<p><a href="#R-image-fa1d7fa2489c366996399e70d802631f" class="lightbox-link"><img class="lazy lightbox figure-image" height="838" loading="lazy" src="/images/plot-window/SummaryCrossPlot_ensemble.png" style="height: auto;" width="1200"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-fa1d7fa2489c366996399e70d802631f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot_ensemble.png"></a></p>
+<p><a href="#R-image-3111321d81c60d6359988abd8402f709" class="lightbox-link"><img class="lazy lightbox figure-image" height="838" loading="lazy" src="/images/plot-window/SummaryCrossPlot_ensemble.png" style="height: auto;" width="1200"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3111321d81c60d6359988abd8402f709"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot_ensemble.png"></a></p>
 <h3 id="cross-plotting">Cross Plotting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A cross plot is established based on two input summary vectors. Each entry in the cross plot consists of one vector item value from each of the two input vectors having equal time steps. However, in most cases the two input vectors do not share the same time steps. To be able to create a cross plot in such cases, linear interpolation between adjacent input vector items is being used.</p>
 <p>When a current time step <strong>T</strong> in input vector <strong>A</strong> is not found in input vector <strong>B</strong>, ResInsight interpolates between the time steps before and after <strong>T</strong> in vector <strong>B</strong>. In this way, ResInsight calculates an interpolated value for time step <strong>T</strong> from vector <strong>B</strong>. The same happens when a time step in vector <strong>B</strong> is not found in vector <strong>A</strong>.</p>

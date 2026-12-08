@@ -142,6 +142,18 @@ Creating a Correlation Plot The most convenient way to create a Correlation Plot
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/correlationplots/index.html">
@@ -212,25 +224,25 @@ Creating a Correlation Plot The most convenient way to create a Correlation Plot
 
 <h1 id="correlation-plots">Correlation Plots</h1>
 
-<p><a href="#R-image-ddaf6c72b586fa8c9e23b9b20ad73283" class="lightbox-link"><img class="lazy lightbox figure-image" height="896" loading="lazy" src="/images/plot-window/CorrelationPlotsPearsonCoefficient.png" style="height: auto;" width="1507"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ddaf6c72b586fa8c9e23b9b20ad73283"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsPearsonCoefficient.png"></a></p>
+<p><a href="#R-image-5a03f2b527692894ae4516764d09a2f7" class="lightbox-link"><img class="lazy lightbox figure-image" height="896" loading="lazy" src="/images/plot-window/CorrelationPlotsPearsonCoefficient.png" style="height: auto;" width="1507"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5a03f2b527692894ae4516764d09a2f7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsPearsonCoefficient.png"></a></p>
 <p>Correlation Plots are plots used to visualize correlations between ensemble parameters and summary result vectors.
 Several visualizations can be created, including tornado plots, correlation matrices, and cross plots.</p>
 <h2 id="creating-a-correlation-plot">Creating a Correlation Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The most convenient way to create a Correlation Plot at a given time step is often to right-click an
 <a href="/plot-window/ensembleplotting/index.html">Ensemble Plot</a> and invoke the submenu shown below.</p>
-<p><a href="#R-image-0b9924689053e282f64b0ed52fc785bc" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromEnsemblePlot.png" style="height: auto;" width="587"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0b9924689053e282f64b0ed52fc785bc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromEnsemblePlot.png"></a></p>
+<p><a href="#R-image-b3ea87fcf5c3bcb5588fecbaee7fc392" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromEnsemblePlot.png" style="height: auto;" width="587"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b3ea87fcf5c3bcb5588fecbaee7fc392"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromEnsemblePlot.png"></a></p>
 <p>Alternatively, Correlation Plots can be created by right-clicking the <strong>Correlation Plots</strong> item in <strong>Plot Project Tree</strong>.</p>
-<p><a href="#R-image-1dc371ddd4709e44317eee6e45d31233" class="lightbox-link"><img class="lazy lightbox figure-image" height="111" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromPlotTree.png" style="height: auto;" width="445"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1dc371ddd4709e44317eee6e45d31233"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromPlotTree.png"></a></p>
+<p><a href="#R-image-21972106e5ed7e0c1ad4fffd144991ec" class="lightbox-link"><img class="lazy lightbox figure-image" height="111" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromPlotTree.png" style="height: auto;" width="445"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-21972106e5ed7e0c1ad4fffd144991ec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateFromPlotTree.png"></a></p>
 <h2 id="cross-plot-filter">Cross Plot Filter<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The realizations are displayed in a cross plot with result parameter vs summary value. A filter on x and y axis can be set. The realization matching the filter can be used to create a new ensemble. This option is available on the right-click menu of a correlation plot.</p>
-<p><a href="#R-image-4725e839ffedd17e8b565cd5cd51708e" class="lightbox-link"><img class="lazy lightbox figure-image" height="242" loading="lazy" src="/images/plot-window/CorrelationPlotsFilter.png" style="height: auto;" width="379"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4725e839ffedd17e8b565cd5cd51708e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsFilter.png"></a></p>
+<p><a href="#R-image-bdebc32a01223b077906d3165e70d0d8" class="lightbox-link"><img class="lazy lightbox figure-image" height="242" loading="lazy" src="/images/plot-window/CorrelationPlotsFilter.png" style="height: auto;" width="379"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bdebc32a01223b077906d3165e70d0d8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsFilter.png"></a></p>
 <p>A new ensemble can be created based on the filtered cases in the right-click menu of the cross plot. A histogram of the ensemble parameter can also be created.</p>
-<p><a href="#R-image-8b771f1dbc5e2aaf6ad33cb1d4a79d3c" class="lightbox-link"><img class="lazy lightbox figure-image" height="633" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png" style="height: auto;" width="507"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8b771f1dbc5e2aaf6ad33cb1d4a79d3c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png"></a></p>
+<p><a href="#R-image-224c94ac6359a537a21689b225c0de38" class="lightbox-link"><img class="lazy lightbox figure-image" height="633" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png" style="height: auto;" width="507"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-224c94ac6359a537a21689b225c0de38"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png"></a></p>
 <h2 id="selecting-parameters-in-a-correlation-report">Selecting Parameters in a Correlation Report<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>In a correlation report, click a bar in the tornado plot to select that ensemble parameter. The other plots in the report are updated: the parameter is highlighted in the correlation matrix, and the cross plot shows the selected parameter against the summary vector. Clicking a cell in the correlation matrix selects the parameter and summary vector in the same way.</p>
 <h2 id="history-values">History Values<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -240,29 +252,29 @@ Several visualizations can be created, including tornado plots, correlation matr
 <li><strong>Correlation report</strong> &ndash; The history curve is added to the summary plot, and is updated when another summary vector is selected in the report. Hovering over the summary plot shows dashed lines with the time and value at the cursor position.</li>
 </ul>
 <p>If a history vector is given as summary vector when creating a correlation report, the corresponding simulated vector is used instead.</p>
-<p><a href="#R-image-c86a4667dccf675dd0332c8f60f5c058" class="lightbox-link"><img class="lazy lightbox figure-image" height="1121" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png" style="height: auto;" width="1287"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c86a4667dccf675dd0332c8f60f5c058"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png"></a></p>
+<p><a href="#R-image-cdd0c087943f722baeca08bcf4885093" class="lightbox-link"><img class="lazy lightbox figure-image" height="1121" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png" style="height: auto;" width="1287"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cdd0c087943f722baeca08bcf4885093"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png"></a></p>
 <h2 id="specifying-setup-and-settings">Specifying Setup and Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The Correlation Plots property editor allows the user to specify an extensive number of settings dependent on the actual type of correlation plot. The complete set of settings are listed below according to the individual sections of the property editor.</p>
 <h3 id="correlation-factor-settings">Correlation Factor Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Correlation Plots use the <em>Pearson Correlation Coefficient</em>. This section of the property editor allows for selecting ensemble parameter(s) of choice.
 Being irrelevant, please note that the section will not display for <em>Correlation Cross Plots</em> and that the field <em>Sort Matrix by Values</em> will not display for tornado plots.</p>
-<p><a href="#R-image-a86f654309bed144287f356036c4f1a7" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/CorrelationPlotsCorrFactorSettings.png" style="height: auto;" width="420"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a86f654309bed144287f356036c4f1a7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCorrFactorSettings.png"></a></p>
+<p><a href="#R-image-a1c32949f292a453f7da57aa908d26b9" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/CorrelationPlotsCorrFactorSettings.png" style="height: auto;" width="420"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1c32949f292a453f7da57aa908d26b9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCorrFactorSettings.png"></a></p>
 <h3 id="summary-vector-settings">Summary Vector Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This section of the property editor allows for setting summary vector(s) and time step.
 To ease the selection of time step, the <em>Time Step Filter</em> may be used to skip time steps by years, quarters, months, weeks, or days.</p>
-<p><a href="#R-image-c2d35228ca03767f87c9295a5c41142b" class="lightbox-link"><img class="lazy lightbox figure-image" height="121" loading="lazy" src="/images/plot-window/CorrelationPlotsSummaryVectorSettings.png" style="height: auto;" width="420"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2d35228ca03767f87c9295a5c41142b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsSummaryVectorSettings.png"></a></p>
+<p><a href="#R-image-59b82e588646fb9eb4efb2dfa84e2448" class="lightbox-link"><img class="lazy lightbox figure-image" height="121" loading="lazy" src="/images/plot-window/CorrelationPlotsSummaryVectorSettings.png" style="height: auto;" width="420"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-59b82e588646fb9eb4efb2dfa84e2448"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsSummaryVectorSettings.png"></a></p>
 <h3 id="plot-settings">Plot Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This section of the property editor allows for setting plot title, font sizes, and legend if relevant.
 Please note that the <em>Colors</em> setting for specifying legend is irrelevant to tornado plots and cross plots and will not display for these types of Correlation Plots.</p>
-<p><a href="#R-image-2753b948b6a9db09b1725c4803858c5c" class="lightbox-link"><img class="lazy lightbox figure-image" height="229" loading="lazy" src="/images/plot-window/CorrelationPlotsPlotSettings.png" style="height: auto;" width="419"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2753b948b6a9db09b1725c4803858c5c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsPlotSettings.png"></a></p>
+<p><a href="#R-image-a2b526e08c311312229faee53400103e" class="lightbox-link"><img class="lazy lightbox figure-image" height="229" loading="lazy" src="/images/plot-window/CorrelationPlotsPlotSettings.png" style="height: auto;" width="419"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a2b526e08c311312229faee53400103e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsPlotSettings.png"></a></p>
 <h3 id="cross-plot-parameter-setting">Cross Plot Parameter Setting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This section of the property editor will only display for cross plots to allow specification of ensemble parameter to cross plot with summary vector(s).</p>
-<p><a href="#R-image-250c8294e33c1298eb6e0f9b36ffdae1" class="lightbox-link"><img class="lazy lightbox figure-image" height="63" loading="lazy" src="/images/plot-window/CorrelationPlotsCrossPlotSettings.png" style="height: auto;" width="419"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-250c8294e33c1298eb6e0f9b36ffdae1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCrossPlotSettings.png"></a></p>
+<p><a href="#R-image-db61c19c8ef1e4b527ee062e96aebf80" class="lightbox-link"><img class="lazy lightbox figure-image" height="63" loading="lazy" src="/images/plot-window/CorrelationPlotsCrossPlotSettings.png" style="height: auto;" width="419"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-db61c19c8ef1e4b527ee062e96aebf80"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCrossPlotSettings.png"></a></p>
 
   <footer class="footline">
   </footer>

@@ -142,6 +142,18 @@ Standard Color Legends ResInsight offers an extensive set of built-in color lege
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/colorlegends/index.html">
@@ -204,35 +216,35 @@ Standard Color Legends ResInsight offers an extensive set of built-in color lege
 
 <h1 id="color-legends">Color Legends</h1>
 
-<p><a href="#R-image-6ba43fc43aee449000e6908ebb5ab0c6" class="lightbox-link"><img class="lazy lightbox figure-image" height="672" loading="lazy" src="/images/3d-main-window/ColorLegendCollections.png" style="height: auto;" width="1227"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6ba43fc43aee449000e6908ebb5ab0c6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollections.png"></a>
-<a href="#R-image-9db16658b2ab8722a58165c463444ef1" class="lightbox-link"><img class="lazy lightbox figure-image" height="800" loading="lazy" src="/images/3d-main-window/ContourMaps.png" style="height: auto;" width="991"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9db16658b2ab8722a58165c463444ef1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ContourMaps.png"></a></p>
+<p><a href="#R-image-6904638c1ee425f672e75a57ab9c7d10" class="lightbox-link"><img class="lazy lightbox figure-image" height="672" loading="lazy" src="/images/3d-main-window/ColorLegendCollections.png" style="height: auto;" width="1227"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6904638c1ee425f672e75a57ab9c7d10"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollections.png"></a>
+<a href="#R-image-2f414a8658f07101a0638bd31e1f2328" class="lightbox-link"><img class="lazy lightbox figure-image" height="800" loading="lazy" src="/images/3d-main-window/ContourMaps.png" style="height: auto;" width="991"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2f414a8658f07101a0638bd31e1f2328"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ContourMaps.png"></a></p>
 <p>ResInsight offers both a rich set of built-in color legends and functionality for import and customizing color legends.
 All color legends are available from the <strong>Color Legends</strong> item in <strong>Project Tree</strong>.</p>
 <h2 id="standard-color-legends">Standard Color Legends<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight offers an extensive set of built-in color legends as listed by <em>Standard Color Legends</em>.
 As <em>Standard Color Legends</em> cannot be modified, you must create a <em>Custom Color Legend</em> when needing a legend that is not covered by <em>Standard Color Legends</em>.</p>
-<p><a href="#R-image-b00d46c6490e81638747db75c3cf7133" class="lightbox-link"><img class="lazy lightbox figure-image" height="401" loading="lazy" src="/images/3d-main-window/ColorLegendStandardCollection.png" style="height: auto;" width="284"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b00d46c6490e81638747db75c3cf7133"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendStandardCollection.png"></a></p>
+<p><a href="#R-image-050d279632c92977f954676279e3ba7c" class="lightbox-link"><img class="lazy lightbox figure-image" height="401" loading="lazy" src="/images/3d-main-window/ColorLegendStandardCollection.png" style="height: auto;" width="284"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-050d279632c92977f954676279e3ba7c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendStandardCollection.png"></a></p>
 <h2 id="create-a-custom-color-legend">Create a Custom Color Legend<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Custom Color Legends are created by right-clicking the <strong>Color Legends</strong> item in <strong>Project Tree</strong> to either import a
 <a href="/3d-main-window/formations/index.html">Formation file</a> with color settings or create a new <em>Custom Color Legend</em>.</p>
-<p><a href="#R-image-60f3e94ea858cc34d2c7b83c38e5ff1e" class="lightbox-link"><img class="lazy lightbox figure-image" height="64" loading="lazy" src="/images/3d-main-window/ColorLegendCreateCustomColorLegend.png" style="height: auto;" width="508"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-60f3e94ea858cc34d2c7b83c38e5ff1e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCreateCustomColorLegend.png"></a></p>
+<p><a href="#R-image-26b86380468c5322a6a5bec47e93a987" class="lightbox-link"><img class="lazy lightbox figure-image" height="64" loading="lazy" src="/images/3d-main-window/ColorLegendCreateCustomColorLegend.png" style="height: auto;" width="508"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-26b86380468c5322a6a5bec47e93a987"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCreateCustomColorLegend.png"></a></p>
 <p>It is also possible to copy a standard legend to create a <em>Custom Color Legend</em> as basis for customization.</p>
-<p><a href="#R-image-8b8bbc82db3bcbc5f10f7f512c7d34e7" class="lightbox-link"><img class="lazy lightbox figure-image" height="98" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionCopyStandardLegend.png" style="height: auto;" width="461"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8b8bbc82db3bcbc5f10f7f512c7d34e7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionCopyStandardLegend.png"></a></p>
+<p><a href="#R-image-308a829e1a342f5e57136ebabfe06b80" class="lightbox-link"><img class="lazy lightbox figure-image" height="98" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionCopyStandardLegend.png" style="height: auto;" width="461"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-308a829e1a342f5e57136ebabfe06b80"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionCopyStandardLegend.png"></a></p>
 <p>When importing a <a href="/3d-main-window/formations/index.html">Formation Names</a> description files (<em><code>*.lyr</code></em>) with colors, ResInsight automatically creates a color legend and use this as default color legend when visualizing formations in the 3D view.</p>
 <h2 id="customizing-a-color-legend">Customizing a Color Legend<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A newly created <em>Custom Color Legend</em> is initially empty as basis for inclusion of <em>Color Legend Items</em> by right-clicking its entry.<br>
 As seen below, the right-click menu also allows for deletion of a <em>Color Legend Item</em>.
 The property editor is used to define each <em>Color Legend Item</em>.</p>
-<p><a href="#R-image-f6602924f1a021b39cefbda44d5daef3" class="lightbox-link"><img class="lazy lightbox figure-image" height="285" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionColorLegendItem.png" style="height: auto;" width="395"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f6602924f1a021b39cefbda44d5daef3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionColorLegendItem.png"></a></p>
+<p><a href="#R-image-d9be6b9cf097a0fcbc087c95358081b2" class="lightbox-link"><img class="lazy lightbox figure-image" height="285" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionColorLegendItem.png" style="height: auto;" width="395"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d9be6b9cf097a0fcbc087c95358081b2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionColorLegendItem.png"></a></p>
 <p>The sequence of <em>Color Legend Items</em> can be modified by clicking the arrow symbols seen below.</p>
-<p><a href="#R-image-e15770f3f8bdfcd1f75547a2198a4ec4" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionSequenceColorLegendItem.png" style="height: auto;" width="281"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e15770f3f8bdfcd1f75547a2198a4ec4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionSequenceColorLegendItem.png"></a></p>
+<p><a href="#R-image-61dcbf7cfa3e6419e9115247b38b21a6" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionSequenceColorLegendItem.png" style="height: auto;" width="281"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-61dcbf7cfa3e6419e9115247b38b21a6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ColorLegendCollectionSequenceColorLegendItem.png"></a></p>
 <p>The listed <em>Custom Color Legend</em> is used to form the 3D visualization of formations seen by the top figure of this page.
 Activating this particular <em>Custom Color Legend</em> is performed by specifying it as
 <a href="/3d-main-window/resultcolorlegend/index.html">Result Color Legend</a>.</p>
@@ -245,8 +257,8 @@ Activating this particular <em>Custom Color Legend</em> is performed by specifyi
 <li>Define colors and assign names to colors</li>
 <li>Use the custom color legend. Note that the color item names are visible in the color legend in the view.</li>
 </ul>
-<p><a href="#R-image-8ed28c179bd8e20629500d7683dafc42" class="lightbox-link"><img class="lazy lightbox figure-image" height="520" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png" style="height: auto;" width="1273"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8ed28c179bd8e20629500d7683dafc42"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png"></a></p>
+<p><a href="#R-image-712202b6f0ca414e69215f0041841ce0" class="lightbox-link"><img class="lazy lightbox figure-image" height="520" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png" style="height: auto;" width="1273"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-712202b6f0ca414e69215f0041841ce0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png"></a></p>
 
   <footer class="footline">
   </footer>

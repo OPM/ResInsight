@@ -146,6 +146,18 @@ Creating Contour Maps Use Import Grid and Summary Ensemble to import the grid en
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/ensemblecontourmap/index.html">
@@ -220,8 +232,8 @@ Creating Contour Maps Use Import Grid and Summary Ensemble to import the grid en
 
 <h1 id="ensemble-contour-maps">Ensemble Contour Maps</h1>
 
-<p><a href="#R-image-12ba07a365483a146b03eccc1fab7eeb" class="lightbox-link"><img class="lazy lightbox figure-image" height="618" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png" style="height: auto;" width="1051"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-12ba07a365483a146b03eccc1fab7eeb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png"></a></p>
+<p><a href="#R-image-9e2d4a1707a2b2b8b168599e220412dc" class="lightbox-link"><img class="lazy lightbox figure-image" height="618" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png" style="height: auto;" width="1051"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9e2d4a1707a2b2b8b168599e220412dc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png"></a></p>
 <p>ResInsight can create contour maps from an ensemble of grid models based on different forms of aggregation of 3D reservoir simulation data onto a 2D plane.</p>
 <p><a href="https://youtu.be/qE_PeNx3xP0?si=tSmzJhmmAtENsiYN" rel="external">Video Tutorial: Ensemble Contour Map</a></p>
 <h2 id="creating-contour-maps">Creating Contour Maps<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -229,12 +241,12 @@ Creating Contour Maps Use Import Grid and Summary Ensemble to import the grid en
 <p>Right-click the imported grid ensemble in the <strong>Project Tree</strong> and select <strong>New Ensemble Contour Map</strong>.</p>
 <h2 id="creating-contour-maps-obsolete-from-version-202609">Creating Contour Maps (obsolete from version 2026.09)<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Import grid models using the <strong>File-&gt;Import-&gt;More-&gt;Create Grid Case Ensemble</strong>. The grid models can have individually specified geometry. For grids with equal geometry, consider using <a href="/calculated-data/casegroupsandstatistics/index.html">Grid Case Group</a>. The formation information is imported for each grid.</p>
-<p><a href="#R-image-cd9804da102473a6594ac4c858dcf751" class="lightbox-link"><img class="lazy lightbox figure-image" height="259" loading="lazy" src="/images/3d-main-window/import-grid-case-ensemble.png" style="height: auto;" width="769"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cd9804da102473a6594ac4c858dcf751"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/import-grid-case-ensemble.png"></a></p>
+<p><a href="#R-image-2e18a08f416358feeabf9e0efa9df49e" class="lightbox-link"><img class="lazy lightbox figure-image" height="259" loading="lazy" src="/images/3d-main-window/import-grid-case-ensemble.png" style="height: auto;" width="769"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2e18a08f416358feeabf9e0efa9df49e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/import-grid-case-ensemble.png"></a></p>
 <p>Select <strong>&ldquo;New Ensemble Contour Map&rdquo;</strong> from the right-click menu on the grid ensemble.</p>
 <h2 id="properties-of-the-contour-maps">Properties of the Contour Maps<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-3546b5d23980eb5dd55953192a29a002" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/3d-main-window/statistics-contour-map-properties.png" style="height: auto;" width="420"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3546b5d23980eb5dd55953192a29a002"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/statistics-contour-map-properties.png"></a></p>
+<p><a href="#R-image-c34f675e56d7b035fb44adf961b6c866" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/3d-main-window/statistics-contour-map-properties.png" style="height: auto;" width="420"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c34f675e56d7b035fb44adf961b6c866"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/statistics-contour-map-properties.png"></a></p>
 <p>The <strong>General</strong> group is used to define how to compute the contour map. See <a href="/3d-main-window/contourmaps/index.html">Contour Map</a> for details.</p>
 <p>The grid case model defined by <em>&ldquo;Primary Case&rdquo;</em> is used for fault and simulation well visualization. The 2D area used to evaluate the contour map values is based on the bounding box of the <strong>Primary Case</strong>. Use <strong>Bounding Box Expansion</strong> to ensure that the area covers the geometry variation within the ensemble.</p>
 <h3 id="time-step-selection">Time Step Selection<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -269,8 +281,8 @@ Creating Contour Maps Use Import Grid and Summary Ensemble to import the grid en
 <p>Click the <strong>Compute</strong> button in the <strong>Property Editor</strong> to start the computation.</p>
 <h2 id="display-of-contour-map-data">Display of Contour Map Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A view is automatically created and displayed when the computation is completed. Select the <strong>Map Projection</strong> object to control the display. Create additional views from the right-click menu of the <strong>Ensemble Contour Map</strong> object.</p>
-<p><a href="#R-image-32978317eb07514a351b440b076c25ff" class="lightbox-link"><img class="lazy lightbox figure-image" height="482" loading="lazy" src="/images/3d-main-window/ensemble-grid-map-projection.png" style="height: auto;" width="427"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-32978317eb07514a351b440b076c25ff"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-map-projection.png"></a></p>
+<p><a href="#R-image-e195eb4212ae3b8af359d3edd93c031b" class="lightbox-link"><img class="lazy lightbox figure-image" height="482" loading="lazy" src="/images/3d-main-window/ensemble-grid-map-projection.png" style="height: auto;" width="427"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e195eb4212ae3b8af359d3edd93c031b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-map-projection.png"></a></p>
 <p>Select the current statistical property from <strong>Statistics Type</strong>. A value filter can be used to filter the display of the contour map.</p>
 <h2 id="create-polygon">Create Polygon<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Select &ldquo;<em>Create Polygon from Contour Map</em>&rdquo; from the right-click menu. This will create a polygon of the outline of the contour map. The shape of the polygon can be simplified using the right-click menu of the generated polygon.</p>

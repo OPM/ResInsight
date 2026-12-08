@@ -146,6 +146,18 @@ Ensemble Grid Case An ensemble of grid cases can be imported into a grid case en
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2024_09/index.html">
@@ -214,8 +226,8 @@ Ensemble Grid Case An ensemble of grid cases can be imported into a grid case en
 <h1 id="whats-new-in-202409">What&#39;s New in 2024.09</h1>
 
 <h2 id="cloud-services">Cloud Services<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-8f7873c26671d22b59b80cf8820513d1" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8f7873c26671d22b59b80cf8820513d1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
+<p><a href="#R-image-856a1066e7d4227289d28e34ac09f3c7" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-856a1066e7d4227289d28e34ac09f3c7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
 <p>ResInsight has now support for import of data from two cloud services, ensemble summary data from <strong>SUMO</strong> and well path geometry from <strong>OSDU®</strong>.</p>
 <p><a href="/import/cloudservices/index.html">Cloud Services</a></p>
 <h2 id="ensemble-grid-case">Ensemble Grid Case<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -224,8 +236,8 @@ Ensemble Grid Case An ensemble of grid cases can be imported into a grid case en
 <p><a href="/3d-main-window/3dviews/index.html#change-data-source-for-view">Change Data Source for View</a></p>
 <p>If you have identical IJK for all grid cases, consider using <a href="/calculated-data/casegroupsandstatistics/index.html">Grid Case Group</a></p>
 <h2 id="improved-vfp-plot">Improved VFP Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-e05d62f240301e872fec80f84168e457" class="lightbox-link"><img class="lazy lightbox figure-image" height="962" loading="lazy" src="/images/plot-window/VFP_Plot.png" style="height: auto;" width="1448"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e05d62f240301e872fec80f84168e457"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/VFP_Plot.png"></a></p>
+<p><a href="#R-image-db024c034b37d7b7da01d98831a3c958" class="lightbox-link"><img class="lazy lightbox figure-image" height="962" loading="lazy" src="/images/plot-window/VFP_Plot.png" style="height: auto;" width="1448"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-db024c034b37d7b7da01d98831a3c958"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/VFP_Plot.png"></a></p>
 <p>The import of VFP data is changed, and the management of VFP Plots is now improved.</p>
 <p><a href="/plot-window/vfpplot/index.html">VFP Plots</a></p>
 <h2 id="pflotran-faults">PFLOTRAN Faults<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -238,8 +250,8 @@ Ensemble Grid Case An ensemble of grid cases can be imported into a grid case en
 <p>Several improvements has been done related to the opm-common grid importer, especially simulation well data and LGR support. We recommend using opm-common for best performance.</p>
 <p><a href="/best-practices/performancehints/index.html">Performance Hints</a></p>
 <h2 id="depth-surface">Depth Surface<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-3de10c182af3596742b1042e682a2d4f" class="lightbox-link"><img class="lazy lightbox figure-image" height="685" loading="lazy" src="/images/3d-main-window/SurfacesOverview.png" style="height: auto;" width="1436"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3de10c182af3596742b1042e682a2d4f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SurfacesOverview.png"></a></p>
+<p><a href="#R-image-1db19d78a20185c7e0dd85ef45953f16" class="lightbox-link"><img class="lazy lightbox figure-image" height="685" loading="lazy" src="/images/3d-main-window/SurfacesOverview.png" style="height: auto;" width="1436"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1db19d78a20185c7e0dd85ef45953f16"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SurfacesOverview.png"></a></p>
 <p>A flat surface at a specified depth can be created, useful to indicate oil-water contact depth.</p>
 <p><a href="/3d-main-window/surfaces/index.html#depth-surfaces">Depth Surface</a></p>
 <h2 id="other-improvements">Other improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

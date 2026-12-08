@@ -142,6 +142,18 @@ When a contour map is created, outline polygons of visible areas can be created.
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2025_04/index.html">
@@ -213,16 +225,16 @@ When a contour map is created, outline polygons of visible areas can be created.
 <h1 id="whats-new-in-202504">What&#39;s New in 2025.04</h1>
 
 <h2 id="ensemble-contour-map">Ensemble Contour Map<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-8a7188bebbcc7fca7dc9b7cd95fff110" class="lightbox-link"><img class="lazy lightbox figure-image" height="618" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png" style="height: auto;" width="1051"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8a7188bebbcc7fca7dc9b7cd95fff110"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png"></a></p>
+<p><a href="#R-image-f6e2e7e239e7ef31cddc5a498f420754" class="lightbox-link"><img class="lazy lightbox figure-image" height="618" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png" style="height: auto;" width="1051"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f6e2e7e239e7ef31cddc5a498f420754"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ensemble-grid-contour-map.png"></a></p>
 <p>ResInsight can create contour maps from an ensemble of grid models based on different forms of aggregation of 3D Eclipse data onto a 2D plane. The grid models can have varying grid geometry. <strong>Mobile Oil/Gas/Hydrocarbon Column</strong> is now supported.</p>
 <p>When a contour map is created, outline polygons of visible areas can be created.</p>
 <p><a href="https://youtu.be/qE_PeNx3xP0?si=tSmzJhmmAtENsiYN" rel="external">Video Tutorial: Ensemble Contour Map</a></p>
 <p><a href="/3d-main-window/ensemblecontourmap/index.html">Ensemble Contour Map</a></p>
 <p><a href="/3d-main-window/contourmaps/index.html">Contour Map</a></p>
 <h2 id="well-target-mapping">Well Target Mapping<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-3b587150364df542158d56b7b6851a13" class="lightbox-link"><img class="lazy lightbox figure-image" height="754" loading="lazy" src="/images/workflows/well-target-mapping.png" style="height: auto;" width="1726"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3b587150364df542158d56b7b6851a13"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping.png"></a></p>
+<p><a href="#R-image-7f230a830e62a12eca1066eaec0d19ee" class="lightbox-link"><img class="lazy lightbox figure-image" height="754" loading="lazy" src="/images/workflows/well-target-mapping.png" style="height: auto;" width="1726"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7f230a830e62a12eca1066eaec0d19ee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/well-target-mapping.png"></a></p>
 <p>Automatically identify new well target candidates by identifying connected cluster of cells based on user defined threshold values.</p>
 <p><a href="https://youtu.be/O-ms2ImgAwM?si=T_F_EdmeLDqE5_CN" rel="external">Video Tutorial: Well Target Mapping</a></p>
 <p><a href="/workflows/welltargetmapping/index.html">Well Target Mapping</a></p>
@@ -231,23 +243,23 @@ When a contour map is created, outline polygons of visible areas can be created.
 <h2 id="summary-management">Summary Management<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Improved automatic naming of ensembles. When multiple ensembles are imported, required text from the path is used to make the ensemble name unique. The summary type <strong>Connection</strong> is now supported.</p>
 <h2 id="selection-of-cells-in-3d-view">Selection of Cells in 3D View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-c6d0314d10effb105a4e072794810042" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png" style="height: auto;" width="922"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c6d0314d10effb105a4e072794810042"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png"></a></p>
+<p><a href="#R-image-841baa1db37b7de008407df18328ca26" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png" style="height: auto;" width="922"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-841baa1db37b7de008407df18328ca26"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png"></a></p>
 <p>Selection of cells can now be done by entering IJK or a UTM coordinate. This feature is available from the Windows menu, <strong>Cell Selection Tool</strong>.</p>
 <h2 id="correlation-cross-plot-filter">Correlation Cross Plot Filter<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A filter on x and y axis can be defined for a correlation cross plot. The realization matching the filter can be used to create a new ensemble. This option is available on the right-click menu of a correlation plot.</p>
-<p><a href="#R-image-b452c22b4232b39a96cb03f296e22b91" class="lightbox-link"><img class="lazy lightbox figure-image" height="633" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png" style="height: auto;" width="507"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b452c22b4232b39a96cb03f296e22b91"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png"></a></p>
+<p><a href="#R-image-bb81c11fc53589d40d75a9332cc3475e" class="lightbox-link"><img class="lazy lightbox figure-image" height="633" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png" style="height: auto;" width="507"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bb81c11fc53589d40d75a9332cc3475e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsCreateEnsemble.png"></a></p>
 <p><a href="/plot-window/correlationplots/index.html">Correlation Plots</a></p>
 <h2 id="store-user-defined-view">Store User Defined View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A <strong>User Defined View</strong> can be stored and applied to other views, available from the View menu.</p>
-<p><a href="#R-image-428753f485297b809b1db27959e53d48" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-428753f485297b809b1db27959e53d48"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
+<p><a href="#R-image-83007346d58a94db750784b30ac3dfe7" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-83007346d58a94db750784b30ac3dfe7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
 <p><a href="/misc/keyboardshortcuts/index.html">Keyboard Shortcuts</a></p>
 <p><a href="/3d-main-window/3dviews/index.html#store-user-defined-view">3D View</a></p>
 <h2 id="mouse-cursor-readout-in-summary-plots">Mouse cursor Readout in Summary Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-6fb89474141ed6ead50dd6f71861cce6" class="lightbox-link"><img class="lazy lightbox figure-image" height="945" loading="lazy" src="/images/plot-window/summary-plot-mouse-readout.png" style="height: auto;" width="1623"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6fb89474141ed6ead50dd6f71861cce6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-plot-mouse-readout.png"></a></p>
+<p><a href="#R-image-1b0bfc7385d79a9dcfc2d75848c06dd0" class="lightbox-link"><img class="lazy lightbox figure-image" height="945" loading="lazy" src="/images/plot-window/summary-plot-mouse-readout.png" style="height: auto;" width="1623"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1b0bfc7385d79a9dcfc2d75848c06dd0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-plot-mouse-readout.png"></a></p>
 <p>A vertical dotted line can be displayed at the mouse cursor in multiple plots indicating the current mouse position on the time axis. If a curve is selected, a dotted line can be displayed at curve value for selected time. This will enable readout of multiple values at the same time for a specified time.</p>
 <p><a href="/plot-window/ensembleplotting/index.html#selection-and-highlight-of-curves">Selection for Ensembles</a></p>
 <h2 id="selection-of-realization">Selection of Realization<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

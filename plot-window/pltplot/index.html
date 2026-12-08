@@ -142,6 +142,18 @@ Create New PLT Plot There are several ways to create new PLT Plots">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/pltplot/index.html">
@@ -213,8 +225,8 @@ Create New PLT Plot There are several ways to create new PLT Plots">
 
 <h1 id="plt-plot">PLT Plot</h1>
 
-<p><a href="#R-image-3a128e38937e1373880f35cd5f317057" class="lightbox-link"><img class="lazy lightbox figure-image" height="849" loading="lazy" src="/images/plot-window/PltPlot.png" style="height: auto;" width="1087"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3a128e38937e1373880f35cd5f317057"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltPlot.png"></a></p>
+<p><a href="#R-image-7916560395a6a792151c90cd7b374c58" class="lightbox-link"><img class="lazy lightbox figure-image" height="849" loading="lazy" src="/images/plot-window/PltPlot.png" style="height: auto;" width="1087"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7916560395a6a792151c90cd7b374c58"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltPlot.png"></a></p>
 <p>A PLT (Production Log Tool) plot is a special well plot for comparing observed production (well flow rates) and simulated production. The curves are plotted as production against measured depth (MD). Simulated production data is retrieved directly from the grid model or from the corresponding (*.rft) files, while observed production data are loaded from well log files (*.las).</p>
 <h2 id="create-new-plt-plot">Create New PLT Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>There are several ways to create new PLT Plots</p>
@@ -259,12 +271,12 @@ Create New PLT Plot There are several ways to create new PLT Plots">
 	</tbody>
 </table>
 <p>To be able to plot simulated data for a well, the trajectory for that well have to be imported. If no well trajectory is found, ResInsight will present a warning dialog to the user.</p>
-<p><a href="#R-image-d838bd132374b72571d6723cd759b2a1" class="lightbox-link"><img class="lazy lightbox figure-image" height="158" loading="lazy" src="/images/plot-window/NoMdWarningDialog.png" style="height: auto;" width="502"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d838bd132374b72571d6723cd759b2a1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/NoMdWarningDialog.png"></a></p>
+<p><a href="#R-image-92e883d31f6313c4e66ab409d4dcbdff" class="lightbox-link"><img class="lazy lightbox figure-image" height="158" loading="lazy" src="/images/plot-window/NoMdWarningDialog.png" style="height: auto;" width="502"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-92e883d31f6313c4e66ab409d4dcbdff"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/NoMdWarningDialog.png"></a></p>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The property editor lets the user select which curves to display in the PLT plot.</p>
-<p><a href="#R-image-bded92bccedc4f3fca8501a36a8a9881" class="lightbox-link"><img class="lazy lightbox figure-image" height="702" loading="lazy" src="/images/plot-window/PltPlotPropertyEditor.png" style="height: auto;" width="258"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bded92bccedc4f3fca8501a36a8a9881"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltPlotPropertyEditor.png"></a></p>
+<p><a href="#R-image-f2fc3de8d74379f277c69dfc22c0dad8" class="lightbox-link"><img class="lazy lightbox figure-image" height="702" loading="lazy" src="/images/plot-window/PltPlotPropertyEditor.png" style="height: auto;" width="258"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f2fc3de8d74379f277c69dfc22c0dad8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltPlotPropertyEditor.png"></a></p>
 <h3 id="well-name">Well Name<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Select the well to display in the plot. Only observed well paths are displayed.</p>
 <h3 id="sources">Sources<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -308,8 +320,8 @@ Create New PLT Plot There are several ways to create new PLT Plots">
 </ul>
 <h3 id="zonationformation-names">Zonation/Formation Names<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This property editor lets the user control how formations are handled. This is what it looks like in the PLT plot context.</p>
-<p><a href="#R-image-8218fd7b2fc8831aab85e46d528dea80" class="lightbox-link"><img class="lazy lightbox figure-image" height="118" loading="lazy" src="/images/plot-window/RftPltFormationNames.png" style="height: auto;" width="272"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8218fd7b2fc8831aab85e46d528dea80"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftPltFormationNames.png"></a></p>
+<p><a href="#R-image-0999a9cf0528e9f13f2a7c555b79df43" class="lightbox-link"><img class="lazy lightbox figure-image" height="118" loading="lazy" src="/images/plot-window/RftPltFormationNames.png" style="height: auto;" width="272"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0999a9cf0528e9f13f2a7c555b79df43"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftPltFormationNames.png"></a></p>
 <p>Please see the <a href="/plot-window/welllogformations/index.html">full documentation</a> on the formations property editor for details.</p>
 
 <details open class="box cstyle notices note">
@@ -322,8 +334,8 @@ Create New PLT Plot There are several ways to create new PLT Plots">
   </div>
 </details>
 <h3 id="legend-and-axis">Legend and Axis<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-0d6aebfc350824a11a2acaac17d06c2a" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/plot-window/PltLegendAndAxis.png" style="height: auto;" width="313"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0d6aebfc350824a11a2acaac17d06c2a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltLegendAndAxis.png"></a></p>
+<p><a href="#R-image-f6ff7ca84ae151ce4a2981d1b0827fb4" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/plot-window/PltLegendAndAxis.png" style="height: auto;" width="313"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f6ff7ca84ae151ce4a2981d1b0827fb4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/PltLegendAndAxis.png"></a></p>
 <p>This property editor lets the user control visual properties for the legend and axis.</p>
 <ul>
 <li>Title and Legends

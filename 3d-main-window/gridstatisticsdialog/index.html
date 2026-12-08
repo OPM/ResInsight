@@ -142,6 +142,18 @@ Grid Statistics Dialog Fields The dialog consist of three information parts.">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/gridstatisticsdialog/index.html">
@@ -213,8 +225,8 @@ Grid Statistics Dialog Fields The dialog consist of three information parts.">
 
 <h1 id="grid-statistics-dialog">Grid Statistics Dialog</h1>
 
-<p><a href="#R-image-a1587527c5aedf284368e1822776897f" class="lightbox-link"><img class="lazy lightbox figure-image" height="832" loading="lazy" src="/images/3d-main-window/GridStatisticsDialog.png" style="height: auto;" width="602"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1587527c5aedf284368e1822776897f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridStatisticsDialog.png"></a></p>
+<p><a href="#R-image-7b3984bf4a65554b6a8107308e468417" class="lightbox-link"><img class="lazy lightbox figure-image" height="832" loading="lazy" src="/images/3d-main-window/GridStatisticsDialog.png" style="height: auto;" width="602"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7b3984bf4a65554b6a8107308e468417"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridStatisticsDialog.png"></a></p>
 <p>ResInsight 3D Views has an <a href="/3d-main-window/3dviews/index.html#info-box">info box</a> in the upper right corner displaying statistics for the current view. A more detailed version of this information may also be displayed in a separate dialog window. Right click on the 3D view background and select <strong>Grid Statistics</strong> to bring up the dialog.</p>
 <h2 id="grid-statistics-dialog-fields">Grid Statistics Dialog Fields<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The dialog consist of three information parts.</p>
@@ -235,8 +247,8 @@ Grid Statistics Dialog Fields The dialog consist of three information parts.">
 <p>The cumulative histogram shows av accumulated version of the histogram above.</p>
 <h2 id="grid-statistics-configuration">Grid Statistics Configuration<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A grid statistics dialog is always connected to the 3D view from where it was opened. When the contents of the 3D view changes due to user interactions, the grid statistics dialog contents will be updated automatically along with the info box. The Statistics Options of the info box is shown in the figure below with default settings. These settings become available by clicking in the info box or the info box node in <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-aae20a35943fa016dc06adac195e03d6" class="lightbox-link"><img class="lazy lightbox figure-image" height="263" loading="lazy" src="/images/3d-main-window/InfoBoxConfig.png" style="height: auto;" width="338"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-aae20a35943fa016dc06adac195e03d6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/InfoBoxConfig.png"></a></p>
+<p><a href="#R-image-2e8f6ca93df33a3c2ba4309873204e23" class="lightbox-link"><img class="lazy lightbox figure-image" height="263" loading="lazy" src="/images/3d-main-window/InfoBoxConfig.png" style="height: auto;" width="338"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2e8f6ca93df33a3c2ba4309873204e23"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/InfoBoxConfig.png"></a></p>
 <p>The options in the Visibility group apply to the info box only and do not affect the Grid Statistics dialog, while the options in the Statistics Options group affect both.</p>
 <h3 id="statistics-options">Statistics Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <ul>

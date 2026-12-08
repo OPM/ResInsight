@@ -146,6 +146,18 @@ Viewing Realizations A single view can display any of the individual realization
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/gridensemble/index.html">
@@ -209,8 +221,8 @@ Viewing Realizations A single view can display any of the individual realization
 <h1 id="grid-ensemble">Grid Ensemble</h1>
 
 <p>A <strong>Grid Ensemble</strong> groups several grid realizations under <strong>Grid Models</strong> in the <strong>Project Tree</strong>. Grid ensembles are imported with the <a href="/import/importgridandsummaryensemble/index.html">Grid and Summary Ensemble</a> dialog.</p>
-<p><a href="#R-image-052e0aee271932efee91f3c0c41b166f" class="lightbox-link"><img class="lazy lightbox figure-image" height="256" loading="lazy" src="/images/calculated-data/GridEnsembleProjectTree.png" style="height: auto;" width="445"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-052e0aee271932efee91f3c0c41b166f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/GridEnsembleProjectTree.png"></a></p>
+<p><a href="#R-image-533a60c659942ec480aa1c8ab047b517" class="lightbox-link"><img class="lazy lightbox figure-image" height="256" loading="lazy" src="/images/calculated-data/GridEnsembleProjectTree.png" style="height: auto;" width="445"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-533a60c659942ec480aa1c8ab047b517"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/GridEnsembleProjectTree.png"></a></p>
 <p>Each grid ensemble contains a <strong>Realizations</strong> folder with the individual grid cases and a <strong>Views</strong> folder with its 3D views. Depending on the grid geometry, a <strong>Derived Statistics</strong> folder may also be present.</p>
 <h2 id="viewing-realizations">Viewing Realizations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A single view can display any of the individual realizations in the ensemble. Use the realization dropdown list in the view to step between realizations without creating a separate view for each one.</p>

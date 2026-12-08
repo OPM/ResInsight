@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/contourmapexport/index.html">
@@ -199,8 +211,8 @@
 
 <h1 id="contour-map-export">Contour Map Export</h1>
 
-<p><a href="#R-image-3682907ed65edfb9b0b9172cd8eb3d16" class="lightbox-link"><img class="lazy lightbox figure-image" height="889" loading="lazy" src="/images/export/ExportContourMap.png" style="height: auto;" width="1443"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3682907ed65edfb9b0b9172cd8eb3d16"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportContourMap.png"></a></p>
+<p><a href="#R-image-08cbca13e4d765bc873f9771014f2f6f" class="lightbox-link"><img class="lazy lightbox figure-image" height="889" loading="lazy" src="/images/export/ExportContourMap.png" style="height: auto;" width="1443"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-08cbca13e4d765bc873f9771014f2f6f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportContourMap.png"></a></p>
 <p>ResInsight can create <a href="/3d-main-window/contourmaps/index.html">contour maps</a> based on different forms of aggregation of 3D reservoir simulation data onto a 2D Plane. Any 3D result value can be aggregated, in addition to specialised results, such as oil, gas and hydrocarbon columns. A Contour Map is a specialised 2D view with many of the same features as the 3D views, including property filters, range filters and display of faults and wells.</p>
 <h2 id="export-of-contour-map-data">Export of Contour Map Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To export a contour map, invoke one of the following options (c.f. figure above):</p>
@@ -209,8 +221,8 @@
 <li>Select right-click command <strong>Export Contour Map to text</strong> for a contour map in the <strong>Project Tree</strong></li>
 </ul>
 <p>This initiates the following dialog for export options:</p>
-<p><a href="#R-image-f36ede98ead74c99a92957e8cc54721f" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/export/ExportContourMapDialog.png" style="height: auto;" width="435"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f36ede98ead74c99a92957e8cc54721f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportContourMapDialog.png"></a></p>
+<p><a href="#R-image-efac46367df3c6b36e02e127b1ce74c3" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/export/ExportContourMapDialog.png" style="height: auto;" width="435"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-efac46367df3c6b36e02e127b1ce74c3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportContourMapDialog.png"></a></p>
 <p>As seen, the dialog facilitates the following options:</p>
 <ul>
 <li>Setting the file name for export.</li>

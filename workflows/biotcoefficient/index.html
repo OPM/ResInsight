@@ -150,6 +150,18 @@ Default (Constant value of 1.0) User defined constant for all element One value 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/workflows/biotcoefficient/index.html">
@@ -225,8 +237,8 @@ Default (Constant value of 1.0) User defined constant for all element One value 
 <li>Select Biot Coefficient from element properties</li>
 <li>Select the property to be used for Biot coefficient values</li>
 </ul>
-<p><a href="#R-image-88f9382f7262f5095983d70831faef3c" class="lightbox-link"><img class="lazy lightbox figure-image" height="613" loading="lazy" src="/images/3d-main-window/GeoMechCasePropertyPanel.png" style="height: auto;" width="333"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-88f9382f7262f5095983d70831faef3c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GeoMechCasePropertyPanel.png"></a></p>
+<p><a href="#R-image-e3f4f1e443ff1ee84c2868358ee4ebd4" class="lightbox-link"><img class="lazy lightbox figure-image" height="613" loading="lazy" src="/images/3d-main-window/GeoMechCasePropertyPanel.png" style="height: auto;" width="333"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3f4f1e443ff1ee84c2868358ee4ebd4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GeoMechCasePropertyPanel.png"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">

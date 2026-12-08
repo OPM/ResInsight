@@ -146,6 +146,18 @@ The following types of Seismic Sections are available:">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/seismicsections/index.html">
@@ -206,14 +218,14 @@ The following types of Seismic Sections are available:">
 
 <h1 id="seismic-sections">Seismic Sections</h1>
 
-<p><a href="#R-image-061a20858d148ec84a08bd4a42031854" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-061a20858d148ec84a08bd4a42031854"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png"></a></p>
+<p><a href="#R-image-978f79541c247c3543cebbce642c0d51" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-978f79541c247c3543cebbce642c0d51"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png"></a></p>
 <h2 id="creating-a-seismic-section">Creating a Seismic Section<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Import of data is described in <a href="/import/seismicdata/index.html">Seismic Data</a></p>
 <p><strong>Seismic Sections</strong> are cross sections that cut a grid model in various ways to display seismic data.
 A <strong>Seismic Section</strong> is created by right-clicking the <strong>Seismic Section</strong> item in <strong>Project Tree</strong></p>
-<p><a href="#R-image-8c0e35a6d8cadb051e4787a40957b68a" class="lightbox-link"><img class="lazy lightbox figure-image" height="464" loading="lazy" src="/images/3d-main-window/SeismicSectionsNew.png" style="height: auto;" width="498"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8c0e35a6d8cadb051e4787a40957b68a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicSectionsNew.png"></a></p>
+<p><a href="#R-image-580f3ed4d496727e25af87e1e9f59600" class="lightbox-link"><img class="lazy lightbox figure-image" height="464" loading="lazy" src="/images/3d-main-window/SeismicSectionsNew.png" style="height: auto;" width="498"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-580f3ed4d496727e25af87e1e9f59600"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicSectionsNew.png"></a></p>
 <p>The following types of Seismic Sections are available:</p>
 <ul>
 <li><strong>Inline Section</strong>: A seismic line within a 3D survey <em>parallel</em> to the direction in which the data were acquired.</li>
@@ -224,8 +236,8 @@ A <strong>Seismic Section</strong> is created by right-clicking the <strong>Seis
 </ul>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The <strong>Property Editor</strong> of a Seismic Section is shown below.</p>
-<p><a href="#R-image-205c01ecb830cfe9b9b56aaf8bad2d32" class="lightbox-link"><img class="lazy lightbox figure-image" height="472" loading="lazy" src="/images/3d-main-window/SeismicSectionsPropertyEditor.png" style="height: auto;" width="442"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-205c01ecb830cfe9b9b56aaf8bad2d32"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicSectionsPropertyEditor.png"></a></p>
+<p><a href="#R-image-71740457be5f1243fe90f42238fdca6b" class="lightbox-link"><img class="lazy lightbox figure-image" height="472" loading="lazy" src="/images/3d-main-window/SeismicSectionsPropertyEditor.png" style="height: auto;" width="442"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-71740457be5f1243fe90f42238fdca6b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicSectionsPropertyEditor.png"></a></p>
 <p>The properties are grouped as follows:</p>
 <ul>
 <li><strong>General</strong>: Enables the user to provide a description, select seismic data, type and position of a Seismic Section.</li>

@@ -142,6 +142,18 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2023_06/index.html">
@@ -209,8 +221,8 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 <h1 id="whats-new-in-202306">What&#39;s New in 2023.06</h1>
 
 <h2 id="seismic-data">Seismic Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-da4df3de570c245bc60300ab88caa64b" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-da4df3de570c245bc60300ab88caa64b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png"></a></p>
+<p><a href="#R-image-b7c4fa1526de35d612efbc6b8c7dcb6c" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b7c4fa1526de35d612efbc6b8c7dcb6c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicHeaderImage.png"></a></p>
 <p>ResInsight supports the following seismic file formats:</p>
 <ul>
 <li><strong>SEGY</strong>: file format developed by the <strong>Society of Exploration Geophysicists</strong> for storing geophysical data</li>
@@ -220,37 +232,37 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 <p><a href="/import/seismicdata/index.html">Seismic Data</a></p>
 <p><a href="/3d-main-window/seismicsections/index.html">Seismic Sections</a></p>
 <h2 id="summary-table">Summary Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-9fef79664e8785a1d91331753deed392" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png" style="height: auto;" width="1000"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9fef79664e8785a1d91331753deed392"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png"></a></p>
+<p><a href="#R-image-e2edb91f10750c21a9268233d407e769" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png" style="height: auto;" width="1000"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e2edb91f10750c21a9268233d407e769"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png"></a></p>
 <p><strong>Summary Tables</strong> are a display of curve data based on <a href="/import/eclipsesummarydata/index.html">Eclipse Summary Data</a> as a color map in table format. It shows summary data of vectors for the selectable categories: <em>Well</em>, <em>Group</em> or <em>Region</em>.</p>
 <p>Summary tables are displayed with the summary vectors on each row, and time step values according to selected <em>Date Resampling</em> in each column - as shown with resampling <em>Year</em> in the screenshot above.</p>
 <p><a href="/plot-window/summarytables/index.html">Summary Tables</a></p>
 <h2 id="producerinjector-connectivity-table">Producer/Injector Connectivity Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-667f63766b8ff61dc8ae51e39b28af9f" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png" style="height: auto;" width="1000"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-667f63766b8ff61dc8ae51e39b28af9f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png"></a></p>
+<p><a href="#R-image-9ad0fa9581abacb6ea3e4404273b2b79" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png" style="height: auto;" width="1000"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9ad0fa9581abacb6ea3e4404273b2b79"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png"></a></p>
 <p><a href="/plot-window/flow-diagnostics-plots/producerinjectorconnectivitytable/index.html">Producer/Injector Connectivity Tables</a> is a display of <a href="/plot-window/flow-diagnostics-plots/index.html">Flow Diagnostics Data</a> as a color map in table format. The table either shows flow rate data for a single time step, or accumulated flow volume data over a range of time steps.</p>
 <h2 id="cell-filters-for-faults-and-intersections">Cell Filters for Faults and Intersections<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-f43ed3cf5b77d8854d0f9fdf6f087d49" class="lightbox-link"><img class="lazy lightbox figure-image" height="402" loading="lazy" src="/images/release-notes/CellFilteredIntersection.png" style="height: auto;" width="877"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f43ed3cf5b77d8854d0f9fdf6f087d49"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/release-notes/CellFilteredIntersection.png"></a></p>
+<p><a href="#R-image-c98c11ffcf15819ac616d9185daaa701" class="lightbox-link"><img class="lazy lightbox figure-image" height="402" loading="lazy" src="/images/release-notes/CellFilteredIntersection.png" style="height: auto;" width="877"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c98c11ffcf15819ac616d9185daaa701"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/release-notes/CellFilteredIntersection.png"></a></p>
 <p>Intersections and faults can now be visually filtered by using cell filters, and can be useful if faults and intersections obscure other interesting parts of the model. The filtering using cell filters is by default activated.</p>
 <p><a href="/3d-main-window/intersections/index.html#depth-and-range-filter">Intersection Filters</a></p>
 <p><a href="/3d-main-window/faults/index.html#faults-properties">Fault Filters</a></p>
 <h2 id="regression-analysis-and-decline-curve-analysis">Regression Analysis and Decline Curve Analysis<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-b2853cc8b6e71a5308142d414f1fa851" class="lightbox-link"><img class="lazy lightbox figure-image" height="656" loading="lazy" src="/images/plot-window/DeclineCurves.png" style="height: auto;" width="1176"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b2853cc8b6e71a5308142d414f1fa851"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurves.png"></a></p>
+<p><a href="#R-image-c9f56e2fe3febf6835403e65e7e8036d" class="lightbox-link"><img class="lazy lightbox figure-image" height="656" loading="lazy" src="/images/plot-window/DeclineCurves.png" style="height: auto;" width="1176"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c9f56e2fe3febf6835403e65e7e8036d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurves.png"></a></p>
 <p><a href="/plot-window/declinecurveanalysis/index.html">Decline Curve Analysis</a></p>
 <p><a href="/plot-window/regressionanalysis/index.html">Regression Analysis</a></p>
 <h2 id="integer-cell-results">Integer Cell Results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-6eec10a6aa0274bd0c08d289dc487a38" class="lightbox-link"><img class="lazy lightbox figure-image" height="520" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png" style="height: auto;" width="1273"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6eec10a6aa0274bd0c08d289dc487a38"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png"></a></p>
+<p><a href="#R-image-e78b25c4e63909420a38f6b88ee75f92" class="lightbox-link"><img class="lazy lightbox figure-image" height="520" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png" style="height: auto;" width="1273"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e78b25c4e63909420a38f6b88ee75f92"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CustomCategoryLegend.png"></a></p>
 <p><strong>Integer Cell Results</strong> can now be visualized using <a href="/3d-main-window/colorlegends/index.html#integer-cell-results">Integer Color Legends</a> and use custom color names that can be displayed in the 3D view.</p>
 <h2 id="improved-visualisation-of-ensemble-curves">Improved Visualisation of Ensemble Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-815e0975cc413ccae0562fcb0e24e89b" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-815e0975cc413ccae0562fcb0e24e89b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
+<p><a href="#R-image-156f9c3a0913f67078efe854d3752052" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-156f9c3a0913f67078efe854d3752052"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
 <p>The visual appearance of ensemble curves has been improved. Ensemble curves are displayed using a brighter color than the statistics curves.</p>
 <p>A color selection dialog can be opened by clicking on the color icon in the <strong>Project Tree</strong>. This feature is also supported for single summary curves.
-<a href="#R-image-efb94913872c93d50096b05cd0f2c8fd" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-efb94913872c93d50096b05cd0f2c8fd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
+<a href="#R-image-681f00f428f24643e2ea9ad7db7ef9ec" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-681f00f428f24643e2ea9ad7db7ef9ec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
 <h2 id="other-improvements">Other improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
 <li><a href="/wells-and-completions/createnewwellpaths/index.html">Create a new well</a> based on an existing well path</li>

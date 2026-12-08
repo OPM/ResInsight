@@ -142,6 +142,18 @@ Flow Vectors Flow vectors are computed based on the reservoir simulation propert
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/flowvectorresult/index.html">
@@ -203,19 +215,19 @@ Flow Vectors Flow vectors are computed based on the reservoir simulation propert
 
 <h1 id="flow-results">Flow Results</h1>
 
-<p><a href="#R-image-03ee4f50bdb5c23e93c3c1f8ba3cd445" class="lightbox-link"><img class="lazy lightbox figure-image" height="683" loading="lazy" src="/images/3d-main-window/FlowVectorResult.PNG" style="height: auto;" width="1127"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-03ee4f50bdb5c23e93c3c1f8ba3cd445"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResult.PNG"></a></p>
+<p><a href="#R-image-3c16a5fe9557a7cc16a09364e8ba39a1" class="lightbox-link"><img class="lazy lightbox figure-image" height="683" loading="lazy" src="/images/3d-main-window/FlowVectorResult.PNG" style="height: auto;" width="1127"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3c16a5fe9557a7cc16a09364e8ba39a1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResult.PNG"></a></p>
 <p>Flow Results lets the user investigate flow properties and fluxes in a reservoir, e.g. by flow vector visualizations selecting and combining different fluids and directions.</p>
 <h2 id="flow-vectors">Flow Vectors<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Flow vectors are computed based on the reservoir simulation properties <strong>FLRGASI/J/K FLRWATI/J/K FLROILI/J/K</strong>.
 Visualization of flow vector results always use velocity instead of rate. Velocity is computed as flow rate divided by cell face area.</p>
 <p>In order to show flow vectors, check the checkbox next to <strong>Flow Vector Result</strong> in <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-ab6776bdee0d618d2c3995638b49bf08" class="lightbox-link"><img class="lazy lightbox figure-image" height="194" loading="lazy" src="/images/3d-main-window/FlowVectorResultMenu.PNG" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ab6776bdee0d618d2c3995638b49bf08"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultMenu.PNG"></a></p>
+<p><a href="#R-image-61c512d8aba7b77fd1a54734bcab8ff5" class="lightbox-link"><img class="lazy lightbox figure-image" height="194" loading="lazy" src="/images/3d-main-window/FlowVectorResultMenu.PNG" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-61c512d8aba7b77fd1a54734bcab8ff5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultMenu.PNG"></a></p>
 <p>This updates the 3D View with arrows visualizing the fluxes for the given time step or animation. The directions, data source fluids, color, scale and threshold can be adjusted in the Property Editor.</p>
 <p>The legend in 3D View maps the Flow Vector colors to their respective result values. By default it shows the max values for all time steps. The legend settings can be changed in the <strong>Color Legend</strong> sub item of the <strong>Flow Vector Result</strong> item in <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-2dbf67d42fff76143acc89df5fe3da76" class="lightbox-link"><img class="lazy lightbox figure-image" height="201" loading="lazy" src="/images/3d-main-window/FlowVectorResultLegend.PNG" style="height: auto;" width="145"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2dbf67d42fff76143acc89df5fe3da76"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultLegend.PNG"></a></p>
+<p><a href="#R-image-f36ba999cec2d239a34053a0ea5fd6d4" class="lightbox-link"><img class="lazy lightbox figure-image" height="201" loading="lazy" src="/images/3d-main-window/FlowVectorResultLegend.PNG" style="height: auto;" width="145"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f36ba999cec2d239a34053a0ea5fd6d4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultLegend.PNG"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">
@@ -227,8 +239,8 @@ Visualization of flow vector results always use velocity instead of rate. Veloci
   </div>
 </details>
 <h2 id="flow-vector-settings">Flow Vector Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-45538d21062d5b99c89c66c3d58a0807" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/FlowVectorResultProperties.PNG" style="height: auto;" width="321"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-45538d21062d5b99c89c66c3d58a0807"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultProperties.PNG"></a></p>
+<p><a href="#R-image-bce9741f712c6567be1ff1a84484dcb3" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/FlowVectorResultProperties.PNG" style="height: auto;" width="321"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bce9741f712c6567be1ff1a84484dcb3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowVectorResultProperties.PNG"></a></p>
 <p>The Property Editor controls the following settings:</p>
 <ul>
 <li>
@@ -250,8 +262,8 @@ Visualization of flow vector results always use velocity instead of rate. Veloci
 <h2 id="cell-result-view">Cell Result View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight may visualize intercell flows, flow rates, and transmissibilities as <em>Cell Results</em> optionally divided by face area, c.f. check-box <em>Divide By Area</em> below.
 For instance, the option enables comparison of horizontal and vertical flow velocities as alternative to flow rates as the latter is typically influenced by significant differences in cell face areas.</p>
-<p><a href="#R-image-ed55f6b183ea8fa90217130cbf6d7b00" class="lightbox-link"><img class="lazy lightbox figure-image" height="441" loading="lazy" src="/images/3d-main-window/FlowRateCellResultAndLegend.png" style="height: auto;" width="471"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ed55f6b183ea8fa90217130cbf6d7b00"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowRateCellResultAndLegend.png"></a></p>
+<p><a href="#R-image-71bed33cb52d43232b3c877a7ff5c84a" class="lightbox-link"><img class="lazy lightbox figure-image" height="441" loading="lazy" src="/images/3d-main-window/FlowRateCellResultAndLegend.png" style="height: auto;" width="471"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-71bed33cb52d43232b3c877a7ff5c84a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FlowRateCellResultAndLegend.png"></a></p>
 <p>Specifically, the check-box <em>Divide By Area</em> is applicable to reservoir simulation properties <em>FLROIL, FLRGAS, FLRWAT, FLOOIL, FLOGAS, FLOWAT</em>, and transmissibilities <em>TRAN</em> and <em>riTRAN</em>.
 These results are listed in ResInsight postfixed by <em>IJK+-</em> or <em>XYZ</em> as shown above. As seen, checking <em>Divide By Area</em> is reflected by text <em>/A</em> in legend.</p>
 

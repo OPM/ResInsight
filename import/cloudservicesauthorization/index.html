@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/cloudservicesauthorization/index.html">
@@ -203,8 +215,8 @@
 <p>If you experience issues with connection to cloud data, the local cached tokens can be deleted. The next time you access to cloud services, a browser window for authentication is displayed.</p>
 <p>Use of cloud services is supported on both Windows and Linux.</p>
 <p><a href="https://auth0.com/intro-to-iam/what-is-oauth-2" rel="external">https://auth0.com/intro-to-iam/what-is-oauth-2</a></p>
-<p><a href="#R-image-094d6f73131dc324a275a5b326de9c6d" class="lightbox-link"><img class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/cloud-services/web-authentication.png" style="height: auto;" width="692"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-094d6f73131dc324a275a5b326de9c6d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/web-authentication.png"></a></p>
+<p><a href="#R-image-fec412ba9922ece6b93c781315c94003" class="lightbox-link"><img class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/cloud-services/web-authentication.png" style="height: auto;" width="692"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fec412ba9922ece6b93c781315c94003"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/web-authentication.png"></a></p>
 <h2 id="configuration">Configuration<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The configuration settings for cloud services can be seen in <strong>Preferences-&gt;Import/Export</strong>. The settings can be loaded from a <strong>JSON</strong> file in your home folder or on a shared folder on the file system.</p>
 <pre><code>home_folder/.resinsight/osdu_config.json

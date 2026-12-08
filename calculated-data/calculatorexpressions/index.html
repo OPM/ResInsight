@@ -154,6 +154,18 @@ Operators and Functions Possible operations and functions are found by right-cli
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/calculatorexpressions/index.html">
@@ -223,8 +235,8 @@ Operators and Functions Possible operations and functions are found by right-cli
 
 <h1 id="calculator-expressions">Calculator Expressions</h1>
 
-<p><a href="#R-image-8e29fd69d0c910e2c0a977367f9227ab" class="lightbox-link"><img class="lazy lightbox figure-image" height="483" loading="lazy" src="/images/calculated-data/calculator-text-expression.png" style="height: auto;" width="672"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8e29fd69d0c910e2c0a977367f9227ab"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculator-text-expression.png"></a></p>
+<p><a href="#R-image-bb90a5972daffd3cd64868f4f5d53c2d" class="lightbox-link"><img class="lazy lightbox figure-image" height="483" loading="lazy" src="/images/calculated-data/calculator-text-expression.png" style="height: auto;" width="672"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bb90a5972daffd3cd64868f4f5d53c2d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculator-text-expression.png"></a></p>
 <p>Two similar calculators use expressions, summary curve calculator and grid cell calculator. These two variants share the text parsing for calculator expressions.</p>
 <p><a href="https://resinsight.org/calculated-data/grid-property-calculations/gridpropertycalculator/" rel="external">Grid Property Calculator</a></p>
 <p><a href="https://resinsight.org/calculated-data/curvecalculator/" rel="external">Summary Curve Calculator</a></p>

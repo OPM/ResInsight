@@ -132,6 +132,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/_header/index.html">
@@ -182,8 +194,8 @@
 
 <h1 id=""></h1>
 
-<p><a href=""><a href="#R-image-84a3cca5d9a02940ce0035d128a6b475" class="lightbox-link"><img alt="logo" class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/ResInsightCroppedIconPicture.png" style="height: auto;" width="500"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-84a3cca5d9a02940ce0035d128a6b475"><img alt="logo" class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightCroppedIconPicture.png"></a></a></p>
+<p><a href=""><a href="#R-image-9640029bc3f12b5cac287f33b2b7eb09" class="lightbox-link"><img alt="logo" class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/ResInsightCroppedIconPicture.png" style="height: auto;" width="500"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9640029bc3f12b5cac287f33b2b7eb09"><img alt="logo" class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightCroppedIconPicture.png"></a></a></p>
 
   <footer class="footline">
   </footer>

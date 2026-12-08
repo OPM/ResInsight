@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/ensemblefiledialog/index.html">
@@ -216,8 +228,8 @@
 <p>This dialog is used for import of different file types like *.EGRID, *.SMSPEC, *.TS, *.GRDECL, &hellip;</p>
   </div>
 </details>
-<p><a href="#R-image-c45680ee0f873ed44977d9888948c841" class="lightbox-link"><img class="lazy lightbox figure-image" height="807" loading="lazy" src="/images/plot-window/RecursiveImportDialog2.png" style="height: auto;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c45680ee0f873ed44977d9888948c841"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RecursiveImportDialog2.png"></a></p>
+<p><a href="#R-image-b58e29a4c80e6b93cb028e98cbd16e38" class="lightbox-link"><img class="lazy lightbox figure-image" height="807" loading="lazy" src="/images/plot-window/RecursiveImportDialog2.png" style="height: auto;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b58e29a4c80e6b93cb028e98cbd16e38"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RecursiveImportDialog2.png"></a></p>
 <p>The dialog consists of the following fields:</p>
 <ul>
 <li><strong>Path Pattern</strong>: The path filter uses normal wildcard file globbing, like in any unix shell. When the filter ends with a single &ldquo;**&rdquo; (eg. &ldquo;/home/*&rdquo;), however, ResInsight will search recursively in all subdirectories from that point. This is indicated by &ldquo;&hellip;&rdquo; in the <strong>Effective Filter</strong> label below.</li>

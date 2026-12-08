@@ -142,6 +142,18 @@ Three decline curves are created: exponential, hyperbolic and harmonic. Each cur
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/declinecurveanalysis/index.html">
@@ -220,13 +232,13 @@ Three decline curves are created: exponential, hyperbolic and harmonic. Each cur
 
 <h1 id="decline-curve-analysis">Decline Curve Analysis</h1>
 
-<p><a href="#R-image-8899ebbd25f75ead1173e79f9d92cfb3" class="lightbox-link"><img class="lazy lightbox figure-image" height="679" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png" style="height: auto;" width="1135"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8899ebbd25f75ead1173e79f9d92cfb3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png"></a></p>
+<p><a href="#R-image-1ce0c2a22ee24bc876fad58b5e677a26" class="lightbox-link"><img class="lazy lightbox figure-image" height="679" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png" style="height: auto;" width="1135"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1ce0c2a22ee24bc876fad58b5e677a26"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png"></a></p>
 <h2 id="create-decline-curves">Create Decline Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p><strong>Decline Curve Analysis</strong> (DCA) can be created by selecting <strong>Create Decline Curves</strong> from the right-click menu for a curve in the <strong>Plot Project Tree</strong>.</p>
 <p>Three decline curves are created: exponential, hyperbolic and harmonic. Each curve gets a distinct color. The values for the decline curves can be inspected visually in the plot, and values can be displayed using <strong>Show Plot Data</strong> from the menu inside the plot window.</p>
-<p><a href="#R-image-579f16a36b6f5a8a58e342e26f0c10cb" class="lightbox-link"><img class="lazy lightbox figure-image" height="192" loading="lazy" src="/images/plot-window/DeclineCurves_create.png" style="height: auto;" width="577"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-579f16a36b6f5a8a58e342e26f0c10cb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurves_create.png"></a></p>
+<p><a href="#R-image-9b066fe80e1adae89c29b6ba54cebbf0" class="lightbox-link"><img class="lazy lightbox figure-image" height="192" loading="lazy" src="/images/plot-window/DeclineCurves_create.png" style="height: auto;" width="577"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9b066fe80e1adae89c29b6ba54cebbf0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurves_create.png"></a></p>
 <p>The decline parameters are estimated from the history values in the selected time range. The history part of a decline curve is a backward extrapolation of the decline equation, and the curve continues as a prediction after the last history time step.</p>
 <h2 id="decline-curve-settings">Decline Curve Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Select a decline curve in the <strong>Plot Project Tree</strong> to edit it in the <strong>Property Editor</strong>.</p>

@@ -142,6 +142,18 @@ Case – formations defined for ranges of grid k-layers, mapped onto the well pa
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/welllogformations/index.html">
@@ -227,8 +239,8 @@ Case – formations defined for ranges of grid k-layers, mapped onto the well pa
 </ul>
 <h2 id="formations-for-k-layers">Formations for K-layers<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Set <strong>Source</strong> to <strong>Case</strong> to show the formations assigned to a grid case. The formations are mapped from grid k-layers onto the well trajectory, so the result depends on the grid geometry along the well.</p>
-<p><a href="#R-image-830700430942f67e6193635ec046096d" class="lightbox-link"><img class="lazy lightbox figure-image" height="648" loading="lazy" src="/images/plot-window/TrackProperties.png" style="height: auto;" width="364"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-830700430942f67e6193635ec046096d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/TrackProperties.png"></a></p>
+<p><a href="#R-image-1114b3d4bd0f86f516b7b06997267b33" class="lightbox-link"><img class="lazy lightbox figure-image" height="648" loading="lazy" src="/images/plot-window/TrackProperties.png" style="height: auto;" width="364"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1114b3d4bd0f86f516b7b06997267b33"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/TrackProperties.png"></a></p>
 <ul>
 <li><strong>Formation Case</strong> &ndash; the case that has the formations. See <a href="/3d-main-window/formations/index.html#select-the-formation-file-in-a-case">Select the Formation File in a Case</a>.</li>
 <li><strong>Trajectory</strong> &ndash; <strong>Well Path</strong> or <strong>Simulation Well</strong>.</li>
@@ -240,20 +252,20 @@ Case – formations defined for ranges of grid k-layers, mapped onto the well pa
 <p>Well picks give formation tops and bases directly in measured depth, independent of the grid.</p>
 <h3 id="well-picks-for-a-well-path">Well Picks for a Well Path<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Set <strong>Source</strong> to <strong>Well Picks for Well Path</strong> to show well picks imported with <strong>File-&gt;Import-&gt;Well Data-&gt;Import Well Picks</strong>.</p>
-<p><a href="#R-image-82395f92aa25cd0c364470634178a53c" class="lightbox-link"><img class="lazy lightbox figure-image" height="114" loading="lazy" src="/images/3d-main-window/wellFormationsPropEditor.PNG" style="height: auto;" width="334"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-82395f92aa25cd0c364470634178a53c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellFormationsPropEditor.PNG"></a></p>
+<p><a href="#R-image-7ff7fdbd4117805f5c2fb08fb081f08f" class="lightbox-link"><img class="lazy lightbox figure-image" height="114" loading="lazy" src="/images/3d-main-window/wellFormationsPropEditor.PNG" style="height: auto;" width="334"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7ff7fdbd4117805f5c2fb08fb081f08f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellFormationsPropEditor.PNG"></a></p>
 <ul>
 <li><strong>Well Path</strong> &ndash; the well path to show well picks for. Only well paths with well picks are listed.</li>
 <li><strong>Well Pick Filter</strong> &ndash; the deepest formation level to show, for example <strong>Formation Group</strong>, <strong>Formation</strong> or <strong>Formation 1</strong>. <strong>All</strong> shows every level. Use the filter to reduce the number of annotations.</li>
 <li><strong>Show Fluids</strong> &ndash; also show well picks interpreted as fluids (<em>OIL</em>, <em>GAS</em> and <em>WATER</em>).</li>
 </ul>
-<p><a href="#R-image-32638ae660d69018dc55d25c17e55131" class="lightbox-link"><img class="lazy lightbox figure-image" height="229" loading="lazy" src="/images/3d-main-window/wellPickFilter.png" style="height: auto;" width="405"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-32638ae660d69018dc55d25c17e55131"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellPickFilter.png"></a></p>
+<p><a href="#R-image-ee72cf714c4242bf2fa28968d3543137" class="lightbox-link"><img class="lazy lightbox figure-image" height="229" loading="lazy" src="/images/3d-main-window/wellPickFilter.png" style="height: auto;" width="405"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ee72cf714c4242bf2fa28968d3543137"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellPickFilter.png"></a></p>
 <p>If more than one formation starts within 0.1 m of the same measured depth, only the lowermost formation is shown. See <a href="/import/formationimport/index.html#well-pick-files-for-well-paths">Well Pick Files for Well Paths</a> for how unit names are interpreted as groups, formation levels and fluids.</p>
 <h3 id="well-picks-without-a-trajectory">Well Picks Without a Trajectory<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Set <strong>Source</strong> to <strong>Well Picks (no trajectory)</strong> to show zones from an FMU <em><code>formations.csv</code></em> file. This source does not need a well path, and is useful for wells that only have RFT data.</p>
-<p><a href="#R-image-c2deda29ef9c12df00c7526f0c5e33f7" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/WellLogTrackWellPicksNoTrajectory.png" style="height: auto;" width="372"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2deda29ef9c12df00c7526f0c5e33f7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogTrackWellPicksNoTrajectory.png"></a></p>
+<p><a href="#R-image-51fb714f371300875d4148505e15e583" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/WellLogTrackWellPicksNoTrajectory.png" style="height: auto;" width="372"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-51fb714f371300875d4148505e15e583"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellLogTrackWellPicksNoTrajectory.png"></a></p>
 <ul>
 <li><strong>Formations File</strong> &ndash; an imported well formations file. Files are listed under <strong>Data Sources-&gt;Well Picks (Formations)</strong> in the <strong>Plot Project Tree</strong>.</li>
 <li><strong>Add Well Picks</strong> &ndash; import a well formations file and select it.</li>

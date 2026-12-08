@@ -142,6 +142,18 @@ how wells defined in the simulation are displayed and how to control the differe
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/index.html">
@@ -192,8 +204,8 @@ how wells defined in the simulation are displayed and how to control the differe
 
 <h1 id="wells-and-completions">Wells and Completions</h1>
 
-<p><a href="#R-image-d4b500bab90afae15b706d05ee9030e1" class="lightbox-link"><img class="lazy lightbox figure-image" height="488" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png" style="height: auto;" width="948"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d4b500bab90afae15b706d05ee9030e1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png"></a></p>
+<p><a href="#R-image-c408304737ef72f7b0bbcb00e90f022f" class="lightbox-link"><img class="lazy lightbox figure-image" height="488" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png" style="height: auto;" width="948"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c408304737ef72f7b0bbcb00e90f022f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png"></a></p>
 <p>This chapter describes the following aspects of wells and completions:</p>
 <ul>
 <li>how wells defined in the simulation are displayed and how to control the different aspects of their visualization</li>

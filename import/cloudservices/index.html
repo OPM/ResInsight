@@ -146,6 +146,18 @@ Select Cloud Data, this will show available fields with cases in the Data Source
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/cloudservices/index.html">
@@ -225,12 +237,12 @@ Select Cloud Data, this will show available fields with cases in the Data Source
 
 <h1 id="cloud-services">Cloud Services</h1>
 
-<p><a href="#R-image-01b00bf60a285ee3c7d575cadbfc0802" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png" style="height: auto;" width="1150"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-01b00bf60a285ee3c7d575cadbfc0802"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png"></a></p>
+<p><a href="#R-image-70e1621767d95587142e5de0124df8a5" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png" style="height: auto;" width="1150"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-70e1621767d95587142e5de0124df8a5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png"></a></p>
 <p>Configuration of cloud services is described in <a href="/import/cloudservicesauthorization/index.html">Cloud Services - Authorization</a>.</p>
 <h2 id="summary-ensembles-from-sumo">Summary Ensembles from SUMO<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-99eb7178a274306ba501c6224b9d367f" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/cloud-services/sumo-data-sources.png" style="height: auto;" width="424"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-99eb7178a274306ba501c6224b9d367f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-data-sources.png"></a></p>
+<p><a href="#R-image-f2b143331284c2e90f1c04b58c02094b" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/cloud-services/sumo-data-sources.png" style="height: auto;" width="424"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f2b143331284c2e90f1c04b58c02094b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-data-sources.png"></a></p>
 <p>Summary ensemble data can be accessed from SUMO. ResInsight will store the required information to the data source, and fetch data from the cloud during project import.</p>
 <ul>
 <li>Select <strong>Cloud Data</strong>, this will show available fields with cases in the <strong>Data Source Property Editor</strong></li>
@@ -239,11 +251,11 @@ Select Cloud Data, this will show available fields with cases in the Data Source
 <li>Use the button <strong>Add Data Sources</strong> if you want to avoid creation of summary plots</li>
 </ul>
 <h3 id="example-of-summary-ensembles">Example of summary ensembles<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-9df7848ef7e2ad14e2109484a6ada0a9" class="lightbox-link"><img class="lazy lightbox figure-image" height="501" loading="lazy" src="/images/cloud-services/sumo-ensembles.png" style="height: auto;" width="413"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9df7848ef7e2ad14e2109484a6ada0a9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-ensembles.png"></a></p>
+<p><a href="#R-image-584a7c0e63968cf06c308721c52793b7" class="lightbox-link"><img class="lazy lightbox figure-image" height="501" loading="lazy" src="/images/cloud-services/sumo-ensembles.png" style="height: auto;" width="413"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-584a7c0e63968cf06c308721c52793b7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-ensembles.png"></a></p>
 <h3 id="example-of-summary-plot-with-sumo-data">Example of summary plot with SUMO data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-929f63972377dd71f29b5827b6ea8931" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png" style="height: auto;" width="1150"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-929f63972377dd71f29b5827b6ea8931"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png"></a></p>
+<p><a href="#R-image-e74feba210e8980a370b6ab5912c7514" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png" style="height: auto;" width="1150"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e74feba210e8980a370b6ab5912c7514"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/sumo-summary-plot.png"></a></p>
 <h2 id="grid-ensembles-from-sumo">Grid Ensembles from SUMO<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Grid models stored as ROFF files in SUMO can be loaded as a grid ensemble, with one grid case per realization. The cloud data sources are also listed in <strong>Data Sources</strong> in the 3D main window.</p>
 <ol>
@@ -277,13 +289,13 @@ Select Cloud Data, this will show available fields with cases in the Data Source
 <h3 id="follow-the-view-realization">Follow the View Realization<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When the polygons are shown in a view of a SUMO grid case from the same data source, check <strong>Auto-Follow View Realization</strong> on the cloud polygon source in the <strong>Polygons</strong> folder of the view to display the polygons of the realization shown in the view. The option is on by default. For other views, the polygons of the <strong>Base Realization</strong> are displayed.</p>
 <h2 id="well-paths-from-osdu">Well Paths from OSDU®<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-add471379139f583f6ea17e589c36562" class="lightbox-link"><img class="lazy lightbox figure-image" height="269" loading="lazy" src="/images/cloud-services/osdu-well-path-import.png" style="height: auto;" width="595"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-add471379139f583f6ea17e589c36562"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-import.png"></a></p>
+<p><a href="#R-image-6324cecb1dc79e507da64553daec13f4" class="lightbox-link"><img class="lazy lightbox figure-image" height="269" loading="lazy" src="/images/cloud-services/osdu-well-path-import.png" style="height: auto;" width="595"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6324cecb1dc79e507da64553daec13f4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-import.png"></a></p>
 <p>From the right-click menu of <strong>Wells</strong>, select <strong>Import Well Paths from OSDU</strong>. A wizard will be displayed where field and well can be selected for import.</p>
 <p>The imported well path will store required information to the location in OSDU, and the well path trajectory will be fethed during project import.</p>
 <h3 id="example-of-well-paths-from-osdu">Example of well paths from OSDU<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-3d90850cc2a4f7a736d6246adee07d26" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3d90850cc2a4f7a736d6246adee07d26"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
+<p><a href="#R-image-c57427ebb4dfa776345febcdd6afcf8b" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png" style="height: auto;" width="1130"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c57427ebb4dfa776345febcdd6afcf8b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/cloud-services/osdu-well-path-3dview.png"></a></p>
 
   <footer class="footline">
   </footer>

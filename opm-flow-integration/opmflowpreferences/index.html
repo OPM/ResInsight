@@ -146,6 +146,18 @@ Windows support To be able to run OPM Flow on your Windows computer, you need to
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/opm-flow-integration/opmflowpreferences/index.html">
@@ -215,8 +227,8 @@ Windows support To be able to run OPM Flow on your Windows computer, you need to
 <p>A guide for installing WSL and OPM Flow can be found <a href="https://github.com/CeetronSolutions/OPM-flow-WSL-guide" rel="external">here</a>.</p>
 <h2 id="resinsight-setup">ResInsight setup<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight needs to know where to find the OPM Flow executable. To do this, open the ResInsight preferences:</p>
-<p><a href="#R-image-d82fff3e535677c480ac0b343c367508" class="lightbox-link"><img alt="ResInsight Preferences - OPM Flow" class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/opm-flow-integration/preferences.png" style="height: auto;" width="750"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d82fff3e535677c480ac0b343c367508"><img alt="ResInsight Preferences - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/preferences.png"></a></p>
+<p><a href="#R-image-9f2806f5a6f5283cedf6c9d1075ddb39" class="lightbox-link"><img alt="ResInsight Preferences - OPM Flow" class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/opm-flow-integration/preferences.png" style="height: auto;" width="750"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9f2806f5a6f5283cedf6c9d1075ddb39"><img alt="ResInsight Preferences - OPM Flow" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/preferences.png"></a></p>
 <p><strong>Path to OPM Flow Executable:</strong>
 Enter the full path of the <strong>flow</strong> executable. Do not add any extra parameters here. If you use WSL, it is the full path inside the WSL instance you enter here.</p>
 <p><strong>Use WSL to run OPM Flow:</strong> (Windows only)

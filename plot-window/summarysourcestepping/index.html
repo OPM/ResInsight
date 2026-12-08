@@ -142,6 +142,18 @@ Source Stepping using the toolbar The toolbar for source stepping is:">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summarysourcestepping/index.html">
@@ -204,14 +216,14 @@ Source Stepping using the toolbar The toolbar for source stepping is:">
 
 <h1 id="summary-plot-source-stepping">Summary Plot Source Stepping</h1>
 
-<p><a href="#R-image-68b0a06f0283656f361349d6bda9d563" class="lightbox-link"><img class="lazy lightbox figure-image" height="1111" loading="lazy" src="/images/plot-window/SummarySourceSteppingBanner.png" style="height: auto;" width="1511"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-68b0a06f0283656f361349d6bda9d563"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingBanner.png"></a></p>
+<p><a href="#R-image-616d4cfe9aeadeb8dfbca99af479fe44" class="lightbox-link"><img class="lazy lightbox figure-image" height="1111" loading="lazy" src="/images/plot-window/SummarySourceSteppingBanner.png" style="height: auto;" width="1511"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-616d4cfe9aeadeb8dfbca99af479fe44"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingBanner.png"></a></p>
 <p>Summary Plot Source Stepping enables the user to efficiently step through multiple vectors, wells, summary cases, ensembles, groups, regions, blocks, and aquifers for plotting purposes.
 Source stepping is available from both the <strong>Source Stepping Toolbar</strong> and the <strong>Property editor</strong> as described below.</p>
 <h2 id="source-stepping-using-the-toolbar">Source Stepping using the toolbar<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The toolbar for source stepping is:</p>
-<p><a href="#R-image-a1941a66c1cb2cc56a9694cf383e04a3" class="lightbox-link"><img class="lazy lightbox figure-image" height="27" loading="lazy" src="/images/plot-window/SummarySourceSteppingToolbar.png" style="height: auto;" width="410"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1941a66c1cb2cc56a9694cf383e04a3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingToolbar.png"></a></p>
+<p><a href="#R-image-acb8583380ebd2c6ab69cbe8a812e89e" class="lightbox-link"><img class="lazy lightbox figure-image" height="27" loading="lazy" src="/images/plot-window/SummarySourceSteppingToolbar.png" style="height: auto;" width="410"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-acb8583380ebd2c6ab69cbe8a812e89e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingToolbar.png"></a></p>
 <p>Following this example, the available options are:</p>
 <ul>
 <li>Explicitly setting <strong>Step By</strong> to vector WBHP by
@@ -251,8 +263,8 @@ Source stepping is available from both the <strong>Source Stepping Toolbar</stro
 <p>Source Stepping is also available through the <strong>Property Editor</strong>.
 By selecting a subplot in <strong>Plots</strong> as in the example below, the <em>Data Sources</em> section of the <strong>Property editor</strong> emerges.
 As seen, ResInsight per default lists the most probable stepping dimensions by a consideration of the actual plot being a vector of a specific well.</p>
-<p><a href="#R-image-67fffc1fd94d6e5bd47cfea5c11c1374" class="lightbox-link"><img class="lazy lightbox figure-image" height="419" loading="lazy" src="/images/plot-window/SummarySourceSteppingPropertyEditor.png" style="height: auto;" width="256"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-67fffc1fd94d6e5bd47cfea5c11c1374"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingPropertyEditor.png"></a></p>
+<p><a href="#R-image-cfb2321829fa879acae74aef1f8030fc" class="lightbox-link"><img class="lazy lightbox figure-image" height="419" loading="lazy" src="/images/plot-window/SummarySourceSteppingPropertyEditor.png" style="height: auto;" width="256"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cfb2321829fa879acae74aef1f8030fc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceSteppingPropertyEditor.png"></a></p>
 <h2 id="change-well-data-source-from-3d-view">Change Well Data Source from 3D View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>If multiple plots are using well as data source, the plot content can be uptedate by clicking on well geometry in 3D. This can be efficient if there are many wells in a model.</p>
 <ul>
@@ -262,8 +274,8 @@ As seen, ResInsight per default lists the most probable stepping dimensions by a
 <li>Open a 3D view, click on wells</li>
 <li>The well data source in changed, and plot content will be updated accordingly</li>
 </ul>
-<p><a href="#R-image-6b23214f6774cb76b9179a478efa6c7e" class="lightbox-link"><img class="lazy lightbox figure-image" height="654" loading="lazy" src="/images/plot-window/SummarySourceStepping3dview.png" style="height: auto;" width="1505"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6b23214f6774cb76b9179a478efa6c7e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceStepping3dview.png"></a></p>
+<p><a href="#R-image-936abad7a9288922c0f0021507c8a132" class="lightbox-link"><img class="lazy lightbox figure-image" height="654" loading="lazy" src="/images/plot-window/SummarySourceStepping3dview.png" style="height: auto;" width="1505"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-936abad7a9288922c0f0021507c8a132"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySourceStepping3dview.png"></a></p>
 <h2 id="source-stepping-dimensions">Source Stepping dimensions<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight decides default step dimensions based on a consideration of visible curves in the current plot or subplot. For instance, well stepping is set as default if all curves display data from the same well, c.f. examples above.
 However, the complete set of source stepping dimensions is always available in both the toolbar and <strong>Property Editor</strong>:</p>

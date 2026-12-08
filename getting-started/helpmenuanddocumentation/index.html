@@ -142,6 +142,18 @@ ResInsight Online Tutorials">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/getting-started/helpmenuanddocumentation/index.html">
@@ -206,18 +218,18 @@ ResInsight Online Tutorials">
 
 <h2 id="integrated-resinsight-help">Integrated ResInsight Help<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>If you need the user manual for an object, you can use the right-click menu of the object and select <strong>Search Help for:</strong>. This will open up the user manual for the selected object from <strong>resinsight.org</strong>.</p>
-<p><a href="#R-image-a1896f29be6a61454d56758f52e470ea" class="lightbox-link"><img class="lazy lightbox figure-image" height="189" loading="lazy" src="/images/getting-started/help_on_context_menu.png" style="height: auto;" width="366"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1896f29be6a61454d56758f52e470ea"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/help_on_context_menu.png"></a></p>
+<p><a href="#R-image-fcf65e6930eb8576ba23052079789f6e" class="lightbox-link"><img class="lazy lightbox figure-image" height="189" loading="lazy" src="/images/getting-started/help_on_context_menu.png" style="height: auto;" width="366"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fcf65e6930eb8576ba23052079789f6e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/help_on_context_menu.png"></a></p>
 <h2 id="resinsight-online-tutorials">ResInsight Online Tutorials<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-eb5c98192fbc76685cb9b79f0d94538e" class="lightbox-link"><img class="lazy lightbox figure-image" height="560" loading="lazy" src="/images/getting-started/tutorials-you-tube.png" style="height: auto;" width="1263"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-eb5c98192fbc76685cb9b79f0d94538e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/tutorials-you-tube.png"></a></p>
+<p><a href="#R-image-cfd9f7d0dd1217fdbb7b7bf244d7e059" class="lightbox-link"><img class="lazy lightbox figure-image" height="560" loading="lazy" src="/images/getting-started/tutorials-you-tube.png" style="height: auto;" width="1263"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cfd9f7d0dd1217fdbb7b7bf244d7e059"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/tutorials-you-tube.png"></a></p>
 <ul>
 <li><a href="https://www.youtube.com/channel/UCEJoH_ti1YZXz4hPMeAKMgw" rel="external">ResInsight Tutorial Videos (YouTube)</a></li>
 <li><a href="https://github.com/CeetronSolutions/resinsight-tutorials" rel="external">ResInsight Tutorials</a></li>
 </ul>
 <h2 id="resinsight-help-menu">ResInsight Help Menu<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-9ad5fbef049395c969a1e5191987b408" class="lightbox-link"><img class="lazy lightbox figure-image" height="600" loading="lazy" src="/images/getting-started/HelpMenu.png" style="height: auto;" width="794"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9ad5fbef049395c969a1e5191987b408"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/HelpMenu.png"></a></p>
+<p><a href="#R-image-f4d395c505ed2cb48b6e265bb60ca148" class="lightbox-link"><img class="lazy lightbox figure-image" height="600" loading="lazy" src="/images/getting-started/HelpMenu.png" style="height: auto;" width="794"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f4d395c505ed2cb48b6e265bb60ca148"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/HelpMenu.png"></a></p>
 <p>ResInsight Help menu options are:</p>
 <ul>
 <li><strong>About</strong> &ndash; Opens a dialog with information on ResInsight version, enabled features, and technical information of subsystems.</li>

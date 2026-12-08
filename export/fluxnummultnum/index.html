@@ -146,6 +146,18 @@ View in the Project Tree. Cell Result in the Project Tree. In any Eclipse 3D Vie
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/fluxnummultnum/index.html">
@@ -204,8 +216,8 @@ View in the Project Tree. Cell Result in the Project Tree. In any Eclipse 3D Vie
 <li>In any Eclipse <strong>3D View</strong>.</li>
 </ul>
 <p>The command can also be found in <strong>File -&gt; Export</strong>. If the command is used in the project tree, the visible cells from the selected view are used for calculation. In the 3D view and from File -&gt; Export, the visible cells from the currently active 3D view are used.</p>
-<p><a href="#R-image-c08001f1c32abea3f3f069f0f9e93af3" class="lightbox-link"><img class="lazy lightbox figure-image" height="213" loading="lazy" src="/images/export/fluxnumMultnum.png" style="height: auto;" width="338"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c08001f1c32abea3f3f069f0f9e93af3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/fluxnumMultnum.png"></a></p>
+<p><a href="#R-image-17737a23c377d875966f0174224a5852" class="lightbox-link"><img class="lazy lightbox figure-image" height="213" loading="lazy" src="/images/export/fluxnumMultnum.png" style="height: auto;" width="338"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-17737a23c377d875966f0174224a5852"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/fluxnumMultnum.png"></a></p>
 <ul>
 <li><strong>Export Filename</strong> &ndash; Name of the file to export to.</li>
 <li><strong>Export Keyword</strong> &ndash; Selects the simulation keyword to export.</li>

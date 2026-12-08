@@ -146,6 +146,18 @@ Command Line Interface and Command files ResInsight supports several [command li
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/scripting/index.html">
@@ -207,8 +219,8 @@ Command Line Interface and Command files ResInsight supports several [command li
 
 <h1 id="scripting">Scripting</h1>
 
-<p><a href="#R-image-faef32678a7656f26a5f9032c8508c82" class="lightbox-link"><img class="lazy lightbox figure-image" height="367" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png" style="height: auto;" width="672"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-faef32678a7656f26a5f9032c8508c82"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png"></a></p>
+<p><a href="#R-image-fd92b4a4f07fbc02f4bc750e2ca2a5a0" class="lightbox-link"><img class="lazy lightbox figure-image" height="367" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png" style="height: auto;" width="672"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fd92b4a4f07fbc02f4bc750e2ca2a5a0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/scripting/ExecuteOctaveScriptOnSelectedCases.png"></a></p>
 <p>ResInsight provides powerful and flexible mechanisms for post-processing of results and automation by its scripting interfaces:</p>
 <ul>
 <li>Python interface</li>

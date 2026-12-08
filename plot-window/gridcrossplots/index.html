@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/gridcrossplots/index.html">
@@ -201,8 +213,8 @@
 
 <h1 id="grid-cross-plots">Grid Cross Plots</h1>
 
-<p><a href="#R-image-92f59690296c900e957671a445973f6a" class="lightbox-link"><img class="lazy lightbox figure-image" height="637" loading="lazy" src="/images/plot-window/GridCrossPlot.png" style="height: auto;" width="789"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-92f59690296c900e957671a445973f6a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot.png"></a></p>
+<p><a href="#R-image-3cdd221ef3a4073f5f8ee971d6099b4b" class="lightbox-link"><img class="lazy lightbox figure-image" height="637" loading="lazy" src="/images/plot-window/GridCrossPlot.png" style="height: auto;" width="789"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3cdd221ef3a4073f5f8ee971d6099b4b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot.png"></a></p>
 <p>ResInsight supports the creation of scatter / cross plots of two reservoir simulation results against each other, with each cell in the grid
 representing one data point in the plot. The data points can be grouped by a third result, by time step or by <strong>Formations</strong>.
 giving a separate color and label for each group. The above example shows a classic Porosity vs Permeability plot, grouped by
@@ -211,32 +223,32 @@ formations, showing different trends for each formation.</p>
 <p>Each cross plot can contain any number of <strong>Data Sets</strong>, representing a collection of cross plot points, where the <strong>Data Set</strong> can have a case source, time step and cell filter associated with it. This way, dynamic parameters for different time steps can be compared, or results from different case realizations.</p>
 <p>The Grid Cross plots may have a Symbol Legend below the plot, separating the Data Sets, and a Color Legend within the plot separating between the different Grouping categories or intervals. In addition, an Info Box will be added to the upper right corner of the plot, showing the different data sets in the plot and the parameters used. The Color Legends and Info Box can be moved to other parts of the plot and will snap to edges and corners when moved close to them.</p>
 <h2 id="creating-grid-cross-plots">Creating Grid Cross Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-7c5e4b9d180de67cd1686e1aceaf7299" class="lightbox-link"><img class="lazy lightbox figure-image" height="271" loading="lazy" src="/images/plot-window/GridCrossPlot_CreateFromView.png" style="height: auto;" width="448"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7c5e4b9d180de67cd1686e1aceaf7299"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_CreateFromView.png"></a>
-<a href="#R-image-9081a4875cd6a91d0ec1ce018c910d97" class="lightbox-link"><img class="lazy lightbox figure-image" height="269" loading="lazy" src="/images/plot-window/GridCrossPlot_Create.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9081a4875cd6a91d0ec1ce018c910d97"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_Create.png"></a></p>
+<p><a href="#R-image-311eb003fe674280508a98c92ad316b0" class="lightbox-link"><img class="lazy lightbox figure-image" height="271" loading="lazy" src="/images/plot-window/GridCrossPlot_CreateFromView.png" style="height: auto;" width="448"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-311eb003fe674280508a98c92ad316b0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_CreateFromView.png"></a>
+<a href="#R-image-034eddfd887fa8302355970afd810cc1" class="lightbox-link"><img class="lazy lightbox figure-image" height="269" loading="lazy" src="/images/plot-window/GridCrossPlot_Create.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-034eddfd887fa8302355970afd810cc1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_Create.png"></a></p>
 <p>Grid Cross Plots can be created in a couple of ways:</p>
 <ol>
 <li>Select a 3D view or Cell Result in the main ResInsight window, right-click and select <strong>Create Grid Cross Plot from 3d View</strong>. The resulting cross plot will display the current 3d Result x DEPTH and only contain data points for the visible cells.</li>
 <li>Right-click on the <strong>Grid Cross Plots</strong> entry under <strong>Plots</strong> in the <strong>Plot Window</strong>. By default the plot will contain the result values PORO x PERMX and will be grouped by formations (if any are loaded in the project). Data for all active cells will be displayed.</li>
 </ol>
 <p>Having created a Grid Cross Plot, the appearance of the Legends, the Info box and the Plot Title can be set in the Property Editor of the Grid Cross Plot.</p>
-<p><a href="#R-image-867b23872e743a8578a3d9e6cd71f35d" class="lightbox-link"><img class="lazy lightbox figure-image" height="523" loading="lazy" src="/images/plot-window/GridCrossPlot_PropertyEditor.png" style="height: auto;" width="316"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-867b23872e743a8578a3d9e6cd71f35d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_PropertyEditor.png"></a>
-<a href="#R-image-b85a5cea7d9b43d26acfd2817f563557" class="lightbox-link"><img class="lazy lightbox figure-image" height="538" loading="lazy" src="/images/plot-window/GridCrossPlotAxis_PropertyEditor.png" style="height: auto;" width="298"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b85a5cea7d9b43d26acfd2817f563557"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotAxis_PropertyEditor.png"></a></p>
+<p><a href="#R-image-f02cb502309538b317801d1bb8446e2a" class="lightbox-link"><img class="lazy lightbox figure-image" height="523" loading="lazy" src="/images/plot-window/GridCrossPlot_PropertyEditor.png" style="height: auto;" width="316"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f02cb502309538b317801d1bb8446e2a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_PropertyEditor.png"></a>
+<a href="#R-image-8f2b37b33b4460b25080c91deb511c2c" class="lightbox-link"><img class="lazy lightbox figure-image" height="538" loading="lazy" src="/images/plot-window/GridCrossPlotAxis_PropertyEditor.png" style="height: auto;" width="298"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8f2b37b33b4460b25080c91deb511c2c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotAxis_PropertyEditor.png"></a></p>
 <p>The plot also have some available settings for the two plot axes (X and Y), where the title position and font size can be altered plus the axis range may be controlled and the axis may be set as logarithmic and inverted so the smallest value is first (default for DEPTH on the Y-axis).</p>
 <h2 id="regression-curves">Regression Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-53be048a8494c0f90155512fc9a8b0ad" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png" style="height: auto;" width="1345"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-53be048a8494c0f90155512fc9a8b0ad"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png"></a>
+<p><a href="#R-image-d734841b94726ed6dacd8d6c354f1e77" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png" style="height: auto;" width="1345"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d734841b94726ed6dacd8d6c354f1e77"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png"></a>
 A regression curve can be displayed for each data group. The display of regression curves is controlled from the <strong>Regression Curves</strong> folder.</p>
 <h2 id="grid-cross-plot-data-sets">Grid Cross Plot Data Sets<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Further Grid Cross Plot data sets can be added to a Plot by right clicking on the plot in the Project Tree and selecting <strong>New Data Set</strong>.</p>
-<p><a href="#R-image-5f3f6f44690cd1894c0274183df05307" class="lightbox-link"><img class="lazy lightbox figure-image" height="216" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_Create.png" style="height: auto;" width="457"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5f3f6f44690cd1894c0274183df05307"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_Create.png"></a></p>
+<p><a href="#R-image-a937e94cfc76e7be3793ad1cee19e9ee" class="lightbox-link"><img class="lazy lightbox figure-image" height="216" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_Create.png" style="height: auto;" width="457"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a937e94cfc76e7be3793ad1cee19e9ee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_Create.png"></a></p>
 <p>The Data Sets contain all the parameters controlling the data source and types of data being plotted.</p>
-<p><a href="#R-image-6c98e8685c680e356a4df8a09a9179d4" class="lightbox-link"><img class="lazy lightbox figure-image" height="611" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_PropertyEditor.png" style="height: auto;" width="298"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6c98e8685c680e356a4df8a09a9179d4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_PropertyEditor.png"></a></p>
+<p><a href="#R-image-6cbf7a60d1df4c5ed31940b3f0e3d30d" class="lightbox-link"><img class="lazy lightbox figure-image" height="611" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_PropertyEditor.png" style="height: auto;" width="298"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6cbf7a60d1df4c5ed31940b3f0e3d30d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlotDataSet_PropertyEditor.png"></a></p>
 <p>The available parameters are:</p>
 <table>
 	<thead>
@@ -282,17 +294,17 @@ A regression curve can be displayed for each data group. The display of regressi
 </table>
 <h2 id="show-plot-data">Show Plot Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The data used to create the Cross Plot can be exported by either right-clicking on the Cross Plot in the project tree or right clicking on the plot itself and selecting <strong>Show Plot Data</strong>.</p>
-<p><a href="#R-image-38fe4497d2f52ddd7c9b5fd36c08e6c5" class="lightbox-link"><img class="lazy lightbox figure-image" height="224" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_ProjectTree.png" style="height: auto;" width="432"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-38fe4497d2f52ddd7c9b5fd36c08e6c5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_ProjectTree.png"></a>
-<a href="#R-image-83a4a9a63562d13b98dc108383f4a2b6" class="lightbox-link"><img class="lazy lightbox figure-image" height="114" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_PlotContext.png" style="height: auto;" width="390"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-83a4a9a63562d13b98dc108383f4a2b6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_PlotContext.png"></a></p>
+<p><a href="#R-image-9d850a9acdf374f510fe7ce6bcbe5811" class="lightbox-link"><img class="lazy lightbox figure-image" height="224" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_ProjectTree.png" style="height: auto;" width="432"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9d850a9acdf374f510fe7ce6bcbe5811"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_ProjectTree.png"></a>
+<a href="#R-image-d5788905ad0cedc778591e332096d1cc" class="lightbox-link"><img class="lazy lightbox figure-image" height="114" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_PlotContext.png" style="height: auto;" width="390"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d5788905ad0cedc778591e332096d1cc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData_PlotContext.png"></a></p>
 <p>Either method will bring up a dialog containing column-based text showing the X and Y result values, the Group index and Group Description (the latter two if Grouping is enabled). One tab in the dialog will be added for each Data Set. The data can be copied to the clipboard or exported to file by right-clicking on the text area.</p>
-<p><a href="#R-image-763546aa1e164f26bc3a2cd163d4c689" class="lightbox-link"><img class="lazy lightbox figure-image" height="632" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData.png" style="height: auto;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-763546aa1e164f26bc3a2cd163d4c689"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData.png"></a></p>
+<p><a href="#R-image-7abd480b1fd9caf4a10e2f5cb8d43f47" class="lightbox-link"><img class="lazy lightbox figure-image" height="632" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData.png" style="height: auto;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7abd480b1fd9caf4a10e2f5cb8d43f47"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_ShowData.png"></a></p>
 <h2 id="swap-axes">Swap Axes<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The X- and Y-axes can be swapped, both for individual data sets, by choosing <strong>Swap Axis Properties</strong> from the right-click menu of the Grid Cross Plot <strong>Data Set</strong>, or for all data sets by right clicking on either the Cross Plot in the Project Tree or on the plot itself and selecting <strong>Swap Axis Properties for all Data Sets in Plot</strong>. The X- and Y-axis will swap place retaining the properties, such as Logarithmic or inverted axes.</p>
-<p><a href="#R-image-04b4089a5c57fd02ecc43277252a7b08" class="lightbox-link"><img class="lazy lightbox figure-image" height="81" loading="lazy" src="/images/plot-window/GridCrossPlot_SwapAxes.png" style="height: auto;" width="344"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-04b4089a5c57fd02ecc43277252a7b08"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_SwapAxes.png"></a></p>
+<p><a href="#R-image-1f5820ef9c141a98974ec64199de7f1f" class="lightbox-link"><img class="lazy lightbox figure-image" height="81" loading="lazy" src="/images/plot-window/GridCrossPlot_SwapAxes.png" style="height: auto;" width="344"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1f5820ef9c141a98974ec64199de7f1f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_SwapAxes.png"></a></p>
 
   <footer class="footline">
   </footer>

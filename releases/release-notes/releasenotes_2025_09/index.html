@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2025_09/index.html">
@@ -204,17 +216,17 @@
 
 <h2 id="ensemble-import-and-management">Ensemble Import and Management<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The import dialog when searching the file system for ensemble data is improved, allowing for easy selection of multiple ensembles. When an ensemble is imported, the realization numbers in the form of a text string (1-21,30-35, 40-60) can be edited for import of a subset of realizations.</p>
-<p><a href="#R-image-e1f91a0568b20128ac1b57b062a53490" class="lightbox-link"><img class="lazy lightbox figure-image" height="591" loading="lazy" src="/images/plot-window/summary-file-set.png" style="height: auto;" width="552"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e1f91a0568b20128ac1b57b062a53490"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-file-set.png"></a>
-<a href="#R-image-2dbace4bc222e51aabfaa6b6cca29ec0" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2dbace4bc222e51aabfaa6b6cca29ec0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
+<p><a href="#R-image-b54531501bcef2d917e4e497d875430a" class="lightbox-link"><img class="lazy lightbox figure-image" height="591" loading="lazy" src="/images/plot-window/summary-file-set.png" style="height: auto;" width="552"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b54531501bcef2d917e4e497d875430a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-file-set.png"></a>
+<a href="#R-image-8d032463046571230592e564cbcf9387" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8d032463046571230592e564cbcf9387"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
 <p><a href="/import/ensemblefiledialog/index.html">Ensemble Import Dialog</a></p>
 <p><a href="/plot-window/ensembleplotting/index.html">Ensemble Summary Plotting</a></p>
 <h2 id="performance">Performance<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>There has been several improvements related to summary performance in this release. These improvements are related to file operations and plot updates. The overall improved performance is significant for large cases with many summary ensembles and many plots.</p>
 <h2 id="histogram-plots">Histogram Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-a30122a913aef8f99426b6257ece668f" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a30122a913aef8f99426b6257ece668f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
+<p><a href="#R-image-c8505d3ff2da2f3fa45ab0ff19f222f1" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c8505d3ff2da2f3fa45ab0ff19f222f1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
 <p>Histogram Plots provide a graphical representation of the distribution of data values, making it easy to analyze the frequency and spread of results from various sources in ResInsight: Summary vectors, ensemble parameters, grid cell values and ensemble fracture surfaces.</p>
 <p><a href="/plot-window/histogram/index.html">Histogram Plots</a></p>
 <h2 id="other-improvements">Other improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

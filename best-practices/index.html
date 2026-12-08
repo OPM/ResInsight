@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/best-practices/index.html">
@@ -188,8 +200,8 @@
 
 <h1 id="best-practices">Best Practices</h1>
 
-<p><a href="#R-image-87f808533c612bfe629505a1eea2d024" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-87f808533c612bfe629505a1eea2d024"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
+<p><a href="#R-image-29a69431ff65939edd2851f84dd3b50b" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-29a69431ff65939edd2851f84dd3b50b"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
 <p>ResInsight is used in many different ways. This section will describe some selected workflows describing how to solve specific tasks.</p>
 
   <footer class="footline">

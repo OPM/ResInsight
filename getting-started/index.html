@@ -142,6 +142,18 @@ ResInsight Documentation Overview resinsight.org - Documentation for latest stab
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/getting-started/index.html">
@@ -201,8 +213,8 @@ ResInsight Documentation Overview resinsight.org - Documentation for latest stab
 
 <h1 id="getting-started">Getting Started</h1>
 
-<p><a href="#R-image-407dbb963a372419e7ba7a24b5d0e39a" class="lightbox-link"><img alt="Using ResInsight" class="lazy lightbox figure-image" height="414" loading="lazy" src="/images/getting-started/usingResinsight.png" style="height: auto;" width="1163"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-407dbb963a372419e7ba7a24b5d0e39a"><img alt="Using ResInsight" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/usingResinsight.png"></a></p>
+<p><a href="#R-image-7e42973e9cc94884690ad1fc40472238" class="lightbox-link"><img alt="Using ResInsight" class="lazy lightbox figure-image" height="414" loading="lazy" src="/images/getting-started/usingResinsight.png" style="height: auto;" width="1163"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7e42973e9cc94884690ad1fc40472238"><img alt="Using ResInsight" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/usingResinsight.png"></a></p>
 <p>ResInsight is a powerful open source, cross-platform 3D visualization, curve plotting, and post processing tool for reservoir models and simulations.
 This chapter provides an overview of its functionality and installation.</p>
 <h2 id="resinsight-documentation-overview">ResInsight Documentation Overview<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

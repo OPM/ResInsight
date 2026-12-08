@@ -146,6 +146,18 @@ Right-click an existing grid ensemble in the 3d view project tree, and choose â€
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/opm-flow-integration/ensemblejobs/index.html">
@@ -218,8 +230,8 @@ Right-click an existing grid ensemble in the 3d view project tree, and choose â€
 <p>Right-click an existing grid ensemble in the 3d view project tree, and choose <em>&ldquo;New Ensemble Job&hellip;&rdquo;</em></p>
 <p>A new job will show up in the Scripts/Jobs explorer, with a default name equal to the selected grid ensemble.</p>
 <h3 id="ensemble-job-properties">Ensemble Job Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-71ffb8348a638b6b32e24b4088b57eab" class="lightbox-link"><img alt="Ensemble job properties" class="lazy lightbox figure-image" height="608" loading="lazy" src="/images/opm-flow-integration/ensemblejobproperties.png" style="height: auto;" width="545"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-71ffb8348a638b6b32e24b4088b57eab"><img alt="Ensemble job properties" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/ensemblejobproperties.png"></a></p>
+<p><a href="#R-image-1c308215e8a892d5fd1f8cd617b4f709" class="lightbox-link"><img alt="Ensemble job properties" class="lazy lightbox figure-image" height="608" loading="lazy" src="/images/opm-flow-integration/ensemblejobproperties.png" style="height: auto;" width="545"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1c308215e8a892d5fd1f8cd617b4f709"><img alt="Ensemble job properties" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/ensemblejobproperties.png"></a></p>
 <p>When the ensemble job is selected, the ensemble job property editor will be shown:</p>
 <p><strong>Name</strong> - The name to identify this job.</p>
 <p><strong>Input Ensemble</strong> - The name of the input ensemble used for this job. Read only, set when the job was created.</p>

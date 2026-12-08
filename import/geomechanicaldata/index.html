@@ -142,6 +142,18 @@ If you have, and would like to a use these features, please see Build Instructio
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/geomechanicaldata/index.html">
@@ -213,8 +225,8 @@ If you have, and would like to a use these features, please see Build Instructio
 <h3 id="geo-mechanical-data-support">Geo Mechanical Data Support<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Geo-mechanical data can be imported using the <strong>Import -&gt; Geo Mechanical Cases menu</strong>. Here three options are present: <strong>Import Geo Mechanical Model</strong>, <strong>Import Geo Mechanical Model (Time Step Filtered)</strong>  (both for odb files) and <strong>Import Element Property Table</strong>.</p>
 <p>A geomechanical model can also be imported from a VTK file, see <a href="/import/geomechanicaldata/index.html#import-from-vtk-files">Import from VTK Files</a> below.</p>
-<p><a href="#R-image-5a12f4aa3c03f563332d020638c5e4f2" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/import/GeoMechImport.png" style="height: auto;" width="869"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5a12f4aa3c03f563332d020638c5e4f2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechImport.png"></a></p>
+<p><a href="#R-image-9dd93d655151c77154b0bc8be27aebb1" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/import/GeoMechImport.png" style="height: auto;" width="869"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9dd93d655151c77154b0bc8be27aebb1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechImport.png"></a></p>
 <p>ResInsight supports the elements C3D8R, C3D8 and C3D8P which are all HEX8 cells. It is also assumed that there are <em>no other element topologies</em> present in the odb file, and that there are only one part. For IJK-based range filters to work, it is also assumed that the elements in the part is topologically arranged as a complete box.</p>
 <p>ResInsight loads the second frame within each odb-step, and present those as the time series for each result.</p>
 <p>All the result fields in the odb-file is then available for post processing in ResInsight, but stresses and strains are converted to pressure-positive tensors as normally used in geomechanics, instead of the normal tension-positive tensors that ABAQUS stores.</p>
@@ -231,8 +243,8 @@ If you have, and would like to a use these features, please see Build Instructio
 <p>The Octave interface, however, does not support the odb-data yet.</p>
 <h3 id="time-step-filtered-import">Time Step Filtered Import<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>By choosing the <strong>Import Geo Mechanical Model (Time Step Filtered)</strong> option, it is possible to limit the amount of time steps that are imported to improve the speed and reduce the memory use. If this option is chosen a tile step filter dialog is shown after selecting the file to import.</p>
-<p><a href="#R-image-722f1c317e552149a55a5aa72dc7b29f" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/import/GeoMechFilter.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-722f1c317e552149a55a5aa72dc7b29f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechFilter.png"></a></p>
+<p><a href="#R-image-ecf158df07eb35dbc66ec3b5e7c22574" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/import/GeoMechFilter.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ecf158df07eb35dbc66ec3b5e7c22574"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechFilter.png"></a></p>
 <p>The data can be filtered by skipping Days, Weeks, Months or Years in the top <strong>Filter Type</strong> drop down list and the range of time steps can be picked in the <strong>First Time Step</strong> and <strong>Last Time Steps</strong> lists. Furthermore, the final selection can be fine tuned by selecting or deselecting individual time steps in the <strong>Select From N Time Steps</strong> list. ResInsight will ignore any data that doesn&rsquo;t match these time steps and will thus reduce the amount of data imported.</p>
 
   <footer class="footline">

@@ -142,6 +142,18 @@ Completions can be modeled by adding new perforation intervals, fishbones subs o
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/completions/index.html">
@@ -227,8 +239,8 @@ Completions can be modeled by adding new perforation intervals, fishbones subs o
 
 <h1 id="completions">Completions</h1>
 
-<p><a href="#R-image-e9907deb0a6b792e433bf60100dd32c0" class="lightbox-link"><img class="lazy lightbox figure-image" height="384" loading="lazy" src="/images/3d-main-window/CompletionsIllustration.png" style="height: auto;" width="1153"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e9907deb0a6b792e433bf60100dd32c0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CompletionsIllustration.png"></a></p>
+<p><a href="#R-image-4c49e90dc2c5707ed05d41a0dba556b1" class="lightbox-link"><img class="lazy lightbox figure-image" height="384" loading="lazy" src="/images/3d-main-window/CompletionsIllustration.png" style="height: auto;" width="1153"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4c49e90dc2c5707ed05d41a0dba556b1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CompletionsIllustration.png"></a></p>
 <p>Three types of completions are available for modeling and export: Perforation intervals, Fishbones® wells and fractures. The purpose of modeling these completions, is that it enables ResInsight to export Eclipse keywords for doing more refined simulations.</p>
 <p>Completions can be modeled by adding new perforation intervals, fishbones subs or fractures. Details about the completions must then be specified, such as the length of the perforation interval or number of fishbone subs and laterals. After modeling the completions, the transmissibility (cell connection factors) can be calculated and exported to the Eclipse COMPDAT Keyword. See <a href="/export/completionexport/index.html"> Export Completions</a></p>
 <p>For fishbones completions, multi-segment well information can even be exported to the Eclipse Keywords WELSEGS, COMPSEGS and WSEGVALV,
@@ -244,8 +256,8 @@ c.f. <a href="/export/completionexport/index.html">Export Well Segments</a>.</p>
   </div>
 </details>
 <h2 id="visualization-and-inspection-of-well-connection-factors">Visualization and Inspection of Well Connection Factors<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-303bb0816a519294524047b3cacda217" class="lightbox-link"><img class="lazy lightbox figure-image" height="282" loading="lazy" src="/images/3d-main-window/Completions_WellConnectionFactors.png" style="height: auto;" width="693"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-303bb0816a519294524047b3cacda217"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Completions_WellConnectionFactors.png"></a></p>
+<p><a href="#R-image-283b77e75aedf710b0e0341accabe077" class="lightbox-link"><img class="lazy lightbox figure-image" height="282" loading="lazy" src="/images/3d-main-window/Completions_WellConnectionFactors.png" style="height: auto;" width="693"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-283b77e75aedf710b0e0341accabe077"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Completions_WellConnectionFactors.png"></a></p>
 <p>Connection factors both from the Simulation Wells and the ones calculated from the modeled completions can be visualized in the 3D view by enabling <strong>Well Connection Factors</strong> in the <strong>Project Tree</strong>. The connection factors are displayed with a symbol as in the example shown above. The color of the symbol displays the magnitude of the connection factor and can be controlled by the legend settings.  Additional details of the connection factor are displayed in the <strong>Result Info</strong> window when clicking on the connection factor symbol.</p>
 <p>The <strong>Property Panel</strong> of the <strong>Well Connection Factors</strong> item has a few options:</p>
 <ul>
@@ -256,10 +268,10 @@ c.f. <a href="/export/completionexport/index.html">Export Well Segments</a>.</p>
 enables the user to see the completion type contributing to connection factor in a cell.</p>
 <h2 id="perforation-intervals">Perforation Intervals<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A new perforation interval on a well can be set up by right-clicking on the well in the <strong>3D View</strong> or in the <strong>Project Tree</strong>, and choosing the command <strong>Create Perforation interval</strong> in the <strong>Create Completions</strong> sub-menu. In the 3D View the completion will be created at the specific depth the right-click occurred at.</p>
-<p><a href="#R-image-02d34cfa9fca16fae7917c80a0740022" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png" style="height: auto;" width="618"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-02d34cfa9fca16fae7917c80a0740022"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png"></a></p>
-<p><a href="#R-image-82caec416d0d2402579fc5a072a45c07" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/3d-main-window/PerforationIntervals_propEditor.png" style="height: auto;" width="583"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-82caec416d0d2402579fc5a072a45c07"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerforationIntervals_propEditor.png"></a></p>
+<p><a href="#R-image-f411e7da0495a68ea68ebf772895f778" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png" style="height: auto;" width="618"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f411e7da0495a68ea68ebf772895f778"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png"></a></p>
+<p><a href="#R-image-114e1622b5ccf7c5fe0ed6f0eee93e59" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/3d-main-window/PerforationIntervals_propEditor.png" style="height: auto;" width="583"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-114e1622b5ccf7c5fe0ed6f0eee93e59"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerforationIntervals_propEditor.png"></a></p>
 <p>After creating the perforation interval, the following properties of the perforation can be set in the property editor:</p>
 <ul>
 <li><strong>Start MD</strong>, <strong>End MD</strong> &ndash; Measured depth along the well path for the perforation to start/stop.</li>
@@ -269,14 +281,14 @@ enables the user to see the completion type contributing to connection factor in
 <li><strong>Start Date</strong> &ndash; The perforation will be included in the model for all time steps after this date. If &ldquo;All TimeSteps&rdquo; is turned on, this option is not available and the perforation is included for all time steps.</li>
 </ul>
 <p>The perforation intervals will be indicated by different color along the well path.</p>
-<p><a href="#R-image-d3276f922df7f01c6b3076d135183982" class="lightbox-link"><img class="lazy lightbox figure-image" height="118" loading="lazy" src="/images/3d-main-window/WellPerforationIntervalColor.png" style="height: auto;" width="287"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d3276f922df7f01c6b3076d135183982"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPerforationIntervalColor.png"></a></p>
+<p><a href="#R-image-bd6c9f39e4a9380c84b837ff0abf417c" class="lightbox-link"><img class="lazy lightbox figure-image" height="118" loading="lazy" src="/images/3d-main-window/WellPerforationIntervalColor.png" style="height: auto;" width="287"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bd6c9f39e4a9380c84b837ff0abf417c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPerforationIntervalColor.png"></a></p>
 <p>For each well path there is a top level folder in the <strong>Project Tree</strong> containing all the perforation intervals definitions containing settings that applies to all the perforation intervals for this well path.</p>
-<p><a href="#R-image-6ff90f55283be7a69c7909ec6fd339f8" class="lightbox-link"><img class="lazy lightbox figure-image" height="550" loading="lazy" src="/images/3d-main-window/Perforations_PropEdit.png" style="height: auto;" width="398"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6ff90f55283be7a69c7909ec6fd339f8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Perforations_PropEdit.png"></a></p>
+<p><a href="#R-image-7c9e48f700ef1490c9b8d5b52f41e99b" class="lightbox-link"><img class="lazy lightbox figure-image" height="550" loading="lazy" src="/images/3d-main-window/Perforations_PropEdit.png" style="height: auto;" width="398"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7c9e48f700ef1490c9b8d5b52f41e99b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Perforations_PropEdit.png"></a></p>
 <p>For multi-segment wells there are additional parameters which should be set. These are used in the export of WELSEGS data.</p>
-<p><a href="#R-image-cec9dce74f0db087a2074247290b9f47" class="lightbox-link"><img class="lazy lightbox figure-image" height="172" loading="lazy" src="/images/3d-main-window/PerfIntervalMsw.PNG" style="height: auto;" width="476"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cec9dce74f0db087a2074247290b9f47"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerfIntervalMsw.PNG"></a></p>
+<p><a href="#R-image-8cfe25bd82835d32fa5e934edb47ab69" class="lightbox-link"><img class="lazy lightbox figure-image" height="172" loading="lazy" src="/images/3d-main-window/PerfIntervalMsw.PNG" style="height: auto;" width="476"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8cfe25bd82835d32fa5e934edb47ab69"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerfIntervalMsw.PNG"></a></p>
 <ul>
 <li><strong>Multi Segment Well Options</strong> - Options used by the Well Segments Export
 <ul>
@@ -294,8 +306,8 @@ enables the user to see the completion type contributing to connection factor in
 </li>
 </ul>
 <p>There are three options for Non-Darcy Flow. <strong>None</strong>, <strong>User defined D-factor</strong> and <strong>Compute D-factor</strong>. The second option displays an input field where the user defined D-factor can be entered. The last options calculates D-factor for gas using a radial inflow model and correlation for calculating matrix beta factor depending on permeability and porosity (LP Dake 1976).</p>
-<p><a href="#R-image-a5d867dddaa49cab7f39da96a07617cf" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/PerfIntervalNonDarcy.PNG" style="height: auto;" width="481"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a5d867dddaa49cab7f39da96a07617cf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerfIntervalNonDarcy.PNG"></a></p>
+<p><a href="#R-image-4e7a0f38c76acda1785988ffa82737e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/PerfIntervalNonDarcy.PNG" style="height: auto;" width="481"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4e7a0f38c76acda1785988ffa82737e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PerfIntervalNonDarcy.PNG"></a></p>
 <ul>
 <li><strong>Non-Darcy Flow</strong> - Non-Darcy settings for D factor computation
 <ul>
@@ -311,14 +323,14 @@ enables the user to see the completion type contributing to connection factor in
 </ul>
 <h3 id="perforation-interval-valves">Perforation Interval Valves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Perforation Intervals can have valves (ICDs/AICDs/ICVs) associated with them.</p>
-<p><a href="#R-image-726eadbc41471213ed3f50502329e27c" class="lightbox-link"><img class="lazy lightbox figure-image" height="488" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png" style="height: auto;" width="948"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-726eadbc41471213ed3f50502329e27c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png"></a></p>
+<p><a href="#R-image-5421242726a39201dab42902b4d3c07a" class="lightbox-link"><img class="lazy lightbox figure-image" height="488" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png" style="height: auto;" width="948"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5421242726a39201dab42902b4d3c07a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveVisualisation.png"></a></p>
 <p>These valves can be created by right-clicking on the Perforation Interval and selecting <strong>Create Valve</strong>.</p>
-<p><a href="#R-image-f45b5ba16dc3b65ac61f0e47d3fc609c" class="lightbox-link"><img class="lazy lightbox figure-image" height="292" loading="lazy" src="/images/3d-main-window/NewValve.png" style="height: auto;" width="409"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f45b5ba16dc3b65ac61f0e47d3fc609c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValve.png"></a></p>
+<p><a href="#R-image-cf37bfe44b7fc96e42f54e07bd4feb92" class="lightbox-link"><img class="lazy lightbox figure-image" height="292" loading="lazy" src="/images/3d-main-window/NewValve.png" style="height: auto;" width="409"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cf37bfe44b7fc96e42f54e07bd4feb92"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValve.png"></a></p>
 <p>Each Valve require a <strong>Valve Template</strong> containing properties which can be shared among multiple Valves. If you have no Valve Template, a new one can be created by clicking the <strong>New</strong> button next to the Valve Template selection list.</p>
-<p><a href="#R-image-59414d0c193f5295200f99492c9d3369" class="lightbox-link"><img class="lazy lightbox figure-image" height="369" loading="lazy" src="/images/3d-main-window/NewValveWithoutTemplate.png" style="height: auto;" width="367"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-59414d0c193f5295200f99492c9d3369"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValveWithoutTemplate.png"></a></p>
+<p><a href="#R-image-a207463e647b7ad80c6dd153f0e1f962" class="lightbox-link"><img class="lazy lightbox figure-image" height="369" loading="lazy" src="/images/3d-main-window/NewValveWithoutTemplate.png" style="height: auto;" width="367"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a207463e647b7ad80c6dd153f0e1f962"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValveWithoutTemplate.png"></a></p>
 <p>This will create a new <strong>Valve Template</strong> which can be of four different types:</p>
 <ul>
 <li><strong>ICD</strong> - In-flow Control Device, allowing the setting of <strong>Orifice Diameter</strong> and <strong>Flow Coefficient</strong>. ICDs are displayed in Orange.</li>
@@ -327,11 +339,11 @@ enables the user to see the completion type contributing to connection factor in
 <li><strong>SICD</strong> - Spiral Inflow Control Device. A passive inflow control device that provides flow resistance based on fluid properties, including emulsion behavior. Exported to the Eclipse <strong>WSEGSICD</strong> keyword. SICDs are displayed in Cyan.</li>
 </ul>
 <p>An example of the ICD parameters can be seen below:
-<a href="#R-image-425d9f05a43d8cfec8a76013f5e5a08c" class="lightbox-link"><img class="lazy lightbox figure-image" height="490" loading="lazy" src="/images/3d-main-window/ValveTemplate.png" style="height: auto;" width="361"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-425d9f05a43d8cfec8a76013f5e5a08c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveTemplate.png"></a></p>
+<a href="#R-image-9105d8591f51dee9076189a83e38d435" class="lightbox-link"><img class="lazy lightbox figure-image" height="490" loading="lazy" src="/images/3d-main-window/ValveTemplate.png" style="height: auto;" width="361"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9105d8591f51dee9076189a83e38d435"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveTemplate.png"></a></p>
 <p>An example of the AICD parameters:
-<a href="#R-image-98e4788b914829179dfcd2bffc1489bd" class="lightbox-link"><img class="lazy lightbox figure-image" height="329" loading="lazy" src="/images/3d-main-window/ValveTemplate_AICD.png" style="height: auto;" width="412"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-98e4788b914829179dfcd2bffc1489bd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveTemplate_AICD.png"></a></p>
+<a href="#R-image-e943d8abf122efb1d1e2f945d61fcaba" class="lightbox-link"><img class="lazy lightbox figure-image" height="329" loading="lazy" src="/images/3d-main-window/ValveTemplate_AICD.png" style="height: auto;" width="412"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e943d8abf122efb1d1e2f945d61fcaba"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveTemplate_AICD.png"></a></p>
 <p><strong>AICD</strong> valves can be imported from <strong>Completor</strong> or <strong>Eclipse</strong> text files from the right-click menu of <strong>Valves</strong>.</p>
 <p>The <strong>SICD</strong> parameters are set in a group called <strong>MSW SICD Parameters</strong>:</p>
 <ul>
@@ -345,14 +357,14 @@ enables the user to see the completion type contributing to connection factor in
 <li><strong>Max Surface Flow Rate (CALRATE)</strong> &ndash; Maximum surface flow rate used in calibration.</li>
 </ul>
 <p>New templates can also be added by selecting the <strong>New Valve Template</strong> option from the right-click menu of the <strong>Valve Templates</strong> entry in the <strong>Completion Templates</strong> Project Tree item.</p>
-<p><a href="#R-image-68d3f14e86837811a017ff4c6d4b723c" class="lightbox-link"><img class="lazy lightbox figure-image" height="189" loading="lazy" src="/images/3d-main-window/NewValveTemplate.png" style="height: auto;" width="360"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-68d3f14e86837811a017ff4c6d4b723c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValveTemplate.png"></a></p>
+<p><a href="#R-image-0a6ead94a0a6b7547366f7a5224cbac1" class="lightbox-link"><img class="lazy lightbox figure-image" height="189" loading="lazy" src="/images/3d-main-window/NewValveTemplate.png" style="height: auto;" width="360"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0a6ead94a0a6b7547366f7a5224cbac1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/NewValveTemplate.png"></a></p>
 <p>For ICDs and AICDs, multiple valves can be added in the same go by specifying the number of valves, spacing of valves or specific positions of valves as chosen in the <strong>Location Defined By</strong> drop down list.</p>
-<p><a href="#R-image-7467f374b501a5cc0744d030c438309a" class="lightbox-link"><img class="lazy lightbox figure-image" height="746" loading="lazy" src="/images/3d-main-window/ValveProperties_ICD.png" style="height: auto;" width="398"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7467f374b501a5cc0744d030c438309a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveProperties_ICD.png"></a></p>
+<p><a href="#R-image-7284c1ac1e6fc632f15a857889fbd777" class="lightbox-link"><img class="lazy lightbox figure-image" height="746" loading="lazy" src="/images/3d-main-window/ValveProperties_ICD.png" style="height: auto;" width="398"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7284c1ac1e6fc632f15a857889fbd777"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveProperties_ICD.png"></a></p>
 <p>For ICVs only one valve is added at a time so only the measured depth of that valve can be chosen.</p>
-<p><a href="#R-image-cb6443927732b5b72cf795c1ab121cdc" class="lightbox-link"><img class="lazy lightbox figure-image" height="324" loading="lazy" src="/images/3d-main-window/ValveProperties_ICV.png" style="height: auto;" width="321"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cb6443927732b5b72cf795c1ab121cdc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveProperties_ICV.png"></a></p>
+<p><a href="#R-image-132447dfa5c3a6d37bb400b0d0154e5f" class="lightbox-link"><img class="lazy lightbox figure-image" height="324" loading="lazy" src="/images/3d-main-window/ValveProperties_ICV.png" style="height: auto;" width="321"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-132447dfa5c3a6d37bb400b0d0154e5f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ValveProperties_ICV.png"></a></p>
 <p>When you have a valid valve template selected, there is an <strong>Edit</strong> button next to the valve template selection. Clicking this will take you straight to modify the valve template.</p>
 <h3 id="import-perforation-intervals">Import Perforation Intervals<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Perforation intervals can be imported into ResInsight from <em><code>*.ev</code></em> files. These files consist of a list of wells, and their corresponding measured depth values for perforation start and end.</p>
@@ -418,8 +430,8 @@ WELLNAME S-2AH
 <p>Fishbones are completions created by drilling or by jetting a set of small lateral holes with a high deviation from the main bore.
 Each set of holes created at the same location along the main bore, is referred to as a <em>sub</em> while each individual hole is called a <em>lateral</em>.</p>
 <p>For each well path there is a top level folder in the <strong>Project Tree</strong> containing all the Fishbones definitions containing settings that applies to all the fishbones for this well path. To make use of the Multi Segment Well option for pressure loss along laterals, the grid resolution needs to be fine enough to allow a grid cell to be connected to only one lateral.</p>
-<p><a href="#R-image-190584d47260e235b9b594bc46a50299" class="lightbox-link"><img class="lazy lightbox figure-image" height="291" loading="lazy" src="/images/3d-main-window/Fishbones_PropEdit.png" style="height: auto;" width="417"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-190584d47260e235b9b594bc46a50299"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_PropEdit.png"></a></p>
+<p><a href="#R-image-7c5c0f278c4a49cbafc1e0f716352f90" class="lightbox-link"><img class="lazy lightbox figure-image" height="291" loading="lazy" src="/images/3d-main-window/Fishbones_PropEdit.png" style="height: auto;" width="417"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7c5c0f278c4a49cbafc1e0f716352f90"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_PropEdit.png"></a></p>
 <ul>
 <li><strong>Fishbone Well Properties</strong> &ndash; Settings used when exporting well connection factors
 <ul>
@@ -445,11 +457,11 @@ For multi-segment wells there are additional parameters which should be set. The
 </ul>
 <h3 id="fishbones-subs-definition">Fishbones Subs Definition<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>To add new fishbones completions, select the <strong>New Fishbones Subs Definition</strong> command. This menu item is available by right clicking on <strong>Wells</strong> in the Project Tree or right clicking on the well trajectory in the 3D View.</p>
-<p><a href="#R-image-09c10ef1459a32e2a53276b7597a2aec" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png" style="height: auto;" width="618"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-09c10ef1459a32e2a53276b7597a2aec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png"></a></p>
+<p><a href="#R-image-ebf8e75783d057621a71803bd7c14aee" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png" style="height: auto;" width="618"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ebf8e75783d057621a71803bd7c14aee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateCompletionOnWellPath.png"></a></p>
 <p>The new <strong>Fishbones Subs Definition</strong> (a group of fishbone subs) is created in the Project tree. Several subs definitions can be created on the same well trajectory to give more flexibility in placing of the fishbones. The default sub definition is based on the Fishbones Drilling System with 3 laterals exiting per sub in a 8 1/2&quot; main bore.</p>
-<p><a href="#R-image-e0d2166f7a7565c7c7728bcbc1045b78" class="lightbox-link"><img class="lazy lightbox figure-image" height="855" loading="lazy" src="/images/3d-main-window/Fishbones_SubDefPropEdit.png" style="height: auto;" width="375"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e0d2166f7a7565c7c7728bcbc1045b78"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_SubDefPropEdit.png"></a></p>
+<p><a href="#R-image-22871d0c8e64e5de5ece6febb8bd8e46" class="lightbox-link"><img class="lazy lightbox figure-image" height="855" loading="lazy" src="/images/3d-main-window/Fishbones_SubDefPropEdit.png" style="height: auto;" width="375"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-22871d0c8e64e5de5ece6febb8bd8e46"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_SubDefPropEdit.png"></a></p>
 <ul>
 <li><strong>Appearance</strong>
 <ul>
@@ -500,8 +512,8 @@ For multi-segment wells there are additional parameters which should be set. The
 </ul>
 <h3 id="import-well-trajectories-as-fishbones-laterals">Import Well Trajectories as Fishbones Laterals<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The command <strong>Import Completions From File</strong> can be used to import well trajectories in the <em><code>*.dev</code></em> format as fishbone laterals.  The imported laterals are listed under the folder <strong>Imported Laterals</strong> in the <strong>Project Tree</strong>. These laterals behave as completions, and will be exported when exporting completion data using the settings in the property panel of the <strong>Imported Laterals</strong> folder.</p>
-<p><a href="#R-image-5e651ab22d4a09fe3baa2c9ef70a5948" class="lightbox-link"><img class="lazy lightbox figure-image" height="94" loading="lazy" src="/images/3d-main-window/Fishbones_LateralsMSWprop.png" style="height: auto;" width="453"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5e651ab22d4a09fe3baa2c9ef70a5948"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_LateralsMSWprop.png"></a></p>
+<p><a href="#R-image-95abe4c021740f6e35c97b0220acfd85" class="lightbox-link"><img class="lazy lightbox figure-image" height="94" loading="lazy" src="/images/3d-main-window/Fishbones_LateralsMSWprop.png" style="height: auto;" width="453"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-95abe4c021740f6e35c97b0220acfd85"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Fishbones_LateralsMSWprop.png"></a></p>
 <h3 id="export-fishbones-as-well-trajectories">Export Fishbones as Well Trajectories<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <strong>Export Laterals</strong> command will export the fishbone laterals as a well trajectory into a  <em><code>*.dev*</code></em> -file.</p>
 
@@ -519,8 +531,8 @@ For multi-segment wells there are additional parameters which should be set. The
 <p>Fractures in ResInsight can be Well Trajectories, and have two main types: Elliptical fractures and StimPlan™ fractures.</p>
 <h3 id="visualization-control">Visualization control<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <strong>Fractures</strong> item in the <strong>Project Tree</strong> controls whether to show the modeled fractures or not. For fractures along the well path the <strong>Perforation Length</strong> is shown as an olive green cylinder around the well path as shown in the image below.</p>
-<p><a href="#R-image-1f25b70db4016cc1ea44b01472479d11" class="lightbox-link"><img class="lazy lightbox figure-image" height="288" loading="lazy" src="/images/3d-main-window/FractureVizControl.png" style="height: auto;" width="742"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1f25b70db4016cc1ea44b01472479d11"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureVizControl.png"></a></p>
+<p><a href="#R-image-971d7a3d1812d83a2508822527f11f0f" class="lightbox-link"><img class="lazy lightbox figure-image" height="288" loading="lazy" src="/images/3d-main-window/FractureVizControl.png" style="height: auto;" width="742"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-971d7a3d1812d83a2508822527f11f0f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureVizControl.png"></a></p>
 <ul>
 <li><strong>Colors</strong> &ndash; Control the color settings for the fractures in the View
 <ul>
@@ -538,14 +550,14 @@ For multi-segment wells there are additional parameters which should be set. The
 <h3 id="fracture-templates">Fracture Templates<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>To create a functioning fracture you first need a <strong>Fracture Template</strong>. The template collects settings that are likely to be shared among several fractures, most importantly the fracture geometry. A fracture at a particular place refers to the template, and it is thereby possible to share fracture geometry and other settings between fracture instances.</p>
 <p>Fracture Templates are listed in a folder with the same name in the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-2c24b87e5d0fc13f6c8ec044d772db08" class="lightbox-link"><img class="lazy lightbox figure-image" height="312" loading="lazy" src="/images/3d-main-window/FractureTemplates.png" style="height: auto;" width="336"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2c24b87e5d0fc13f6c8ec044d772db08"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureTemplates.png"></a></p>
+<p><a href="#R-image-f78395434864283e949f859fb71e0259" class="lightbox-link"><img class="lazy lightbox figure-image" height="312" loading="lazy" src="/images/3d-main-window/FractureTemplates.png" style="height: auto;" width="336"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f78395434864283e949f859fb71e0259"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureTemplates.png"></a></p>
 <p>To create a new fracture template, right-click the <strong>Fracture Template</strong> item in the tree, and select either <strong>New Ellipse Fracture Template</strong> or <strong>New StimPlan Fracture Template</strong>. If you have no existing fracture templates, you will be given the opportunity to create such templates through two buttons in the Fracture Property Editor as seen below.</p>
-<p><a href="#R-image-40372554814105b5ab5c70cf40c509c6" class="lightbox-link"><img class="lazy lightbox figure-image" height="231" loading="lazy" src="/images/3d-main-window/CreateFractureTemplate.png" style="height: auto;" width="370"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-40372554814105b5ab5c70cf40c509c6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateFractureTemplate.png"></a></p>
+<p><a href="#R-image-ddec4f05b7ad666bfb8123478e282e5c" class="lightbox-link"><img class="lazy lightbox figure-image" height="231" loading="lazy" src="/images/3d-main-window/CreateFractureTemplate.png" style="height: auto;" width="370"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ddec4f05b7ad666bfb8123478e282e5c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateFractureTemplate.png"></a></p>
 <h4 id="common-fracture-template-options">Common Fracture Template Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-f8715591dc91b9d29dc2738e8b6124ae" class="lightbox-link"><img class="lazy lightbox figure-image" height="794" loading="lazy" src="/images/3d-main-window/CommonFractureTemplateProperties.png" style="height: auto;" width="357"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f8715591dc91b9d29dc2738e8b6124ae"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CommonFractureTemplateProperties.png"></a></p>
+<p><a href="#R-image-56e09f955c54020a2924983c113f0e2d" class="lightbox-link"><img class="lazy lightbox figure-image" height="794" loading="lazy" src="/images/3d-main-window/CommonFractureTemplateProperties.png" style="height: auto;" width="357"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-56e09f955c54020a2924983c113f0e2d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CommonFractureTemplateProperties.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; User defined name for the template. Used when selecting which template to use in the Fracture</li>
 <li><strong>ID</strong> &ndash; Assigned ID to be used when addressing this template form a Command file script</li>
@@ -598,8 +610,8 @@ For multi-segment wells there are additional parameters which should be set. The
 </li>
 </ul>
 <h4 id="non-darcy-flow">Non-Darcy Flow<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-68cae4887843536ed0fa0b08fbcb3b2d" class="lightbox-link"><img class="lazy lightbox figure-image" height="382" loading="lazy" src="/images/3d-main-window/FractureNonDarcyFlow.png" style="height: auto;" width="334"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-68cae4887843536ed0fa0b08fbcb3b2d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureNonDarcyFlow.png"></a></p>
+<p><a href="#R-image-f7e09798b37132e01c75254cd57596bc" class="lightbox-link"><img class="lazy lightbox figure-image" height="382" loading="lazy" src="/images/3d-main-window/FractureNonDarcyFlow.png" style="height: auto;" width="334"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f7e09798b37132e01c75254cd57596bc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureNonDarcyFlow.png"></a></p>
 <p>Non-Darcy Flow is used to improve the computation of connection factors for cells penetrated by well pipes. A pre-computed D-factor can be set using <strong>User Defined D-factor</strong>. Selecting the option <strong>Compute D-factor</strong> displays the following set of properties:</p>
 <ul>
 <li><strong>Inertial Coefficient</strong>
@@ -626,8 +638,8 @@ For multi-segment wells there are additional parameters which should be set. The
 <li><strong>D Factor Details</strong> &ndash; Displays the value of variables used to compute the D factor</li>
 </ul>
 <h4 id="ellipse-fracture-template">Ellipse Fracture Template<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-866b7ba32bf14b485e9cf5aa1f10bdd8" class="lightbox-link"><img class="lazy lightbox figure-image" height="798" loading="lazy" src="/images/3d-main-window/EllipseFractureTemplateProperties.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-866b7ba32bf14b485e9cf5aa1f10bdd8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/EllipseFractureTemplateProperties.png"></a></p>
+<p><a href="#R-image-6fca43b0ccc29a330596ee74a14997ff" class="lightbox-link"><img class="lazy lightbox figure-image" height="798" loading="lazy" src="/images/3d-main-window/EllipseFractureTemplateProperties.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6fca43b0ccc29a330596ee74a14997ff"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/EllipseFractureTemplateProperties.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; User name of this particular fracture template</li>
 <li><strong>Geometry</strong>
@@ -649,8 +661,8 @@ For multi-segment wells there are additional parameters which should be set. The
 </ul>
 <h4 id="stimplan-fracture-template">Stimplan Fracture Template<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>StimPlan fracture templates imports XML output from the StimPlan software. These XML files contains results from a simulated hydraulic fracture, describing both geometry, varying crack width, resulting conductivity etc. as time varying quantities. Both symmetric and asymmetric StimPlan fracture templates are supported.</p>
-<p><a href="#R-image-54621f5ff5225b946b154881da80980a" class="lightbox-link"><img class="lazy lightbox figure-image" height="791" loading="lazy" src="/images/3d-main-window/StimplanFractureTemplateProperties.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-54621f5ff5225b946b154881da80980a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StimplanFractureTemplateProperties.png"></a></p>
+<p><a href="#R-image-0bb7c3d807e1800e0637aa43817d6174" class="lightbox-link"><img class="lazy lightbox figure-image" height="791" loading="lazy" src="/images/3d-main-window/StimplanFractureTemplateProperties.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0bb7c3d807e1800e0637aa43817d6174"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StimplanFractureTemplateProperties.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; User name of this particular fracture template</li>
 <li><strong>Show StimPlan Mesh</strong> &ndash; Show or hide the mesh lines on the fracture in the 3D View</li>
@@ -677,8 +689,8 @@ For multi-segment wells there are additional parameters which should be set. The
 </ul>
 <h3 id="fracture-instances">Fracture Instances<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Instances of fractures can be created along well paths by right clicking the well pipe in the 3D view, or the corresponding items in the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-20821460544986404a86ccfd42430f8e" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/3d-main-window/FractureInstancePropertyPanel.png" style="height: auto;" width="349"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-20821460544986404a86ccfd42430f8e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureInstancePropertyPanel.png"></a></p>
+<p><a href="#R-image-668a149fc53926117601afcb9cdc1378" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/3d-main-window/FractureInstancePropertyPanel.png" style="height: auto;" width="349"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-668a149fc53926117601afcb9cdc1378"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FractureInstancePropertyPanel.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; User editable name</li>
 <li><strong>Fracture Template</strong> &ndash; Select the fracture template to use for this fracture. Click the <strong>Edit</strong> shortcut next to the template selection list to go directly to modify the selected template.</li>
@@ -702,8 +714,8 @@ For multi-segment wells there are additional parameters which should be set. The
 <h3 id="multiple-fracture-creation">Multiple Fracture Creation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>In some cases the user wants to create a number of fractures on one or more well paths. Doing this by creating one by one fracture can be very error prone and time consuming. To ease this task, ResInsight has support for creating several fractures in one operation.</p>
 <p>Select one or more well paths in the project tree, right click and select <strong>Create Multiple Fractures</strong> from the right-click menu. Then the <strong>Create Multiple Fractures</strong> dialog appears. In this dialog, the user defines where fractures will be created on the selected well paths. Different fracture templates and spacing can be used for different K layer ranges in the grid, by adding new options lines to the table. To edit an option line, double click the field to edit. Adding and deleting option lines are done by right clicking the table.</p>
-<p><a href="#R-image-4bd3e3bf0b66d917b6762c1ad87e4e7b" class="lightbox-link"><img class="lazy lightbox figure-image" height="482" loading="lazy" src="/images/3d-main-window/CreateMultipleFracturesDialog.png" style="height: auto;" width="702"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4bd3e3bf0b66d917b6762c1ad87e4e7b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateMultipleFracturesDialog.png"></a></p>
+<p><a href="#R-image-8e583270593771fb0659438447c4b4d4" class="lightbox-link"><img class="lazy lightbox figure-image" height="482" loading="lazy" src="/images/3d-main-window/CreateMultipleFracturesDialog.png" style="height: auto;" width="702"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8e583270593771fb0659438447c4b4d4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CreateMultipleFracturesDialog.png"></a></p>
 <ul>
 <li><strong>Case</strong> &ndash; Current grid case</li>
 <li><strong>Min Distance From Well TD</strong> &ndash; Minimum distance from well tip for created fractures</li>

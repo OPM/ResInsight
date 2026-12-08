@@ -142,6 +142,18 @@ Displaying Streamlines To display streamlines, select a time step and check the 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/streamlines/index.html">
@@ -203,17 +215,17 @@ Displaying Streamlines To display streamlines, select a time step and check the 
 
 <h1 id="streamlines">Streamlines</h1>
 
-<p><a href="#R-image-14ec4210b5b14f272c03548cc4d11a29" class="lightbox-link"><img class="lazy lightbox figure-image" height="760" loading="lazy" src="/images/3d-main-window/Streamlines.png" style="height: auto;" width="1299"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-14ec4210b5b14f272c03548cc4d11a29"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Streamlines.png"></a></p>
+<p><a href="#R-image-3594775f3dce6a296f1cc8c09f7210e8" class="lightbox-link"><img class="lazy lightbox figure-image" height="760" loading="lazy" src="/images/3d-main-window/Streamlines.png" style="height: auto;" width="1299"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3594775f3dce6a296f1cc8c09f7210e8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Streamlines.png"></a></p>
 <p>Streamlines lets the user investigate the flow of different phases through a reservoar. It allows for selecting both an individual phase or a combination of phases colored by the dominant phase or velocity. The visualization and animation of streamlines requires the reservoir simulation properties <strong>FLRGASI/J/K FLRWATI/J/K FLROILI/J/K</strong>.</p>
 <h2 id="displaying-streamlines">Displaying Streamlines<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To display streamlines, select a time step and check the <strong>Streamlines</strong> checkbox in <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-15c9ba02ac24d547c07d387ea2a0aa96" class="lightbox-link"><img class="lazy lightbox figure-image" height="223" loading="lazy" src="/images/3d-main-window/StreamlinesProjectTreeCheckBox.png" style="height: auto;" width="385"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-15c9ba02ac24d547c07d387ea2a0aa96"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StreamlinesProjectTreeCheckBox.png"></a></p>
+<p><a href="#R-image-adf296fda33f8c24e0d4210289049503" class="lightbox-link"><img class="lazy lightbox figure-image" height="223" loading="lazy" src="/images/3d-main-window/StreamlinesProjectTreeCheckBox.png" style="height: auto;" width="385"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-adf296fda33f8c24e0d4210289049503"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StreamlinesProjectTreeCheckBox.png"></a></p>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The display and animation of streamlines is controlled by the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-e3f61b981791e9c71a1184703f4b08dd" class="lightbox-link"><img class="lazy lightbox figure-image" height="435" loading="lazy" src="/images/3d-main-window/StreamlinesPropertyEditor.png" style="height: auto;" width="381"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3f61b981791e9c71a1184703f4b08dd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StreamlinesPropertyEditor.png"></a></p>
+<p><a href="#R-image-59b7d883a5ea6f2caea32b08c43ecde7" class="lightbox-link"><img class="lazy lightbox figure-image" height="435" loading="lazy" src="/images/3d-main-window/StreamlinesPropertyEditor.png" style="height: auto;" width="381"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-59b7d883a5ea6f2caea32b08c43ecde7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/StreamlinesPropertyEditor.png"></a></p>
 <p>The following groups of settings control the content, display and animation of streamlines:</p>
 <p><strong>Data Selection</strong></p>
 <ul>

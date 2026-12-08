@@ -146,6 +146,18 @@ Sign up to be notified of new releases">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/index.html">
@@ -206,8 +218,8 @@ Sign up to be notified of new releases">
 
 <h1 id="releases">Releases</h1>
 
-<p><a href="#R-image-31dcc745122d68bf23b7a92f7d0521e8" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-31dcc745122d68bf23b7a92f7d0521e8"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
+<p><a href="#R-image-2bc401d48ccc9f8573c327c6f0abab63" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2bc401d48ccc9f8573c327c6f0abab63"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
 <h2 id="installation">Installation<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>See the following for common install procedures and options:</p>
 <ul>

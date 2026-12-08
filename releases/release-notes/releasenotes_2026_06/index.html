@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2026_06/index.html">
@@ -212,8 +224,8 @@
 <li>Ensemble curve sets can be selected directly in the plot, and clicking a curve highlights it.</li>
 <li>Rft Segment Plots: Device-layer segment assignment is now driven by segment topology instead of measured depth, giving more reliable results for multi-branched wells.</li>
 </ul>
-<p><a href="#R-image-57388d38320847ddd91a521b6c4b5961" class="lightbox-link"><img class="lazy lightbox figure-image" height="1289" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png?width=500px" style="height: auto;width: 500px;" width="1355"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-57388d38320847ddd91a521b6c4b5961"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png?width=500px"></a></p>
+<p><a href="#R-image-ad55e5c4122995ba854dbe4c4337aef8" class="lightbox-link"><img class="lazy lightbox figure-image" height="1289" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png?width=500px" style="height: auto;width: 500px;" width="1355"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad55e5c4122995ba854dbe4c4337aef8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png?width=500px"></a></p>
 <p><a href="/plot-window/rftcorrelationplot/index.html">RFT Correlation Plot</a></p>
 <h2 id="single-filter-folder">Single Filter Folder<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
@@ -221,8 +233,8 @@
 <li>Case-level cell filters can be shared across views, with support for configuring them from Python.</li>
 <li>A cell filter can be attached to limit a perforation interval.</li>
 </ul>
-<p><a href="#R-image-f38d99c00ad98643713238b553ee0e5f" class="lightbox-link"><img class="lazy lightbox figure-image" height="376" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png?width=500px" style="height: auto;width: 500px;" width="515"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f38d99c00ad98643713238b553ee0e5f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png?width=500px"></a></p>
+<p><a href="#R-image-e3a8f87bd1128f88c009e54f1fe1e99c" class="lightbox-link"><img class="lazy lightbox figure-image" height="376" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png?width=500px" style="height: auto;width: 500px;" width="515"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3a8f87bd1128f88c009e54f1fe1e99c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png?width=500px"></a></p>
 <p><a href="/3d-main-window/filters/index.html">Filters</a></p>
 <h2 id="grid-ensemble">Grid Ensemble<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
@@ -230,8 +242,8 @@
 <li>Several separate grid-import features have been merged into one, simplifying the import menus and user interface.</li>
 <li>A visual indicator is shown when a grid ensemble has a varying number of K layers.</li>
 </ul>
-<p><a href="#R-image-26395bf961ef4a5ecae44c64a20a580e" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px" style="height: auto;width: 500px;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-26395bf961ef4a5ecae44c64a20a580e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px"></a></p>
+<p><a href="#R-image-31cd05c29794cdb623f5afef884b9919" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px" style="height: auto;width: 500px;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-31cd05c29794cdb623f5afef884b9919"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px"></a></p>
 <p><a href="/import/importgridandsummaryensemble/index.html">Grid and Summary Ensemble</a></p>
 <p><a href="/calculated-data/gridensemble/index.html">Grid Ensemble</a></p>
 <h2 id="fault-distance">Fault Distance<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -256,8 +268,8 @@
 </ul>
 <h2 id="import-of-vtk-for-geomechanical-models">Import of VTK for Geomechanical Models<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Geomechanical simulation results can now be imported from VTK files. The import handles tensor data such as stress and strain, and supports displacement visualization.</p>
-<p><a href="#R-image-c0f4a76f470d9f85a7889f6e4b3a1090" class="lightbox-link"><img class="lazy lightbox figure-image" height="956" loading="lazy" src="/images/import/GeoMechVtkImport.png?width=500px" style="height: auto;width: 500px;" width="968"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c0f4a76f470d9f85a7889f6e4b3a1090"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechVtkImport.png?width=500px"></a></p>
+<p><a href="#R-image-212b50bba2bd8a7ddc8f12cb0d9af048" class="lightbox-link"><img class="lazy lightbox figure-image" height="956" loading="lazy" src="/images/import/GeoMechVtkImport.png?width=500px" style="height: auto;width: 500px;" width="968"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-212b50bba2bd8a7ddc8f12cb0d9af048"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechVtkImport.png?width=500px"></a></p>
 <p><a href="/import/geomechanicaldata/index.html#import-from-vtk-files">Geomechanical Data</a></p>
 <p><a href="/reference-manual/vtkgeomechmodel/index.html">VTK Geomechanical Model</a></p>
 <h2 id="python-improvements">Python Improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

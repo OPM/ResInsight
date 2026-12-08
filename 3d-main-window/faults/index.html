@@ -154,6 +154,18 @@ Fault Detection ResInsight always scans the grids for geometrical faults when th
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/faults/index.html">
@@ -228,8 +240,8 @@ Fault Detection ResInsight always scans the grids for geometrical faults when th
 
 <h1 id="faults">Faults</h1>
 
-<p><a href="#R-image-639aac8ccdc50cb0b46aa1978ee2e3ec" class="lightbox-link"><img class="lazy lightbox figure-image" height="453" loading="lazy" src="/images/3d-main-window/FaultsIllustration.png" style="height: auto;" width="860"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-639aac8ccdc50cb0b46aa1978ee2e3ec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FaultsIllustration.png"></a></p>
+<p><a href="#R-image-f325d1134cbe60cdd739bfd557e8105b" class="lightbox-link"><img class="lazy lightbox figure-image" height="453" loading="lazy" src="/images/3d-main-window/FaultsIllustration.png" style="height: auto;" width="860"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f325d1134cbe60cdd739bfd557e8105b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FaultsIllustration.png"></a></p>
 <p>This section describes how Faults are detected and visualized. NNC&rsquo;s are a part of the Faults visualization and are thus also mentioned in this section.</p>
 <p><strong>Related pages :</strong></p>
 <p><a href="/3d-main-window/allandiagrams/index.html">Allan Diagrams</a></p>
@@ -320,8 +332,8 @@ The NNC&rsquo;s are sorted onto the Fault&rsquo;s and their visibility is contro
 
 <img src="https://resinsight.org/images/3d-main-window/draw_style_faults_24x24.png" style="display:inline; vertical-align:middle; margin:0">
  <strong>Faults</strong> item in the <strong>Project Tree</strong>, the following options common to all the faults are displayed:</p>
-<p><a href="#R-image-b07bec9f28cf933195487c9af0edcfe5" class="lightbox-link"><img class="lazy lightbox figure-image" height="380" loading="lazy" src="/images/3d-main-window/FaultProperties.png" style="height: auto;" width="387"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b07bec9f28cf933195487c9af0edcfe5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FaultProperties.png"></a></p>
+<p><a href="#R-image-306b19a5c57bb96d6d1b5c06eae2b6eb" class="lightbox-link"><img class="lazy lightbox figure-image" height="380" loading="lazy" src="/images/3d-main-window/FaultProperties.png" style="height: auto;" width="387"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-306b19a5c57bb96d6d1b5c06eae2b6eb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FaultProperties.png"></a></p>
 <h5 id="fault-options">Fault Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h5>
 <ul>
 <li><strong>Use Cell filters for Faults</strong> &ndash; When checked, use the currently active cell filters to filter the visible faults.</li>
@@ -361,8 +373,8 @@ This means that ResInsight turns on or off the faces based on your view position
 <h2 id="fault-export">Fault Export<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Faults can be exported to separate files in the <em><code>*grdecl</code></em> file format. This is useful for example if you need a list of the geometrically detected faults that has not been covered by entries in the FAULTS keyword.</p>
 <p>To export some faults, select the faults you want to export in the <strong>Project Tree</strong>, and select the command <strong>Export Faults &hellip;</strong> from the right-click menu.</p>
-<p><a href="#R-image-38b30c86df8e69d35d1987b5666807bc" class="lightbox-link"><img class="lazy lightbox figure-image" height="179" loading="lazy" src="/images/3d-main-window/ExportFaultsMenu.png" style="height: auto;" width="294"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-38b30c86df8e69d35d1987b5666807bc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ExportFaultsMenu.png"></a></p>
+<p><a href="#R-image-df53d441b16a162bf1f2ed2e703cd2c4" class="lightbox-link"><img class="lazy lightbox figure-image" height="179" loading="lazy" src="/images/3d-main-window/ExportFaultsMenu.png" style="height: auto;" width="294"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-df53d441b16a162bf1f2ed2e703cd2c4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ExportFaultsMenu.png"></a></p>
 <p>You are then prompted to select a destination folder. Each Fault is exported to a file named <em><code>Faults_&lt;fault name&gt;_&lt;case name&gt;.grdecl</code></em> and stored in the selected folder.</p>
 <p>The fault name of <strong>Undefined Grid Faults</strong> is simplified to <em><code>UNDEF</code></em>, while <strong>Undefined Grid Faults With Inactive</strong> is simplified to <em><code>UNDEF_IA</code></em>. All other faults keep their original name.</p>
 

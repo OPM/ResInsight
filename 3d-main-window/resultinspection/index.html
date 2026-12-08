@@ -146,6 +146,18 @@ Note Visibility of the docking widows can be controlled from the Windows menu.">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/resultinspection/index.html">
@@ -218,8 +230,8 @@ Note Visibility of the docking widows can be controlled from the Windows menu.">
 
 <h1 id="result-inspection">Result Inspection</h1>
 
-<p><a href="#R-image-c4d7aee24246705d2a4910335e282aa9" class="lightbox-link"><img class="lazy lightbox figure-image" height="634" loading="lazy" src="/images/3d-main-window/ResultInspectionOverview.png" style="height: auto;" width="816"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c4d7aee24246705d2a4910335e282aa9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultInspectionOverview.png"></a></p>
+<p><a href="#R-image-b13289a6ff08aeb7426b5eeb14687d5e" class="lightbox-link"><img class="lazy lightbox figure-image" height="634" loading="lazy" src="/images/3d-main-window/ResultInspectionOverview.png" style="height: auto;" width="816"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b13289a6ff08aeb7426b5eeb14687d5e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultInspectionOverview.png"></a></p>
 <p>The results mapped on the 3D model can be inspected in detail by left clicking cells in the 3D view.
 The selected cells will be highlighted, text information displayed in the <strong>Result Info</strong> docking window, and the time-history values plotted in the <strong>Result Plot</strong>, if available.</p>
 <p>The values along the different K-layers is available in the <a href="/3d-main-window/depthplot/index.html">Depth Plot</a></p>
@@ -236,8 +248,8 @@ The selected cells will be highlighted, text information displayed in the <stron
 <h2 id="result-info">Result Info<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Clicking cells will display slightly different information text based on the case type as described in the following tables.</p>
 <p>Selection of cells can now be done by entering IJK or a UTM coordinate. This feature is available from the Windows menu, <strong>Cell Selection Tool</strong>.</p>
-<p><a href="#R-image-4cc7466fedbc075506db4773c574e6e3" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png" style="height: auto;" width="922"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4cc7466fedbc075506db4773c574e6e3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png"></a></p>
+<p><a href="#R-image-789f7a13e5a8cac498ef6cc83ceed9f8" class="lightbox-link"><img class="lazy lightbox figure-image" height="330" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png" style="height: auto;" width="922"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-789f7a13e5a8cac498ef6cc83ceed9f8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cell-selection-tool.png"></a></p>
 <h3 id="eclipse-model">Eclipse Model<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <table>
 	<thead>
@@ -304,23 +316,23 @@ The selected cells will be highlighted, text information displayed in the <stron
 <p><a href="/3d-main-window/resultinfo/index.html">[Result Info]</a></p>
 <h3 id="adding-the-curves-to-a-summary-plot">Adding the Curves to a Summary Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The time history curves of the selected cells can be added to a Summary Plot by right-clicking in the <strong>Result Plot</strong> or in the 3D View.</p>
-<p><a href="#R-image-e57c071145fb2c550824a9f92d807435" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotCommand.png" style="height: auto;" width="338"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e57c071145fb2c550824a9f92d807435"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotCommand.png"></a></p>
+<p><a href="#R-image-f6656b751497adc824255efa128a4dcf" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotCommand.png" style="height: auto;" width="338"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f6656b751497adc824255efa128a4dcf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotCommand.png"></a></p>
 <p>A dialog will appear to prompt you to select an existion plot, or to create a new one.</p>
-<p><a href="#R-image-d35f0e75344cf742b6c3ece4de9780c2" class="lightbox-link"><img class="lazy lightbox figure-image" height="158" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotDialog.png" style="height: auto;" width="416"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d35f0e75344cf742b6c3ece4de9780c2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotDialog.png"></a></p>
+<p><a href="#R-image-3c2a53124e82b81563c2f403f762b8b6" class="lightbox-link"><img class="lazy lightbox figure-image" height="158" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotDialog.png" style="height: auto;" width="416"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3c2a53124e82b81563c2f403f762b8b6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResultPlotToSummaryPlotDialog.png"></a></p>
 <h2 id="pvt-plot">PVT Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Show the PVT Plot window by selecting <strong>Windows -&gt; PVT Plot</strong>. When it is turned on, it will only be visible when the active view is a view of a reservoir simulation case.</p>
-<p><a href="#R-image-122901175d70cd563ca8a5ad63b85634" class="lightbox-link"><img class="lazy lightbox figure-image" height="350" loading="lazy" src="/images/3d-main-window/pvtOil.png" style="height: auto;" width="1050"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-122901175d70cd563ca8a5ad63b85634"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/pvtOil.png"></a></p>
-<p><a href="#R-image-e07ebdf463094f1efe6ae3c74102ef5a" class="lightbox-link"><img class="lazy lightbox figure-image" height="350" loading="lazy" src="/images/3d-main-window/pvtGas.png" style="height: auto;" width="1050"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e07ebdf463094f1efe6ae3c74102ef5a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/pvtGas.png"></a></p>
+<p><a href="#R-image-3d386b92817062df347e94ce22111820" class="lightbox-link"><img class="lazy lightbox figure-image" height="350" loading="lazy" src="/images/3d-main-window/pvtOil.png" style="height: auto;" width="1050"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3d386b92817062df347e94ce22111820"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/pvtOil.png"></a></p>
+<p><a href="#R-image-c323c49e734866149b4180f12ee4a599" class="lightbox-link"><img class="lazy lightbox figure-image" height="350" loading="lazy" src="/images/3d-main-window/pvtGas.png" style="height: auto;" width="1050"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c323c49e734866149b4180f12ee4a599"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/pvtGas.png"></a></p>
 <p>The PVT plot window shows two plots, based on PVTNUM in the selected cell. One plots <em>Phase Formation Volume Factor</em> and the other plots <em>Phase Viscosity</em>, both against pressure. The <em>Phase</em> can be either oil or gas, and can be selected in the top left corner of the window.</p>
 <p>Pressure for the selected cell, at the current time step, is marked on the plot as a vertical line, and a large circle marks the scalar value of the cell (formation volume factor/viscosity). RV for the selected cell is also shown.</p>
 <h2 id="relative-permeability-plot">Relative Permeability Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Show the Relative Permeability Plot window by selecting <strong>Windows -&gt; Relative Permeability Plot</strong>.  When it is turned on, it will only be visible when the active view is a view of a reservoir simulation case.</p>
-<p><a href="#R-image-c8291d2161bfaab16df6699b22378c51" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/3d-main-window/RelativePermeability.png" style="height: auto;" width="1142"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c8291d2161bfaab16df6699b22378c51"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RelativePermeability.png"></a></p>
+<p><a href="#R-image-69ff966094da61965aea1b4f3d30c197" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/3d-main-window/RelativePermeability.png" style="height: auto;" width="1142"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-69ff966094da61965aea1b4f3d30c197"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RelativePermeability.png"></a></p>
 <p>The Relative Permeability Plot window shows up to six curves, based on SATNUM in the selected cell. The curves can be turned on/off in the top left corner of the window, and they are described in the following table:</p>
 <table>
 	<thead>
@@ -392,8 +404,8 @@ The selected cells will be highlighted, text information displayed in the <stron
 </table>
 <h2 id="mohrs-circle-plot-geo-mechanical-models-only">Mohr&rsquo;s Circle Plot (Geo Mechanical Models Only)<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Show the Mohr&rsquo;s Circle Plot window by selecting <strong>Windows -&gt; Mohr&rsquo;s Circle Plot</strong>.  When it is turned on, it will only be visible when the active view is a view of an Geo Mech case.</p>
-<p><a href="#R-image-f11e18fcfd3da364695a6704ce937a70" class="lightbox-link"><img class="lazy lightbox figure-image" height="323" loading="lazy" src="/images/3d-main-window/mohrsCircles.png" style="height: auto;" width="743"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f11e18fcfd3da364695a6704ce937a70"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/mohrsCircles.png"></a></p>
+<p><a href="#R-image-2b9e6ae2a05a776e32a6c7d8123d9af7" class="lightbox-link"><img class="lazy lightbox figure-image" height="323" loading="lazy" src="/images/3d-main-window/mohrsCircles.png" style="height: auto;" width="743"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2b9e6ae2a05a776e32a6c7d8123d9af7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/mohrsCircles.png"></a></p>
 <p>The Mohr&rsquo;s circle plot shows three circles representing the 3D state of stress for a selected cell. In addition, it shows the envelope, calculated from the <em>cohesion</em> and <em>friction angle</em> given in the geo mechanical view&rsquo;s property editor. Several sets of circles and envelopes can be added by selecting more than one cell in any view (as in image above).</p>
 
   <footer class="footline">

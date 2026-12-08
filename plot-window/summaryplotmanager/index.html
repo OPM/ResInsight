@@ -142,6 +142,18 @@ The user writes a text string defining the summary vectors and optionally data s
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summaryplotmanager/index.html">
@@ -206,8 +218,8 @@ The user writes a text string defining the summary vectors and optionally data s
 
 <h1 id="summary-plot-manager">Summary Plot Manager</h1>
 
-<p><a href="#R-image-e0c8a17a360eab4260f9ba2f5af97379" class="lightbox-link"><img class="lazy lightbox figure-image" height="541" loading="lazy" src="/images/plot-window/SummaryPlotManagerOverview.png" style="height: auto;" width="671"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e0c8a17a360eab4260f9ba2f5af97379"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotManagerOverview.png"></a></p>
+<p><a href="#R-image-cc0d9371e53a0912e4001b66527472ae" class="lightbox-link"><img class="lazy lightbox figure-image" height="541" loading="lazy" src="/images/plot-window/SummaryPlotManagerOverview.png" style="height: auto;" width="671"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cc0d9371e53a0912e4001b66527472ae"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotManagerOverview.png"></a></p>
 <p>The <strong>Summary Plot Manager</strong> is a separate <strong>ResInsight</strong> dialog window where the user can select which vectors to plot in a summary plot. This dialog is intended to be used from the keyboard with easy access to operations for management of summary plots. This dialog can be opened by using <strong>CTRL-K</strong> from anywhere in the <strong>Plot Window</strong>.</p>
 <p>The user writes a text string defining the summary vectors and optionally data sources for curves to be plotted. Example: <em>wopt:A? iter*</em>. This text string will filter all <strong>WOPT</strong> vectors for wells with two characters where the first character is <strong>A</strong>. Additionally, this will filter select ensemble datasources starting with the string <strong>iter</strong></p>
 <p>ResInsight will automatically compupte the difference between a simulated and observed vector if both are available (WOPT/WOPTH). This will be displayed as WOPT_DIFF. These difference vectors can be included in the filter if the <strong>Include Difference Vectors</strong> is checked.</p>

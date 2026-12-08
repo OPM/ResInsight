@@ -150,6 +150,18 @@ Origin Files">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/eclipsesummarydata/index.html">
@@ -223,8 +235,8 @@ Origin Files">
 <p>Summary data is located in two files, summary vector names in <strong>*.SMSPEC</strong> and curve data in <strong>*.UNSMRY</strong>.</p>
 <p>For import of ensemble datasets, see <a href="/import/ensemblefiledialog/index.html">Ensemble File Dialog</a>.</p>
 <h2 id="origin-files">Origin Files<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-29c43269e7e46ca1705d61de0d4aa76c" class="lightbox-link"><img class="lazy lightbox figure-image" height="463" loading="lazy" src="/images/plot-window/OriginFileDialog.png" style="height: auto;" width="552"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-29c43269e7e46ca1705d61de0d4aa76c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/OriginFileDialog.png"></a></p>
+<p><a href="#R-image-8cadd6c02fb3fbb3b0a135b5e7fa84a3" class="lightbox-link"><img class="lazy lightbox figure-image" height="463" loading="lazy" src="/images/plot-window/OriginFileDialog.png" style="height: auto;" width="552"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8cadd6c02fb3fbb3b0a135b5e7fa84a3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/OriginFileDialog.png"></a></p>
 <p>During summary file import, ResInsight checks whether the summary file is restarted, i.e. has an origin file. If an origin file is found, the Origin Files dialog is displayed.</p>
 <p>Depending on what triggered the summary file import, the dialog shows slightly different information. If the summary file import was triggered by a grid file import, the dialog displays information about grid files in addition to the summary origin file(s). If the summary file was imported directly, information about grid files are not relevant and thus not displayed.</p>
 <p>The dialog contents are organized in groups:</p>

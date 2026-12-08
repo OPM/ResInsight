@@ -146,6 +146,18 @@ use input data either from existing grid cases or from data files on disk add a 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/opm-flow-integration/index.html">
@@ -196,8 +208,8 @@ use input data either from existing grid cases or from data files on disk add a 
 
 <h1 id="opm-flow-integration">OPM Flow Integration</h1>
 
-<p><a href="#R-image-6e9413d2442ac9aaeeb3d995591ab742" class="lightbox-link"><img alt="OPM Flow Integration overview" class="lazy lightbox figure-image" height="675" loading="lazy" src="/images/opm-flow-integration/overview.png" style="height: auto;" width="1024"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6e9413d2442ac9aaeeb3d995591ab742"><img alt="OPM Flow Integration overview" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/overview.png"></a></p>
+<p><a href="#R-image-4457231e1fd6b0f7a6814a5cd5aa6839" class="lightbox-link"><img alt="OPM Flow Integration overview" class="lazy lightbox figure-image" height="675" loading="lazy" src="/images/opm-flow-integration/overview.png" style="height: auto;" width="1024"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4457231e1fd6b0f7a6814a5cd5aa6839"><img alt="OPM Flow Integration overview" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/overview.png"></a></p>
 <p>ResInsight has support for close integration with the <a href="https://opm-project.org/?page_id=19" rel="external">OPM Flow simulator</a>. This section shows how you can set up and use OPM Flow with ResInsight.</p>
 <p>ResInsight handle OPM Flow simulation runs as &ldquo;Jobs&rdquo;, allowing you to:</p>
 <ul>

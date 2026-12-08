@@ -142,6 +142,18 @@ Create Temporary LGRs To create temporary LGR(s), first select one or more well 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/completionslgr/index.html">
@@ -205,13 +217,13 @@ Create Temporary LGRs To create temporary LGR(s), first select one or more well 
 
 <h1 id="completions-lgr">Completions LGR</h1>
 
-<p><a href="#R-image-ee72cb2c395318a351229ddecb640d3d" class="lightbox-link"><img class="lazy lightbox figure-image" height="629" loading="lazy" src="/images/3d-main-window/TemporaryLGR_CompletionType_12_combined.png" style="height: auto;" width="997"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ee72cb2c395318a351229ddecb640d3d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TemporaryLGR_CompletionType_12_combined.png"></a></p>
+<p><a href="#R-image-fdc514287742d38df7463e37f42cfc97" class="lightbox-link"><img class="lazy lightbox figure-image" height="629" loading="lazy" src="/images/3d-main-window/TemporaryLGR_CompletionType_12_combined.png" style="height: auto;" width="997"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fdc514287742d38df7463e37f42cfc97"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TemporaryLGR_CompletionType_12_combined.png"></a></p>
 <p>ResInsight supports creating and exporting LGRs (Local Grid Refinement) in main grid cells intersected by completions.</p>
 <h2 id="create-temporary-lgrs">Create Temporary LGRs<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To create temporary LGR(s), first select one or more well paths in the project tree, right click and select &lsquo;Create Temporary LGR&rsquo;. This command brings up the following dialog.</p>
-<p><a href="#R-image-20556e14c2fc7815ab0a99a931d027b1" class="lightbox-link"><img class="lazy lightbox figure-image" height="292" loading="lazy" src="/images/3d-main-window/TemporaryLgrDialog.png" style="height: auto;" width="415"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-20556e14c2fc7815ab0a99a931d027b1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TemporaryLgrDialog.png"></a></p>
+<p><a href="#R-image-667724b19f22b30770f945bf565a1e2b" class="lightbox-link"><img class="lazy lightbox figure-image" height="292" loading="lazy" src="/images/3d-main-window/TemporaryLgrDialog.png" style="height: auto;" width="415"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-667724b19f22b30770f945bf565a1e2b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TemporaryLgrDialog.png"></a></p>
 <p>The dialog contains several input fields</p>
 <ul>
 <li><strong>Source Case</strong> &ndash; The source case/grid</li>

@@ -146,6 +146,18 @@ Create New Ensemble RFT Plot When a summary ensemble has been imported, observed
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/ensemblerftplot/index.html">
@@ -215,8 +227,8 @@ Create New Ensemble RFT Plot When a summary ensemble has been imported, observed
 
 <h1 id="ensemble-rft-plot">Ensemble RFT Plot</h1>
 
-<p><a href="#R-image-8fe51d51f53551b88a7f6fc1d1dda0de" class="lightbox-link"><img class="lazy lightbox figure-image" height="1078" loading="lazy" src="/images/plot-window/EnsembleRftPlot.png" style="height: auto;" width="1199"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8fe51d51f53551b88a7f6fc1d1dda0de"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlot.png"></a></p>
+<p><a href="#R-image-12657d45fad952d2f7495ce82b6192af" class="lightbox-link"><img class="lazy lightbox figure-image" height="1078" loading="lazy" src="/images/plot-window/EnsembleRftPlot.png" style="height: auto;" width="1199"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-12657d45fad952d2f7495ce82b6192af"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlot.png"></a></p>
 <p>ResInsight allows the user to create a ensemble RFT plot similar to summary ensemble plots.
 The functionality also computes statistics, e.g. P10, P90, and mean.
 When possible, ResInsight avoids loading the grid when reading ensemble RFT data.</p>
@@ -225,12 +237,12 @@ When possible, ResInsight avoids loading the grid when reading ensemble RFT data
 <p>When a <a href="/plot-window/ensembleplotting/index.html#import">summary ensemble has been imported</a>,
 observed FMU data can be imported. See <a href="/import/observedfmurftdata/index.html">Observed FMU RFT Data</a>.</p>
 <p>To create ensemble RFT plot, right-click <strong>RFT Plots</strong> and select <strong>New RFT Plot</strong>.</p>
-<p><a href="#R-image-0ac8b6d9a95fdec84acd55431155d01f" class="lightbox-link"><img class="lazy lightbox figure-image" height="424" loading="lazy" src="/images/plot-window/EnsembleRftNewRftPlot.png" style="height: auto;" width="390"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0ac8b6d9a95fdec84acd55431155d01f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftNewRftPlot.png"></a></p>
+<p><a href="#R-image-8800efeab0d728092d7af71c74d47b2a" class="lightbox-link"><img class="lazy lightbox figure-image" height="424" loading="lazy" src="/images/plot-window/EnsembleRftNewRftPlot.png" style="height: auto;" width="390"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8800efeab0d728092d7af71c74d47b2a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftNewRftPlot.png"></a></p>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The property editor lets the user select which curves to display in the RFT plot.</p>
-<p><a href="#R-image-278ccea385de06eb70d5e07fdb08b82a" class="lightbox-link"><img class="lazy lightbox figure-image" height="453" loading="lazy" src="/images/plot-window/EnsembleRftPlotPropertyEditor.png" style="height: auto;" width="260"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-278ccea385de06eb70d5e07fdb08b82a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlotPropertyEditor.png"></a></p>
+<p><a href="#R-image-48fa7196f154caf6af05a759fbfd2a7c" class="lightbox-link"><img class="lazy lightbox figure-image" height="453" loading="lazy" src="/images/plot-window/EnsembleRftPlotPropertyEditor.png" style="height: auto;" width="260"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-48fa7196f154caf6af05a759fbfd2a7c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlotPropertyEditor.png"></a></p>
 <h3 id="well-name">Well Name<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Select the well to display in the plot. Wells postfixed by <em>&rsquo;(Well Path)&rsquo;</em> have an associated well trajectory loaded.</p>
 <h3 id="sources">Sources<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -267,8 +279,8 @@ Please see the <a href="/plot-window/welllogformations/index.html">full document
 <p>Visual properties of legend and axes is controlled in the same manner as for <a href="/plot-window/rftplot/index.html#legend-and-axis">RFT plots</a>.</p>
 <h3 id="color-by-ensemble-parameter">Color by Ensemble Parameter<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>One ensemble parameter is selected to control coloring. The ensemble parameter value for each case is used to pick a color in a color range. In this case a color legend appears.</p>
-<p><a href="#R-image-08b9830cc6d4814f8b51cc64da3c3f69" class="lightbox-link"><img class="lazy lightbox figure-image" height="649" loading="lazy" src="/images/plot-window/EnsembleRftPlotColors.png" style="height: auto;" width="948"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-08b9830cc6d4814f8b51cc64da3c3f69"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlotColors.png"></a></p>
+<p><a href="#R-image-c2a4b67e852b079216ef160e9b31714c" class="lightbox-link"><img class="lazy lightbox figure-image" height="649" loading="lazy" src="/images/plot-window/EnsembleRftPlotColors.png" style="height: auto;" width="948"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2a4b67e852b079216ef160e9b31714c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftPlotColors.png"></a></p>
 
   <footer class="footline">
   </footer>

@@ -146,6 +146,18 @@ Building a well path Right click Wells in the project tree Select Create Well Pa
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/createnewwellpaths/index.html">
@@ -213,8 +225,8 @@ Building a well path Right click Wells in the project tree Select Create Well Pa
 
 <h1 id="create-well-paths">Create Well Paths</h1>
 
-<p><a href="#R-image-f02ccfed9ae9a373d5fa898a4a7274d6" class="lightbox-link"><img class="lazy lightbox figure-image" height="497" loading="lazy" src="/images/3d-main-window/WellPathCreation.png" style="height: auto;" width="881"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f02ccfed9ae9a373d5fa898a4a7274d6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathCreation.png"></a></p>
+<p><a href="#R-image-2d880adb8e2c45a65fccdfa9ba0a19e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="497" loading="lazy" src="/images/3d-main-window/WellPathCreation.png" style="height: auto;" width="881"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2d880adb8e2c45a65fccdfa9ba0a19e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathCreation.png"></a></p>
 <p>ResInsight lets the user create new/custom well paths by clicking in the 3D view. A self created well path will behave the same way as an imported well path.</p>
 <p><a href="/wells-and-completions/createmultilateralwellpaths/index.html">Building a multilateral well path</a></p>
 <h3 id="building-a-well-path">Building a well path<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -224,10 +236,10 @@ Building a well path Right click Wells in the project tree Select Create Well Pa
 <li>Click in the 3D view on locations where the well path should pass (well path targets)</li>
 <li>When finished placing targets, click on &ldquo;Stop Picking Targets&rdquo; in the property editor</li>
 </ol>
-<p><a href="#R-image-5e3b70f9ba4739723367442a2d757970" class="lightbox-link"><img class="lazy lightbox figure-image" height="58" loading="lazy" src="/images/3d-main-window/WellTargetsTree.png" style="height: auto;" width="178"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5e3b70f9ba4739723367442a2d757970"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargetsTree.png"></a></p>
-<p><a href="#R-image-4aac6d9dc6f64ceb038508a81ebb30f5" class="lightbox-link"><img class="lazy lightbox figure-image" height="574" loading="lazy" src="/images/3d-main-window/WellTargetsPropertyEditor.png" style="height: auto;" width="618"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4aac6d9dc6f64ceb038508a81ebb30f5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargetsPropertyEditor.png"></a></p>
+<p><a href="#R-image-ae243172eb19b0a58afba95738a2439e" class="lightbox-link"><img class="lazy lightbox figure-image" height="58" loading="lazy" src="/images/3d-main-window/WellTargetsTree.png" style="height: auto;" width="178"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ae243172eb19b0a58afba95738a2439e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargetsTree.png"></a></p>
+<p><a href="#R-image-89bdb9b0702fbbe8f255e8c1c4c34cee" class="lightbox-link"><img class="lazy lightbox figure-image" height="574" loading="lazy" src="/images/3d-main-window/WellTargetsPropertyEditor.png" style="height: auto;" width="618"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-89bdb9b0702fbbe8f255e8c1c4c34cee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargetsPropertyEditor.png"></a></p>
 <p>Well targets property editor fields:</p>
 <ul>
 <li><strong>UTM Reference Point</strong> - Reference point. Defaults to the first target point clicked.</li>
@@ -250,8 +262,8 @@ Building a well path Right click Wells in the project tree Select Create Well Pa
 </ul>
 <p>The other columns defined by the &ldquo;Est&rdquo;-prefix displays the result of dog leg and direction values produced by the well path geometry estimation algorithm.</p>
 <p>A well path defined by well targets may be edited by either editing coordinates in the property editor or clicking and dragging targets in the 3D view.</p>
-<p><a href="#R-image-26e96fa836c8cd15c3a749b278927ef8" class="lightbox-link"><img class="lazy lightbox figure-image" height="483" loading="lazy" src="/images/3d-main-window/WellTargets.png" style="height: auto;" width="883"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-26e96fa836c8cd15c3a749b278927ef8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargets.png"></a></p>
+<p><a href="#R-image-b40be9274e0e1f29a76f0acc407eb75d" class="lightbox-link"><img class="lazy lightbox figure-image" height="483" loading="lazy" src="/images/3d-main-window/WellTargets.png" style="height: auto;" width="883"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b40be9274e0e1f29a76f0acc407eb75d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellTargets.png"></a></p>
 <h3 id="well-target-interaction-operations">Well Target Interaction Operations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When the well target handles are active in the 3D view, the following operations are possible when pressing left mouse button on well target handles:</p>
 <p>Clicking and dragging the blue part of a target, it can be moved along the Z axis only. Clicking and dragging the magenta part of a target, it can be moved horizontally in the XY-plane.</p>

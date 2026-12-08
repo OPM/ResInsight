@@ -142,6 +142,18 @@ Polygons Polygons are now available as project objects, and a can be displayed i
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2024_03/index.html">
@@ -208,8 +220,8 @@ Polygons Polygons are now available as project objects, and a can be displayed i
 <h2 id="grid-calculations">Grid Calculations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p><a href="/calculated-data/grid-property-calculations/gridpropertycalculator/index.html">Grid Property Calculations</a> perform better for multiple (large) grid models</p>
 <h2 id="polygons">Polygons<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-e99049328b8948fe6f60c23a7b7a7501" class="lightbox-link"><img class="lazy lightbox figure-image" height="552" loading="lazy" src="/images/3d-main-window/PolygonHeading.png" style="height: auto;" width="1307"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e99049328b8948fe6f60c23a7b7a7501"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonHeading.png"></a></p>
+<p><a href="#R-image-7428f08f61ad4b7ff28297fe873f1250" class="lightbox-link"><img class="lazy lightbox figure-image" height="552" loading="lazy" src="/images/3d-main-window/PolygonHeading.png" style="height: auto;" width="1307"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7428f08f61ad4b7ff28297fe873f1250"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonHeading.png"></a></p>
 <ul>
 <li><a href="/3d-main-window/polygons/index.html">Polygons</a> are now available as project objects, and a can be displayed in 3D views. A polygon can also be used to define an intersection and polygon cell filters. Polygons can be imported from a file, or created from a selection of cells in the 3D view. Polygons can be exported to file.</li>
 <li>A polygon cell filter can now be configured to use a polyline to define intersected cells in addition to a closed polygon.</li>
@@ -218,8 +230,8 @@ Polygons Polygons are now available as project objects, and a can be displayed i
 <ul>
 <li>When working with multiple large grid models, it is possible to run into low memory issues. The memory consumption of ResInsight can be monitored using the new <a href="/misc/memorymanagement/index.html">Memory Report Dialog</a> . This will display the consumed memory for all cases in the project.</li>
 </ul>
-<p><a href="#R-image-5a86a26e523faae379345538b4200133" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/misc/MemoryUsage.png" style="height: auto;" width="637"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5a86a26e523faae379345538b4200133"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/MemoryUsage.png"></a></p>
+<p><a href="#R-image-3851db9d3edceb2ed95ab00072db05c3" class="lightbox-link"><img class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/misc/MemoryUsage.png" style="height: auto;" width="637"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3851db9d3edceb2ed95ab00072db05c3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/MemoryUsage.png"></a></p>
 <ul>
 <li>Avoid allocation of formations data if no formations are present</li>
 <li>Added support for export of application <a href="/misc/preferences/index.html#importexport">log messages to file</a> in addition to the <strong>Messages Window</strong>.</li>

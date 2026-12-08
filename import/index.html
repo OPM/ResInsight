@@ -150,6 +150,18 @@ In addition, ResInsight supports import of property tables in ABQUS input file f
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/index.html">
@@ -200,8 +212,8 @@ In addition, ResInsight supports import of property tables in ABQUS input file f
 
 <h1 id="import">Import</h1>
 
-<p><a href="#R-image-4ceab3b1418f0fdf1cd4d7be87f1c673" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/import/GeoMechImport.png" style="height: auto;" width="869"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4ceab3b1418f0fdf1cd4d7be87f1c673"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechImport.png"></a></p>
+<p><a href="#R-image-6bd4afed2508940cd04b41432e1b83da" class="lightbox-link"><img class="lazy lightbox figure-image" height="228" loading="lazy" src="/images/import/GeoMechImport.png" style="height: auto;" width="869"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6bd4afed2508940cd04b41432e1b83da"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/GeoMechImport.png"></a></p>
 <p>ResInsight is able to import a wide span of reservoir simulation files, seismic data files, and ROFF grid models.</p>
 <p>For import of reservoir simulation data pertinent to summary vectors and well log data, see
 <a href="/plot-window/index.html">Plot Window</a>.</p>

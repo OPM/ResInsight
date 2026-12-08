@@ -142,6 +142,18 @@ Summary plots are displayed on screen by maximum four rows by four columns of pl
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summaryplots/index.html">
@@ -228,8 +240,8 @@ Summary plots are displayed on screen by maximum four rows by four columns of pl
 
 <h1 id="summary-plots">Summary Plots</h1>
 
-<p><a href="#R-image-ed6f137b8f3da791f84aeebd2a288af5" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ed6f137b8f3da791f84aeebd2a288af5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
+<p><a href="#R-image-bb93e0c97ef5fa94929bc4c5e74322f2" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bb93e0c97ef5fa94929bc4c5e74322f2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
 <p>Summary Plots are a display of curves based on
 <a href="/import/eclipsesummarydata/index.html">Eclipse Summary Data</a>
 which can be combined with
@@ -260,8 +272,8 @@ powerful text-based selection of vectors for summary plotting</li>
 </ul>
 <p>Creating a new summary plot of <em>WBHP</em> of <em>Well B-1H</em> and subsequent <em>Drag &amp; Drop</em> of WGOR and WGORH into the same subplot produces the following.
 ResInsight will automatically make new axes if necessary. If units are the same as for WGOR and WGORH, a new axis is unnecessary.</p>
-<p><a href="#R-image-0189a54ea22dfd57f12928cf409ba41a" class="lightbox-link"><img class="lazy lightbox figure-image" height="450" loading="lazy" src="/images/plot-window/SummaryPlots_WBHP_WGOR.png" style="height: auto;" width="1387"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0189a54ea22dfd57f12928cf409ba41a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlots_WBHP_WGOR.png"></a></p>
+<p><a href="#R-image-3ef80e5446f562fd4b5b30305b654a48" class="lightbox-link"><img class="lazy lightbox figure-image" height="450" loading="lazy" src="/images/plot-window/SummaryPlots_WBHP_WGOR.png" style="height: auto;" width="1387"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3ef80e5446f562fd4b5b30305b654a48"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlots_WBHP_WGOR.png"></a></p>
 <h3 id="using-plot-manager-to-create-summary-plots">Using Plot Manager to create Summary Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Having imported <a href="/import/eclipsesummarydata/index.html">Eclipse Summary Data</a>, the
 <a href="/plot-window/summaryplotmanager/index.html"><strong>Plot Manager</strong></a>
@@ -273,11 +285,11 @@ provides an alternative and powerful approach to create Summary Plots by text-ba
 <li>Use <em>Append Curves</em> to append curves for the selected vectors into all existing plots.</li>
 <li>Use <em>Append Plots for Wells</em> to create separate plots for the selected vectors.</li>
 </ul>
-<p><a href="#R-image-9a2dcbcc1ea44f1576fd011d0724be65" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/plot-window/SummaryPlotsAppendVectorsForWells.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9a2dcbcc1ea44f1576fd011d0724be65"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsAppendVectorsForWells.png"></a></p>
+<p><a href="#R-image-2af701684fee3cb820b11e9cc1454871" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/plot-window/SummaryPlotsAppendVectorsForWells.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2af701684fee3cb820b11e9cc1454871"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsAppendVectorsForWells.png"></a></p>
 <p>If a plot contains curves pertinent to a single data source, you may easily append corresponding plots for other entries of the type by right-clicking or <em>drag and drop</em>. In the examples above, the curves are pertinent to the single data source well B-1H. Thus you may easily append corresponding plots for other wells by right-clicking as shown below.</p>
-<p><a href="#R-image-dc9882bfacae200ce8c1dc4bda6bfd9c" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/plot-window/SummaryPlotsAppendPlotsForWells.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-dc9882bfacae200ce8c1dc4bda6bfd9c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsAppendPlotsForWells.png"></a></p>
+<p><a href="#R-image-84e2711949d5653c3a1e73271b6cc98d" class="lightbox-link"><img class="lazy lightbox figure-image" height="178" loading="lazy" src="/images/plot-window/SummaryPlotsAppendPlotsForWells.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-84e2711949d5653c3a1e73271b6cc98d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsAppendPlotsForWells.png"></a></p>
 <p>Alternatively, you may simply and efficiently <strong>drag and drop</strong> the selected wells into the plot area.
 In fact, you may drag the entire folder 
 
@@ -307,8 +319,8 @@ In fact, you may drag the entire folder
 <p>The data source of displayed curves is rapidly changed by <a href="/plot-window/summarysourcestepping/index.html">Summary Plot Source Stepping</a>.</p>
 <h3 id="visual-comparison-of-multiple-summary-curves">Visual comparison of multiple summary curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>ResInsight may ease comparison of multiple summary curves by selecting a plot in <strong>Plots</strong> and using the settings in <strong>Property Editor</strong> group <strong>Axes</strong>.</p>
-<p><a href="#R-image-6307f3bf96d33362cbdc27b5a11579ce" class="lightbox-link"><img class="lazy lightbox figure-image" height="122" loading="lazy" src="/images/plot-window/SummaryPlotPropertyEditorAxes.png" style="height: auto;" width="324"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6307f3bf96d33362cbdc27b5a11579ce"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotPropertyEditorAxes.png"></a></p>
+<p><a href="#R-image-a79df863ce5b898589234aebd76868c7" class="lightbox-link"><img class="lazy lightbox figure-image" height="122" loading="lazy" src="/images/plot-window/SummaryPlotPropertyEditorAxes.png" style="height: auto;" width="324"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a79df863ce5b898589234aebd76868c7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotPropertyEditorAxes.png"></a></p>
 <p>The different options are:</p>
 <ul>
 <li><em>Y Axis Range</em>: Defines the data source for Y Axis range to either individual, all subplots, all wells, all regions, or all realizations.</li>
@@ -353,8 +365,8 @@ Use toolbar button
 <h3 id="highlighting-a-curve-or-axis">Highlighting a curve or axis<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A summary curve is highlighted when left-clicked in a plot. This eases detailed investigation of a specific curve in plots comprising many curves.</p>
 <p>Another essential feature is to left-click an axis in a summary plot which will highlight the curves corresponding to the particular axis. As exemplified below, clicking the axis <em>Gas Production Total</em> highlights the <em>WGPT</em> curve and dims the other curves.</p>
-<p><a href="#R-image-d57da372bf8d54c86af481c2fcac6fe0" class="lightbox-link"><img class="lazy lightbox figure-image" height="516" loading="lazy" src="/images/plot-window/SummaryCurveHighlight.png" style="height: auto;" width="1251"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d57da372bf8d54c86af481c2fcac6fe0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCurveHighlight.png"></a></p>
+<p><a href="#R-image-cbdffc577b0c623bd3973fff8516ea0e" class="lightbox-link"><img class="lazy lightbox figure-image" height="516" loading="lazy" src="/images/plot-window/SummaryCurveHighlight.png" style="height: auto;" width="1251"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cbdffc577b0c623bd3973fff8516ea0e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCurveHighlight.png"></a></p>
 <p>Summary curves can also be activated and deactivated by clicking the check-boxes in <strong>Plots</strong> window. See also <strong>Plots</strong> right-click menu items, e.g. <em>On - Others Off</em> which is an effective way to deactivate all curves not selected.</p>
 <h3 id="duplicate-plot-copy-and-paste">Duplicate plot, Copy and Paste<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>An entire summary plot may be duplicated using the toolbar button
@@ -366,30 +378,30 @@ Use toolbar button
 <img src="https://resinsight.org/images/plot-window/ToolbarDuplicatePlot.png" style="display:inline; vertical-align:middle; margin:0">
  <strong>Duplicate Plot</strong>.</p>
 <p>Copy and Paste of a summary plot, subplot (see below) or curve is also possible using the <strong>Plots</strong> right-click menu and standard keyboard shortcuts (CTRL-C/CTRL-V). This enables pasting a subplot or curve to wherever desired in the the <strong>Plots</strong> tree.</p>
-<p><a href="#R-image-aee9ca97bc6d66546663e50abdbf2a04" class="lightbox-link"><img class="lazy lightbox figure-image" height="212" loading="lazy" src="/images/plot-window/SummarySubplotCopy.png" style="height: auto;" width="513"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-aee9ca97bc6d66546663e50abdbf2a04"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySubplotCopy.png"></a></p>
+<p><a href="#R-image-325f81791b03b952cb4d3947b8f6deed" class="lightbox-link"><img class="lazy lightbox figure-image" height="212" loading="lazy" src="/images/plot-window/SummarySubplotCopy.png" style="height: auto;" width="513"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-325f81791b03b952cb4d3947b8f6deed"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummarySubplotCopy.png"></a></p>
 <h3 id="filtering-of-subplots">Filtering of subplots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Filtering of subplots allows the user to disable/hide subplots containing data below a user defined threshold.
 To activate filtering of subplots, click a plot in <strong>Plots</strong> window, set the <em>Y-axis Threshold</em> in Property Editor, and click <em>Apply Filter</em>.</p>
-<p><a href="#R-image-c4ed876a9ee2ffb8cefdc097d6500eda" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/plot-window/SummaryPlotVisibilityFilter.png" style="height: auto;" width="331"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c4ed876a9ee2ffb8cefdc097d6500eda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotVisibilityFilter.png"></a></p>
+<p><a href="#R-image-fbb8582eb110b26821e73128a4d3f026" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/plot-window/SummaryPlotVisibilityFilter.png" style="height: auto;" width="331"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fbb8582eb110b26821e73128a4d3f026"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotVisibilityFilter.png"></a></p>
 <h3 id="splitting-a-plot-into-subplots">Splitting a plot into subplots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A plot with many curves can easily be split into multiple subplots.
 Right-click a composite plot in <strong>Plots</strong> and select <strong>Split Into Single Curve Plots</strong> to split  into subplots each comprising one curve.</p>
-<p><a href="#R-image-f55bef22cc8b786d1d26de00ff915a55" class="lightbox-link"><img class="lazy lightbox figure-image" height="290" loading="lazy" src="/images/plot-window/SummaryPlotSplitIntoSingleCurvePlots.png" style="height: auto;" width="996"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f55bef22cc8b786d1d26de00ff915a55"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotSplitIntoSingleCurvePlots.png"></a></p>
+<p><a href="#R-image-b80ca49f7c21d8f54ca0e086aecc3a03" class="lightbox-link"><img class="lazy lightbox figure-image" height="290" loading="lazy" src="/images/plot-window/SummaryPlotSplitIntoSingleCurvePlots.png" style="height: auto;" width="996"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b80ca49f7c21d8f54ca0e086aecc3a03"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotSplitIntoSingleCurvePlots.png"></a></p>
 <h3 id="common-legend-for-subplots">Common legend for subplots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Instead of one legend in each subplot, a single legend can be shown above the subplots. Select the summary plot in <strong>Plots</strong> and check <strong>Use Common Legend</strong> in the <strong>Legends</strong> group of the Property Editor. Identical legend entries from the subplots are merged into one entry.</p>
-<p><a href="#R-image-3fe6c7432d3bc4d91b09b8052a5b9eaf" class="lightbox-link"><img class="lazy lightbox figure-image" height="300" loading="lazy" src="/images/plot-window/SummaryPlotSharedLegend.png" style="height: auto;" width="765"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3fe6c7432d3bc4d91b09b8052a5b9eaf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotSharedLegend.png"></a></p>
+<p><a href="#R-image-5831b93a639ef3b32659ac339f6ebcee" class="lightbox-link"><img class="lazy lightbox figure-image" height="300" loading="lazy" src="/images/plot-window/SummaryPlotSharedLegend.png" style="height: auto;" width="765"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5831b93a639ef3b32659ac339f6ebcee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotSharedLegend.png"></a></p>
 <p>When the curve color is given by one summary dimension (case, vector, or object such as well, group or region) and the curve symbol by another, the legend is split in two:</p>
 <ul>
 <li><strong>Color legend</strong> &ndash; one entry per color, labeled with the value of the dimension that gives the color</li>
 <li><strong>Symbol legend</strong> &ndash; one entry per symbol, labeled with the value of the dimension that gives the symbol</li>
 </ul>
 <p>In the example below, the color identifies the well and the symbol identifies the case. The common legend is also included when the plot is exported.</p>
-<p><a href="#R-image-2d71d216c4fd3a534453897f5ec38f56" class="lightbox-link"><img class="lazy lightbox figure-image" height="814" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png" style="height: auto;" width="1140"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2d71d216c4fd3a534453897f5ec38f56"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png"></a></p>
+<p><a href="#R-image-98bf30b399ae9d6985fdb4c3e42e6aad" class="lightbox-link"><img class="lazy lightbox figure-image" height="814" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png" style="height: auto;" width="1140"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-98bf30b399ae9d6985fdb4c3e42e6aad"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png"></a></p>
 <h3 id="accessing-plot-data">Accessing Plot Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Right-clicking a plot in <strong>Plots</strong> window and selecting <strong>Show Plot Data</strong> will open a window containing the plot data as text columns.
 The window displays plot data by day, week, month, quarter, half year and year.</p>
@@ -407,15 +419,15 @@ The window displays plot data by day, week, month, quarter, half year and year.<
 <p>The text content of this window is easy to copy and paste into Excel or other tools for further processing. It is also possible to save the text data to a file by the right-click command <strong>Export to File</strong>.</p>
 <h2 id="editing-summary-plots">Editing Summary Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A color selection dialog can be opened by clicking on the color icon in the <strong>Project Tree</strong>.
-<a href="#R-image-e35378250f579340b3afa1804c856751" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e35378250f579340b3afa1804c856751"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
+<a href="#R-image-b2b9346a02f9b4cfa853cf0202d4632e" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b2b9346a02f9b4cfa853cf0202d4632e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
 <p>The settings of each plot are listed in the <strong>Plots</strong> window for overview and are controlled by its sub-items and the <strong>Property Editor</strong>.
-<a href="#R-image-44ae032902e94b2a01cb9e4c77eaf94e" class="lightbox-link"><img class="lazy lightbox figure-image" height="236" loading="lazy" src="/images/plot-window/SummaryCurveSelection.png" style="height: auto;" width="368"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-44ae032902e94b2a01cb9e4c77eaf94e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCurveSelection.png"></a></p>
+<a href="#R-image-2653bd92abf76a5e31c5d2b4740efa74" class="lightbox-link"><img class="lazy lightbox figure-image" height="236" loading="lazy" src="/images/plot-window/SummaryCurveSelection.png" style="height: auto;" width="368"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2653bd92abf76a5e31c5d2b4740efa74"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCurveSelection.png"></a></p>
 <h3 id="editing-a-summary-curve">Editing a Summary Curve<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>By selecting a specific summary curve in the <strong>Plots</strong> window, its properties are displayed by the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-0f56a09004e039cba199510cf6d41795" class="lightbox-link"><img class="lazy lightbox figure-image" height="687" loading="lazy" src="/images/plot-window/summary_curve_properties.png" style="height: auto;" width="398"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0f56a09004e039cba199510cf6d41795"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary_curve_properties.png"></a></p>
+<p><a href="#R-image-205288aa68cdaec48ac54f0d3617c8dc" class="lightbox-link"><img class="lazy lightbox figure-image" height="687" loading="lazy" src="/images/plot-window/summary_curve_properties.png" style="height: auto;" width="398"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-205288aa68cdaec48ac54f0d3617c8dc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary_curve_properties.png"></a></p>
 <p>The Property Editor organizes the available options into the following groups:</p>
 <ul>
 <li><strong>Summary Vector</strong> &ndash; Options to select case, vector to plot, resampling, axis specification, and error bars.</li>
@@ -428,17 +440,17 @@ The window displays plot data by day, week, month, quarter, half year and year.<
 <p>Other actions are available via right-click menu for selected curve. For instance, the Y-Axis for one or more curves can be switched for using the right-click command <b>Switch Plot Axis</b>.</p>
 <h3 id="default-time-axis-properties">Default Time Axis Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Time axis properties are displayed by clicking the <strong>Time Axis</strong> subitem of a summary plot in <strong>Plots</strong> window.</p>
-<p><a href="#R-image-bfa412bfa2fc172fb01b922fb06068c6" class="lightbox-link"><img class="lazy lightbox figure-image" height="435" loading="lazy" src="/images/plot-window/SummaryTimeAxisProperties.png" style="height: auto;" width="342"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bfa412bfa2fc172fb01b922fb06068c6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryTimeAxisProperties.png"></a></p>
+<p><a href="#R-image-36604ab37457e4467e964b6b1056a3f4" class="lightbox-link"><img class="lazy lightbox figure-image" height="435" loading="lazy" src="/images/plot-window/SummaryTimeAxisProperties.png" style="height: auto;" width="342"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-36604ab37457e4467e964b6b1056a3f4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryTimeAxisProperties.png"></a></p>
 <h3 id="custom-time-axis-properties">Custom Time Axis Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-ad7c4b61e1006a29bebcc8152418d63f" class="lightbox-link"><img class="lazy lightbox figure-image" height="735" loading="lazy" src="/images/plot-window/summary-custom-tick-marks.png" style="height: auto;" width="823"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad7c4b61e1006a29bebcc8152418d63f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-custom-tick-marks.png"></a></p>
+<p><a href="#R-image-66c2781af62af3b94686e05466b84cd9" class="lightbox-link"><img class="lazy lightbox figure-image" height="735" loading="lazy" src="/images/plot-window/summary-custom-tick-marks.png" style="height: auto;" width="823"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-66c2781af62af3b94686e05466b84cd9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-custom-tick-marks.png"></a></p>
 <p>The time labels are automatically defined based on the available date range. The tick marks can be controlled in details by setting <strong>Tickmark Type</strong> to <strong>Custom</strong>. Then a tickmark interval and tickmark interval step can be defined.</p>
 <p>In the screenshot above, the interval is set to three years, and the plot displays labesl with three years between each.</p>
 <h3 id="y-axis-properties">Y-axis Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Y-axis properties are displayed by clicking one of the left/right axis subitems of a summary plot in <strong>Plots</strong> window.</p>
-<p><a href="#R-image-9f7d02c37971410d27c833e949e4cbca" class="lightbox-link"><img class="lazy lightbox figure-image" height="443" loading="lazy" src="/images/plot-window/summary_plot_yaxis_properties.png" style="height: auto;" width="369"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9f7d02c37971410d27c833e949e4cbca"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary_plot_yaxis_properties.png"></a></p>
+<p><a href="#R-image-aa4761d1882131a51db72f3cecde50fb" class="lightbox-link"><img class="lazy lightbox figure-image" height="443" loading="lazy" src="/images/plot-window/summary_plot_yaxis_properties.png" style="height: auto;" width="369"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-aa4761d1882131a51db72f3cecde50fb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary_plot_yaxis_properties.png"></a></p>
 <p>The property groups are:</p>
 <ul>
 <li><strong>Title Text</strong>: Caters for automatic or user specification of title and inclusion of vector name, acronym, and units in plot.</li>

@@ -142,6 +142,18 @@ convenient export of snapshots of 3D views and plots, either by direct export or
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/index.html">
@@ -192,8 +204,8 @@ convenient export of snapshots of 3D views and plots, either by direct export or
 
 <h1 id="export">Export</h1>
 
-<p><a href="#R-image-42a1a6b08f379457c38bc18cc5f6a072" class="lightbox-link"><img class="lazy lightbox figure-image" height="214" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png" style="height: auto;" width="486"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-42a1a6b08f379457c38bc18cc5f6a072"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png"></a></p>
+<p><a href="#R-image-b304555d922162ad4d1eec043a604c53" class="lightbox-link"><img class="lazy lightbox figure-image" height="214" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png" style="height: auto;" width="486"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b304555d922162ad4d1eec043a604c53"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/ExportSectorModel_RightClick.png"></a></p>
 <p>ResInsight features the following capabilities for export of data to reporting or further analysis:</p>
 <ul>
 <li>convenient export of snapshots of 3D views and plots, either by direct export or automated modification of Eclipse 3D Views</li>

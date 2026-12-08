@@ -142,6 +142,18 @@ Cell Filter – Extracts subset(s) of grid cells Property Filter – Extracts ce
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/filters/index.html">
@@ -208,16 +220,16 @@ Cell Filter – Extracts subset(s) of grid cells Property Filter – Extracts ce
 
 <h1 id="filters">Filters</h1>
 
-<p><a href="#R-image-4474869654ec5887f79cbb862c9c3aa2" class="lightbox-link"><img class="lazy lightbox figure-image" height="504" loading="lazy" src="/images/3d-main-window/FiltersOverview.png" style="height: auto;" width="1210"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4474869654ec5887f79cbb862c9c3aa2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersOverview.png"></a></p>
+<p><a href="#R-image-9ad2c2677217782473b5b69f6104eedf" class="lightbox-link"><img class="lazy lightbox figure-image" height="504" loading="lazy" src="/images/3d-main-window/FiltersOverview.png" style="height: auto;" width="1210"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9ad2c2677217782473b5b69f6104eedf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersOverview.png"></a></p>
 <p>Filters are used to control the visibility of cells in the 3D view. Two types of filters exist:</p>
 <ul>
 <li><strong>Cell Filter</strong> &ndash; Extracts subset(s) of grid cells</li>
 <li><strong>Property Filter</strong> &ndash; Extracts cells with a property value matching a value range</li>
 </ul>
 <p>Both types are now collected in a single <strong>Filters</strong> folder in the <strong>Project Tree</strong>, located under each 3D view. All filters are created from the right-click menu of this folder.</p>
-<p><a href="#R-image-36a557bfa6c3acbdef7a842d5994265d" class="lightbox-link"><img class="lazy lightbox figure-image" height="376" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png" style="height: auto;" width="515"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-36a557bfa6c3acbdef7a842d5994265d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png"></a></p>
+<p><a href="#R-image-e7dea32653d5e22f2fe8e678e2fd5c61" class="lightbox-link"><img class="lazy lightbox figure-image" height="376" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png" style="height: auto;" width="515"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e7dea32653d5e22f2fe8e678e2fd5c61"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersFolderMenu.png"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">
@@ -231,8 +243,8 @@ Cell Filter – Extracts subset(s) of grid cells Property Filter – Extracts ce
 </details>
 <h2 id="filters-settings">Filters Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Filters can be turned on and off using their check-boxes in <strong>Project Tree</strong> and controlled by their corresponding <strong>Property Editor</strong>. The sequence of the filters can be rearranged by clicking the arrow icons of selected filter.</p>
-<p><a href="#R-image-35117286bcc55ac8db68c6f66f4bd74d" class="lightbox-link"><img class="lazy lightbox figure-image" height="106" loading="lazy" src="/images/3d-main-window/FiltersInTreeView.png" style="height: auto;" width="328"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-35117286bcc55ac8db68c6f66f4bd74d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersInTreeView.png"></a></p>
+<p><a href="#R-image-23195a0d947c8001864b506c7325466c" class="lightbox-link"><img class="lazy lightbox figure-image" height="106" loading="lazy" src="/images/3d-main-window/FiltersInTreeView.png" style="height: auto;" width="328"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-23195a0d947c8001864b506c7325466c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/FiltersInTreeView.png"></a></p>
 <p>Cell Filters and Property filters can either be set to <strong>Include</strong> or <strong>Exclude</strong> the matching cells.
 The <em>Include</em> setting marks the cells as visible while the <em>Exclude</em> setting is used to remove cells from visualization regardless of other filters.
 The icon in front of each filter show a + or - sign to indicate <em>Include</em> or <em>Exclude</em> 
@@ -246,8 +258,8 @@ The icon in front of each filter show a + or - sign to indicate <em>Include</em>
 <p><strong>Cell Filters</strong> enables the user to define a set of visible regions in the 3D view.
 Each <em>Include</em> cell filter will add cells to the visualization and the resulting 3D view will show the union of all the <em>Include</em> cell filters.</p>
 <p>The logical operation combining multiple <strong>Cell Filters</strong> is defined by <em>&ldquo;Combine Polygon and Range Filters Using Operation&rdquo;</em></p>
-<p><a href="#R-image-664b41e0b9baced7408ac534611307a6" class="lightbox-link"><img class="lazy lightbox figure-image" height="195" loading="lazy" src="/images/3d-main-window/cellfilters_combine.png" style="height: auto;" width="372"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-664b41e0b9baced7408ac534611307a6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cellfilters_combine.png"></a></p>
+<p><a href="#R-image-bfcb0d0e71cda264a6737cc8fbadda2e" class="lightbox-link"><img class="lazy lightbox figure-image" height="195" loading="lazy" src="/images/3d-main-window/cellfilters_combine.png" style="height: auto;" width="372"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bfcb0d0e71cda264a6737cc8fbadda2e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/cellfilters_combine.png"></a></p>
 <p>A new cell filter can be added by invoking the right-click menu for the <strong>Filters</strong> folder in <strong>Project Tree</strong> (see the menu above).</p>
 <p>The available cell filters are:</p>
 <ul>
@@ -265,8 +277,8 @@ Each <em>Include</em> cell filter will add cells to the visualization and the re
 </li>
 </ul>
 <p>The following exemplifies the use of a <strong>Polygon Filter</strong> and target points. Target points are defined and manipulated in 3D view as described in <a href="/3d-main-window/polygons/index.html">Polygons</a>. Vertically, the filter can be set to use the XY target positions or IJK-index of targeted cells. The actual filtering can be specified to whole cells inside polygon, cell center inside polygon, or any cell corner inside polygon.</p>
-<p><a href="#R-image-24c9a58b577a1406f0b4733fea05e46c" class="lightbox-link"><img class="lazy lightbox figure-image" height="421" loading="lazy" src="/images/3d-main-window/CellFilter_Polygon.png" style="height: auto;" width="983"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-24c9a58b577a1406f0b4733fea05e46c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellFilter_Polygon.png"></a></p>
+<p><a href="#R-image-3de2dac8545e19a3626e1a8b40954168" class="lightbox-link"><img class="lazy lightbox figure-image" height="421" loading="lazy" src="/images/3d-main-window/CellFilter_Polygon.png" style="height: auto;" width="983"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3de2dac8545e19a3626e1a8b40954168"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellFilter_Polygon.png"></a></p>
 
 <details open class="box cstyle notices note">
   <summary class="box-label" tabindex="-1">
@@ -278,8 +290,8 @@ Each <em>Include</em> cell filter will add cells to the visualization and the re
   </div>
 </details>
 <p>Below is a snapshot of the <strong>Property Editor</strong> for the <strong>Range Filter</strong> type of Cell Filter:</p>
-<p><a href="#R-image-e03e679d9c167339d9c8353f71fe622e" class="lightbox-link"><img class="lazy lightbox figure-image" height="278" loading="lazy" src="/images/3d-main-window/RangeFilterProperties.png" style="height: auto;" width="291"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e03e679d9c167339d9c8353f71fe622e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RangeFilterProperties.png"></a></p>
+<p><a href="#R-image-61ea6a1aa9e5768ecca2d807abf19f76" class="lightbox-link"><img class="lazy lightbox figure-image" height="278" loading="lazy" src="/images/3d-main-window/RangeFilterProperties.png" style="height: auto;" width="291"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-61ea6a1aa9e5768ecca2d807abf19f76"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/RangeFilterProperties.png"></a></p>
 <ul>
 <li><strong>Filter Type</strong> &ndash; The filter can either make the specified range visible ( <em>Include</em> ), or remove the range from the View ( <em>Exclude</em> ).</li>
 <li><strong>Grid</strong> &ndash;  This option selects which of the grids the range is addressing.</li>
@@ -308,8 +320,8 @@ The <strong>Width</strong> labels show the number of active cells from the start
   </div>
 </details>
 <p>Below is a snapshot of the <strong>Property Editor</strong> of the <strong>Property Filter</strong>.</p>
-<p><a href="#R-image-40ee2c21a6abce43e6f0e2e64d215513" class="lightbox-link"><img class="lazy lightbox figure-image" height="415" loading="lazy" src="/images/3d-main-window/PropertyFilterProperties.png" style="height: auto;" width="318"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-40ee2c21a6abce43e6f0e2e64d215513"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PropertyFilterProperties.png"></a></p>
+<p><a href="#R-image-ea779f483e32ffd29fdeca1754e14b7e" class="lightbox-link"><img class="lazy lightbox figure-image" height="415" loading="lazy" src="/images/3d-main-window/PropertyFilterProperties.png" style="height: auto;" width="318"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ea779f483e32ffd29fdeca1754e14b7e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PropertyFilterProperties.png"></a></p>
 <h3 id="property-value-range">Property Value Range<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The filter is based on a property value range (Min - Max). Cells in the range are either shown or hidden depending on the <strong>Filter Type</strong> (<em>Include</em>/<em>Exclude</em>). Exclude-filters removes the selected cells from the <strong>View</strong> even if some other filter includes them.</p>
 <h4 id="range-behavior-for-flow-diagnostic-results">Range Behavior for Flow Diagnostic Results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
@@ -317,8 +329,8 @@ The <strong>Width</strong> labels show the number of active cells from the start
 <p>We still need to keep the range somewhat fixed while moving from time step to time step, so in order to do so ResInsight tries to keep the intentions of your range settings, as the available range changes. If either the max or min value is set to the limit, ResInsight will keep that setting at the limit even when the limit changes. If you set a specific value for the max or the min, that setting will keep its value, even if it happens to end up outside the available range at a time step.</p>
 <h3 id="category-selection">Category Selection<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>If the property is representing integer values, well tracer names or <a href="/3d-main-window/formations/index.html"> formation names </a>, the property filter displays a list of available categories used to filter cells. The separate values can then be toggled on or off using the list in the Property Editor.</p>
-<p><a href="#R-image-fdf3752ab53d78435846ff2526962dfd" class="lightbox-link"><img class="lazy lightbox figure-image" height="405" loading="lazy" src="/images/3d-main-window/PropertyFilterWithCategories.png" style="height: auto;" width="318"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-fdf3752ab53d78435846ff2526962dfd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PropertyFilterWithCategories.png"></a></p>
+<p><a href="#R-image-5b4e394b07e1717d2af0cd0c726e0c31" class="lightbox-link"><img class="lazy lightbox figure-image" height="405" loading="lazy" src="/images/3d-main-window/PropertyFilterWithCategories.png" style="height: auto;" width="318"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5b4e394b07e1717d2af0cd0c726e0c31"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PropertyFilterWithCategories.png"></a></p>
 <p>If it is more convenient to filter the values using a value range, toggle the <strong>Category Selection</strong> option off.</p>
 
   <footer class="footline">

@@ -154,6 +154,18 @@ Summary Cross Plot Curves">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2023_10/index.html">
@@ -219,19 +231,19 @@ Summary Cross Plot Curves">
 <h1 id="whats-new-in-202310">What&#39;s New in 2023.10</h1>
 
 <h2 id="seismic-view">Seismic View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-767069753f11d14a5e827b7bdd8a6e38" class="lightbox-link"><img class="lazy lightbox figure-image" height="839" loading="lazy" src="/images/3d-main-window/SeismicView.png" style="height: auto;" width="1227"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-767069753f11d14a5e827b7bdd8a6e38"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicView.png"></a></p>
+<p><a href="#R-image-4329b2d31d300a0e6fd05e3acce5d6d4" class="lightbox-link"><img class="lazy lightbox figure-image" height="839" loading="lazy" src="/images/3d-main-window/SeismicView.png" style="height: auto;" width="1227"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4329b2d31d300a0e6fd05e3acce5d6d4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeismicView.png"></a></p>
 <p>When working with seismic data, it is no longer required to have a grid model open. Import a seismic cube and surfaces, add some well paths and interact with seismic data.</p>
 <p><a href="/3d-main-window/seismicview/index.html">Seismic View</a></p>
 <p><a href="/import/seismicdata/index.html">Seismic Data</a></p>
 <p><a href="/3d-main-window/seismicsections/index.html">Seismic Sections</a></p>
 <h2 id="summary-cross-plot-curves">Summary Cross Plot Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-67562175c4b7762f0d1380d6d22daadf" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png" style="height: auto;" width="868"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-67562175c4b7762f0d1380d6d22daadf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png"></a></p>
+<p><a href="#R-image-a621fd90f60e8d56ce596952d148faa2" class="lightbox-link"><img class="lazy lightbox figure-image" height="752" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png" style="height: auto;" width="868"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a621fd90f60e8d56ce596952d148faa2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryCrossPlot.png"></a></p>
 <p><a href="/plot-window/summarycrossplots/index.html">Summary Cross Plot</a> curves are now easily available as part of a summary plot. Cross plot of ensemble curves is now supported, and <a href="/plot-window/regressionanalysis/index.html">Regression Curves</a> can be created on both single cross plot curves and ensemble statistics curves.</p>
 <h2 id="regression-analysis-for-grid-cross-plots">Regression Analysis for Grid Cross Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-60a57775bc855e84cc12dc2e81e8960e" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png" style="height: auto;" width="1345"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-60a57775bc855e84cc12dc2e81e8960e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png"></a></p>
+<p><a href="#R-image-898aed49b7b26ca3655f7735984d81ef" class="lightbox-link"><img class="lazy lightbox figure-image" height="757" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png" style="height: auto;" width="1345"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-898aed49b7b26ca3655f7735984d81ef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/GridCrossPlot_RegressionCurve.png"></a></p>
 <p><a href="/plot-window/gridcrossplots/index.html">Grid Cross Plots</a> have now support for display of regression curves.</p>
 <h2 id="performance-improvements">Performance improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>

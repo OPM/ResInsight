@@ -146,6 +146,18 @@ Searching for data sources Atop the Data Sources window, there is a search field
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summaryplotdatasources/index.html">
@@ -212,19 +224,19 @@ Searching for data sources Atop the Data Sources window, there is a search field
 
 <h1 id="data-sources">Data Sources</h1>
 
-<p><a href="#R-image-34f1505702249bbd5c2a3245209f807d" class="lightbox-link"><img class="lazy lightbox figure-image" height="332" loading="lazy" src="/images/plot-window/DataSources.png" style="height: auto;" width="349"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-34f1505702249bbd5c2a3245209f807d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSources.png"></a></p>
+<p><a href="#R-image-1e0de01455a06dc3bd472ae56f272900" class="lightbox-link"><img class="lazy lightbox figure-image" height="332" loading="lazy" src="/images/plot-window/DataSources.png" style="height: auto;" width="349"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1e0de01455a06dc3bd472ae56f272900"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSources.png"></a></p>
 <p><strong>Data Sources</strong> provides an overview of all data sources for summary plots by category to provide search, selection, and essential functionality pertinent to summary cases.</p>
 <p>As seen above, <strong>Data Sources</strong> enables search and sourcing of data from case, field, regions, wells, groups, or ensemble.
 See <a href="/plot-window/summaryplots/index.html">Summary Plots</a> which illustrates use of <strong>Data Sources</strong> for effective search and selection of data for summary plots.</p>
 <h2 id="searching-for-data-sources">Searching for data sources<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Atop the <strong>Data Sources</strong> window, there is a search field for effective searches across all available data sources. As exemplified below, typing just a few letters initiates a search for vectors prefixed by <em>wbh</em> across all data groups listing all hits.</p>
-<p><a href="#R-image-6a42caa25c7ae8c366ad300311c7de34" class="lightbox-link"><img class="lazy lightbox figure-image" height="357" loading="lazy" src="/images/plot-window/DataSourcesSearching.png" style="height: auto;" width="325"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6a42caa25c7ae8c366ad300311c7de34"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSearching.png"></a></p>
+<p><a href="#R-image-9d8a16867f199a260fdfb95d3415c6ef" class="lightbox-link"><img class="lazy lightbox figure-image" height="357" loading="lazy" src="/images/plot-window/DataSourcesSearching.png" style="height: auto;" width="325"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9d8a16867f199a260fdfb95d3415c6ef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSearching.png"></a></p>
 <h2 id="summary-cases-functionality">Summary Cases functionality<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Right-clicking the <strong>Summary Cases</strong> entry in <strong>Data Sources</strong> displays the functionality pertinent to summary cases.</p>
-<p><a href="#R-image-6381387041f0d242f5835d0bfa90db23" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/plot-window/DataSourcesSummaryCase.png" style="height: auto;" width="464"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6381387041f0d242f5835d0bfa90db23"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSummaryCase.png"></a></p>
+<p><a href="#R-image-ed235127272569b01eb8403988098626" class="lightbox-link"><img class="lazy lightbox figure-image" height="338" loading="lazy" src="/images/plot-window/DataSourcesSummaryCase.png" style="height: auto;" width="464"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ed235127272569b01eb8403988098626"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSummaryCase.png"></a></p>
 <h3 id="delta-summary-case-and-delta-ensemble">Delta Summary Case and Delta Ensemble<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A <strong>Delta Summary Case</strong> or <strong>Delta Ensemble</strong> can be created as either the sum or difference between two existing summary cases or ensembles, respectively.</p>
 <p>To create a delta summary case, for instance, right click and select <strong>New Delta Summary Case</strong>.
@@ -233,15 +245,15 @@ In addition, it is possible to specify a specific time step to be used in delta 
 As exemplified below, the delta computation between two cases for a given parameter, e.g. <em>WBHP</em>, will be:
 $$WBHP_{delta}(t) = WBHP_{case1}(@02.01.2000) - WBHP_{case2}(t)$$
 An existing delta summary case may be input to a new delta summary case.</p>
-<p><a href="#R-image-c89187a4140504a3fed9920d10711a70" class="lightbox-link"><img class="lazy lightbox figure-image" height="291" loading="lazy" src="/images/plot-window/DeltaSummaryCasePropertyEditor.png" style="height: auto;" width="382"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c89187a4140504a3fed9920d10711a70"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeltaSummaryCasePropertyEditor.png"></a></p>
+<p><a href="#R-image-2afa13807211ddb8d1c06fe7659dd572" class="lightbox-link"><img class="lazy lightbox figure-image" height="291" loading="lazy" src="/images/plot-window/DeltaSummaryCasePropertyEditor.png" style="height: auto;" width="382"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2afa13807211ddb8d1c06fe7659dd572"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeltaSummaryCasePropertyEditor.png"></a></p>
 <h3 id="curve-calculator">Curve calculator<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <a href="/calculated-data/curvecalculator/index.html">Curve Calculator</a>
 is a tool to perform vector calculations on a set of curves. The created curves can be stored for later use.</p>
 <h2 id="summary-case-functionality">Summary Case functionality<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Right-clicking a specific <em>Summary Case</em> in <strong>Data Sources</strong> displays the functionality pertinent to a single summary case.</p>
-<p><a href="#R-image-865b54be4ac2c63c310717e5ad6fdc81" class="lightbox-link"><img class="lazy lightbox figure-image" height="493" loading="lazy" src="/images/plot-window/DataSourcesSummaryCaseSingle.png" style="height: auto;" width="500"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-865b54be4ac2c63c310717e5ad6fdc81"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSummaryCaseSingle.png"></a></p>
+<p><a href="#R-image-5523c224d7301fc819e8f0f746056cde" class="lightbox-link"><img class="lazy lightbox figure-image" height="493" loading="lazy" src="/images/plot-window/DataSourcesSummaryCaseSingle.png" style="height: auto;" width="500"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5523c224d7301fc819e8f0f746056cde"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DataSourcesSummaryCaseSingle.png"></a></p>
 <p>The highlighted menu item, right-clicking a summary case in <strong>Data Sources</strong> and select <em>Replace</em> will redisplay all configured plots with data from another case.</p>
 <p>Please also note the menu options to create summary plot from <a href="/plot-window/summaryplottemplate/index.html">Template</a> which is a powerful and effective way to create summary plots with a specific appearance and content. When invoking a well-specific template on Summary Case level as shown above, the convention is that ResInsight selects the first well listed under 
 

@@ -142,6 +142,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/eclipsecases/index.html">
@@ -262,8 +274,8 @@ See <a href="/misc/preferences/index.html#grid">Preferences: Behavior When Loadi
 
 <img src="https://resinsight.org/images/getting-started/Case24x24.png" style="display:inline; vertical-align:middle; margin:0">
  Import Grid Model (Time Step Filtered)</strong> and select an <em><code>*.EGRID</code></em> or <em><code>*.GRID</code></em> simulation file for import. A dialog will appear.</p>
-<p><a href="#R-image-38521a73935adda7cf6dcd230b278eca" class="lightbox-link"><img class="lazy lightbox figure-image" height="431" loading="lazy" src="/images/getting-started/timeStepFilter.png" style="height: auto;" width="388"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-38521a73935adda7cf6dcd230b278eca"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/timeStepFilter.png"></a></p>
+<p><a href="#R-image-9528aa74ee626380bdfb4c79a440c160" class="lightbox-link"><img class="lazy lightbox figure-image" height="431" loading="lazy" src="/images/getting-started/timeStepFilter.png" style="height: auto;" width="388"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9528aa74ee626380bdfb4c79a440c160"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/timeStepFilter.png"></a></p>
 <p>Filtering can be done by adjusting the following parameters:</p>
 <ul>
 <li>First and last time step</li>
@@ -272,8 +284,8 @@ See <a href="/misc/preferences/index.html#grid">Preferences: Behavior When Loadi
 <p>First and last time step to include in the import can be chosen in their respective drop down list. All time steps found in the file are included in both lists.</p>
 <p><strong>Filter Type</strong> is set to <em>All</em> by default. This means that all time steps between the first and last chosen time step will be imported. The alternative to <em>All</em> is to skip time steps in a number of <em>Days</em>, <em>Weeks</em>, <em>Months</em>, <em>Quarters</em> or <em>Years</em>. The skipping interval is set in the text field below. After editing the <strong>Interval</strong> field, press <em>tab</em> to update the <strong>Filtered Time Steps</strong> preview, or click anywhere in the dialog. Click <em>Ok</em> to import when the filter is ready.</p>
 <p>Filtering can also be done after import, in a case&rsquo;s <strong>Property Window</strong>.</p>
-<p><a href="#R-image-ec3296ff423d56ef53cb22f3571409cc" class="lightbox-link"><img class="lazy lightbox figure-image" height="439" loading="lazy" src="/images/getting-started/timeStepFilterPropEditor.png" style="height: auto;" width="335"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ec3296ff423d56ef53cb22f3571409cc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/timeStepFilterPropEditor.png"></a></p>
+<p><a href="#R-image-1c4fdfe8ad533eac64d296108c2fb64b" class="lightbox-link"><img class="lazy lightbox figure-image" height="439" loading="lazy" src="/images/getting-started/timeStepFilterPropEditor.png" style="height: auto;" width="335"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1c4fdfe8ad533eac64d296108c2fb64b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/timeStepFilterPropEditor.png"></a></p>
 <p>After clicking <em>Reload Case</em>, the time steps in the toolbar will be updated.</p>
 <h2 id="appending-additional-properties-to-a-binary-case">Appending additional properties to a binary case<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>If a binary or text reservoir simulation case is loaded, additional properties can be appended to this binary case. Make sure that the number of values in the GRDECL file matches the total number of cells in the binary case.</p>
@@ -281,8 +293,8 @@ See <a href="/misc/preferences/index.html#grid">Preferences: Behavior When Loadi
 <p>For export of currently selected cell result values to text file, see <a href="/export/eclipseproperties/index.html">Export: Eclipse Properties</a></p>
 <h2 id="handling-missing-or-wrong-mapaxes">Handling Missing or Wrong MAPAXES<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The X and Y grid data can be negated in order to make the Grid model appear correctly in ResInsight. This functionality is accessible in the <strong>Property Editor</strong> for all Eclipse Case types as the toggle buttons <strong>Flip X Axis</strong> and <strong>Flip Y Axis</strong> as shown in the example below.</p>
-<p><a href="#R-image-b8acd8e3725518cbe174150d08dd2f59" class="lightbox-link"><img class="lazy lightbox figure-image" height="410" loading="lazy" src="/images/getting-started/CaseProperties.png" style="height: auto;" width="304"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b8acd8e3725518cbe174150d08dd2f59"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/CaseProperties.png"></a></p>
+<p><a href="#R-image-c7e2189815653b789c4efe1fff31e31b" class="lightbox-link"><img class="lazy lightbox figure-image" height="410" loading="lazy" src="/images/getting-started/CaseProperties.png" style="height: auto;" width="304"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c7e2189815653b789c4efe1fff31e31b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/CaseProperties.png"></a></p>
 
   <footer class="footline">
   </footer>

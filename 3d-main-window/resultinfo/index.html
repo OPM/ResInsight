@@ -142,6 +142,18 @@ If you want to show additional properties, activate and select additional proper
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/resultinfo/index.html">
@@ -205,11 +217,11 @@ If you want to show additional properties, activate and select additional proper
 
 <h1 id="result-info">Result Info</h1>
 
-<p><a href="#R-image-100817241eb9bbe84abfcd07042eec33" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="691" loading="lazy" src="/images/3d-main-window/result-info.png" style="height: auto;" width="830"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-100817241eb9bbe84abfcd07042eec33"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/result-info.png"></a></p>
+<p><a href="#R-image-16c6be72ae49e0c8ac133384adbe2d21" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="691" loading="lazy" src="/images/3d-main-window/result-info.png" style="height: auto;" width="830"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-16c6be72ae49e0c8ac133384adbe2d21"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/result-info.png"></a></p>
 <p>The result info window displays text information based on selected geometry in the 3D view. This is information related to IJK cell values, the value of the currently selected result property, and the intersection point for the last mouse click in the 3D view.</p>
-<p><a href="#R-image-015d8f9162f596aab86ad4abdc42f944" class="lightbox-link"><img alt="Multiple Result Info" class="lazy lightbox figure-image" height="477" loading="lazy" src="/images/3d-main-window/multiple-result-info.png" style="height: auto;" width="592"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-015d8f9162f596aab86ad4abdc42f944"><img alt="Multiple Result Info" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/multiple-result-info.png"></a>
+<p><a href="#R-image-adaf37a3780c37ea432ad87c52ce69ea" class="lightbox-link"><img alt="Multiple Result Info" class="lazy lightbox figure-image" height="477" loading="lazy" src="/images/3d-main-window/multiple-result-info.png" style="height: auto;" width="592"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-adaf37a3780c37ea432ad87c52ce69ea"><img alt="Multiple Result Info" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/multiple-result-info.png"></a>
 If you want to show additional properties, activate and select additional properties from <strong>Multiple Result Info</strong> in the <strong>Project Tree</strong>. Additional values are displayed in addition to currently selected property.</p>
 <h3 id="coordinates">Coordinates<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Select Multiple Result Info in the Project Tree. Coordinates for the selected cell can be displayed by ticking &ldquo;Show Center Coordinates&rdquo; and &ldquo;Show Corner Coordinates&rdquo;</p>

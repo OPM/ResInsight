@@ -146,6 +146,18 @@ Overview Radial grids use a cylindrical coordinate system (r, θ, z) instead of 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/radialgrid/index.html">
@@ -211,8 +223,8 @@ Overview Radial grids use a cylindrical coordinate system (r, θ, z) instead of 
 <h1 id="radial-grid"> Radial Grid</h1>
 
 <p>ResInsight supports radial grids, enabling visualization and analysis of reservoir models that use radial coordinate systems. This is particularly useful for well-centric models and near-wellbore analysis.</p>
-<p><a href="#R-image-f2e8677c9e0dceac1933ea4ec2c0bcd6" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/import/radial-grid-overview.png" style="height: auto;" width="929"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f2e8677c9e0dceac1933ea4ec2c0bcd6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/radial-grid-overview.png"></a>
+<p><a href="#R-image-a991d0f7ee09feb7762dd53edcb15992" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/import/radial-grid-overview.png" style="height: auto;" width="929"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a991d0f7ee09feb7762dd53edcb15992"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/radial-grid-overview.png"></a>
 <em>Example of a radial grid model displayed in ResInsight showing pressure distribution around a well</em></p>
 <h2 id="overview">Overview<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Radial grids use a cylindrical coordinate system (r, θ, z) instead of the traditional Cartesian (x, y, z) system. This allows for more accurate representation of phenomena around wells and other cylindrical geometries.</p>

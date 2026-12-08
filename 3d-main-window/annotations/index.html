@@ -142,6 +142,18 @@ Text annotations Reach circle annotations Polyline annotations User defined poly
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/annotations/index.html">
@@ -221,16 +233,16 @@ Text annotations Reach circle annotations Polyline annotations User defined poly
 </ul>
 </li>
 </ul>
-<p><a href="#R-image-debb31f7ca49eedf50f8a2f0e03c6bd7" class="lightbox-link"><img class="lazy lightbox figure-image" height="298" loading="lazy" src="/images/3d-main-window/Annotations.png" style="height: auto;" width="670"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-debb31f7ca49eedf50f8a2f0e03c6bd7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Annotations.png"></a></p>
+<p><a href="#R-image-ed9eac3fbe930fe3d0803df21df821c4" class="lightbox-link"><img class="lazy lightbox figure-image" height="298" loading="lazy" src="/images/3d-main-window/Annotations.png" style="height: auto;" width="670"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ed9eac3fbe930fe3d0803df21df821c4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Annotations.png"></a></p>
 <h2 id="global-scope-vs-local-scope-annotations">Global scope vs local scope annotations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Global annotations may be displayed in all views and are located in the <strong>Annotations</strong> project tree node right below <strong>Grid Models</strong> (Global annotations sub tree). Local annotations are associated with a specific view and are located in the <strong>Annotations</strong> project tree node below the view node (Local annotations sub tree). All annotation types except text annotations are global only. Text annotation may be either global or local.</p>
 <p>All global annotations also have a representation in the local <strong>Annotation</strong> tree node in order to toggle visibility per view. Those annotations are located in tree nodes starting with <strong>Global</strong>.</p>
-<p><a href="#R-image-d0b0ae1ab94cd454dfda7ce3d11755d3" class="lightbox-link"><img class="lazy lightbox figure-image" height="280" loading="lazy" src="/images/3d-main-window/LocalAnnotationsTree.png" style="height: auto;" width="327"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d0b0ae1ab94cd454dfda7ce3d11755d3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LocalAnnotationsTree.png"></a><br/>
+<p><a href="#R-image-42098d02cb9f3df1b5d1b0928850ed1a" class="lightbox-link"><img class="lazy lightbox figure-image" height="280" loading="lazy" src="/images/3d-main-window/LocalAnnotationsTree.png" style="height: auto;" width="327"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-42098d02cb9f3df1b5d1b0928850ed1a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LocalAnnotationsTree.png"></a><br/>
 Local annotations sub tree</p>
-<p><a href="#R-image-01bc32961a9af52911e8931210476387" class="lightbox-link"><img class="lazy lightbox figure-image" height="175" loading="lazy" src="/images/3d-main-window/GlobalAnnotationsTree.png" style="height: auto;" width="266"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-01bc32961a9af52911e8931210476387"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GlobalAnnotationsTree.png"></a><br/>
+<p><a href="#R-image-34e4c4377d1786059f505695298a2fdd" class="lightbox-link"><img class="lazy lightbox figure-image" height="175" loading="lazy" src="/images/3d-main-window/GlobalAnnotationsTree.png" style="height: auto;" width="266"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-34e4c4377d1786059f505695298a2fdd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GlobalAnnotationsTree.png"></a><br/>
 Global annotations sub tree</p>
 <h2 id="text-annotations">Text Annotations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>There are two ways of creating a new text annotation.</p>
@@ -238,8 +250,8 @@ Global annotations sub tree</p>
 <li>Right click <strong>Annotations</strong> or <strong>Text Annotations</strong> tree node in either the global annotatyion sub tree or the local annotations sub tree. The scope of the annotation depends on which node was clicked. When text annotations are created this way, all text annotation fields must be entered manunally in the property editor.</li>
 <li>Right click on an object in the view and select <strong>Create Text Annotation</strong>. ResInsight will then create a text annotation at the clicked point. In this case, only th text must be entered manually in the property editor. When creating a text annotation this way, it will become a local annotation by default.</li>
 </ul>
-<p><a href="#R-image-f844685f7dee5d8936fbe3a33673d69c" class="lightbox-link"><img class="lazy lightbox figure-image" height="332" loading="lazy" src="/images/3d-main-window/TextAnnotationPropertyEditor.png" style="height: auto;" width="340"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f844685f7dee5d8936fbe3a33673d69c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TextAnnotationPropertyEditor.png"></a></p>
+<p><a href="#R-image-1995280f82e78e547cb69128409ed2a6" class="lightbox-link"><img class="lazy lightbox figure-image" height="332" loading="lazy" src="/images/3d-main-window/TextAnnotationPropertyEditor.png" style="height: auto;" width="340"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1995280f82e78e547cb69128409ed2a6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TextAnnotationPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Anchor Point</strong> - The interesting point in the view</li>
 <li><strong>Label Point</strong> - The point where the text label is placed</li>
@@ -249,8 +261,8 @@ Global annotations sub tree</p>
 <p>When a text annotation tree node is selected, target markers in each end of the anchor line are displayed. The targets can be clicked and dragged. Clicking the blue part lets the user drag the target vertically (along Z axis). Clicking the magenta part lets the user drag the target in the XY plane.</p>
 <h2 id="reach-circle-annotations">Reach Circle Annotations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To create a reach circle annotation, right click <strong>Annotations</strong> or <strong>Reach Circle Annotations</strong> tree node in the global annotations sub tree. Then enter values in the property editor.</p>
-<p><a href="#R-image-8603738aacfc8e5f90624117b63d5057" class="lightbox-link"><img class="lazy lightbox figure-image" height="197" loading="lazy" src="/images/3d-main-window/CircleAnnotationPropertyEditor.png" style="height: auto;" width="339"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8603738aacfc8e5f90624117b63d5057"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CircleAnnotationPropertyEditor.png"></a></p>
+<p><a href="#R-image-0bbf28ea402d292d8a962ea8c5e4ad3b" class="lightbox-link"><img class="lazy lightbox figure-image" height="197" loading="lazy" src="/images/3d-main-window/CircleAnnotationPropertyEditor.png" style="height: auto;" width="339"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0bbf28ea402d292d8a962ea8c5e4ad3b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CircleAnnotationPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Name</strong> - Name of the circle annotation</li>
 <li><strong>Center Point</strong> - Center point of the circle. Format &lsquo;x-pos y-pos depth&rsquo;</li>
@@ -259,8 +271,8 @@ Global annotations sub tree</p>
 </ul>
 <h2 id="user-defined-polyline-annotations">User Defined Polyline Annotations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To create a user defined polyline annotation, right click <strong>Annotations</strong> or <strong>User Defined Polyline Annotations</strong> tree node in the global annotations sub tree. The property editor for the newly created annotation is displayed and is in picking points mode. The user may now click on objects in the view to create polyline points. When finished, click <strong>Stop Picking Points</strong> in the property editor.</p>
-<p><a href="#R-image-ee8e41b5cdca1ab77f4e8e5779a30766" class="lightbox-link"><img class="lazy lightbox figure-image" height="333" loading="lazy" src="/images/3d-main-window/UserDefinedPolylineAnnotationPropertyEditor.png" style="height: auto;" width="260"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ee8e41b5cdca1ab77f4e8e5779a30766"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/UserDefinedPolylineAnnotationPropertyEditor.png"></a></p>
+<p><a href="#R-image-c25da3198b8ee23727beb64a657dcdf2" class="lightbox-link"><img class="lazy lightbox figure-image" height="333" loading="lazy" src="/images/3d-main-window/UserDefinedPolylineAnnotationPropertyEditor.png" style="height: auto;" width="260"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c25da3198b8ee23727beb64a657dcdf2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/UserDefinedPolylineAnnotationPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Targets</strong> - Polyline points. Can be edited in the table or interactively in the view</li>
 <li><strong>Start Picking Points / Stop Picking Points</strong> - Button to start / stop picking mode</li>
@@ -269,8 +281,8 @@ Global annotations sub tree</p>
 <p>When a user defined polyline annotation tree node is selected, the polyline target markers become visible. Those can be dragged around as described above.</p>
 <h2 id="polyline-imported-from-file">Polyline Imported From File<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To import a polyline annotation from file, right click <strong>Annotations</strong> or <strong>Polylines From File</strong> tree node in the global annotations sub tree. Then select the file to import and click OK. Imported polyline annotations are not editable.</p>
-<p><a href="#R-image-58f7a8fc31a5e217a3528e14ee5163b0" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/3d-main-window/PolylineFromFileAnnotationPropertyEditor.png" style="height: auto;" width="260"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-58f7a8fc31a5e217a3528e14ee5163b0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolylineFromFileAnnotationPropertyEditor.png"></a></p>
+<p><a href="#R-image-7186a9de26af712ec7b28d4f096ecdd7" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/3d-main-window/PolylineFromFileAnnotationPropertyEditor.png" style="height: auto;" width="260"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7186a9de26af712ec7b28d4f096ecdd7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolylineFromFileAnnotationPropertyEditor.png"></a></p>
 <ul>
 <li><strong>File</strong> - Name of the imported file</li>
 <li><strong>Line Appearance</strong> - Set line color and line thickness</li>

@@ -150,6 +150,18 @@ Ceetron Solutions AS - Digitalization and visualization for engineers">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/support/index.html">
@@ -217,8 +229,8 @@ Ceetron Solutions AS - Digitalization and visualization for engineers">
 <p>Phone : +47 73 60 43 00 <br>
 e-mail : <a href="mailto:info@ceetronsolutions.com" rel="external">info@ceetronsolutions.com</a></p>
 <p>Bug reports and general feature requests can be filed directly on <a href="https://github.com/OPM/ResInsight/issues?state=open" rel="external">GitHub</a></p>
-<p><a href="http://www.ceetronsolutions.com"><a href="#R-image-9fc90a38725fa1348797d0fc88c4ef10" class="lightbox-link"><img class="lazy lightbox figure-image" height="753" loading="lazy" src="/images/CeetronSolutionWebPage.png" style="height: auto;" width="1511"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9fc90a38725fa1348797d0fc88c4ef10"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/CeetronSolutionWebPage.png"></a></a></p>
+<p><a href="http://www.ceetronsolutions.com"><a href="#R-image-235ecea1270abb38b24d0c102684cada" class="lightbox-link"><img class="lazy lightbox figure-image" height="753" loading="lazy" src="/images/CeetronSolutionWebPage.png" style="height: auto;" width="1511"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-235ecea1270abb38b24d0c102684cada"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/CeetronSolutionWebPage.png"></a></a></p>
 <h3 id="ceetron-solutions-as---digitalization-and-visualization-for-engineers"><a href="http://www.ceetronsolutions.com" rel="external">Ceetron Solutions AS - Digitalization and visualization for engineers</a><span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p><a href="http://www.ceetronsolutions.com"></a></p>
 

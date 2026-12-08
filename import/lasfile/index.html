@@ -146,6 +146,18 @@ ResInsight will look for the the well name in the imported LAS-files among the e
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/lasfile/index.html">
@@ -211,20 +223,20 @@ ResInsight will look for the the well name in the imported LAS-files among the e
 
 <h1 id="log-ascii-standard-file">Log ASCII Standard File</h1>
 
-<p><a href="#R-image-bbf29856bcb4e4385a24c69ae939aff2" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png" style="height: auto;" width="658"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bbf29856bcb4e4385a24c69ae939aff2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png"></a></p>
+<p><a href="#R-image-3618959c8cd90edb3703871b792e11e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="509" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png" style="height: auto;" width="658"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3618959c8cd90edb3703871b792e11e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3dWellLogCurves.png"></a></p>
 <p>Log ASCII Standard (LAS) is a standard file format common in the oil-and-gas industry to store well log information.</p>
 <h2 id="importing-a-las-file">Importing a LAS file<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Log ASCII Standard (LAS) files can be imported using the command: <strong>File-&gt;Import-&gt; Well Data-&gt;Import Well Logs from File</strong>.</p>
 <p>ResInsight will look for the the well name in the imported LAS-files among the existing <strong>Well Paths</strong>.
 If a match is found, the LAS-file is placed as a child of that well path. If not, a new empty well path entry is created with the imported LAS-file under it. A well path may have more than one LAS-files as children.</p>
-<p><a href="#R-image-5e6a77bdbe3e0dda715c93d20fa8bd95" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/LasFilesInTree.png" style="height: auto;" width="223"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5e6a77bdbe3e0dda715c93d20fa8bd95"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LasFilesInTree.png"></a></p>
+<p><a href="#R-image-99ffe5cfe41863a92ed42bae76e99849" class="lightbox-link"><img class="lazy lightbox figure-image" height="144" loading="lazy" src="/images/3d-main-window/LasFilesInTree.png" style="height: auto;" width="223"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-99ffe5cfe41863a92ed42bae76e99849"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LasFilesInTree.png"></a></p>
 <p>If the LAS-file does not contain a well name, the file name is used instead.</p>
 <h3 id="moving-a-las-file">Moving a LAS file<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>If ResInsight&rsquo;s automatic well matching fails and a LAS-file is matched with the wrong well path, it is possible to move the LAS-file to the correct well path. Select the LAS-file right-click menu click <strong>Move LAS File to Well Path</strong> and select destination well path.</p>
-<p><a href="#R-image-1338008a9c5f7d83ba9df1aef37c61b1" class="lightbox-link"><img class="lazy lightbox figure-image" height="242" loading="lazy" src="/images/3d-main-window/MoveLasFileMenu.png" style="height: auto;" width="327"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1338008a9c5f7d83ba9df1aef37c61b1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MoveLasFileMenu.png"></a></p>
+<p><a href="#R-image-8f017a21d3bcbd99639851f259f7657c" class="lightbox-link"><img class="lazy lightbox figure-image" height="242" loading="lazy" src="/images/3d-main-window/MoveLasFileMenu.png" style="height: auto;" width="327"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8f017a21d3bcbd99639851f259f7657c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MoveLasFileMenu.png"></a></p>
 <h3 id="look-for-an-existing-well-path">Look for an Existing Well Path<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Well names may vary slightly among different files from the same well. When importing a well log file, ResInsight have to look for an existing well path item to ensure that the well log data and well path are imported to the correct well path item. The lookup is based on name comparison this way:</p>
 <ul>

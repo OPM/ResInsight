@@ -146,6 +146,18 @@ Other available keyboard shortcuts are">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/keyboardshortcuts/index.html">
@@ -208,12 +220,12 @@ Other available keyboard shortcuts are">
 <p>ResInsight supports a selection of Keyboard Shortcuts for convenience. These include <strong>Delete</strong> for removing deletable items
 from the project tree, <strong>Ctrl-Alt-A</strong> for Zoom All and <strong>Ctrl-Alt-S/N/W/E/B/T</strong> for changing the camera view to South, North, West, East, Bottom and Top respectively.</p>
 <p><strong>Ctrl-Alt-U</strong> will apply a User Defined View.</p>
-<p><a href="#R-image-8b94ee18e83249d091c13e3f539d5f1b" class="lightbox-link"><img class="lazy lightbox figure-image" height="290" loading="lazy" src="/images/3d-main-window/KeyboardDel.png" style="height: auto;" width="224"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8b94ee18e83249d091c13e3f539d5f1b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardDel.png"></a></p>
-<p><a href="#R-image-e0d79d3d4f2486ebe7cd015f2622eee1" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e0d79d3d4f2486ebe7cd015f2622eee1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
-<p><a href="#R-image-7a075234864dfff7b87e4d362e2c1730" class="lightbox-link"><img class="lazy lightbox figure-image" height="80" loading="lazy" src="/images/3d-main-window/KeyboardPlot.png" style="height: auto;" width="261"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7a075234864dfff7b87e4d362e2c1730"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardPlot.png"></a></p>
+<p><a href="#R-image-f1d3618cfd594b37b1f4260967a62d02" class="lightbox-link"><img class="lazy lightbox figure-image" height="290" loading="lazy" src="/images/3d-main-window/KeyboardDel.png" style="height: auto;" width="224"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f1d3618cfd594b37b1f4260967a62d02"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardDel.png"></a></p>
+<p><a href="#R-image-5dfffa3db40872d50e6e0efc91b3fcb8" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5dfffa3db40872d50e6e0efc91b3fcb8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
+<p><a href="#R-image-888ebf095c6e8d3db1412eee225959f8" class="lightbox-link"><img class="lazy lightbox figure-image" height="80" loading="lazy" src="/images/3d-main-window/KeyboardPlot.png" style="height: auto;" width="261"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-888ebf095c6e8d3db1412eee225959f8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardPlot.png"></a></p>
 <p>Other available keyboard shortcuts are</p>
 <ul>
 <li><strong>Ctrl-Shift-P</strong> for opening up the plot window when you are in the 3d View</li>

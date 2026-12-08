@@ -142,6 +142,18 @@ The figure above exemplifies a Comparison View for comparison of two different s
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/comparisonview/index.html">
@@ -203,8 +215,8 @@ The figure above exemplifies a Comparison View for comparison of two different s
 
 <h1 id="comparison-view">Comparison View</h1>
 
-<p><a href="#R-image-ef09dfedf58fee8162c111b582fd0351" class="lightbox-link"><img class="lazy lightbox figure-image" height="822" loading="lazy" src="/images/3d-main-window/3DComparisonView.png" style="height: auto;" width="1189"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ef09dfedf58fee8162c111b582fd0351"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonView.png"></a></p>
+<p><a href="#R-image-4702c465c213643bbab3c662a66c4bf3" class="lightbox-link"><img class="lazy lightbox figure-image" height="822" loading="lazy" src="/images/3d-main-window/3DComparisonView.png" style="height: auto;" width="1189"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4702c465c213643bbab3c662a66c4bf3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonView.png"></a></p>
 <p>ResInsight offers a <strong>Comparison View</strong> to compare two existing views in terms of grid geometry, results, intersections and more.
 The Comparison View allows comparison of information of different grids and different solutions on the same grid in a single view.
 This improves efficiency and simplifies the workflow when working with related but different models.</p>
@@ -219,12 +231,12 @@ Thus two cell results can easily be seen together in the same view.</p>
 <li>In <strong>Project Tree</strong>, select a view and specify <strong>Comparison View</strong> in the <strong>Viewer</strong> section of <strong>Property Editor</strong></li>
 <li>Right-click a 3D View, and select <strong>Compare To&hellip;</strong></li>
 </ul>
-<p><a href="#R-image-6b10ad7c113af34439e63b1d3d3e8dda" class="lightbox-link"><img class="lazy lightbox figure-image" height="370" loading="lazy" src="/images/3d-main-window/3DComparisonViewCreate.png" style="height: auto;" width="985"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6b10ad7c113af34439e63b1d3d3e8dda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonViewCreate.png"></a></p>
+<p><a href="#R-image-b6311d1c806caee91f82631bb4f1ddda" class="lightbox-link"><img class="lazy lightbox figure-image" height="370" loading="lazy" src="/images/3d-main-window/3DComparisonViewCreate.png" style="height: auto;" width="985"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b6311d1c806caee91f82631bb4f1ddda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonViewCreate.png"></a></p>
 <h2 id="comparison-view-divider">Comparison View Divider<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>In the figure below, the Comparison View is used to compare two different grids in the same view, one to the left and the other to the right of the  divider between them.  The screen aligned divider is  possible to drag right and left by clicking the handle marked by a green circle.</p>
-<p><a href="#R-image-a75160119d7b029b279276d3990bea77" class="lightbox-link"><img class="lazy lightbox figure-image" height="316" loading="lazy" src="/images/3d-main-window/3DComparisonViewDividerHandle.png" style="height: auto;" width="986"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a75160119d7b029b279276d3990bea77"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonViewDividerHandle.png"></a></p>
+<p><a href="#R-image-00c91f5c63de3f4cf24d1391a3b9f813" class="lightbox-link"><img class="lazy lightbox figure-image" height="316" loading="lazy" src="/images/3d-main-window/3DComparisonViewDividerHandle.png" style="height: auto;" width="986"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-00c91f5c63de3f4cf24d1391a3b9f813"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DComparisonViewDividerHandle.png"></a></p>
 <h2 id="view-properties-and-settings">View Properties and Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Properties of an individual view included in a Comparison View are controlled by their respective settings, notably
 <a href="/3d-main-window/3dviews/index.html">3D Views</a>,

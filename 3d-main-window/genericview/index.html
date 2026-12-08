@@ -142,6 +142,18 @@ Creating a Generic View Right-click the Views item or the Surfaces item in the p
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/genericview/index.html">
@@ -204,8 +216,8 @@ Creating a Generic View Right-click the Views item or the Surfaces item in the p
 
 <h1 id="generic-view">Generic View</h1>
 
-<p><a href="#R-image-87d738b87cb95fd220bc17a5f05a6c0d" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/GenericView.png" style="height: auto;" width="1166"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-87d738b87cb95fd220bc17a5f05a6c0d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GenericView.png"></a></p>
+<p><a href="#R-image-3d2a06d2d933ec1f4a2e6c475b976c02" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/GenericView.png" style="height: auto;" width="1166"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3d2a06d2d933ec1f4a2e6c475b976c02"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GenericView.png"></a></p>
 <p>A generic view can display geometry like surfaces and polygons without a loaded grid model. Use it to look at well paths, surfaces, polygons and annotations before, or without, importing a grid.</p>
 <h2 id="creating-a-generic-view">Creating a Generic View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Right-click the <strong>Views</strong> item or the <strong>Surfaces</strong> item in the project tree and select <strong>New Generic View</strong>.</p>

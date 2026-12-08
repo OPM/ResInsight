@@ -142,6 +142,18 @@ Derived Results for Reservoir Simulation Cases ResInsight calculates several der
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/derivedresults/index.html">
@@ -218,8 +230,8 @@ Derived Results for Reservoir Simulation Cases ResInsight calculates several der
 <h2 id="derived-results-for-reservoir-simulation-cases">Derived Results for Reservoir Simulation Cases<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight calculates several derived cell properties that is made available as <strong>Static</strong> or <strong>Dynamic</strong> cell properties.
 The derived results listed at the bottom of the <strong>Static</strong> result properties, are shown below.</p>
-<p><a href="#R-image-10d502fd1535cfdee6957a20c055418a" class="lightbox-link"><img class="lazy lightbox figure-image" height="260" loading="lazy" src="/images/appendix/DerivedStaticResults.png" style="height: auto;" width="364"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-10d502fd1535cfdee6957a20c055418a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/DerivedStaticResults.png"></a></p>
+<p><a href="#R-image-beaddc3b8ee1cea37701438d160b97b2" class="lightbox-link"><img class="lazy lightbox figure-image" height="260" loading="lazy" src="/images/appendix/DerivedStaticResults.png" style="height: auto;" width="364"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-beaddc3b8ee1cea37701438d160b97b2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/DerivedStaticResults.png"></a></p>
 <h3 id="transmissibility-normalized-by-area">Transmissibility Normalized by Area<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The transmissibility for cells and Non-Neighbor Connections (NNCs) are dependent on both cell properties and geometry. ResInsight normalizes TRANX, TRANY and TRANZ with the overlapping flow area for both neighbor cells and NNC-cells. The results are named <strong>riTRANXbyArea</strong>, <strong>riTRANYbyArea</strong> and <strong>riTRANZbyArea</strong> respectively.</p>
 <p>The normalized transmissibilities make it easier to compare and check the flow capacity visually. This can be useful when history matching pressure differences across a fault.</p>
@@ -258,14 +270,14 @@ as a <strong>Cell Result</strong> and <strong>Separate Fault Result</strong>.</p
 </li>
 </ul>
 <h3 id="completion-type">Completion Type<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-8ffd91ed40fc9936764153010800e9df" class="lightbox-link"><img class="lazy lightbox figure-image" height="665" loading="lazy" src="/images/appendix/CompletionTypes.png" style="height: auto;" width="903"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8ffd91ed40fc9936764153010800e9df"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/CompletionTypes.png"></a></p>
+<p><a href="#R-image-7da53fdf01fc635c4283915fe42da340" class="lightbox-link"><img class="lazy lightbox figure-image" height="665" loading="lazy" src="/images/appendix/CompletionTypes.png" style="height: auto;" width="903"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7da53fdf01fc635c4283915fe42da340"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/CompletionTypes.png"></a></p>
 <p>The dynamic cell property named <strong>Completion Type</strong> is calculated from the intersections between <a href="/wells-and-completions/completions/index.html">Completions</a> and the grid cells. All grid cells intersected by a completion will be assigned a color based on the type of completion that intersects the cell.</p>
 <p>If a cell is completed with multiple completions, the following priority is used : <strong>Fracture</strong>, <strong>Fishbones</strong>, and <strong>Perforation Interval</strong>.</p>
 <h3 id="identification-of-questionable-nncs">Identification of Questionable NNCs<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>In the process of normalizing transmissibility by the overlapping flow area, the NNCs in the model without any shared surface between two cells are identified. These NNCs are listed in the <strong>Faults/NNCs With No Common Area</strong> folder. These NNCs are questionable since flow normally is associated with a flow area.</p>
-<p><a href="#R-image-4781f47780cb3970f71dc8d286b0f1d3" class="lightbox-link"><img class="lazy lightbox figure-image" height="352" loading="lazy" src="/images/appendix/ResInsight_NNCsWithNoCommonArea.png" style="height: auto;" width="248"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4781f47780cb3970f71dc8d286b0f1d3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/ResInsight_NNCsWithNoCommonArea.png"></a></p>
+<p><a href="#R-image-10ef6810a67036a691c97e65427a67a6" class="lightbox-link"><img class="lazy lightbox figure-image" height="352" loading="lazy" src="/images/appendix/ResInsight_NNCsWithNoCommonArea.png" style="height: auto;" width="248"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-10ef6810a67036a691c97e65427a67a6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/ResInsight_NNCsWithNoCommonArea.png"></a></p>
 <h3 id="water-flooded-pv">Water Flooded PV<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Water Flooded PV, also called <em>Number of flooded porevolumes</em> shows the amount of flow from a selected set of simulation tracers into a particular cell, compared to the cells mobile pore volume. A value of 1.0 will tell that the tracers accumulated flow into the cell has reached a volume equal to the mobile pore volume in the cell.</p>
 <h3 id="mobile-pore-volume">Mobile Pore Volume<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>

@@ -142,6 +142,18 @@ Improved logarithmic legend and default ranges Visual appearance of curves is no
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2023_01/index.html">
@@ -209,8 +221,8 @@ Improved logarithmic legend and default ranges Visual appearance of curves is no
 <h1 id="whats-new-in-202301">What&#39;s New in 2023.01</h1>
 
 <h2 id="summary-plotting">Summary Plotting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-bfe475b013aa58a49b48a8bf81bdbc70" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bfe475b013aa58a49b48a8bf81bdbc70"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
+<p><a href="#R-image-06463a0d231a7d6f44d3ce4bb3147fc4" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-06463a0d231a7d6f44d3ce4bb3147fc4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
 <p><a href="/plot-window/summaryplots/index.html">Summary Plotting</a> is updated with new features and improved workflows:</p>
 <ul>
 <li>Improved logarithmic legend and default ranges</li>
@@ -224,8 +236,8 @@ Improved logarithmic legend and default ranges Visual appearance of curves is no
 <p>It is now possible to get the result property values from all linked views when left-clicking on a cell in a view. Text is displayed in <a href="/3d-main-window/resultinfo/index.html">Result Info</a>, and values from other properties can also be appended. Property filters can now be linked between views, and will also work between multiple cases.</p>
 <p><a href="/3d-main-window/linkedviews/index.html">Linked Views</a></p>
 <h2 id="calculator-improvements">Calculator Improvements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-6708d99a5d45ada39de1eab6dcf439dd" class="lightbox-link"><img class="lazy lightbox figure-image" height="994" loading="lazy" src="/images/3d-main-window/GridPropertyCalculatorMain.png" style="height: auto;" width="1416"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6708d99a5d45ada39de1eab6dcf439dd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridPropertyCalculatorMain.png"></a></p>
+<p><a href="#R-image-3e3249ecc75f539645636ceea529f090" class="lightbox-link"><img class="lazy lightbox figure-image" height="994" loading="lazy" src="/images/3d-main-window/GridPropertyCalculatorMain.png" style="height: auto;" width="1416"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3e3249ecc75f539645636ceea529f090"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridPropertyCalculatorMain.png"></a></p>
 <p>The grid calculator and summary curve calculator is updated with more help and improved usability. The grid property calculations will now always calculate values for active cells and do nothing for other inactive cells.</p>
 <p><a href="/calculated-data/grid-property-calculations/gridpropertycalculator/index.html">Grid Calculator</a></p>
 <p><a href="/calculated-data/curvecalculator/index.html">Summary Calculator</a></p>
@@ -235,8 +247,8 @@ Improved logarithmic legend and default ranges Visual appearance of curves is no
 <p>Thanks to <a href="https://github.com/EdmundStephens" rel="external">https://github.com/EdmundStephens</a> for reporting this <a href="https://github.com/OPM/ResInsight/issues/9439" rel="external">issue</a>.</p>
 <p><a href="/wells-and-completions/createnewwellpaths/index.html">User defined well paths</a></p>
 <h2 id="display-of-rft-segment-curves">Display of RFT segment curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-8556f279047a1a0a72e6eb85aaaf2988" class="lightbox-link"><img class="lazy lightbox figure-image" height="782" loading="lazy" src="/images/plot-window/RFTSegmentPlot.png" style="height: auto;" width="1079"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8556f279047a1a0a72e6eb85aaaf2988"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RFTSegmentPlot.png"></a></p>
+<p><a href="#R-image-4f4e949029006059951694271d4f65b8" class="lightbox-link"><img class="lazy lightbox figure-image" height="782" loading="lazy" src="/images/plot-window/RFTSegmentPlot.png" style="height: auto;" width="1079"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4f4e949029006059951694271d4f65b8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RFTSegmentPlot.png"></a></p>
 <p><strong>RFT Segment Data</strong> can be plotted as horizontal <strong>Well Log Plots</strong>. This feature is now improved with more tracks and improved visual quality.</p>
 <p><a href="/plot-window/rftsegmentplot/index.html">RFT Segment plots</a></p>
 <h2 id="import-of-roff-files-preview">Import of ROFF files (Preview)<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

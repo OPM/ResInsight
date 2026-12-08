@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/index.html">
@@ -205,8 +217,8 @@
 
 <title>ResInsight • 3D viewer and post processing of reservoir models</title>
 <h1 id="3d-viewer-and-post-processing-of-reservoir-models">3D viewer and post processing of reservoir models<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h1>
-<p><a href="#R-image-07f227a3050288e5e0e518c463ba2907" class="lightbox-link"><img class="lazy lightbox figure-image" height="340" loading="lazy" src="/images/FrontPageImage.png" style="height: auto;" width="1000"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-07f227a3050288e5e0e518c463ba2907"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/FrontPageImage.png"></a></p>
+<p><a href="#R-image-0fe9646625dd9e7e7b3017a7e0281ec2" class="lightbox-link"><img class="lazy lightbox figure-image" height="340" loading="lazy" src="/images/FrontPageImage.png" style="height: auto;" width="1000"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0fe9646625dd9e7e7b3017a7e0281ec2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/FrontPageImage.png"></a></p>
 <h3 id="fast-and-free">Fast and Free<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <ul>
 <li>Open Source</li>

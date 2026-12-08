@@ -146,6 +146,18 @@ From the right-click menu of the case or Cell Result, select Add Input Property 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/appendingadditionalproperties/index.html">
@@ -203,8 +215,8 @@ From the right-click menu of the case or Cell Result, select Add Input Property 
 <li>Select the file with properties</li>
 <li>The imported data is then available in the <strong>Cell Result</strong> by activating the <strong>Input Property</strong> in the <strong>Type</strong> drop down list.</li>
 </ol>
-<p><a href="#R-image-60b9acc92d5a3c2a4f98c9dcb14b44df" class="lightbox-link"><img class="lazy lightbox figure-image" height="416" loading="lazy" src="/images/import/additional-properties.png" style="height: auto;" width="587"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-60b9acc92d5a3c2a4f98c9dcb14b44df"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/additional-properties.png"></a></p>
+<p><a href="#R-image-31a29524c0cef68723420f22aa25eb0a" class="lightbox-link"><img class="lazy lightbox figure-image" height="416" loading="lazy" src="/images/import/additional-properties.png" style="height: auto;" width="587"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-31a29524c0cef68723420f22aa25eb0a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/additional-properties.png"></a></p>
 <p><a href="/import/eclipsecases/index.html">Eclipse Grid Models</a></p>
 <p><a href="/import/roffgridmodels/index.html">ROFF Grid Models</a></p>
 

@@ -142,6 +142,18 @@ Formations for k-layers Formation information can be utilized in ResInsight as c
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/formations/index.html">
@@ -213,8 +225,8 @@ Formations for k-layers Formation information can be utilized in ResInsight as c
 
 <h1 id="zonationsformations"> Zonations/Formations</h1>
 
-<p><a href="#R-image-d0058f253f19ec10462935a5f2f4ec57" class="lightbox-link"><img class="lazy lightbox figure-image" height="617" loading="lazy" src="/images/3d-main-window/formations_legend.PNG" style="height: auto;" width="1030"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d0058f253f19ec10462935a5f2f4ec57"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/formations_legend.PNG"></a></p>
+<p><a href="#R-image-2884953a4a0992af1ad4db2b30e863ee" class="lightbox-link"><img class="lazy lightbox figure-image" height="617" loading="lazy" src="/images/3d-main-window/formations_legend.PNG" style="height: auto;" width="1030"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2884953a4a0992af1ad4db2b30e863ee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/formations_legend.PNG"></a></p>
 <p>This section will describe how to use formations for different k-layers of a case, and how to use well picks/zonations for ranges of measured depths of a well path.</p>
 <h2 id="formations-for-k-layers">Formations for k-layers<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Formation information can be utilized in ResInsight as cell colors, used in property filters and are displayed in the <strong>Result info</strong> panel when selecting single cells.</p>
@@ -228,8 +240,8 @@ Formations for k-layers Formation information can be utilized in ResInsight as c
 <p>See <a href="/import/formationimport/index.html">Formations and Well Picks</a> for file formats, zone colors and the priority used when several formation files are present.</p>
 <h3 id="select-the-formation-file-in-a-case">Select the Formation File in a Case<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>If only one formation file is imported, the formation will automatically be set in the active view&rsquo;s case. If more than one formation file is imported at once, or if a case must change formation file, the formation file for a case can be set later on. This option is available in the <strong>Property Editor</strong> for a case. The formation is selected in the combo box for property <strong>Formation Names File</strong>.</p>
-<p><a href="#R-image-e62538f5c9f23dbd9f457151789f3bf0" class="lightbox-link"><img class="lazy lightbox figure-image" height="519" loading="lazy" src="/images/3d-main-window/formations_property_editor.PNG" style="height: auto;" width="285"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e62538f5c9f23dbd9f457151789f3bf0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/formations_property_editor.PNG"></a></p>
+<p><a href="#R-image-abb9cc791208866456197b28462797ef" class="lightbox-link"><img class="lazy lightbox figure-image" height="519" loading="lazy" src="/images/3d-main-window/formations_property_editor.PNG" style="height: auto;" width="285"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-abb9cc791208866456197b28462797ef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/formations_property_editor.PNG"></a></p>
 <h3 id="viewing-the-formation-information">Viewing the Formation Information<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <h4 id="formations-in-3d-view">Formations in 3D View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>The formations can be visualized as a result property in <strong>Cell Results</strong>, <strong>Cell Edge Result</strong>, and <strong>Separate Fault Result</strong>. When selected, a special legend displaying formation names is activated.</p>

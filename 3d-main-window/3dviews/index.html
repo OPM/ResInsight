@@ -146,6 +146,18 @@ Several views can be added to the same case by right-clicking the case or a view
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/3dviews/index.html">
@@ -227,24 +239,24 @@ Several views can be added to the same case by right-clicking the case or a view
 
 <h1 id="3d-views">3D Views</h1>
 
-<p><a href="#R-image-c07b96f0b4ec929031d6ec85e92935ba" class="lightbox-link"><img class="lazy lightbox figure-image" height="644" loading="lazy" src="/images/3d-main-window/3DViewOverview.png" style="height: auto;" width="791"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c07b96f0b4ec929031d6ec85e92935ba"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DViewOverview.png"></a></p>
+<p><a href="#R-image-a50aa758a90a9c91f4e15acc84dfbb47" class="lightbox-link"><img class="lazy lightbox figure-image" height="644" loading="lazy" src="/images/3d-main-window/3DViewOverview.png" style="height: auto;" width="791"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a50aa758a90a9c91f4e15acc84dfbb47"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3DViewOverview.png"></a></p>
 <p>3D Views are the windows displaying the Grid Models. The visualization is controlled by the <strong>Project Tree</strong> item representing the <strong>View</strong> and their sub items.</p>
-<p><a href="#R-image-c2ff7834815d0a631363a4f326033e60" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/ViewTree.png" style="height: auto;" width="266"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2ff7834815d0a631363a4f326033e60"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewTree.png"></a></p>
+<p><a href="#R-image-1fe7044cf3d6ddbfc5cbe6b179743098" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/ViewTree.png" style="height: auto;" width="266"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1fe7044cf3d6ddbfc5cbe6b179743098"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewTree.png"></a></p>
 <p>Each item has a set of properties that can be edited in the <strong>Property Editor</strong>.</p>
 <p>Several views can be added to the same case by right-clicking the case or a view and select <strong>New Grid Model View</strong>. You can also <strong>Copy</strong> and then <strong>Paste</strong> a view into a Case. All the settings are then copied to the new view.</p>
 <p>Views of Eclipse models and Geomechanical models has a lot in common, but Eclipse views has some features that applies to reservoir simulations only.</p>
 <h2 id="common-view-features">Common view features<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <h3 id="view-properties">View properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Grid appearance can be controlled from the <strong>Property Editor</strong> when a view is selected. This includes background color and z scaling. In addition, cell visibility controls of inactive and invalid cells.</p>
-<p><a href="#R-image-e35eac5ed73c05412213052d991520f6" class="lightbox-link"><img class="lazy lightbox figure-image" height="401" loading="lazy" src="/images/3d-main-window/ViewProperties.png" style="height: auto;" width="319"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e35eac5ed73c05412213052d991520f6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewProperties.png"></a></p>
+<p><a href="#R-image-e435e867e458a100543ffa9380a1d4e7" class="lightbox-link"><img class="lazy lightbox figure-image" height="401" loading="lazy" src="/images/3d-main-window/ViewProperties.png" style="height: auto;" width="319"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e435e867e458a100543ffa9380a1d4e7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewProperties.png"></a></p>
 <p>Visibility of the grid box with labels displaying the coordinates for the reservoir can also be controlled using <strong>Show Grid Box</strong>.</p>
 <h3 id="store-user-defined-view">Store User Defined View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Zoom and orientation of a model can be stored using the menu item <strong>&ldquo;Views-&gt;Store User Defined View&rdquo;</strong>. Select the menu item <strong>&ldquo;Views-&gt;User Defined View&rdquo;</strong> or use a toolbar button to apply the stored view zoom and orientation to a different view.</p>
-<p><a href="#R-image-bd36092b5da019388dbe67d77a8af818" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bd36092b5da019388dbe67d77a8af818"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
+<p><a href="#R-image-96d59f4a21e39f5b60dad95deac22f26" class="lightbox-link"><img class="lazy lightbox figure-image" height="35" loading="lazy" src="/images/3d-main-window/KeyboardEast.png" style="height: auto;" width="301"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-96d59f4a21e39f5b60dad95deac22f26"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/KeyboardEast.png"></a></p>
 <h3 id="cell-result">Cell Result<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <strong>Cell Result</strong> 
 
@@ -265,18 +277,18 @@ Several views can be added to the same case by right-clicking the case or a view
 <h3 id="info-box">Info Box<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <strong>Info Box</strong> controls the visibility of the animation progress, the Case description box, and the results histogram displayed in the top right corner of the view.</p>
 <p>The <strong>Animation Progress</strong> shows which time step you are viewing.</p>
-<p><a href="#R-image-421e502c04bd7fad093d3020c9373349" class="lightbox-link"><img class="lazy lightbox figure-image" height="27" loading="lazy" src="/images/3d-main-window/AnimationProgress.png" style="height: auto;" width="293"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-421e502c04bd7fad093d3020c9373349"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AnimationProgress.png"></a></p>
+<p><a href="#R-image-aad7d8e461bce94fd40afad875979275" class="lightbox-link"><img class="lazy lightbox figure-image" height="27" loading="lazy" src="/images/3d-main-window/AnimationProgress.png" style="height: auto;" width="293"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-aad7d8e461bce94fd40afad875979275"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AnimationProgress.png"></a></p>
 <p>The <strong>Info Text</strong> shows general info about the case, the selected results, and some statistics. <strong>Mobile Volume Weighted Mean</strong> is the mean of the current <strong>Cell Property</strong> weighted by the <strong>Mobile pore volume</strong>. For details, see <a href="/calculated-data/derivedresults/index.html#mobile-volume-weighted-mean">Derived Results</a></p>
-<p><a href="#R-image-3c8dc43d10a9208307618d43bc7c2fb7" class="lightbox-link"><img class="lazy lightbox figure-image" height="137" loading="lazy" src="/images/3d-main-window/infoBox.png" style="height: auto;" width="347"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3c8dc43d10a9208307618d43bc7c2fb7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/infoBox.png"></a></p>
+<p><a href="#R-image-3a5894936e3cb0a7725a109e11d76ae4" class="lightbox-link"><img class="lazy lightbox figure-image" height="137" loading="lazy" src="/images/3d-main-window/infoBox.png" style="height: auto;" width="347"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3a5894936e3cb0a7725a109e11d76ae4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/infoBox.png"></a></p>
 <p>The <strong>Histogram</strong> shows a histogram of the complete time series of the currently loaded <strong>Cell Result</strong> together with:</p>
 <ul>
 <li>The mean value ( a blue line )</li>
 <li>P10 and P90 ( red lines )</li>
 </ul>
-<p><a href="#R-image-a78a613b99840417e5618d4cffb16422" class="lightbox-link"><img class="lazy lightbox figure-image" height="44" loading="lazy" src="/images/3d-main-window/HistogramExample.png" style="height: auto;" width="293"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a78a613b99840417e5618d4cffb16422"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/HistogramExample.png"></a></p>
+<p><a href="#R-image-636cce945e679ea7c896fe365629442f" class="lightbox-link"><img class="lazy lightbox figure-image" height="44" loading="lazy" src="/images/3d-main-window/HistogramExample.png" style="height: auto;" width="293"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-636cce945e679ea7c896fe365629442f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/HistogramExample.png"></a></p>
 <h4 id="statistics-options">Statistics Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <ul>
 <li><strong>Statistics Time Range</strong> &ndash; controls whether all time steps or only the current time step are included when statistics is computed. Flow Diagnostic results can only use the current time step option.</li>
@@ -293,8 +305,8 @@ Several views can be added to the same case by right-clicking the case or a view
   </div>
 </details>
 <h3 id="grids">Grids<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-25a163a5156746c3f644f453351e4b9a" class="lightbox-link"><img class="lazy lightbox figure-image" height="201" loading="lazy" src="/images/3d-main-window/ViewTreeGrids.png" style="height: auto;" width="198"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-25a163a5156746c3f644f453351e4b9a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewTreeGrids.png"></a></p>
+<p><a href="#R-image-759e3708f895f0392a169b1e17453758" class="lightbox-link"><img class="lazy lightbox figure-image" height="201" loading="lazy" src="/images/3d-main-window/ViewTreeGrids.png" style="height: auto;" width="198"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-759e3708f895f0392a169b1e17453758"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ViewTreeGrids.png"></a></p>
 <p>The <strong>Grids</strong> 
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
@@ -316,13 +328,13 @@ Please refer to <a href="/3d-main-window/intersections/index.html">Intersections
 <p>Selected overlay items in the 3D view can activate a corresponding item in the <strong>Property Editor</strong>. This is implemented for Info box and result color legends. Please note that this feature is activated by clicking inside the texture/colored part of the legend.</p>
 <h2 id="eclipse-features">Eclipse features<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <h3 id="change-data-source-for-view">Change Data Source for View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-abc65fc1bf6f21408391615137e3e680" class="lightbox-link"><img class="lazy lightbox figure-image" height="393" loading="lazy" src="/images/3d-main-window/TopLevelView.png" style="height: auto;" width="466"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-abc65fc1bf6f21408391615137e3e680"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TopLevelView.png"></a></p>
+<p><a href="#R-image-8c6a9e5b9562cbb06c9400c4beb26e9d" class="lightbox-link"><img class="lazy lightbox figure-image" height="393" loading="lazy" src="/images/3d-main-window/TopLevelView.png" style="height: auto;" width="466"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8c6a9e5b9562cbb06c9400c4beb26e9d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/TopLevelView.png"></a></p>
 <p>A view is usually located in the <strong>Views</strong> folder below the Eclipse case. If you create a view in the top level <strong>Views</strong> folder, it is possible to switch the case the view is connected to. Views created in a <strong>Grid Case Ensemble</strong> has the same property, making it easy to quickly navigate between the different cases in an ensemble.</p>
 <p>If you need to keep individual view settings for each case, the rotation and zoom can be stored using the option <strong>Store View Settings for Case</strong>.</p>
 <h3 id="cell-edge-results">Cell Edge Results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-26d92fc5804fda47ec2ba16343da37e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="370" loading="lazy" src="/images/3d-main-window/CellEdgeExample.png" style="height: auto;" width="836"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-26d92fc5804fda47ec2ba16343da37e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellEdgeExample.png"></a></p>
+<p><a href="#R-image-172edf0157c1e07da6d16eba66c204dc" class="lightbox-link"><img class="lazy lightbox figure-image" height="370" loading="lazy" src="/images/3d-main-window/CellEdgeExample.png" style="height: auto;" width="836"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-172edf0157c1e07da6d16eba66c204dc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellEdgeExample.png"></a></p>
 <p>The <strong>Cell Edge Result</strong> 
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               

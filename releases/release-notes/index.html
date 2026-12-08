@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/index.html">
@@ -199,8 +211,8 @@
 
 <!-- A stable link to the latest release notes is available at /releases/release-notes/latest/ -->
 <!-- This redirect is maintained via the 'aliases' field in the latest release note markdown file -->
-<p><a href="#R-image-2949e523c1eb67d5f31cdbad8e09efe8" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2949e523c1eb67d5f31cdbad8e09efe8"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
+<p><a href="#R-image-4aa72c3df3fb1034d28ebe586bf428be" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4aa72c3df3fb1034d28ebe586bf428be"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
 <h2 id="latest-release">Latest Release<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p><a href="latest/"><strong>What&rsquo;s New - Latest Release</strong></a></p>
 

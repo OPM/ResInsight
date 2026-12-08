@@ -142,6 +142,18 @@ Creating an Analysis Plot The most convenient way to create an Analysis Plot at 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/analysisplots/index.html">
@@ -209,17 +221,17 @@ Creating an Analysis Plot The most convenient way to create an Analysis Plot at 
 
 <h1 id="analysis-plots">Analysis Plots</h1>
 
-<p><a href="#R-image-176d712d97e9aafbf40ee235d2cfb8b0" class="lightbox-link"><img class="lazy lightbox figure-image" height="896" loading="lazy" src="/images/plot-window/AnalysisPlotsEnsemble.png" style="height: auto;" width="1211"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-176d712d97e9aafbf40ee235d2cfb8b0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsEnsemble.png"></a></p>
+<p><a href="#R-image-c57a61671f2ccaa649050d23403f7d02" class="lightbox-link"><img class="lazy lightbox figure-image" height="896" loading="lazy" src="/images/plot-window/AnalysisPlotsEnsemble.png" style="height: auto;" width="1211"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c57a61671f2ccaa649050d23403f7d02"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsEnsemble.png"></a></p>
 <p>Analysis Plots are bar charts used to compare summary data at specific timesteps across <em>Ensembles</em> and <em>Summary Cases</em>.</p>
 <h2 id="creating-an-analysis-plot">Creating an Analysis Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The most convenient way to create an Analysis Plot at a given time step is often to right-click an
 <a href="/plot-window/ensembleplotting/index.html">Ensemble Plot</a> and invoke <em>New Analysis Plot</em> as shown below.</p>
-<p><a href="#R-image-da2f12cc8183d278777fd0630504ed96" class="lightbox-link"><img class="lazy lightbox figure-image" height="115" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromEnsemblePlot.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-da2f12cc8183d278777fd0630504ed96"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromEnsemblePlot.png"></a></p>
+<p><a href="#R-image-5efd8c9ffd045711aefae8decc5a8a7d" class="lightbox-link"><img class="lazy lightbox figure-image" height="115" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromEnsemblePlot.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5efd8c9ffd045711aefae8decc5a8a7d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromEnsemblePlot.png"></a></p>
 <p>Alternatively, Analysis Plots can be created by right-clicking the <strong>Analysis Plots</strong> item in <strong>Plot Project Tree</strong>.</p>
-<p><a href="#R-image-0fff89175d59358daa56d0c53813b40c" class="lightbox-link"><img class="lazy lightbox figure-image" height="85" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromPlotTree.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0fff89175d59358daa56d0c53813b40c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromPlotTree.png"></a></p>
+<p><a href="#R-image-07416e1d467a0bef44ec32aa2f0f037d" class="lightbox-link"><img class="lazy lightbox figure-image" height="85" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromPlotTree.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-07416e1d467a0bef44ec32aa2f0f037d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsCreateFromPlotTree.png"></a></p>
 <p>Having created an Analysis Plot, subitems <strong>Value Axis</strong> and <strong>Plot Data Filters</strong> emerges in <strong>Plot Project Tree</strong>. <strong>Value Axis</strong> allows for settings of title text, layout, and axis formatting. <strong>Plot Data Filters</strong> enables filtering of data.</p>
 <h2 id="specifying-setup-and-settings">Specifying Setup and Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The Analysis Plots property editor allows the user to specify a number of settings and optionally select a reference case in order to analyse vector data relatively to that particular case. The property editor groups further setup and settings as listed below.</p>
@@ -227,12 +239,12 @@ Creating an Analysis Plot The most convenient way to create an Analysis Plot at 
 <p>The summary data to analyze is selected by a set of summary vectors.
 Press the available button to activate the <strong>Summary Address Selection</strong> dialog to select a set of vectors from different ensembles,
 summary types and summaries.</p>
-<p><a href="#R-image-54319c5d28f3cdd246ebdb674fddd44c" class="lightbox-link"><img class="lazy lightbox figure-image" height="63" loading="lazy" src="/images/plot-window/AnalysisPlotsSelectedVectors.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-54319c5d28f3cdd246ebdb674fddd44c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsSelectedVectors.png"></a></p>
+<p><a href="#R-image-f70e72adfeea677fe0099896722f8854" class="lightbox-link"><img class="lazy lightbox figure-image" height="63" loading="lazy" src="/images/plot-window/AnalysisPlotsSelectedVectors.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f70e72adfeea677fe0099896722f8854"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsSelectedVectors.png"></a></p>
 <h3 id="time-steps">Time Steps<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>As shown below, a single or multiple time steps is possible to select. The timestep filter enables the user to skip time steps by years, quarters, months, weeks, or days.</p>
-<p><a href="#R-image-9050eb61f0a7aff64185b8bf7a1c7819" class="lightbox-link"><img class="lazy lightbox figure-image" height="185" loading="lazy" src="/images/plot-window/AnalysisPlotsTimeSteps.png" style="height: auto;" width="400"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9050eb61f0a7aff64185b8bf7a1c7819"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsTimeSteps.png"></a></p>
+<p><a href="#R-image-d7caab2de9571ea2cb567901d1d64b6f" class="lightbox-link"><img class="lazy lightbox figure-image" height="185" loading="lazy" src="/images/plot-window/AnalysisPlotsTimeSteps.png" style="height: auto;" width="400"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d7caab2de9571ea2cb567901d1d64b6f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsTimeSteps.png"></a></p>
 <h3 id="sorting-grouping-and-coloring">Sorting, Grouping and Coloring<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>As shown below, the bar chart of Analysis Plots can be ordered by a major, medium, and minor grouping precedence according to the following fields:</p>
 <ul>
@@ -242,13 +254,13 @@ summary types and summaries.</p>
 <li>Quantity</li>
 <li>Timestep</li>
 </ul>
-<p><a href="#R-image-b1a08961ccd2413ffc7854f1c72edd8f" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/AnalysisPlotsGrouping.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b1a08961ccd2413ffc7854f1c72edd8f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsGrouping.png"></a></p>
+<p><a href="#R-image-f40e0a2a521ec1545154e2d70379bce6" class="lightbox-link"><img class="lazy lightbox figure-image" height="193" loading="lazy" src="/images/plot-window/AnalysisPlotsGrouping.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f40e0a2a521ec1545154e2d70379bce6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsGrouping.png"></a></p>
 <p>In addition, the bar chart may be colored according to these fields, sorted according to signed or absolute value and restricted to top bars.</p>
 <h3 id="legend-and-bar-labels">Legend and Bar Labels<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Check the appropriate buttons to display the color legend for the bar chart, bar labels of interest, and font sizes.</p>
-<p><a href="#R-image-ede5fe575a30c05e475a4463b2df67aa" class="lightbox-link"><img class="lazy lightbox figure-image" height="259" loading="lazy" src="/images/plot-window/AnalysisPlotsLegendandLabels.png" style="height: auto;" width="402"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ede5fe575a30c05e475a4463b2df67aa"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsLegendandLabels.png"></a></p>
+<p><a href="#R-image-83ee8fa6dc12c0ed5c870e2215bf66a6" class="lightbox-link"><img class="lazy lightbox figure-image" height="259" loading="lazy" src="/images/plot-window/AnalysisPlotsLegendandLabels.png" style="height: auto;" width="402"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-83ee8fa6dc12c0ed5c870e2215bf66a6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/AnalysisPlotsLegendandLabels.png"></a></p>
 
   <footer class="footline">
   </footer>

@@ -146,6 +146,18 @@ This folder contains a default Flow Characteristics Plot and Well Allocation Plo
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/flow-diagnostics-plots/index.html">
@@ -221,12 +233,12 @@ This folder contains a default Flow Characteristics Plot and Well Allocation Plo
 
 <h1 id="flow-diagnostics-plots">Flow Diagnostics Plots</h1>
 
-<p><a href="#R-image-cae02f18dfdb843bff9738f058bf1d54" class="lightbox-link"><img class="lazy lightbox figure-image" height="775" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsOverview.png" style="height: auto;" width="899"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cae02f18dfdb843bff9738f058bf1d54"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsOverview.png"></a></p>
+<p><a href="#R-image-297762facdeca6f907d29fd87d41fd0d" class="lightbox-link"><img class="lazy lightbox figure-image" height="775" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsOverview.png" style="height: auto;" width="899"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-297762facdeca6f907d29fd87d41fd0d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsOverview.png"></a></p>
 <p>Flow Diagnostics Plots can be used to view well allocation, well inflow rates, cumulative saturation along time of flight and flow characteristics.</p>
 <p>They are managed from the folder <strong>Flow Diagnostics Plots</strong> located in <strong>Plot Project Tree</strong> in the <strong>Plot Main Window</strong>.</p>
-<p><a href="#R-image-09c7debb7651ba2e9212e0999a910710" class="lightbox-link"><img class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsProjectTree.png" style="height: auto;" width="480"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-09c7debb7651ba2e9212e0999a910710"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsProjectTree.png"></a></p>
+<p><a href="#R-image-6099a9aebaa4b9b5c9e1638679c181fe" class="lightbox-link"><img class="lazy lightbox figure-image" height="381" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsProjectTree.png" style="height: auto;" width="480"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6099a9aebaa4b9b5c9e1638679c181fe"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsPlotsProjectTree.png"></a></p>
 <p>This folder contains a default <strong>Flow Characteristics Plot</strong> and <strong>Well Allocation Plot</strong>. In addition, two folders with stored  well allocation and flow characteristics plots will show up if there are any of those in the model.</p>
 <p>Please refer to <a href="/3d-main-window/cellresults/index.html#flow-diagnostic-results">Cell Results-&gt; Flow Diagnostic Results</a> for a description of the results and references to more information about the methodology.</p>
 <h2 id="well-allocation-plots">Well Allocation Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -237,13 +249,13 @@ This folder contains a default Flow Characteristics Plot and Well Allocation Plo
 Multi Segment Wells will be displayed according to their branch information, but tiny branches consisting of only one connection are lumped into the main branch to make the visualization more understandable ( See  <a href="/wells-and-completions/simulationwells/index.html#well-pipe-geometry">Dummy branches</a> ).</p>
 <h3 id="creating-well-allocation-plots">Creating Well Allocation Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>To plot the Well allocation for a well, right-click the well in the <strong>Project Tree</strong> or in the <strong>3D View</strong> and invoke the command <strong>Plot Well Allocation</strong>.</p>
-<p><a href="#R-image-bc4eabbffd0fdb8d5f85b2cada4e6855" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/plot-window/SimulationWellContextMenu.png" style="height: auto;" width="565"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bc4eabbffd0fdb8d5f85b2cada4e6855"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SimulationWellContextMenu.png"></a></p>
+<p><a href="#R-image-2c0a2c3621c06b89bfa3a20832c8830b" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/plot-window/SimulationWellContextMenu.png" style="height: auto;" width="565"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2c0a2c3621c06b89bfa3a20832c8830b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SimulationWellContextMenu.png"></a></p>
 <p>The command updates the default <strong>Well Allocation Plot</strong> with new values based on the selection and the settings in the active view. This plot can then be copied to the <strong>Stored Plots</strong> folder by the right-click command <strong>Add Stored Well Allocation Plot</strong>.</p>
 <h3 id="options">Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The <strong>Legend</strong>, <strong>Total Allocation</strong> pie chart, <strong>Cumulative Saturation</strong>, and the <strong>Well Flow/Allocation</strong> can be turned on or off from the toggles in the <strong>Project Tree</strong>. The other options are controlled from the property panel of a Well Allocation Plot:</p>
-<p><a href="#R-image-1ea390a1bd2b5ae4a3b48efa4ec20e62" class="lightbox-link"><img class="lazy lightbox figure-image" height="354" loading="lazy" src="/images/plot-window/WellAllocationProperties.png" style="height: auto;" width="336"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1ea390a1bd2b5ae4a3b48efa4ec20e62"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationProperties.png"></a></p>
+<p><a href="#R-image-c85b0e09415599f699b8eea68c9e0f85" class="lightbox-link"><img class="lazy lightbox figure-image" height="354" loading="lazy" src="/images/plot-window/WellAllocationProperties.png" style="height: auto;" width="336"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c85b0e09415599f699b8eea68c9e0f85"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationProperties.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; Auto generated name used as plot title</li>
 <li><strong>Show Plot Title</strong> &ndash; Toggles whether to show the title in the plot</li>
@@ -276,8 +288,8 @@ supported by other wells ( This option is only available for cases with Flux res
 </ul>
 <h3 id="depth-settings">Depth Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The depth value in the plot can be controlled by selecting the <strong>Accumulated Flow</strong>/<strong>Inflow Rates</strong> item in the <strong>Project Tree</strong>. This item represents the Well-Log-like part of the Well Allocation Plot and its properties are shown below:</p>
-<p><a href="#R-image-0ff3206cb6d185b19e6dfe46cc158bd4" class="lightbox-link"><img class="lazy lightbox figure-image" height="387" loading="lazy" src="/images/plot-window/WellAllocationWellLogProperties.png" style="height: auto;" width="480"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0ff3206cb6d185b19e6dfe46cc158bd4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationWellLogProperties.png"></a></p>
+<p><a href="#R-image-c8b4f81761da80a596600c3f30f4850f" class="lightbox-link"><img class="lazy lightbox figure-image" height="387" loading="lazy" src="/images/plot-window/WellAllocationWellLogProperties.png" style="height: auto;" width="480"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c8b4f81761da80a596600c3f30f4850f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationWellLogProperties.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; The plot name, updated automatically based on the <strong>Flow Type</strong> and well.</li>
 <li><strong>Depth Type</strong>
@@ -303,27 +315,27 @@ The depth are calculated with <strong>Branch detection</strong> <em>On</em> and 
 <p>It is also possible to save the ascii data to a file directly by using the right-click command <strong>Export Plot Data to Text File</strong> on the <strong>Accumulated Flow</strong>/<strong>Inflow Rates</strong> item in the <strong>Project Tree</strong>.</p>
 <p>The total accumulation data can also be viewed in ascci format by the command <strong>Show Total Allocation Data</strong>.</p>
 <h2 id="producerinjector-connectivity-table">Producer/Injector Connectivity Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-bc5554456f7ed7d68d08c1b1683339d2" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png" style="height: auto;" width="1000"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bc5554456f7ed7d68d08c1b1683339d2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png"></a></p>
+<p><a href="#R-image-be4b14c3dc65c4f739e067c26b087b18" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png" style="height: auto;" width="1000"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-be4b14c3dc65c4f739e067c26b087b18"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Producer_Injector_Connectivity.png"></a></p>
 <p>Use <a href="/plot-window/flow-diagnostics-plots/producerinjectorconnectivitytable/index.html">Producer/Injector Connectivity Table</a> to see the flow diagnostics communication between producer and injector wells for selected time steps.</p>
 <h2 id="well-allocation-over-time">Well Allocation Over Time<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-d08015970e538cb31bc465d333db0e1b" class="lightbox-link"><img class="lazy lightbox figure-image" height="727" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png" style="height: auto;" width="1295"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d08015970e538cb31bc465d333db0e1b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png"></a></p>
+<p><a href="#R-image-2de7aa592f2db3634f002d8e99ba83c4" class="lightbox-link"><img class="lazy lightbox figure-image" height="727" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png" style="height: auto;" width="1295"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2de7aa592f2db3634f002d8e99ba83c4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/WellAllocationOverTime.png"></a></p>
 <p>Use <a href="/plot-window/flow-diagnostics-plots/wellallocationovertimeplot/index.html">Well Allocation Over Time</a> to see the allocation over multiple restart time steps.</p>
 <h2 id="cumulative-phase-distribution-plot">Cumulative Phase Distribution Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A Cumulative Phase Distribution Plot shows the volumetric oil, gas, and water distribution from contributing wells to a target well.
 For producer B-2H, for instance, such a plot can be created by right-clicking its entry under <strong>Simulation Wells</strong> in <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-3749aba7760618746b3ecae68cc1ffc6" class="lightbox-link"><img class="lazy lightbox figure-image" height="235" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionCreate.png" style="height: auto;" width="822"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3749aba7760618746b3ecae68cc1ffc6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionCreate.png"></a></p>
+<p><a href="#R-image-43c55cf11ff098fbf003f7b4e0c711a7" class="lightbox-link"><img class="lazy lightbox figure-image" height="235" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionCreate.png" style="height: auto;" width="822"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-43c55cf11ff098fbf003f7b4e0c711a7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionCreate.png"></a></p>
 <p>A Cumulative Phase Distribution Plot can also be created by right-clicking a Cumulative Saturation plot, c.f. figure below.</p>
-<p><a href="#R-image-04e7c797511306d2728ced6c1fec8fcf" class="lightbox-link"><img class="lazy lightbox figure-image" height="877" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionPlot.png" style="height: auto;" width="1352"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-04e7c797511306d2728ced6c1fec8fcf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionPlot.png"></a></p>
+<p><a href="#R-image-688980ff82a6762f661ddb95d08c8854" class="lightbox-link"><img class="lazy lightbox figure-image" height="877" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionPlot.png" style="height: auto;" width="1352"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-688980ff82a6762f661ddb95d08c8854"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionPlot.png"></a></p>
 <p>Clicking its entry in <strong>Plot Project Tree</strong>, displays content and settings of the Cumulative Phase Distribution Plot.</p>
-<p><a href="#R-image-158621de46b6a277d54b750556c00883" class="lightbox-link"><img class="lazy lightbox figure-image" height="433" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionProperties.png" style="height: auto;" width="370"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-158621de46b6a277d54b750556c00883"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionProperties.png"></a></p>
+<p><a href="#R-image-1df9482a49acb2ab5b1dcc919460c020" class="lightbox-link"><img class="lazy lightbox figure-image" height="433" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionProperties.png" style="height: auto;" width="370"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1df9482a49acb2ab5b1dcc919460c020"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowDiagnosticsCumulativePhaseDistributionProperties.png"></a></p>
 <h2 id="flow-characteristics-plot">Flow Characteristics Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-720285694f18d3ba1a3ae39701c956ce" class="lightbox-link"><img class="lazy lightbox figure-image" height="462" loading="lazy" src="/images/plot-window/FlowCharacteristicsPlot.png" style="height: auto;" width="669"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-720285694f18d3ba1a3ae39701c956ce"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowCharacteristicsPlot.png"></a></p>
+<p><a href="#R-image-d04242ff886e534209de85bdf1f72d73" class="lightbox-link"><img class="lazy lightbox figure-image" height="462" loading="lazy" src="/images/plot-window/FlowCharacteristicsPlot.png" style="height: auto;" width="669"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d04242ff886e534209de85bdf1f72d73"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowCharacteristicsPlot.png"></a></p>
 <p>This window displays three different graphs describing the overall behavior of the reservoir for each time step from a flow diagnostics point of view.</p>
 <ul>
 <li><strong>Lorenz Coefficient</strong> &ndash; This plot displays the Lorenz coefficient for the complete reservoir for each selected time step. The time step color is used as a reference for the time step in the other graphs.</li>
@@ -331,8 +343,8 @@ For producer B-2H, for instance, such a plot can be created by right-clicking it
 <li><strong>Sweep Efficiency</strong> &ndash; This plot displays one Sweep Efficiency curve for each selected time step.</li>
 </ul>
 <h3 id="settings">Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
-<p><a href="#R-image-948644ca32cd8af88905ab409072baf4" class="lightbox-link"><img class="lazy lightbox figure-image" height="276" loading="lazy" src="/images/plot-window/FlowCharacteristicsPropertyPanel.png" style="height: auto;" width="310"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-948644ca32cd8af88905ab409072baf4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowCharacteristicsPropertyPanel.png"></a></p>
+<p><a href="#R-image-13f26b7b7055afa4b3d37ebea53f7c52" class="lightbox-link"><img class="lazy lightbox figure-image" height="276" loading="lazy" src="/images/plot-window/FlowCharacteristicsPropertyPanel.png" style="height: auto;" width="310"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-13f26b7b7055afa4b3d37ebea53f7c52"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/FlowCharacteristicsPropertyPanel.png"></a></p>
 <ul>
 <li><strong>Case</strong> &ndash; Selects the source case for the plot.</li>
 <li><strong>Time Steps</strong> &ndash; These options selects the time steps to be used in the plot.

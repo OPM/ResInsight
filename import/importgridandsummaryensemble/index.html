@@ -142,6 +142,18 @@ Search The Search group defines where and what to search for:">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/importgridandsummaryensemble/index.html">
@@ -204,8 +216,8 @@ Search The Search group defines where and what to search for:">
 <h1 id="grid-and-summary-ensemble">Grid and Summary Ensemble</h1>
 
 <p>The <strong>Import Grid and Summary Ensemble</strong> dialog is a simplified ensemble import dialog that imports a grid ensemble and a summary ensemble together in a single step. It searches a directory tree for the matching reservoir simulation files and lets you select which realizations to import.</p>
-<p><a href="#R-image-12d7d0db2b8e7c340787c26f004292f0" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png" style="height: auto;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-12d7d0db2b8e7c340787c26f004292f0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png"></a></p>
+<p><a href="#R-image-e9c89fdb270b2be4f8b3e15a97fe5d3d" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png" style="height: auto;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e9c89fdb270b2be4f8b3e15a97fe5d3d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png"></a></p>
 <h2 id="search">Search<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The <strong>Search</strong> group defines where and what to search for:</p>
 <ul>

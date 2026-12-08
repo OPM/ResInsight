@@ -142,6 +142,18 @@ Importing such a file will enable result type called SourSimRL as explained in E
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/soursimrlresults/index.html">
@@ -194,8 +206,8 @@ Importing such a file will enable result type called SourSimRL as explained in E
 
 <p>ResInsight is able to import transient results from the simulation software SourSimRL to combine reservoir souring simulation data with a reservoir simulation case for analysis and visualization.
 Results from SourSimRL in its <em>sourres</em> binary format can be imported using the <strong>SourSim File Name</strong> field as shown below:</p>
-<p><a href="#R-image-d37177c338cac1c02131c9d9197b4bbf" class="lightbox-link"><img class="lazy lightbox figure-image" height="487" loading="lazy" src="/images/import/soursim_import.PNG" style="height: auto;" width="274"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d37177c338cac1c02131c9d9197b4bbf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/soursim_import.PNG"></a></p>
+<p><a href="#R-image-613c8fde4c3b73c7076349fa7d56df5b" class="lightbox-link"><img class="lazy lightbox figure-image" height="487" loading="lazy" src="/images/import/soursim_import.PNG" style="height: auto;" width="274"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-613c8fde4c3b73c7076349fa7d56df5b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/soursim_import.PNG"></a></p>
 <p>Importing such a file will enable result type called <strong>SourSimRL</strong> as explained in <a href="https://resinsight.org/3d-main-window/cellresults/#eclipse-result-types" rel="external">Eclipse Result Types</a></p>
 
   <footer class="footline">

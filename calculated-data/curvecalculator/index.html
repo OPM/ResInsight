@@ -146,6 +146,18 @@ Expressions can be saved to a text file using the Export Calculations button. Th
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/curvecalculator/index.html">
@@ -213,8 +225,8 @@ Expressions can be saved to a text file using the Export Calculations button. Th
 
 <h1 id="curve-calculator">Curve Calculator</h1>
 
-<p><a href="#R-image-46a558ffbc01e2fe66e2d2690d373892" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/calculated-data/curve-calculator-ui.png" style="height: auto;" width="980"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-46a558ffbc01e2fe66e2d2690d373892"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/curve-calculator-ui.png"></a></p>
+<p><a href="#R-image-f310e15407b8f48fb11c66a7877d3c63" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/calculated-data/curve-calculator-ui.png" style="height: auto;" width="980"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f310e15407b8f48fb11c66a7877d3c63"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/curve-calculator-ui.png"></a></p>
 <p>The summary curve calculator is a tool to do calculations on a set of curves. The created curves can be stored for later use in the project.</p>
 <p>The calculator can be run by pressing the calculator icon 
 
@@ -235,12 +247,12 @@ Expressions can be saved to a text file using the Export Calculations button. Th
 <p>An expression consists of placeholders (variables) for curves (summary address). By clicking <strong>Parse Expression</strong>, the variables will appear in the table below the settings. To assign a summary address to a variable, select a summary vector in <strong>Data Sources</strong>, and drag/drop this vector into the address field in the <strong>Curve Calculator</strong>.</p>
 <p>It is also possible to select the address by pressing the <strong>Edit</strong> button. This action will open a <strong>Summary Address Selection</strong> dialog. Use the dialog to select a summary address and press <strong>OK</strong>.</p>
 <h2 id="generating-curves">Generating Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-b6f2169feb3a737c1960c8e491812d77" class="lightbox-link"><img class="lazy lightbox figure-image" height="699" loading="lazy" src="/images/calculated-data/calculated-well-curve.png" style="height: auto;" width="1199"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b6f2169feb3a737c1960c8e491812d77"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve.png"></a></p>
+<p><a href="#R-image-9889b4c927a57dad8490ce17b66d7c36" class="lightbox-link"><img class="lazy lightbox figure-image" height="699" loading="lazy" src="/images/calculated-data/calculated-well-curve.png" style="height: auto;" width="1199"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9889b4c927a57dad8490ce17b66d7c36"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve.png"></a></p>
 <p>After assigning summary addresses to all variables, click <strong>Calculate</strong> to evaluate the expression. The curve is saved and can be accessed in the Plot Editor.</p>
 <h2 id="calculation-for-ensembles">Calculation for Ensembles<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-e06d34cb6bd0600abf3203161813ae67" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png" style="height: auto;" width="1147"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e06d34cb6bd0600abf3203161813ae67"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png"></a></p>
+<p><a href="#R-image-51e4127731e1c43e228feb1c9f1f0e07" class="lightbox-link"><img class="lazy lightbox figure-image" height="842" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png" style="height: auto;" width="1147"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-51e4127731e1c43e228feb1c9f1f0e07"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/calculated-well-curve-ensemble.png"></a></p>
 <p>All calculation expressions are available for ensemble plotting. Use the calculation objects the same way as they are used for single summary cases.</p>
 <h2 id="references">References<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The similar concept is also used for <a href="https://resinsight.org/calculated-data/grid-property-calculations/gridpropertycalculator/" rel="external">Grid Property Calculator</a></p>

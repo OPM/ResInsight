@@ -150,6 +150,18 @@ In the following we will describe these options.">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/cellresults/index.html">
@@ -220,8 +232,8 @@ In the following we will describe these options.">
 
 <h1 id="cell-results">Cell Results</h1>
 
-<p><a href="#R-image-6aa80c64fa5cabc00e7a9aba57e5f075" class="lightbox-link"><img class="lazy lightbox figure-image" height="393" loading="lazy" src="/images/3d-main-window/CellResultsOverview.png" style="height: auto;" width="871"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6aa80c64fa5cabc00e7a9aba57e5f075"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultsOverview.png"></a></p>
+<p><a href="#R-image-49188a954fc6ac62379b289e96d840e9" class="lightbox-link"><img class="lazy lightbox figure-image" height="393" loading="lazy" src="/images/3d-main-window/CellResultsOverview.png" style="height: auto;" width="871"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-49188a954fc6ac62379b289e96d840e9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultsOverview.png"></a></p>
 <p>The main results to post process in ResInsight are Cell Results. A Cell Result is one value, or a small set of values per
 cell over a region of the grid. A Cell Result is also referred to as a <em>Property</em>.</p>
 <p>Cell Results are used in several operations and settings:</p>
@@ -237,8 +249,8 @@ cell over a region of the grid. A Cell Result is also referred to as a <em>Prope
 In the following we will describe these options.</p>
 <h2 id="eclipse-result-types">Eclipse Result Types<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Results and difference options are displayed by the Property Editor.</p>
-<p><a href="#R-image-6870dae10a0e127158bf4cc2736201fe" class="lightbox-link"><img class="lazy lightbox figure-image" height="410" loading="lazy" src="/images/3d-main-window/CellResultTypes.png" style="height: auto;" width="354"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6870dae10a0e127158bf4cc2736201fe"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultTypes.png"></a></p>
+<p><a href="#R-image-8dbb83cf4e0298fe7ca5c7cef9ead892" class="lightbox-link"><img class="lazy lightbox figure-image" height="410" loading="lazy" src="/images/3d-main-window/CellResultTypes.png" style="height: auto;" width="354"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8dbb83cf4e0298fe7ca5c7cef9ead892"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultTypes.png"></a></p>
 <p>The different result types are:</p>
 <ul>
 <li><strong>Dynamic</strong> &ndash; Time varying properties of a simulation and derived properties calculated by ResInsight, c.f.
@@ -286,8 +298,8 @@ Each well is assigned an opposite flow name by adding &ldquo;-XF&rdquo; to the e
 <p>In this way, a producer will have two tracer names: The &ldquo;well name&rdquo; as a producer tracer, and &ldquo;well name-XF&rdquo; as an injector tracer.</p>
 <h4 id="defining-results">Defining Results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>There are several options available to define the particular result you want to target, as shown below:</p>
-<p><a href="#R-image-283530d16919bba35d8b80373db6869f" class="lightbox-link"><img class="lazy lightbox figure-image" height="437" loading="lazy" src="/images/3d-main-window/CellResultFlowDiagnostics.png" style="height: auto;" width="337"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-283530d16919bba35d8b80373db6869f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultFlowDiagnostics.png"></a></p>
+<p><a href="#R-image-408f51eb39e9da58518abe8988fce078" class="lightbox-link"><img class="lazy lightbox figure-image" height="437" loading="lazy" src="/images/3d-main-window/CellResultFlowDiagnostics.png" style="height: auto;" width="337"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-408f51eb39e9da58518abe8988fce078"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CellResultFlowDiagnostics.png"></a></p>
 <p>There are two main selections you need to make: The tracers and the result property</p>
 <ul>
 <li><strong>Tracers</strong> &ndash; Option to select how/what tracers to use. Available options are:
@@ -328,8 +340,8 @@ have a high influence.</li>
 <p>The flow diagnostics results are only calculated when asked for, and only for requested time steps. This means that statistics based on all time steps are not available for these results.</p>
 <h3 id="injection-flooding">Injection Flooding<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This result type is used to plot derived results based on a selection of simulated tracers, typically seawater injection. Currently the only derived property available is <strong>Water Flooded PV</strong>. Please refer to <a href="/calculated-data/derivedresults/index.html">Derived Results</a> for more information.</p>
-<p><a href="#R-image-d6d89a2853b0dbe00fd1f4357991422b" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/InjectionFloodingPropertyPanel.png" style="height: auto;" width="264"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d6d89a2853b0dbe00fd1f4357991422b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/InjectionFloodingPropertyPanel.png"></a></p>
+<p><a href="#R-image-f757b1f6aedf2ff44fec9797f0588c6d" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/InjectionFloodingPropertyPanel.png" style="height: auto;" width="264"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f757b1f6aedf2ff44fec9797f0588c6d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/InjectionFloodingPropertyPanel.png"></a></p>
 <ul>
 <li><strong>Tracers</strong> &ndash; Lists the available reservoir simulation tracers from the reservoir simulation case. The list is produced by showing only the properties with names ending with the letter &ldquo;F&rdquo;. Select the tracers you want to investigate.</li>
 <li><strong>Result Property</strong> &ndash; Select the variable you want to calculate. (<em>Number Of Flooded PV</em> is currently the only one)</li>
@@ -349,11 +361,11 @@ See <a href="https://resinsight.org/calculated-data/derivedresultsgeomech/#eleme
 <h3 id="relative-result-options">Relative Result Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>This group of options controls time-lapse results to be calculated. ( See <a href="https://resinsight.org/calculated-data/derivedresultsgeomech/#relative-results-time-lapse-results" rel="external">Relative Results</a> for more information )</p>
 <h2 id="select-color-result">Select Color Result<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-5b0d086bbe3809436be35d5dc2966c20" class="lightbox-link"><img class="lazy lightbox figure-image" height="360" loading="lazy" src="/images/3d-main-window/SelectColorResult.png" style="height: auto;" width="704"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5b0d086bbe3809436be35d5dc2966c20"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SelectColorResult.png"></a></p>
+<p><a href="#R-image-d8b9ced35e76e431b33d1fc63cf2f355" class="lightbox-link"><img class="lazy lightbox figure-image" height="360" loading="lazy" src="/images/3d-main-window/SelectColorResult.png" style="height: auto;" width="704"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d8b9ced35e76e431b33d1fc63cf2f355"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SelectColorResult.png"></a></p>
 <p>In the 3D view, the result property for a selected cell can be found by right-clicking on the 3D view and choosing <strong>Select Color Result</strong>. The corresponding result property will be shown in the Property Editor.</p>
-<p><a href="#R-image-eb69cdb0ff004a46e570fe10658f58d7" class="lightbox-link"><img class="lazy lightbox figure-image" height="363" loading="lazy" src="/images/3d-main-window/SelectColorResultPropertyEditor.png" style="height: auto;" width="340"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-eb69cdb0ff004a46e570fe10658f58d7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SelectColorResultPropertyEditor.png"></a></p>
+<p><a href="#R-image-2726aafa3a381f65a29e51c30a01098f" class="lightbox-link"><img class="lazy lightbox figure-image" height="363" loading="lazy" src="/images/3d-main-window/SelectColorResultPropertyEditor.png" style="height: auto;" width="340"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2726aafa3a381f65a29e51c30a01098f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SelectColorResultPropertyEditor.png"></a></p>
 
   <footer class="footline">
   </footer>

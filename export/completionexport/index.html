@@ -142,6 +142,18 @@ Export Settings Calculated Transmissibilities – The transmissibilities calcula
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/completionexport/index.html">
@@ -216,8 +228,8 @@ Export Settings Calculated Transmissibilities – The transmissibilities calcula
 <h1 id="completions">Completions</h1>
 
 <p>The completions defined in ResInsight can be exported for use in new simulation runs. The commands <strong>Export Completion Data For Visible Wells</strong> and <strong>Export Completion Data For Selected Wells</strong> can be used to invoke the export. The commands are available by right clicking Well Paths in the <strong>Project Tree</strong>. The first command is available from the <strong>File-&gt;Import</strong> menu as well.</p>
-<p><a href="#R-image-d91c90cf55d0a8ba5925101d5bcf217d" class="lightbox-link"><img class="lazy lightbox figure-image" height="615" loading="lazy" src="/images/export/Completions_ExportCompletionData.png" style="height: auto;" width="674"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d91c90cf55d0a8ba5925101d5bcf217d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_ExportCompletionData.png"></a></p>
+<p><a href="#R-image-749b6af3b5503ca8eb976649836a8640" class="lightbox-link"><img class="lazy lightbox figure-image" height="615" loading="lazy" src="/images/export/Completions_ExportCompletionData.png" style="height: auto;" width="674"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-749b6af3b5503ca8eb976649836a8640"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_ExportCompletionData.png"></a></p>
 <ul>
 <li><strong>Export Settings</strong>
 <ul>
@@ -269,30 +281,30 @@ Export Settings Calculated Transmissibilities – The transmissibilities calcula
 <h3 id="transmissibility-calculations">Transmissibility Calculations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The transmissibility calculation is performed for each direction, X, Y and Z, in an orthogonal coordinate system local to the cell.</p>
 <p>Taking the X direction as an example, we first calculate the relevant permeability <em>K</em> from the reservoir simulation properties <em>PERMY</em> (K<sub>y</sub>) and PERMZ (K<sub>z</sub>):</p>
-<p><a href="#R-image-0cbec6d69a52d94be20bb6c2eb0e46e4" class="lightbox-link"><img class="lazy lightbox figure-image" height="34" loading="lazy" src="/images/export/Equation_PerfInterval_K.png" style="height: auto;" width="173"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0cbec6d69a52d94be20bb6c2eb0e46e4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_K.png"></a></p>
+<p><a href="#R-image-b365682f59ed2e074d2d2b7510de4b31" class="lightbox-link"><img class="lazy lightbox figure-image" height="34" loading="lazy" src="/images/export/Equation_PerfInterval_K.png" style="height: auto;" width="173"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b365682f59ed2e074d2d2b7510de4b31"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_K.png"></a></p>
 <p>The Peacman radius (pressure equivalent radius) for the cell is then calculated, using permeabilities and cell sizes (D<sub>y</sub> and D<sub>z</sub>):</p>
-<p><a href="#R-image-358ded8b71a4c7f3d0dc533a2ec9290f" class="lightbox-link"><img class="lazy lightbox figure-image" height="129" loading="lazy" src="/images/export/Equation_PerfInterval_Peaceman.png" style="height: auto;" width="406"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-358ded8b71a4c7f3d0dc533a2ec9290f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_Peaceman.png"></a></p>
+<p><a href="#R-image-5404cad1279b1a68fd9ee3999737efa4" class="lightbox-link"><img class="lazy lightbox figure-image" height="129" loading="lazy" src="/images/export/Equation_PerfInterval_Peaceman.png" style="height: auto;" width="406"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5404cad1279b1a68fd9ee3999737efa4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_Peaceman.png"></a></p>
 <p>The x-component of the transmissibility vector is calculated, using the length of the perforation in the x direction (l<sub>x</sub>), the well radius (r<sub>w</sub>) and skin factor (S):</p>
-<p><a href="#R-image-a9989d8f314d7f32bcd321f71e8d33cf" class="lightbox-link"><img class="lazy lightbox figure-image" height="70" loading="lazy" src="/images/export/Equation_PerfInterval_Trans.png" style="height: auto;" width="216"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a9989d8f314d7f32bcd321f71e8d33cf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_Trans.png"></a></p>
+<p><a href="#R-image-8005bcbb28c6a1902548e1950ae6d17f" class="lightbox-link"><img class="lazy lightbox figure-image" height="70" loading="lazy" src="/images/export/Equation_PerfInterval_Trans.png" style="height: auto;" width="216"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8005bcbb28c6a1902548e1950ae6d17f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_Trans.png"></a></p>
 <p>The y and z component of the transmissibility are calculated in the same manner, and the total transmissibility is then calculated as:</p>
-<p><a href="#R-image-cce0f630957c7e12859ac86a23ed00e5" class="lightbox-link"><img class="lazy lightbox figure-image" height="34" loading="lazy" src="/images/export/Equation_PerfInterval_TotalT.png" style="height: auto;" width="242"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cce0f630957c7e12859ac86a23ed00e5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_TotalT.png"></a></p>
+<p><a href="#R-image-c66d441218fb30e972399970835b1899" class="lightbox-link"><img class="lazy lightbox figure-image" height="34" loading="lazy" src="/images/export/Equation_PerfInterval_TotalT.png" style="height: auto;" width="242"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c66d441218fb30e972399970835b1899"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Equation_PerfInterval_TotalT.png"></a></p>
 <p>If the <em>Export Calculated Transmissibilities</em> is chosen in the export setting, this value is exported in the COMPDAT/COMPDATL keywords directly. If the <em>Export Default Connection Factors and WPIMULT</em> the transmissibility is chosen, the transmissibility is calculated as above, and in addition the transmissibility is calculated as the simulator would compute it using values other than transmissibility in the COMPDAT/COMPDATL keywords (perforation length, well radius etc). The ratio between these transmissibilities is then exported as the WPIMULT value.</p>
 <p>For an example of <em>COMPDAT</em> files exported with calculated transmissibilities and with defaults and WPIMULT values, see export of Fishbones® completion data below.</p>
 <h3 id="fracture-export">Fracture Export<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <h4 id="pressure-differential-depletion-scaling">Pressure Differential Depletion Scaling<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>For cases with high differential depletion, it is possible to scale the transmissibilities from the grid cells into the well (via the fracture) by the well drawdown. This enables the simulation to take into account that the flow will take different paths into the well as the pressure differential between the surrounding grid cells increases. If enabled, a time step for the grid pressures have to be selected. The list of time steps will also show the time step in which the wells first show a <strong>Well Bore Hole Pressure</strong> (<strong>WBHP</strong>) larger than zero in the Summary Case information.</p>
-<p><a href="#R-image-696aa816b6415802ed1ebcb4c55039e9" class="lightbox-link"><img class="lazy lightbox figure-image" height="222" loading="lazy" src="/images/export/Completions_Export_PDD_TimeStep.png" style="height: auto;" width="644"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-696aa816b6415802ed1ebcb4c55039e9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_TimeStep.png"></a></p>
+<p><a href="#R-image-776c9d9c024b51bea03a05fc8e5c84ec" class="lightbox-link"><img class="lazy lightbox figure-image" height="222" loading="lazy" src="/images/export/Completions_Export_PDD_TimeStep.png" style="height: auto;" width="644"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-776c9d9c024b51bea03a05fc8e5c84ec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_TimeStep.png"></a></p>
 <p>Having chosen a time step for differential depletion scaling a source for the well pressures can be chosen. If <strong>WBHP From Summary Case</strong> is picked, the <strong>WBHP</strong> value in the summary case for the chosen time step is used. However, if the chosen time step precedes the production start of a well, the value set in <strong>WBHP Before Production Start</strong> is used.</p>
-<p><a href="#R-image-fef2a3c328c0b4ffe973eec47901a66c" class="lightbox-link"><img class="lazy lightbox figure-image" height="141" loading="lazy" src="/images/export/Completions_Export_PDD_WBHP.png" style="height: auto;" width="632"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-fef2a3c328c0b4ffe973eec47901a66c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_WBHP.png"></a></p>
+<p><a href="#R-image-08457b978664fe9813e502b80976ad7c" class="lightbox-link"><img class="lazy lightbox figure-image" height="141" loading="lazy" src="/images/export/Completions_Export_PDD_WBHP.png" style="height: auto;" width="632"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-08457b978664fe9813e502b80976ad7c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_WBHP.png"></a></p>
 <p>If, however, a <strong>Fixed User Defined WBHP</strong> is chosen, the provided <strong>WBHP</strong> value is used for all wells.</p>
-<p><a href="#R-image-effa2ee9ec55102d962aaf481841f23f" class="lightbox-link"><img class="lazy lightbox figure-image" height="140" loading="lazy" src="/images/export/Completions_Export_PDD_User_WBHP.png" style="height: auto;" width="632"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-effa2ee9ec55102d962aaf481841f23f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_User_WBHP.png"></a></p>
+<p><a href="#R-image-67dc6b7414b266e3de46f01ddea25d80" class="lightbox-link"><img class="lazy lightbox figure-image" height="140" loading="lazy" src="/images/export/Completions_Export_PDD_User_WBHP.png" style="height: auto;" width="632"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-67dc6b7414b266e3de46f01ddea25d80"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/Completions_Export_PDD_User_WBHP.png"></a></p>
 <h4 id="fracture-report-header">Fracture Report Header<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>At the top of the exported transmissibilities for fractures, a fracture report summary is displayed. This section displays the different properties for the fractures used to compute the transmissibility values.</p>
 <h5 id="description-of-derived-data">Description of Derived Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h5>

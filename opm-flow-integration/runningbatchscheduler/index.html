@@ -142,6 +142,18 @@ Run the simulation jobs on the local computer Submit the simulation jobs to a HP
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/opm-flow-integration/runningbatchscheduler/index.html">
@@ -218,14 +230,14 @@ Run the simulation jobs on the local computer Submit the simulation jobs to a HP
 <li>Submit the simulation jobs to a HPC cluster using Slurm workload manager (BETA functionality)</li>
 </ol>
 <p>To choose which method ResInsight should use, go to the ResInsight preferences and select the Batch Scheduler page:</p>
-<p><a href="#R-image-643b75a696659d593a78cbe85a51b03e" class="lightbox-link"><img alt="ResInsight Preferences - Batch Scheduler" class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/opm-flow-integration/batchLocal.png" style="height: auto;" width="750"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-643b75a696659d593a78cbe85a51b03e"><img alt="ResInsight Preferences - Batch Scheduler" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchLocal.png"></a></p>
+<p><a href="#R-image-86dc74afa2683dfcc1d818a1b93312bd" class="lightbox-link"><img alt="ResInsight Preferences - Batch Scheduler" class="lazy lightbox figure-image" height="729" loading="lazy" src="/images/opm-flow-integration/batchLocal.png" style="height: auto;" width="750"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-86dc74afa2683dfcc1d818a1b93312bd"><img alt="ResInsight Preferences - Batch Scheduler" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchLocal.png"></a></p>
 <h3 id="local-computer">Local computer<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When <em>Local computer</em> is selected, ResInsight will launch the OPM Flow executable on the same computer as ResInsight is running. You can set the maximum number OPM Flow simulation jobs to run at the same time by adjusting the setting in <em>Local Computer Options</em>. If you start more jobs than the specified limit, the remaining jobs will be queued and started once the number of running jobs falls below the limit.</p>
 <h3 id="slurm">Slurm<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When <em>Slurm</em> is selected, ResInsight will submit the OPM Flow jobs using the <em>sbatch</em> command.</p>
-<p><a href="#R-image-8a6af390cc0d56a4108119700812ccf2" class="lightbox-link"><img alt="ResInsight Preferences - Slurm Workload Manager" class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/opm-flow-integration/batchSlurm.png" style="height: auto;" width="750"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8a6af390cc0d56a4108119700812ccf2"><img alt="ResInsight Preferences - Slurm Workload Manager" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchSlurm.png"></a></p>
+<p><a href="#R-image-53a637bb4ad9a0cd5f96caa3819749ca" class="lightbox-link"><img alt="ResInsight Preferences - Slurm Workload Manager" class="lazy lightbox figure-image" height="432" loading="lazy" src="/images/opm-flow-integration/batchSlurm.png" style="height: auto;" width="750"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-53a637bb4ad9a0cd5f96caa3819749ca"><img alt="ResInsight Preferences - Slurm Workload Manager" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchSlurm.png"></a></p>
 <p>Under <em>Batch Scheduler Options</em> you have the following options for Slurm:</p>
 <p><strong>Default queue/partition</strong> - choose the partition you want ResInsight to submit the OPM Flow jobs to. You can click the <em>Select&hellip;</em> button get a list of the available partitions (read by ResInsight using the <em>sinfo</em> command )</p>
 <p><strong>Exclusive</strong> - turn this option on to tell Slurm that you want exclusive access to the cluster nodes your jobs are assigned. No other jobs will be allowed to run on the nodes used to run your jobs even if there are available resources. Note that not all cluster configurations allows you to specify this.</p>
@@ -240,8 +252,8 @@ modification to a single <em>#SBATCH</em> line in the job launch script.</p>
 <p><strong>Time to Wait After Job Submit</strong> - If <em>Poll job status</em> is selected, ResInsight will wait at least this many seconds before looking at the job status list retrieved from the batch scheduler. This is to make sure submitted jobs have time to show up in the job status list before ResInsight starts using the information to determine when a job is completed.</p>
 <h3 id="lsf">LSF<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>WHen LSF is selected, ResInsight will submit the OPM Flow jobs using the <em>bsub</em> command.</p>
-<p><a href="#R-image-c3731a7b8897faeb9beb9d180a519f72" class="lightbox-link"><img alt="ResInsight Preferences - IBM Spectrum LSF" class="lazy lightbox figure-image" height="319" loading="lazy" src="/images/opm-flow-integration/batchLSF.png" style="height: auto;" width="750"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c3731a7b8897faeb9beb9d180a519f72"><img alt="ResInsight Preferences - IBM Spectrum LSF" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchLSF.png"></a></p>
+<p><a href="#R-image-169caa55fca645318fa242e6689f0bae" class="lightbox-link"><img alt="ResInsight Preferences - IBM Spectrum LSF" class="lazy lightbox figure-image" height="319" loading="lazy" src="/images/opm-flow-integration/batchLSF.png" style="height: auto;" width="750"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-169caa55fca645318fa242e6689f0bae"><img alt="ResInsight Preferences - IBM Spectrum LSF" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchLSF.png"></a></p>
 <p>Under <em>Batch Scheduler Options</em> you have the following options for LSF:</p>
 <p><strong>Default queue/partition</strong> - choose the queue you want ResInsight to submit the OPM Flow jobs to. You can click the <em>Select&hellip;</em> button get a list of the available partitions (read by ResInsight using the <em>bqueues</em> command )</p>
 <p><strong>Exclusive</strong> - turn this option on to tell LSF that you want exclusive access to the cluster nodes your jobs are assigned. No other jobs will be allowed to run on the nodes used to run your jobs even if there are available resources. Note that not all cluster configurations allows you to specify this.</p>
@@ -256,8 +268,8 @@ modification to a single <em>#SBATCH</em> line in the job launch script.</p>
 <p>Note: It might take a few seconds for ResInsight to get notified by the batch scheduler that the job has been stopped.</p>
 <h2 id="monitor-jobs-running-on-a-cluster">Monitor jobs running on a cluster<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A <em>Batch Queue Monitor</em> window is available in ResInsight. It allows you to monitor the jobs you have waiting and/or running on a cluster.</p>
-<p><a href="#R-image-9d8d5c6ff8fef253b8b477f9897b0653" class="lightbox-link"><img alt="ResInsight Batch Monitor" class="lazy lightbox figure-image" height="271" loading="lazy" src="/images/opm-flow-integration/batchMonitor.png" style="height: auto;" width="750"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9d8d5c6ff8fef253b8b477f9897b0653"><img alt="ResInsight Batch Monitor" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchMonitor.png"></a></p>
+<p><a href="#R-image-1d85adda08bde6d9c4e56075d7341de7" class="lightbox-link"><img alt="ResInsight Batch Monitor" class="lazy lightbox figure-image" height="271" loading="lazy" src="/images/opm-flow-integration/batchMonitor.png" style="height: auto;" width="750"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1d85adda08bde6d9c4e56075d7341de7"><img alt="ResInsight Batch Monitor" class="lazy lightbox lightbox-image" loading="lazy" src="/images/opm-flow-integration/batchMonitor.png"></a></p>
 <p>The monitor window is hidden by default, but can be shown by going to the main 3D Window&rsquo;s <em>Windows</em> menu and choosing <em>Windows -&gt; Batch Queue Monitor</em>. The monitor will show up as a floating window by default, but can be docked at a suitable location in the main 3D Window.</p>
 <p><strong>Enable Job Monitor</strong> - Enable this to start monitoring. Resinsight will run <em>squeue</em> (Slurm) or <em>bjobs</em> (LSF) at the interval set in preferences to get a list of your jobs from the cluster.</p>
 <p><strong>Only Show ResInsight Jobs</strong> - Enable this to only show jobs that start with the ResInsight prefix &ldquo;RI_&rdquo;.</p>

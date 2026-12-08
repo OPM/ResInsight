@@ -142,6 +142,18 @@ Multi Plot Usage A new Multi Plot can be created by selecting a set of plots and
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/multiplots/index.html">
@@ -203,13 +215,13 @@ Multi Plot Usage A new Multi Plot can be created by selecting a set of plots and
 
 <h1 id="multi-plots">Multi Plots</h1>
 
-<p><a href="#R-image-2d42a94d48f6af8867478518e50335ab" class="lightbox-link"><img class="lazy lightbox figure-image" height="1046" loading="lazy" src="/images/plot-window/MultiPlotHeading.png" style="height: auto;" width="1533"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2d42a94d48f6af8867478518e50335ab"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotHeading.png"></a></p>
+<p><a href="#R-image-e3d2efac1efb8aa861cfc98db84a4fec" class="lightbox-link"><img class="lazy lightbox figure-image" height="1046" loading="lazy" src="/images/plot-window/MultiPlotHeading.png" style="height: auto;" width="1533"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3d2efac1efb8aa861cfc98db84a4fec"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotHeading.png"></a></p>
 <p>A Multi Plot allows the user to combine multiple plots in a grid layout. Plots from different types can be combined. This plot type is tailored for export to PDF.</p>
 <h2 id="multi-plot-usage">Multi Plot Usage<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A new Multi Plot can be created by selecting a set of plots and from the right-click menu select <strong>Create Multi Plot from Selected Plots</strong></p>
-<p><a href="#R-image-ef2d7f4827673d1a4f55cb11a710da26" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/MultiPlotCreate.png" style="height: auto;" width="399"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ef2d7f4827673d1a4f55cb11a710da26"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotCreate.png"></a></p>
+<p><a href="#R-image-f89853fbe58ebebeb5345c0f9a3a07fc" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/plot-window/MultiPlotCreate.png" style="height: auto;" width="399"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f89853fbe58ebebeb5345c0f9a3a07fc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotCreate.png"></a></p>
 <p>The currently supported types of plots to be part of a <strong>Multi Plot</strong> are:</p>
 <ul>
 <li>Summary Plots</li>
@@ -220,14 +232,14 @@ Multi Plot Usage A new Multi Plot can be created by selecting a set of plots and
 </ul>
 <h2 id="properties">Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The main page layout is controlled from <strong>Preferences</strong>
-<a href="#R-image-2c05a1796166aa6a6a3a99fb65555898" class="lightbox-link"><img class="lazy lightbox figure-image" height="756" loading="lazy" src="/images/misc/PreferencesPlotting.png" style="height: auto;" width="524"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2c05a1796166aa6a6a3a99fb65555898"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesPlotting.png"></a></p>
+<a href="#R-image-ebb290c2b9fe63dcb9efda9404734c4d" class="lightbox-link"><img class="lazy lightbox figure-image" height="756" loading="lazy" src="/images/misc/PreferencesPlotting.png" style="height: auto;" width="524"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ebb290c2b9fe63dcb9efda9404734c4d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesPlotting.png"></a></p>
 <p>The property editor of a multi plot allows further customization</p>
-<p><a href="#R-image-adc95a34b4d5625738ec708db864a069" class="lightbox-link"><img class="lazy lightbox figure-image" height="252" loading="lazy" src="/images/plot-window/MultiPlotPropertyEditor.png" style="height: auto;" width="275"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-adc95a34b4d5625738ec708db864a069"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotPropertyEditor.png"></a></p>
+<p><a href="#R-image-75bc023dde19a99bc1c0f009fd587591" class="lightbox-link"><img class="lazy lightbox figure-image" height="252" loading="lazy" src="/images/plot-window/MultiPlotPropertyEditor.png" style="height: auto;" width="275"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-75bc023dde19a99bc1c0f009fd587591"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotPropertyEditor.png"></a></p>
 <p>The number of columns can also be controlled from the <strong>Multi Plot</strong> toolbar.
-<a href="#R-image-bfcd7f386525b48cb68089fe3885d1ea" class="lightbox-link"><img class="lazy lightbox figure-image" height="24" loading="lazy" src="/images/plot-window/MultiPlotToolbar.png" style="height: auto;" width="126"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bfcd7f386525b48cb68089fe3885d1ea"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotToolbar.png"></a></p>
+<a href="#R-image-2294606d8a92c2a896e89b1a7c119ff1" class="lightbox-link"><img class="lazy lightbox figure-image" height="24" loading="lazy" src="/images/plot-window/MultiPlotToolbar.png" style="height: auto;" width="126"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2294606d8a92c2a896e89b1a7c119ff1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/MultiPlotToolbar.png"></a></p>
 <h2 id="export-to-pdf">Export to PDF<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Export to PDF is available from the right-click menu of a Multi Plot, or directly from the PDF export button in the toolbar.</p>
 

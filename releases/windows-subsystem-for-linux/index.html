@@ -146,6 +146,18 @@ ResInsight has been successfully installed and used on Ubuntu in WSL. The instal
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/windows-subsystem-for-linux/index.html">
@@ -199,8 +211,8 @@ ResInsight has been successfully installed and used on Ubuntu in WSL. The instal
 <p>The <strong>Windows Subsystem for Linux (WSL)</strong> lets developers install a Linux distribution and use Linux applications, utilities, and Bash command-line tools directly on Windows, unmodified, without the overhead of a traditional virtual machine or dualboot setup.</p>
 <p><a href="https://learn.microsoft.com/en-us/windows/wsl/install" rel="external">https://learn.microsoft.com/en-us/windows/wsl/install</a></p>
 <p>ResInsight has been successfully installed and used on <strong>Ubuntu</strong> in <strong>WSL</strong>. The installation is similar to the <strong>Linux</strong> installation. The desktop application can be launced from the <strong>WSL</strong> command line, and the user interface will show up on the <strong>Windows</strong> desktop.</p>
-<p><a href="#R-image-2dda7ffec52421a2501e66e907ad3fde" class="lightbox-link"><img alt="ResInsight running on Ubuntu on Windows" class="lazy lightbox figure-image" height="781" loading="lazy" src="/images/getting-started/wsl.png" style="height: auto;" width="1320"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2dda7ffec52421a2501e66e907ad3fde"><img alt="ResInsight running on Ubuntu on Windows" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/wsl.png"></a></p>
+<p><a href="#R-image-02499787f9d28d4b0d09f2e0e7c8720d" class="lightbox-link"><img alt="ResInsight running on Ubuntu on Windows" class="lazy lightbox figure-image" height="781" loading="lazy" src="/images/getting-started/wsl.png" style="height: auto;" width="1320"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-02499787f9d28d4b0d09f2e0e7c8720d"><img alt="ResInsight running on Ubuntu on Windows" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/wsl.png"></a></p>
 
   <footer class="footline">
   </footer>

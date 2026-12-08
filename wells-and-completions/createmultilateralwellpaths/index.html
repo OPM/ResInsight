@@ -142,6 +142,18 @@ Building a well path Start from an existing well path, either imported or create
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/createmultilateralwellpaths/index.html">
@@ -210,30 +222,30 @@ Building a well path Start from an existing well path, either imported or create
 
 <h1 id="create-multilaterals-well-paths">Create Multilaterals Well Paths</h1>
 
-<p><a href="#R-image-f87a912109483db49f85fbbec4ed36ee" class="lightbox-link"><img class="lazy lightbox figure-image" height="390" loading="lazy" src="/images/3d-main-window/MultiLateralWell_3d_view.png" style="height: auto;" width="423"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f87a912109483db49f85fbbec4ed36ee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_3d_view.png"></a></p>
+<p><a href="#R-image-043564599a061d7044d82ae914030c11" class="lightbox-link"><img class="lazy lightbox figure-image" height="390" loading="lazy" src="/images/3d-main-window/MultiLateralWell_3d_view.png" style="height: auto;" width="423"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-043564599a061d7044d82ae914030c11"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_3d_view.png"></a></p>
 <p>ResInsight lets the user create additional well path laterals by clicking in the 3D view. Completions can be added to laterals, and the complete specification of the well can be exported using the <a href="/export/completionexport/index.html">Completion Export</a></p>
 <h2 id="building-a-well-path">Building a well path<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ol>
 <li>Start from an existing well path, either imported or <a href="/wells-and-completions/createnewwellpaths/index.html">create a new well path</a></li>
 <li>In the 3D view, right-click on the well path at the depth location for your lateral
-<a href="#R-image-8cecab57a71534a947b659ce4c2530b5" class="lightbox-link"><img class="lazy lightbox figure-image" height="360" loading="lazy" src="/images/3d-main-window/MultiLateralWell_create.png" style="height: auto;" width="658"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8cecab57a71534a947b659ce4c2530b5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_create.png"></a></li>
+<a href="#R-image-0a61ff6706026bfaed23d1b636c6c2c4" class="lightbox-link"><img class="lazy lightbox figure-image" height="360" loading="lazy" src="/images/3d-main-window/MultiLateralWell_create.png" style="height: auto;" width="658"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0a61ff6706026bfaed23d1b636c6c2c4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_create.png"></a></li>
 <li>A new well path lateral is created, and click in the 3D scene to define targets for the lateral</li>
 <li>Repeat from 2. for more laterals</li>
 </ol>
 <h2 id="tie-in-control">Tie In Control<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The measured depth of the tie in location can be adjusted from the property editor.</p>
-<p><a href="#R-image-b82059c6b8f7ce537353bc4f8350a2d7" class="lightbox-link"><img class="lazy lightbox figure-image" height="387" loading="lazy" src="/images/3d-main-window/MultiLateralWell_property_editor.png" style="height: auto;" width="339"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b82059c6b8f7ce537353bc4f8350a2d7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_property_editor.png"></a></p>
+<p><a href="#R-image-a7683baa48b5e712261e5343b6da99bc" class="lightbox-link"><img class="lazy lightbox figure-image" height="387" loading="lazy" src="/images/3d-main-window/MultiLateralWell_property_editor.png" style="height: auto;" width="339"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a7683baa48b5e712261e5343b6da99bc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MultiLateralWell_property_editor.png"></a></p>
 <p>The parent well can be set using the right-click menu of a well path.</p>
-<p><a href="#R-image-226714d882dfdf67b8be9f1fb16ddc57" class="lightbox-link"><img class="lazy lightbox figure-image" height="270" loading="lazy" src="/images/3d-main-window/SetParentWellPath.png" style="height: auto;" width="496"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-226714d882dfdf67b8be9f1fb16ddc57"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SetParentWellPath.png"></a></p>
+<p><a href="#R-image-c4c9ef76ea8a7b35ed8255775dc6fee9" class="lightbox-link"><img class="lazy lightbox figure-image" height="270" loading="lazy" src="/images/3d-main-window/SetParentWellPath.png" style="height: auto;" width="496"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c4c9ef76ea8a7b35ed8255775dc6fee9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SetParentWellPath.png"></a></p>
 <h2 id="naming-of-laterals">Naming of laterals<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>When a lateral is created, the postfix <strong>Y1</strong> is added to the original well path. The first lateral is given the postfix <strong>Y2</strong>. See the image above for an example of naming.</p>
 <h2 id="well-target-interaction">Well Target Interaction<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-006cb8ea6270252f0454ffa74c9ef9fb" class="lightbox-link"><img class="lazy lightbox figure-image" height="983" loading="lazy" src="/images/well-modeling/well-targets-and-handles-2.png" style="height: auto;" width="1353"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-006cb8ea6270252f0454ffa74c9ef9fb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-targets-and-handles-2.png"></a></p>
+<p><a href="#R-image-b679f71f8b6c86f5f10c5e4be01c17f5" class="lightbox-link"><img class="lazy lightbox figure-image" height="983" loading="lazy" src="/images/well-modeling/well-targets-and-handles-2.png" style="height: auto;" width="1353"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b679f71f8b6c86f5f10c5e4be01c17f5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-targets-and-handles-2.png"></a></p>
 <h3 id="activate-well-targets">Activate well targets<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Activate the well target handles, either by clicking on the well target spheres or by selecting <strong>Well Targets</strong> in the <strong>Project Tree</strong>.</p>
 <h3 id="well-target-interaction-operations">Well Target Interaction Operations<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -263,11 +275,11 @@ Building a well path Start from an existing well path, either imported or create
 <p>Similar behaviour is available when modifying the well target for the tie-in well target.</p>
 <h2 id="link-reference-point">Link Reference Point<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>If you want to move multiple wells at the same time, you can activate <strong>Link Reference Point</strong>. If the reference point is updated in any of the linked wells, all wells will be updated accordingly.
-<a href="#R-image-129104191d05a5c8162be9201be5d9e3" class="lightbox-link"><img class="lazy lightbox figure-image" height="349" loading="lazy" src="/images/well-modeling/well-modeling-link-reference-property-editor.png" style="height: auto;" width="503"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-129104191d05a5c8162be9201be5d9e3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-modeling-link-reference-property-editor.png"></a></p>
+<a href="#R-image-3f9cac681840c545f06ff673ef4897dc" class="lightbox-link"><img class="lazy lightbox figure-image" height="349" loading="lazy" src="/images/well-modeling/well-modeling-link-reference-property-editor.png" style="height: auto;" width="503"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-3f9cac681840c545f06ff673ef4897dc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-modeling-link-reference-property-editor.png"></a></p>
 <p>Selection of multiple well, and activation of <strong>Link Reference Point</strong>
-<a href="#R-image-e2812635e8677be9cade2b70dd890c43" class="lightbox-link"><img class="lazy lightbox figure-image" height="224" loading="lazy" src="/images/well-modeling/well-modeling-link-reference.png" style="height: auto;" width="354"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e2812635e8677be9cade2b70dd890c43"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-modeling-link-reference.png"></a></p>
+<a href="#R-image-56440785723f30847b554a5558d9a643" class="lightbox-link"><img class="lazy lightbox figure-image" height="224" loading="lazy" src="/images/well-modeling/well-modeling-link-reference.png" style="height: auto;" width="354"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-56440785723f30847b554a5558d9a643"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/well-modeling/well-modeling-link-reference.png"></a></p>
 
   <footer class="footline">
   </footer>

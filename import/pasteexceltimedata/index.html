@@ -142,6 +142,18 @@ Paste Options Dialog">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/pasteexceltimedata/index.html">
@@ -203,8 +215,8 @@ Paste Options Dialog">
 
 <p>When text have been copied to the operating system&rsquo;s clipboard, it will be possible to paste that text into a summary plot. Right click on a summary plot in the <strong>Plot Main Window Project Tree</strong> and select <strong>Paste Excel Data to Summary Plot</strong>. Then a paste options dialog will appear.</p>
 <h2 id="paste-options-dialog">Paste Options Dialog<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-4cf355df2b6f48a007c1e22833ea2b5e" class="lightbox-link"><img class="lazy lightbox figure-image" height="832" loading="lazy" src="/images/import/PasteExcelData.png" style="height: auto;" width="562"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4cf355df2b6f48a007c1e22833ea2b5e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/PasteExcelData.png"></a></p>
+<p><a href="#R-image-6bb9bdfffe88a0e612ebd573edef73ac" class="lightbox-link"><img class="lazy lightbox figure-image" height="832" loading="lazy" src="/images/import/PasteExcelData.png" style="height: auto;" width="562"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6bb9bdfffe88a0e612ebd573edef73ac"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/PasteExcelData.png"></a></p>
 <p>Most of the fields in this dialog are the same as in the <a href="/import/observeddata/index.html#csvtxt-import-options-dialog">CSV/txt import options dialog</a>. Please see that section for documentation on those fields. The fields specific to the paste options dialog are as follows:</p>
 <ul>
 <li><strong>Curve Prefix</strong> &ndash; Curve name prefix for all curves created from the pasted data.</li>

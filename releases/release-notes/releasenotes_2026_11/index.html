@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2026_11/index.html">
@@ -210,8 +222,8 @@
 <li>Clicking a bar in the tornado plot updates the other plots in the correlation report.</li>
 <li>The RFT correlation plot supports filtering by formations, and formations can be read from an ensemble <code>formations.csv</code> file.</li>
 </ul>
-<p><a href="#R-image-5ebb9d4c7bf1d6a0a58b44593e45c719" class="lightbox-link"><img class="lazy lightbox figure-image" height="1121" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png?width=500px" style="height: auto;width: 500px;" width="1287"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5ebb9d4c7bf1d6a0a58b44593e45c719"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png?width=500px"></a></p>
+<p><a href="#R-image-443008cd17593b4c38ca2400cc5fa7fc" class="lightbox-link"><img class="lazy lightbox figure-image" height="1121" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png?width=500px" style="height: auto;width: 500px;" width="1287"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-443008cd17593b4c38ca2400cc5fa7fc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/CorrelationPlotsHistoryValues.png?width=500px"></a></p>
 <p><a href="/plot-window/correlationplots/index.html">Correlation Plots</a></p>
 <p><a href="/plot-window/rftcorrelationplot/index.html">RFT Correlation Plot</a></p>
 <h2 id="decline-curve-analysis">Decline Curve Analysis<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -221,27 +233,27 @@
 <li>The decline equations can be displayed in the plot, and the time range is selected by date.</li>
 <li>Decline curves are created with distinct colors.</li>
 </ul>
-<p><a href="#R-image-f6124671ed546e93a438918f828fed12" class="lightbox-link"><img class="lazy lightbox figure-image" height="679" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png?width=500px" style="height: auto;width: 500px;" width="1135"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f6124671ed546e93a438918f828fed12"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png?width=500px"></a></p>
+<p><a href="#R-image-d51b47228aa872f35ec9a7275baa8cb5" class="lightbox-link"><img class="lazy lightbox figure-image" height="679" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png?width=500px" style="height: auto;width: 500px;" width="1135"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d51b47228aa872f35ec9a7275baa8cb5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeclineCurveAnalysis.png?width=500px"></a></p>
 <p><a href="/plot-window/declinecurveanalysis/index.html">Decline Curve Analysis</a></p>
 <h2 id="contour-maps-in-3d-views">Contour Maps in 3D Views<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Contour maps, including ensemble contour maps, can be shown inside a regular 3D view together with the grid, wells and surfaces. The map surface and contour lines can be drawn on a flat plane, or draped onto the top of the visible geometry.</p>
-<p><a href="#R-image-5c98da2bc6ac1a620e37fab6bc91a965" class="lightbox-link"><img class="lazy lightbox figure-image" height="735" loading="lazy" src="/images/3d-main-window/ContourMapIn3dView.png?width=500px" style="height: auto;width: 500px;" width="1780"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5c98da2bc6ac1a620e37fab6bc91a965"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ContourMapIn3dView.png?width=500px"></a></p>
+<p><a href="#R-image-27c896361323a0981f77be24ac3ecc19" class="lightbox-link"><img class="lazy lightbox figure-image" height="735" loading="lazy" src="/images/3d-main-window/ContourMapIn3dView.png?width=500px" style="height: auto;width: 500px;" width="1780"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-27c896361323a0981f77be24ac3ecc19"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ContourMapIn3dView.png?width=500px"></a></p>
 <p><a href="/3d-main-window/contourmaps/index.html#contour-maps-in-3d-views">Contour Maps in 3D Views</a></p>
 <h2 id="summary-plots">Summary Plots<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
 <li>A common legend can be shown above the subplots of a summary plot. When the curve color and symbol are given by different summary dimensions, the legend is split into a color legend and a symbol legend.</li>
 <li>Ensemble history vectors are plotted from the first realization only, without statistics, and drawn on top of the realization curves.</li>
 </ul>
-<p><a href="#R-image-f5054f8e55fd3ca2c6f7e75494c0ff5f" class="lightbox-link"><img class="lazy lightbox figure-image" height="814" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png?width=500px" style="height: auto;width: 500px;" width="1140"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f5054f8e55fd3ca2c6f7e75494c0ff5f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png?width=500px"></a></p>
+<p><a href="#R-image-62d5e68399a8ef619ae785995c0f7cf7" class="lightbox-link"><img class="lazy lightbox figure-image" height="814" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png?width=500px" style="height: auto;width: 500px;" width="1140"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-62d5e68399a8ef619ae785995c0f7cf7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotCommonLegend.png?width=500px"></a></p>
 <p><a href="/plot-window/summaryplots/index.html#common-legend-for-subplots">Common legend for subplots</a></p>
 <p><a href="/plot-window/ensembleplotting/index.html#history-curves">History curves</a></p>
 <h2 id="generic-view">Generic View<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A generic view can display well paths, surfaces, polygons and annotations without a loaded grid model. A generic view is created automatically when well paths or surfaces are imported into a project without 3D views.</p>
-<p><a href="#R-image-1184a2855782b78b6ed1281eac84732a" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/GenericView.png?width=500px" style="height: auto;width: 500px;" width="1166"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1184a2855782b78b6ed1281eac84732a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GenericView.png?width=500px"></a></p>
+<p><a href="#R-image-29f27fc18c7fcb3fc8b4c2ca052042cb" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/GenericView.png?width=500px" style="height: auto;width: 500px;" width="1166"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-29f27fc18c7fcb3fc8b4c2ca052042cb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GenericView.png?width=500px"></a></p>
 <p><a href="/3d-main-window/genericview/index.html">Generic View</a></p>
 <h2 id="restore-previous-project-versions">Restore Previous Project Versions<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Previous versions of a project file can be restored from the project backup database using <strong>File &gt; Restore Previous Project Versions&hellip;</strong>. This replaces the standalone restore tool.</p>

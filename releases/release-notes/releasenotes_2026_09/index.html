@@ -142,6 +142,18 @@ Grid Ensemble Ensemble contour maps are now supported, with improved performance
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/release-notes/releasenotes_2026_09/index.html">
@@ -215,14 +227,14 @@ Grid Ensemble Ensemble contour maps are now supported, with improved performance
 <ul>
 <li>Ensemble contour maps are now supported, with improved performance for large data sets. Contour maps are cached locally to improve project import performance.</li>
 </ul>
-<p><a href="#R-image-f8e0ae495b92ea8423f975c002aabb3b" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px" style="height: auto;width: 500px;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f8e0ae495b92ea8423f975c002aabb3b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px"></a></p>
+<p><a href="#R-image-263f48c3b2bec1e322409513b8c81668" class="lightbox-link"><img class="lazy lightbox figure-image" height="686" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px" style="height: auto;width: 500px;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-263f48c3b2bec1e322409513b8c81668"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportGridAndSummaryEnsemble.png?width=500px"></a></p>
 <p><a href="/import/importgridandsummaryensemble/index.html">Grid and Summary Ensemble</a></p>
 <p><a href="/calculated-data/gridensemble/index.html">Grid Ensemble</a></p>
 <p><a href="/3d-main-window/ensemblecontourmap/index.html">Ensemble Contour Map</a></p>
 <h2 id="histogram-logarithmic-scale">Histogram Logarithmic Scale<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-ae64bcd47b94d413b9beb029180ece83" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ae64bcd47b94d413b9beb029180ece83"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
+<p><a href="#R-image-257aacd6781a33a1db0426639df2aa49" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-257aacd6781a33a1db0426639df2aa49"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
 <p>Histograms can now display logarithmic values, allowing properties such as PERM to be plotted on a logarithmic axis.</p>
 <p><a href="/plot-window/histogram/index.html">Histogram Plots</a></p>
 <h2 id="msw-data-model-and-export">MSW Data Model and Export<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

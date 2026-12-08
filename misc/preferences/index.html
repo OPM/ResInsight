@@ -142,6 +142,18 @@ General">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/preferences/index.html">
@@ -215,8 +227,8 @@ General">
 Preferences are not stored in project files, but in a platform specific way for each user.
 Essential preferences are listed below.</p>
 <h2 id="general">General<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-31d18621745bd170746b87ed6512dece" class="lightbox-link"><img class="lazy lightbox figure-image" height="612" loading="lazy" src="/images/misc/PreferencesGeneral.png" style="height: auto;" width="522"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-31d18621745bd170746b87ed6512dece"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesGeneral.png"></a></p>
+<p><a href="#R-image-9f734d8a1760ebb1c07b69f70ee3ec61" class="lightbox-link"><img class="lazy lightbox figure-image" height="612" loading="lazy" src="/images/misc/PreferencesGeneral.png" style="height: auto;" width="522"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9f734d8a1760ebb1c07b69f70ee3ec61"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesGeneral.png"></a></p>
 <p>When changing the preferences, any default color, font or Z-scale Factor that has not been changed by the user in the various views, will be applied immediately. If the user has changed font sizes in specific plots or annotations from the default value, ResInsight will ask if the user wants the new defaults applied to all existing views and plots even where custom settings have been set.</p>
 <ul>
 <li>
@@ -251,8 +263,8 @@ Essential preferences are listed below.</p>
 </li>
 </ul>
 <h2 id="grid">Grid<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-cf7be7ae71208443c782548fd19012e9" class="lightbox-link"><img class="lazy lightbox figure-image" height="574" loading="lazy" src="/images/misc/PreferencesEclipseGrid.png" style="height: auto;" width="593"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cf7be7ae71208443c782548fd19012e9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesEclipseGrid.png"></a></p>
+<p><a href="#R-image-ac31ef1b5884a08dd82db9b5cd9ea6e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="574" loading="lazy" src="/images/misc/PreferencesEclipseGrid.png" style="height: auto;" width="593"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ac31ef1b5884a08dd82db9b5cd9ea6e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesEclipseGrid.png"></a></p>
 <ul>
 <li>
 <p>Behaviour When Loading Data</p>
@@ -284,8 +296,8 @@ Essential preferences are listed below.</p>
 </li>
 </ul>
 <h2 id="summary">Summary<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-1fa35b2962d0006aad0c0b8ee95296e8" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/misc/PreferencesEclipseSummary.png" style="height: auto;" width="512"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1fa35b2962d0006aad0c0b8ee95296e8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesEclipseSummary.png"></a></p>
+<p><a href="#R-image-f7f81bfea43c9580fbe9b71f58144c9a" class="lightbox-link"><img class="lazy lightbox figure-image" height="511" loading="lazy" src="/images/misc/PreferencesEclipseSummary.png" style="height: auto;" width="512"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f7f81bfea43c9580fbe9b71f58144c9a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesEclipseSummary.png"></a></p>
 <ul>
 <li><strong>Origin Files</strong>: c.f. <a href="/import/eclipsesummarydata/index.html#origin-files">Origin Files</a> for details.</li>
 <li><strong>Summary Data Import</strong> including file format for summary data import, c.f. <a href="/import/eclipsesummarydata/index.html#summary-data-file-formats">Ensemble Summary</a>:
@@ -297,8 +309,8 @@ Essential preferences are listed below.</p>
 </li>
 </ul>
 <h2 id="plotting">Plotting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-9c381067adf06f297419ad99f414b29d" class="lightbox-link"><img class="lazy lightbox figure-image" height="756" loading="lazy" src="/images/misc/PreferencesPlotting.png" style="height: auto;" width="524"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9c381067adf06f297419ad99f414b29d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesPlotting.png"></a></p>
+<p><a href="#R-image-36a149b34cecca7b71998b8bd1d3031d" class="lightbox-link"><img class="lazy lightbox figure-image" height="756" loading="lazy" src="/images/misc/PreferencesPlotting.png" style="height: auto;" width="524"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-36a149b34cecca7b71998b8bd1d3031d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesPlotting.png"></a></p>
 <ul>
 <li>
 <p><strong>Summary Plots</strong>:</p>
@@ -345,8 +357,8 @@ Essential preferences are listed below.</p>
   </div>
 </details>
 <h2 id="scripting">Scripting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-4741afa127689fff53991abc21c121d5" class="lightbox-link"><img class="lazy lightbox figure-image" height="465" loading="lazy" src="/images/misc/PreferencesScripting.png" style="height: auto;" width="523"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4741afa127689fff53991abc21c121d5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesScripting.png"></a></p>
+<p><a href="#R-image-dffd4c590513fff5787a7f71d443dd15" class="lightbox-link"><img class="lazy lightbox figure-image" height="465" loading="lazy" src="/images/misc/PreferencesScripting.png" style="height: auto;" width="523"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-dffd4c590513fff5787a7f71d443dd15"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesScripting.png"></a></p>
 <ul>
 <li>
 <p><strong>Octave</strong> c.f. <a href="/scripting/octaveinterface/index.html">Octave Interface</a> for details:</p>
@@ -382,8 +394,8 @@ Essential preferences are listed below.</p>
 </li>
 </ul>
 <h2 id="importexport">Import/Export<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-a1ccfb85c263bbb6a077b3fc0387c5fc" class="lightbox-link"><img class="lazy lightbox figure-image" height="658" loading="lazy" src="/images/misc/PreferencesImportExport.png" style="height: auto;" width="593"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a1ccfb85c263bbb6a077b3fc0387c5fc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesImportExport.png"></a></p>
+<p><a href="#R-image-b302861d5562c0ab5413d3db361cc731" class="lightbox-link"><img class="lazy lightbox figure-image" height="658" loading="lazy" src="/images/misc/PreferencesImportExport.png" style="height: auto;" width="593"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b302861d5562c0ab5413d3db361cc731"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/PreferencesImportExport.png"></a></p>
 <h3 id="cloud-services">Cloud Services<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>An authorization token is created and stored in your home folder for access to cloud services. If you experience issues with the cloud service, the token can be deleted using a button. The standard authentication dialog will be displayed the next time you try to access the related cloud service.</p>
 <p><a href="/import/cloudservices/index.html">Cloud Services</a></p>

@@ -142,6 +142,18 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/seismicdata/index.html">
@@ -204,8 +216,8 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 
 <h1 id="seismic-data">Seismic Data</h1>
 
-<p><a href="#R-image-1bbb01864e8486b32e09d01e34d658b1" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/import/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1bbb01864e8486b32e09d01e34d658b1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicHeaderImage.png"></a></p>
+<p><a href="#R-image-229ac018d3a83943b7314d6b880fd216" class="lightbox-link"><img class="lazy lightbox figure-image" height="678" loading="lazy" src="/images/import/SeismicHeaderImage.png" style="height: auto;" width="1200"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-229ac018d3a83943b7314d6b880fd216"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicHeaderImage.png"></a></p>
 <h2 id="importing-seismic-data">Importing Seismic Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight supports the following seismic file formats:</p>
 <ul>
@@ -214,8 +226,8 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 <li><strong>ZGY</strong>: file format for fast random access to multi-dimensional volumetric data as supported by <strong>OSDU OpenZGY</strong></li>
 </ul>
 <p>A seismic file is imported by right-clicking the <strong>Seismic</strong> item in <strong>Project Tree</strong> or by using menu item <strong>File-&gt;Import-&gt;Import Seismic</strong>.</p>
-<p><a href="#R-image-e4ce7a6035c6badb93105efc3ad8ab5f" class="lightbox-link"><img class="lazy lightbox figure-image" height="250" loading="lazy" src="/images/import/SeismicImport.png" style="height: auto;" width="431"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e4ce7a6035c6badb93105efc3ad8ab5f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicImport.png"></a></p>
+<p><a href="#R-image-62158ac610919578cf76da78e2e54985" class="lightbox-link"><img class="lazy lightbox figure-image" height="250" loading="lazy" src="/images/import/SeismicImport.png" style="height: auto;" width="431"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-62158ac610919578cf76da78e2e54985"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicImport.png"></a></p>
 <p>To look at seismic data, create a <a href="/3d-main-window/seismicview/index.html">Seismic View</a>. Combined display of both grid model geometry and seismid data is  described in <a href="/3d-main-window/seismicsections/index.html">Seismic Sections</a>.</p>
 <h2 id="difference-cube">Difference Cube<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The difference between two seismic cubes can be created using the following workflow:</p>
@@ -224,8 +236,8 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 <li>From the right-click menu select &ldquo;Create Seismic Difference&rdquo;</li>
 <li>A new seismic data source is created, and data can be mapped onto seismic intersections</li>
 </ul>
-<p><a href="#R-image-9830dc56400f9fbc90620ab8c028917d" class="lightbox-link"><img class="lazy lightbox figure-image" height="172" loading="lazy" src="/images/import/SeismicCreateDifference.png" style="height: auto;" width="442"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9830dc56400f9fbc90620ab8c028917d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicCreateDifference.png"></a></p>
+<p><a href="#R-image-86a295b41b62e0f24267c603fca94336" class="lightbox-link"><img class="lazy lightbox figure-image" height="172" loading="lazy" src="/images/import/SeismicCreateDifference.png" style="height: auto;" width="442"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-86a295b41b62e0f24267c603fca94336"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicCreateDifference.png"></a></p>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The Property Editor for seismic data lists the available properties:</p>
 <ul>
@@ -238,23 +250,23 @@ SEGY: file format developed by the Society of Exploration Geophysicists for stor
 </li>
 <li><strong>File Information</strong>: key information such as ranges and data channels</li>
 </ul>
-<p><a href="#R-image-c03385e1466f539f70b4f26d4a86f1b7" class="lightbox-link"><img class="lazy lightbox figure-image" height="585" loading="lazy" src="/images/import/SeismicPropertyEditor.png" style="height: auto;" width="438"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c03385e1466f539f70b4f26d4a86f1b7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicPropertyEditor.png"></a></p>
+<p><a href="#R-image-e21981b321918685ffa702bd4025502e" class="lightbox-link"><img class="lazy lightbox figure-image" height="585" loading="lazy" src="/images/import/SeismicPropertyEditor.png" style="height: auto;" width="438"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e21981b321918685ffa702bd4025502e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicPropertyEditor.png"></a></p>
 <p>To improve visualization of seismic data, the data range can be overridden by checking <strong>Override Data Range</strong> and specify <strong>Clip Value</strong>.</p>
-<p><a href="#R-image-496080a27855994c3d7aa753421989f1" class="lightbox-link"><img class="lazy lightbox figure-image" height="109" loading="lazy" src="/images/import/SeismicOverrideDataRange.png" style="height: auto;" width="428"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-496080a27855994c3d7aa753421989f1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicOverrideDataRange.png"></a></p>
+<p><a href="#R-image-cacb0290ab7b1ded01da94fcfaabd264" class="lightbox-link"><img class="lazy lightbox figure-image" height="109" loading="lazy" src="/images/import/SeismicOverrideDataRange.png" style="height: auto;" width="428"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cacb0290ab7b1ded01da94fcfaabd264"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicOverrideDataRange.png"></a></p>
 <p>The <strong>Seismic Histogram</strong> may provide valuable information for deciding how to map the data values to colors.</p>
 <ul>
 <li><strong>Clip Value</strong>: Defines the maximum and minimum value for color legend</li>
 <li><strong>Mute Value</strong>: All values below the specified threshold is set to zero</li>
 </ul>
-<p><a href="#R-image-6a3455a3165a0376f56d8084652767ab" class="lightbox-link"><img class="lazy lightbox figure-image" height="307" loading="lazy" src="/images/import/SeismicHistogram.png" style="height: auto;" width="607"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6a3455a3165a0376f56d8084652767ab"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicHistogram.png"></a></p>
+<p><a href="#R-image-72920e305df96d61f111a7fa35147fbc" class="lightbox-link"><img class="lazy lightbox figure-image" height="307" loading="lazy" src="/images/import/SeismicHistogram.png" style="height: auto;" width="607"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-72920e305df96d61f111a7fa35147fbc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicHistogram.png"></a></p>
 <h2 id="conversion-of-segy-files-for-fast-random-access">Conversion of SEGY files for fast random access<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>ResInsight converts SEG-Y files to VDS to obtain fast random access.
 Selecting a SEG-Y file (<code>*.sgy</code>, <code>*.segy</code>) thus triggers the <strong>Convert SEG-Y to VDS file format</strong> dialog shown below.</p>
-<p><a href="#R-image-eeaf3bd69e4493bf39f315873e38423a" class="lightbox-link"><img class="lazy lightbox figure-image" height="310" loading="lazy" src="/images/import/SeismicConvertSEGYtoVDS.png" style="height: auto;" width="527"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-eeaf3bd69e4493bf39f315873e38423a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicConvertSEGYtoVDS.png"></a></p>
+<p><a href="#R-image-5be8f5ac37649d02d11bc6023afbbbf2" class="lightbox-link"><img class="lazy lightbox figure-image" height="310" loading="lazy" src="/images/import/SeismicConvertSEGYtoVDS.png" style="height: auto;" width="527"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5be8f5ac37649d02d11bc6023afbbbf2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicConvertSEGYtoVDS.png"></a></p>
 <p>The options for conversion of SEG-Y files are:</p>
 <ul>
 <li><strong>Input/Output files</strong>: specifying path and file name of input SEG-Y and output VDS file</li>
@@ -268,8 +280,8 @@ Selecting a SEG-Y file (<code>*.sgy</code>, <code>*.segy</code>) thus triggers t
 </ul>
 <p>Subsequent to SEG-Y conversion, please check resulting key information for correctness by inspecting <strong>File Information</strong> of the <a href="/import/seismicdata/index.html#property-editor"><strong>Property Editor</strong></a>, notably <em>Inline</em>, <em>Xline</em>, and <em>Z</em> ranges.
 In case of discrepancy, the conversion of SEG-Y file has to be performed anew by specifying <strong>Depth (Z) Offset Override</strong> or specifying a JSON file as described in the documentation of the <a href="https://osdu.pages.opengroup.org/platform/domain-data-mgmt-services/seismic/open-vds/tools/SEGYImport/README.html" rel="external">OpenVDS SEG-Y Import Tool</a>.</p>
-<p><a href="#R-image-927d36409835322a0658eeeaaa138197" class="lightbox-link"><img class="lazy lightbox figure-image" height="413" loading="lazy" src="/images/import/SeismicOpenVDSdoc_snip.png" style="height: auto;" width="720"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-927d36409835322a0658eeeaaa138197"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicOpenVDSdoc_snip.png"></a></p>
+<p><a href="#R-image-c03247559cb7b90b344d4d8d528e231a" class="lightbox-link"><img class="lazy lightbox figure-image" height="413" loading="lazy" src="/images/import/SeismicOpenVDSdoc_snip.png" style="height: auto;" width="720"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c03247559cb7b90b344d4d8d528e231a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/SeismicOpenVDSdoc_snip.png"></a></p>
 <p>A further option is to run the <a href="https://osdu.pages.opengroup.org/platform/domain-data-mgmt-services/seismic/open-vds/tools/SEGYImport/README.html" rel="external">OpenVDS SEG-Y Import Tool</a> from command line as the OpenVDS <em>SEGYImport</em> tool is part of your ResInsight installation.</p>
 
   <footer class="footline">

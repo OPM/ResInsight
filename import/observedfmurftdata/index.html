@@ -146,6 +146,18 @@ The folder is expected to contain the following files:">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/observedfmurftdata/index.html">
@@ -218,8 +230,8 @@ The folder is expected to contain the following files:">
 <p>Observed RFT data from an FMU run can be imported and displayed in an <a href="/plot-window/ensemblerftplot/index.html">Ensemble RFT Plot</a>.</p>
 <h2 id="import">Import<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Right-click <strong>Observed Data</strong> in the <strong>Plot Project Tree</strong> and select <strong>Import Observed FMU Data</strong>. Then select a folder. Observed FMU data is imported from the folder and its subfolders.</p>
-<p><a href="#R-image-efb9d4f559cfb2e4eafab910050ed52c" class="lightbox-link"><img class="lazy lightbox figure-image" height="165" loading="lazy" src="/images/plot-window/EnsembleRftImportObservedData.png" style="height: auto;" width="535"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-efb9d4f559cfb2e4eafab910050ed52c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftImportObservedData.png"></a></p>
+<p><a href="#R-image-d030fca5771a5e43d67b4461a3c801ba" class="lightbox-link"><img class="lazy lightbox figure-image" height="165" loading="lazy" src="/images/plot-window/EnsembleRftImportObservedData.png" style="height: auto;" width="535"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d030fca5771a5e43d67b4461a3c801ba"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsembleRftImportObservedData.png"></a></p>
 <p>The folder is expected to contain the following files:</p>
 <ul>
 <li><em><code>well_date_rft.txt</code></em> &ndash; well measurement dates</li>

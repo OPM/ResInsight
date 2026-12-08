@@ -142,6 +142,18 @@ Plots: overview of the various types of plots and their components Property Edit
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/index.html">
@@ -192,8 +204,8 @@ Plots: overview of the various types of plots and their components Property Edit
 
 <h1 id="plot-main-window">Plot Main Window</h1>
 
-<p><a href="#R-image-2439b31bfe21a6997168b612469f58e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2439b31bfe21a6997168b612469f58e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
+<p><a href="#R-image-f36d2cb56799a9b044f405339ab7af9b" class="lightbox-link"><img class="lazy lightbox figure-image" height="1051" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png" style="height: auto;" width="1743"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f36d2cb56799a9b044f405339ab7af9b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/SummaryPlotsMain.png"></a></p>
 <p>The <strong>Plot Main Window</strong> is the main window of ResInsight for 2D graphing and plotting as shown above surrounded by the following docking windows:</p>
 <ul>
 <li><strong>Plots</strong>: overview of the various types of plots and their components</li>

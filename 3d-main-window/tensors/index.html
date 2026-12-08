@@ -146,6 +146,18 @@ Visualization">
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/tensors/index.html">
@@ -213,20 +225,20 @@ Visualization">
 
 <h1 id="tensor-results">Tensor Results</h1>
 
-<p><a href="#R-image-2cff71a211e0edfc4006e97d6abd8cb1" class="lightbox-link"><img class="lazy lightbox figure-image" height="664" loading="lazy" src="/images/3d-main-window/tensorArrows.png" style="height: auto;" width="1026"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2cff71a211e0edfc4006e97d6abd8cb1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorArrows.png"></a></p>
+<p><a href="#R-image-029f9e0d4d2ddc26b01abce5aa7b9a1a" class="lightbox-link"><img class="lazy lightbox figure-image" height="664" loading="lazy" src="/images/3d-main-window/tensorArrows.png" style="height: auto;" width="1026"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-029f9e0d4d2ddc26b01abce5aa7b9a1a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorArrows.png"></a></p>
 <p>Tensors are arrows showing the average principal vectors in an element, shown on every visible face of the element.</p>
 <p>The tensor results editor is found in a geo mechanical model&rsquo;s <strong>View</strong> in the project tree as seen below.</p>
-<p><a href="#R-image-1393345f6a2cd6d9caf608d545d3fdb7" class="lightbox-link"><img class="lazy lightbox figure-image" height="220" loading="lazy" src="/images/3d-main-window/tensorProjectTree.png" style="height: auto;" width="258"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1393345f6a2cd6d9caf608d545d3fdb7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorProjectTree.png"></a></p>
+<p><a href="#R-image-dc2c97b24ec320b8817d030df27a3a20" class="lightbox-link"><img class="lazy lightbox figure-image" height="220" loading="lazy" src="/images/3d-main-window/tensorProjectTree.png" style="height: auto;" width="258"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-dc2c97b24ec320b8817d030df27a3a20"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorProjectTree.png"></a></p>
 <h2 id="visualization">Visualization<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-e327e388e96853817b6207ae88c1babb" class="lightbox-link"><img class="lazy lightbox figure-image" height="385" loading="lazy" src="/images/3d-main-window/tensorPressureTension.png" style="height: auto;" width="484"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e327e388e96853817b6207ae88c1babb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorPressureTension.png"></a></p>
+<p><a href="#R-image-c972dc78868446b81a74cc6f23269f98" class="lightbox-link"><img class="lazy lightbox figure-image" height="385" loading="lazy" src="/images/3d-main-window/tensorPressureTension.png" style="height: auto;" width="484"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c972dc78868446b81a74cc6f23269f98"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorPressureTension.png"></a></p>
 <p>The tensor arrows visualize the principal vectors in three directions. Each colored pair of arrows represents a principal.
 In the example above, the orange and blue arrows represent pressures and the white arrows represent a tension.</p>
 <h2 id="properties">Properties<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-59b7ca7e49416b1bd277994fbdf7c730" class="lightbox-link"><img class="lazy lightbox figure-image" height="406" loading="lazy" src="/images/3d-main-window/tensorPropEditor.png" style="height: auto;" width="319"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-59b7ca7e49416b1bd277994fbdf7c730"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorPropEditor.png"></a></p>
+<p><a href="#R-image-40655a4cc03c79b71197c867a8455450" class="lightbox-link"><img class="lazy lightbox figure-image" height="406" loading="lazy" src="/images/3d-main-window/tensorPropEditor.png" style="height: auto;" width="319"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-40655a4cc03c79b71197c867a8455450"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorPropEditor.png"></a></p>
 <h3 id="value">Value<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Tensor Results of an element can be calculated from one of the three result values <em>SE, ST</em> and <em>E</em>.</p>
 <h3 id="visibility">Visibility<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
@@ -234,8 +246,8 @@ In the example above, the orange and blue arrows represent pressures and the whi
 <h3 id="vector-colors">Vector Colors<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Choose which color palette to use for the three arrows. The colors appear in &ldquo;correct&rdquo; order (first color = principal 1).</p>
 <p>The vector color <strong>Result Colors</strong> is special. By choosing this color type, a new legend will appear. This legend is defined by the values in the Legend definition of the Element Tensor Results. The extreme values of the color mapper are the extremes of the three principals combined. In the example below, the color result is SE-S1. The largest arrow (principal 1) is quite similar to the cell color, as expected.</p>
-<p><a href="#R-image-f914668698339182ea12aee84af21d45" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/tensorsResultColor.png" style="height: auto;" width="320"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f914668698339182ea12aee84af21d45"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorsResultColor.png"></a></p>
+<p><a href="#R-image-d2b9e1693be917d75cf7463835f37b4c" class="lightbox-link"><img class="lazy lightbox figure-image" height="499" loading="lazy" src="/images/3d-main-window/tensorsResultColor.png" style="height: auto;" width="320"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d2b9e1693be917d75cf7463835f37b4c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/tensorsResultColor.png"></a></p>
 <h3 id="vector-size">Vector Size<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Scale method <strong>Result</strong> scales the arrows relative to the maximum result value of all components in the model. With scale method <strong>Constant</strong>, all the arrows are set to an equal constant size. The overall arrow size can be adjusted by using the <strong>Size Scale</strong>.</p>
 

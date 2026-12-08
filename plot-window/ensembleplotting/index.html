@@ -146,6 +146,18 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/ensembleplotting/index.html">
@@ -216,8 +228,8 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
 
 <h1 id="ensemble-plotting">Ensemble Plotting</h1>
 
-<p><a href="#R-image-dcb90faa8016eca25220a827963e819c" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-dcb90faa8016eca25220a827963e819c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
+<p><a href="#R-image-367f9c8a64c12e039bc32444a493786e" class="lightbox-link"><img class="lazy lightbox figure-image" height="565" loading="lazy" src="/images/plot-window/Ensemble.png" style="height: auto;" width="1229"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-367f9c8a64c12e039bc32444a493786e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Ensemble.png"></a></p>
 <p>An ensemble is a group of cases that are tightly coupled, only a set of ensemble input parameters differ between cases. This makes it relevant to perform calculations and statistics analysis on ensembles.</p>
 <h2 id="import">Import<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>There are several ways to import an ensemble:</p>
@@ -235,11 +247,11 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
 <p><a href="/best-practices/summarydata/index.html">Best Practices Summary Data</a></p>
 <h2 id="realization-subset">Realization Subset<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The imported realization numbers of an ensemble is displayed in the Ensemble Definition. Edit the value range to define a subset of realization.</p>
-<p><a href="#R-image-02f11cabd6cf119a77a2f765d9e958f3" class="lightbox-link"><img class="lazy lightbox figure-image" height="591" loading="lazy" src="/images/plot-window/summary-file-set.png" style="height: auto;" width="552"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-02f11cabd6cf119a77a2f765d9e958f3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-file-set.png"></a></p>
+<p><a href="#R-image-f12253e48de7c712d6ffe6e36061a444" class="lightbox-link"><img class="lazy lightbox figure-image" height="591" loading="lazy" src="/images/plot-window/summary-file-set.png" style="height: auto;" width="552"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f12253e48de7c712d6ffe6e36061a444"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-file-set.png"></a></p>
 <p>Missing data or incomplete data for a realization is indicated with a symbol and tooltip text</p>
-<p><a href="#R-image-4fe4a510b2badb3908b0375b6e05dc96" class="lightbox-link"><img class="lazy lightbox figure-image" height="364" loading="lazy" src="/images/plot-window/incomplete-realization.png" style="height: auto;" width="524"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4fe4a510b2badb3908b0375b6e05dc96"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/incomplete-realization.png"></a></p>
+<p><a href="#R-image-8ba7f733ddcb9f4b2f04b5635ee385de" class="lightbox-link"><img class="lazy lightbox figure-image" height="364" loading="lazy" src="/images/plot-window/incomplete-realization.png" style="height: auto;" width="524"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8ba7f733ddcb9f4b2f04b5635ee385de"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/incomplete-realization.png"></a></p>
 <h2 id="selection-and-highlight-of-curves">Selection and Highlight of Curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>When clicking on a single curve in an ensemble several operations will happen:</p>
 <ul>
@@ -249,8 +261,8 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
 </ul>
 <p>When clicking on a realization object in <strong>Data Sources</strong>, all curves based on this realization will be highlighted in all plots.</p>
 <p>Readout of curve values can be controlled from the <strong>Property Editor</strong> of a plot.
-<a href="#R-image-e72f691730b840cd50acee5a7e6ba7da" class="lightbox-link"><img class="lazy lightbox figure-image" height="419" loading="lazy" src="/images/plot-window/summary-mouse-readout.png" style="height: auto;" width="357"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e72f691730b840cd50acee5a7e6ba7da"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-mouse-readout.png"></a></p>
+<a href="#R-image-b73c9a602be9be765c5b6370355e24c2" class="lightbox-link"><img class="lazy lightbox figure-image" height="419" loading="lazy" src="/images/plot-window/summary-mouse-readout.png" style="height: auto;" width="357"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b73c9a602be9be765c5b6370355e24c2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/summary-mouse-readout.png"></a></p>
 <ul>
 <li><strong>Snap to Closest Curve Point</strong> Displays a small circle around the closest point on a summary curve and it&rsquo;s values</li>
 <li><strong>Time Tracking</strong> Displays a vertical line in all plots at the location of the mouse pointer on the time axis</li>
@@ -259,13 +271,13 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
 <h2 id="realization-filters">Realization Filters<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The realization curves can be filtered based on summary values, parameter values or objective function values. To create a new filter, activate the right-click menu of an ensemble and select <em>&ldquo;New Ensemble Curve Filter&rdquo;</em> The <strong>Time Selection</strong> defines the time window of the curve to evaluate the filter.</p>
 <p>A new ensemble based on the visible realizations can be created from the right-click menu in the plot or right-click menu of the ensemble object. Select the operation <em>&ldquo;Create Ensemble from Filtered Cases&rdquo;</em></p>
-<p><a href="#R-image-769362f7d43aab663b79b686aab8cda1" class="lightbox-link"><img class="lazy lightbox figure-image" height="539" loading="lazy" src="/images/plot-window/ensemble-curve-filter.png" style="height: auto;" width="882"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-769362f7d43aab663b79b686aab8cda1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ensemble-curve-filter.png"></a></p>
+<p><a href="#R-image-b7b607933b7a4d340a3414d9a8abdfee" class="lightbox-link"><img class="lazy lightbox figure-image" height="539" loading="lazy" src="/images/plot-window/ensemble-curve-filter.png" style="height: auto;" width="882"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b7b607933b7a4d340a3414d9a8abdfee"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ensemble-curve-filter.png"></a></p>
 <h2 id="plotting">Plotting<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Create a new summary plot using the <a href="/plot-window/summaryploteditor/index.html">summary plot editor</a>. Imported ensembles will appear in a separate group in the list of summary cases. When an ensemble is selected, a new curve set is created and plotted as multiple summary curves. By default all curves in an ensemble curve set will have the same color.</p>
 <p>A color selection dialog can be opened by clicking on the color icon in the <strong>Project Tree</strong>.
-<a href="#R-image-8cd7e204a985791977374a461900150b" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8cd7e204a985791977374a461900150b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
+<a href="#R-image-365c583e03c5842d4473939c80c68ee6" class="lightbox-link"><img class="lazy lightbox figure-image" height="522" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png" style="height: auto;" width="825"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-365c583e03c5842d4473939c80c68ee6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/ColorSelectionDialog.png"></a></p>
 <p>The coloring mode may be edited in the curve set&rsquo;s property editor in the project plot tree view. Two coloring modes are available:</p>
 <ul>
 <li><strong>Single color</strong> Use the same color for all curves in a curve set</li>
@@ -278,8 +290,8 @@ Use menu option File-&gt;Import-&gt;Summary Cases-&gt;Import Ensemble Use menu o
 <p><a href="/plot-window/objectivefunctions/index.html">Objective Functions</a></p>
 <h3 id="resampling">Resampling<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Resampling of curves is possibly by selecting the actual curve(s) listed by the <em>Ensemble Curve Sets</em> item in <strong>Plot Project Tree</strong> and using the <strong>Resampling</strong> feature of <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-2b917f146c2431353dae731f4246c359" class="lightbox-link"><img class="lazy lightbox figure-image" height="275" loading="lazy" src="/images/plot-window/EnsemblePlottingResampling.png" style="height: auto;" width="323"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2b917f146c2431353dae731f4246c359"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsemblePlottingResampling.png"></a></p>
+<p><a href="#R-image-f4c2855b7cac3b8775ed6d825bc25c37" class="lightbox-link"><img class="lazy lightbox figure-image" height="275" loading="lazy" src="/images/plot-window/EnsemblePlottingResampling.png" style="height: auto;" width="323"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f4c2855b7cac3b8775ed6d825bc25c37"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/EnsemblePlottingResampling.png"></a></p>
 <h3 id="statistics-curves">Statistics curves<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>If the number of curves in a curve set is sufficient, ResInsight will calculate statistics for the curve set. The following statistics curves may be displayed:</p>
 <ul>
@@ -306,8 +318,8 @@ In the property for the delta ensemble, both input ensembles and operator can be
 Checking <em>Match On Parameters</em> ensures strict match on ensemble parameters.
 In addition, it is possible to specify a fixed time step to be used in delta computation, see
 <a href="/plot-window/summaryplotdatasources/index.html#delta-summary-case-and-delta-ensemble">Delta Summary Case</a> for an example.</p>
-<p><a href="#R-image-25e1c35853e9f18bb99942aa296fa104" class="lightbox-link"><img class="lazy lightbox figure-image" height="262" loading="lazy" src="/images/plot-window/DeltaEnsemblePropertyEditor.png" style="height: auto;" width="405"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-25e1c35853e9f18bb99942aa296fa104"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeltaEnsemblePropertyEditor.png"></a></p>
+<p><a href="#R-image-d817384d33a132e29f59a8f8cd9aecb0" class="lightbox-link"><img class="lazy lightbox figure-image" height="262" loading="lazy" src="/images/plot-window/DeltaEnsemblePropertyEditor.png" style="height: auto;" width="405"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d817384d33a132e29f59a8f8cd9aecb0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/DeltaEnsemblePropertyEditor.png"></a></p>
 <p>If the two input ensembles differs in which cases they consist of, ResInsight will display a warning and let the user decide whether to create the delta ensemble or not.</p>
 
   <footer class="footline">

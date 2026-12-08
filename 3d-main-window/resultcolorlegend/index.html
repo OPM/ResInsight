@@ -142,6 +142,18 @@ Legend configuration As shown above, the Legend configuration for cell results a
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/resultcolorlegend/index.html">
@@ -202,8 +214,8 @@ Legend configuration As shown above, the Legend configuration for cell results a
 
 <h1 id="result-color-legend">Result Color Legend</h1>
 
-<p><a href="#R-image-7576c0cee757e23de875f4a15bccb757" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="497" loading="lazy" src="/images/3d-main-window/legend_configuration.PNG" style="height: auto;" width="393"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7576c0cee757e23de875f4a15bccb757"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_configuration.PNG"></a></p>
+<p><a href="#R-image-cc556f86170ec3c61528e361f420edb5" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="497" loading="lazy" src="/images/3d-main-window/legend_configuration.PNG" style="height: auto;" width="393"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-cc556f86170ec3c61528e361f420edb5"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_configuration.PNG"></a></p>
 <p>The color mapping of the displayed cell result is controlled by the <strong>Color Legend</strong> item in <strong>Project Tree</strong>.
 The legend can be shown or hidden by checking or unchecking the box in front of the <strong>Color Legend</strong> item.</p>
 <h2 id="legend-configuration">Legend configuration<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -232,20 +244,20 @@ The legend can be shown or hidden by checking or unchecking the box in front of 
 </ul>
 <p>Furthermore, the legend may display semi-transparent with a surrounding box by selecting the <strong>Show Box around Legends</strong> option of the
 <a href="/misc/preferences/index.html">Preferences dialog</a>.</p>
-<p><a href="#R-image-6924309a9ad8c685f230a2950790dea8" class="lightbox-link"><img alt="Legend Background" class="lazy lightbox figure-image" height="425" loading="lazy" src="/images/3d-main-window/legend_background.png" style="height: auto;" width="529"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6924309a9ad8c685f230a2950790dea8"><img alt="Legend Background" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_background.png"></a> <a href="#R-image-66afd9c270e4e0a94923afd4a3ef7728" class="lightbox-link"><img alt="Show Box around legends" class="lazy lightbox figure-image" height="204" loading="lazy" src="/images/3d-main-window/legend_with_background.png" style="height: auto;" width="210"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-66afd9c270e4e0a94923afd4a3ef7728"><img alt="Show Box around legends" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_with_background.png"></a></p>
+<p><a href="#R-image-9a8dd76e32918127de1e3fe97ef25992" class="lightbox-link"><img alt="Legend Background" class="lazy lightbox figure-image" height="425" loading="lazy" src="/images/3d-main-window/legend_background.png" style="height: auto;" width="529"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9a8dd76e32918127de1e3fe97ef25992"><img alt="Legend Background" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_background.png"></a> <a href="#R-image-b091b019e6b3a20a4908f14ab207e01b" class="lightbox-link"><img alt="Show Box around legends" class="lazy lightbox figure-image" height="204" loading="lazy" src="/images/3d-main-window/legend_with_background.png" style="height: auto;" width="210"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b091b019e6b3a20a4908f14ab207e01b"><img alt="Show Box around legends" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/legend_with_background.png"></a></p>
 <h2 id="legend-configuration-for-category-results">Legend configuration for category results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The <strong>Category</strong> type of legend mapping concerns such as formation names and discrete numbered results (e.g. result names with trailing <em><code>NUM</code></em>).</p>
 <p><strong>Category</strong> type of legends invoke the Property Editor shown below.
 Here the default <strong>Category Mode</strong> <em>Interpolate</em> is shown to color all formations.</p>
-<p><a href="#R-image-5920340b41c78ce385d9692c04847117" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="471" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryInterpolate.png" style="height: auto;" width="1152"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5920340b41c78ce385d9692c04847117"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryInterpolate.png"></a></p>
+<p><a href="#R-image-f32c9f36d5cae107298d7f29419ac090" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="471" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryInterpolate.png" style="height: auto;" width="1152"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f32c9f36d5cae107298d7f29419ac090"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryInterpolate.png"></a></p>
 <p>In the example below, the <strong>Category Mode</strong> <em>Exclusively Category Colors</em> has been selected to produce a 3D visualization of formations according to the category numbers of <em>Selected Formations Legend</em>.
 As seen, formations according to the category numbers are displayed in colors while the others are displayed in grey.
 Please see <a href="/3d-main-window/colorlegends/index.html">Color Legends</a> for more information about legends and category numbers.</p>
-<p><a href="#R-image-06128f8eba61b61f9b232c35aa220b99" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="448" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryExclusive.png" style="height: auto;" width="1125"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-06128f8eba61b61f9b232c35aa220b99"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryExclusive.png"></a></p>
+<p><a href="#R-image-f24a406f8a43392a959cb1f7b54038ca" class="lightbox-link"><img alt="Legend Configuration" class="lazy lightbox figure-image" height="448" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryExclusive.png" style="height: auto;" width="1125"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-f24a406f8a43392a959cb1f7b54038ca"><img alt="Legend Configuration" class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LegendConfigCategoryExclusive.png"></a></p>
 
   <footer class="footline">
   </footer>

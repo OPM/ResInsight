@@ -142,6 +142,18 @@ Importing Well Measurements The command File -&gt; Import -&gt; Well Data -&gt; 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/wellmeasurements/index.html">
@@ -213,8 +225,8 @@ Importing Well Measurements The command File -&gt; Import -&gt; Well Data -&gt; 
 
 <h1 id="well-measurements">Well Measurements</h1>
 
-<p><a href="#R-image-33aeab0584020853d306c0300c40fc7a" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/3d-main-window/ResInsight_WellMeasurements.png" style="height: auto;" width="1078"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-33aeab0584020853d306c0300c40fc7a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResInsight_WellMeasurements.png"></a></p>
+<p><a href="#R-image-a975e676a0605a1c787001c94d42d75e" class="lightbox-link"><img class="lazy lightbox figure-image" height="503" loading="lazy" src="/images/3d-main-window/ResInsight_WellMeasurements.png" style="height: auto;" width="1078"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a975e676a0605a1c787001c94d42d75e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResInsight_WellMeasurements.png"></a></p>
 <p>ResInsight can import well measurements from a comma-separated values file.</p>
 <h2 id="importing-well-measurements">Importing Well Measurements<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The command <strong>File -&gt; Import -&gt; Well Data -&gt; Import Measurements</strong> will read well measurements from the selected files, and create one entry for each file under the 
@@ -267,13 +279,13 @@ Importing Well Measurements The command File -&gt; Import -&gt; Well Data -&gt; 
 </details>
 <h2 id="well-measurements-visualization">Well Measurements Visualization<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>All the imported well measurements are available <strong>Project Tree</strong> under the <strong>Well Measurements</strong> for each 3D view.</p>
-<p><a href="#R-image-f80d7f887251a8d8bd4339c82052c67a" class="lightbox-link"><img class="lazy lightbox figure-image" height="129" loading="lazy" src="/images/3d-main-window/WellMeasurementsInTree.png" style="height: auto;" width="250"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f80d7f887251a8d8bd4339c82052c67a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellMeasurementsInTree.png"></a></p>
+<p><a href="#R-image-edb033168074dfc09a639772593645bb" class="lightbox-link"><img class="lazy lightbox figure-image" height="129" loading="lazy" src="/images/3d-main-window/WellMeasurementsInTree.png" style="height: auto;" width="250"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-edb033168074dfc09a639772593645bb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellMeasurementsInTree.png"></a></p>
 <p>The measurements are shown in all the 3D Views in the project as cylinders on the well path at the specified MD. Double-clicking on measurement will show details in the <strong>Result Info</strong> panel.</p>
 <h3 id="well-measurement-property-editor">Well Measurement Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The well measurement property editor lets the user filter which measurement to show based on quality, value and measurement kind. The value of the measurement is used to determine the color, and this changed in the <strong>Color Legend</strong>.</p>
-<p><a href="#R-image-3abf4a4c874fa21b061c01fdd735d500" class="lightbox-link"><img class="lazy lightbox figure-image" height="564" loading="lazy" src="/images/3d-main-window/WellMeasurementsPropertyEditor.png" style="height: auto;" width="285"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3abf4a4c874fa21b061c01fdd735d500"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellMeasurementsPropertyEditor.png"></a></p>
+<p><a href="#R-image-39eca64f169672f6e9973fe76a34182c" class="lightbox-link"><img class="lazy lightbox figure-image" height="564" loading="lazy" src="/images/3d-main-window/WellMeasurementsPropertyEditor.png" style="height: auto;" width="285"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-39eca64f169672f6e9973fe76a34182c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellMeasurementsPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Value Filter Settings</strong> &ndash; Filter measurements by value range.</li>
 <li><strong>Wells</strong> &ndash; Show this measurement kind for the selected wells.</li>

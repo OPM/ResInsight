@@ -142,6 +142,18 @@ Regression Types Linear Regression The linear regression (i.e. straight line fit
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/regressionanalysis/index.html">
@@ -210,12 +222,12 @@ Regression Types Linear Regression The linear regression (i.e. straight line fit
 
 <h1 id="regression-analysis">Regression Analysis</h1>
 
-<p><a href="#R-image-05139ea97e711c245af536ffa5f7d2e2" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/plot-window/RegressionAnalysis.png" style="height: auto;" width="1048"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-05139ea97e711c245af536ffa5f7d2e2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RegressionAnalysis.png"></a></p>
+<p><a href="#R-image-13aa47b11b1e3aab7a01405e54c20cf2" class="lightbox-link"><img class="lazy lightbox figure-image" height="595" loading="lazy" src="/images/plot-window/RegressionAnalysis.png" style="height: auto;" width="1048"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-13aa47b11b1e3aab7a01405e54c20cf2"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RegressionAnalysis.png"></a></p>
 <h2 id="create-regression-analysis">Create Regression Analysis<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Regression analysis curves can be created from the right-click menu for a curve in the <strong>Plot Project Tree</strong>. In addition to single curves, regression analysis is also supported on ensemble statistics curves and <a href="/plot-window/summarycrossplots/index.html">Cross Plot</a> curves.</p>
-<p><a href="#R-image-0193e0f406763a37ec22019d29658ebb" class="lightbox-link"><img class="lazy lightbox figure-image" height="165" loading="lazy" src="/images/plot-window/RegressionAnalysis_create.png" style="height: auto;" width="561"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0193e0f406763a37ec22019d29658ebb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RegressionAnalysis_create.png"></a></p>
+<p><a href="#R-image-e7a311a59f140ef1b4063eeba131b3a5" class="lightbox-link"><img class="lazy lightbox figure-image" height="165" loading="lazy" src="/images/plot-window/RegressionAnalysis_create.png" style="height: auto;" width="561"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e7a311a59f140ef1b4063eeba131b3a5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RegressionAnalysis_create.png"></a></p>
 <h2 id="regression-types">Regression Types<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <h3 id="linear-regression">Linear Regression<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The linear regression (i.e. straight line fit) is calculated by choosing the line that minimizes the sum of the squared differences between the observed dependent variable values and the values predicted by the linear equation. The straight line equation can be written as:</p>

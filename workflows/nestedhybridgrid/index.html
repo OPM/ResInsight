@@ -142,6 +142,18 @@ A nested hybrid grid is a single flat EGRID file in which a refined region is ap
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/workflows/nestedhybridgrid/index.html">
@@ -204,8 +216,8 @@ A nested hybrid grid is a single flat EGRID file in which a refined region is ap
 
 <h1 id="nested-hybrid-grid">Nested Hybrid Grid</h1>
 
-<p><a href="#R-image-e93bc34ce9c7d105196780f891f8bcda" class="lightbox-link"><img class="lazy lightbox figure-image" height="743" loading="lazy" src="/images/workflows/nested_hybrid_overview.png" style="height: auto;" width="1407"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e93bc34ce9c7d105196780f891f8bcda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_overview.png"></a></p>
+<p><a href="#R-image-b3824e17e2b991c56c5b39c8da1f33cc" class="lightbox-link"><img class="lazy lightbox figure-image" height="743" loading="lazy" src="/images/workflows/nested_hybrid_overview.png" style="height: auto;" width="1407"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b3824e17e2b991c56c5b39c8da1f33cc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_overview.png"></a></p>
 <p>ResInsight can import nested hybrid grids (NHG) as produced by <a href="https://github.com/equinor/xtgeo" rel="external">xtgeo</a>/<a href="https://github.com/equinor/fmu-tools" rel="external">fmu-tools</a>, and present them as a proper LGR hierarchy.</p>
 <p>A nested hybrid grid is a single flat EGRID file in which a refined region is appended to the end of the I axis at higher resolution and connected to the coarse grid through NNCs. In IJK space the refined cells are far from their coarse parent cells, but their geometry (COORD/ZCORN) places them inside the coarse region. The coarse parent cells are collapsed to zero volume, and the parent of each refined cell is supplied by sidecar files next to the grid file.</p>
 <p>When the sidecar files are present, ResInsight reconstructs each refined region as a real local grid (LGR) with correct geometry, parent-cell links, and results. Normal grids without sidecar files are unaffected.</p>
@@ -215,8 +227,8 @@ A nested hybrid grid is a single flat EGRID file in which a refined region is ap
 <li><code>DROGON_NESTED_REFINE.grdecl</code> &ndash; contains the <code>REFINE</code> keyword: the nesting level of each cell (1 = unrefined base grid, 2/3/4 = refined levels). The property is loaded as a discrete category property, useful for coloring and filtering by refinement level.</li>
 <li><code>DROGON_NESTED_OLDIJK.grdecl</code> &ndash; contains the <code>OLDI</code>/<code>OLDJ</code>/<code>OLDK</code> keywords (1-based IJK of the cell&rsquo;s coarse parent cell) and <code>TMPI</code>/<code>TMPJ</code>/<code>TMPK</code> (the cell&rsquo;s local position in refined coordinate space). These are loaded as input properties so the parent-cell mapping is visible in the user interface and available for scripting.</li>
 </ul>
-<p><a href="#R-image-4df6df672196b0fff3ff2693231ab046" class="lightbox-link"><img class="lazy lightbox figure-image" height="848" loading="lazy" src="/images/workflows/nested_hybrid_input_properties.png" style="height: auto;" width="1407"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4df6df672196b0fff3ff2693231ab046"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_input_properties.png"></a></p>
+<p><a href="#R-image-84f9558b6e3c9f5fac5e7141c957aabf" class="lightbox-link"><img class="lazy lightbox figure-image" height="848" loading="lazy" src="/images/workflows/nested_hybrid_input_properties.png" style="height: auto;" width="1407"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-84f9558b6e3c9f5fac5e7141c957aabf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_input_properties.png"></a></p>
 <p>The sidecar properties appear as <strong>Input Property</strong> in the <strong>Cell Result</strong> property editor. Here the <code>REFINE</code> property colors the cells by refinement level.</p>
 <p>Both files are required for LGR reconstruction. No user action is needed beyond importing the grid file as a regular reservoir simulation case, see <a href="/import/eclipsecases/index.html">Grid Import</a>.</p>
 <h2 id="lgr-reconstruction">LGR Reconstruction<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -236,8 +248,8 @@ A nested hybrid grid is a single flat EGRID file in which a refined region is ap
 <li>Per-level volume-weighted aggregates are available for quality control of the reconstruction.</li>
 </ul>
 <p>The aggregates appear as <strong>Generated</strong> properties in the <strong>Cell Result</strong> property editor, named <code>&lt;RESULT&gt;_COARSE</code> for the values assigned to the coarse parent cells, and <code>&lt;RESULT&gt;_COARSE_L&lt;level&gt;</code> for the per-level aggregates, e.g. <code>SOIL_COARSE</code> and <code>PRESSURE_COARSE_L3</code>.</p>
-<p><a href="#R-image-77f67bd9377ce5e5906b37218b78cdd6" class="lightbox-link"><img class="lazy lightbox figure-image" height="990" loading="lazy" src="/images/workflows/nested_hybrid_generated.png" style="height: auto;" width="1408"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-77f67bd9377ce5e5906b37218b78cdd6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_generated.png"></a></p>
+<p><a href="#R-image-356ce375e08d86536c1dfad626866324" class="lightbox-link"><img class="lazy lightbox figure-image" height="990" loading="lazy" src="/images/workflows/nested_hybrid_generated.png" style="height: auto;" width="1408"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-356ce375e08d86536c1dfad626866324"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/workflows/nested_hybrid_generated.png"></a></p>
 <h2 id="visualization">Visualization<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The refined region is displayed in place inside the coarse grid. Cell faces on the boundary of a local grid are drawn correctly also where the refined boundary does not conform to the coarse cell faces.</p>
 <p>Use the <code>REFINE</code> category property to color cells by refinement level, or combine it with <a href="/3d-main-window/filters/index.html">Cell Filters</a> to isolate a given level.</p>

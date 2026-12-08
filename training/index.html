@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/training/index.html">
@@ -231,8 +243,8 @@
 <p>The course is offered online on both Windows and Linux systems.</p>
 <h3 id="contact-information">Contact information<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Please contact Ceetron Solutions for requests, phone +47 73 60 43 00, e-mail: <a href="mailto:info@ceetronsolutions.com" rel="external">info@ceetronsolutions.com</a></p>
-<p><a href="#R-image-da3205bba07140f995555ae9e112bbb0" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/ResInsightIntroductionCourse.png" style="height: auto;" width="969"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-da3205bba07140f995555ae9e112bbb0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightIntroductionCourse.png"></a></p>
+<p><a href="#R-image-c6d0da4cb3bae0fa95fe0666dbb3527e" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/ResInsightIntroductionCourse.png" style="height: auto;" width="969"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c6d0da4cb3bae0fa95fe0666dbb3527e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightIntroductionCourse.png"></a></p>
 <h2 id="resinsight-advanced-course">ResInsight Advanced Course<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <h3 id="content-1">Content<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <ul>
@@ -253,8 +265,8 @@
 </ul>
 <h3 id="contact-information-1">Contact information<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>Please contact Ceetron Solutions for requests, phone +47 73 60 43 00, e-mail: <a href="mailto:info@ceetronsolutions.com" rel="external">info@ceetronsolutions.com</a></p>
-<p><a href="#R-image-4e7a59df7ff0f5267689231ea16ab7ef" class="lightbox-link"><img class="lazy lightbox figure-image" height="523" loading="lazy" src="/images/ResInsightAdvancedCourse.png" style="height: auto;" width="1241"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4e7a59df7ff0f5267689231ea16ab7ef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightAdvancedCourse.png"></a></p>
+<p><a href="#R-image-7fbb2d70cd33f9bccf88e4e2531d1058" class="lightbox-link"><img class="lazy lightbox figure-image" height="523" loading="lazy" src="/images/ResInsightAdvancedCourse.png" style="height: auto;" width="1241"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7fbb2d70cd33f9bccf88e4e2531d1058"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/ResInsightAdvancedCourse.png"></a></p>
 
   <footer class="footline">
   </footer>

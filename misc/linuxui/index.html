@@ -142,6 +142,18 @@ This behaviour can be changed, either by using the gnome-tweaks utility or by is
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/linuxui/index.html">
@@ -210,8 +222,8 @@ This behaviour can be changed, either by using the gnome-tweaks utility or by is
 <p>This behaviour can be changed, either by using the <strong>gnome-tweaks</strong> utility or by issuing a command on the command line</p>
 <h4 id="gnome-tweaks">gnome-tweaks<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>Start the tool i.e. by typing <em>gnome-tweaks</em> in a terminal window. If available, the gnome-tweaks UI should show up:</p>
-<p><a href="#R-image-040d7032101209e17e7635d7066f8e2f" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/misc/gnometweaks.png" style="height: auto;" width="1057"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-040d7032101209e17e7635d7066f8e2f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/gnometweaks.png"></a></p>
+<p><a href="#R-image-7006dd82193403c43e9d6783bb5d0033" class="lightbox-link"><img class="lazy lightbox figure-image" height="515" loading="lazy" src="/images/misc/gnometweaks.png" style="height: auto;" width="1057"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7006dd82193403c43e9d6783bb5d0033"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/misc/gnometweaks.png"></a></p>
 <p>Turn off the option &ldquo;Attach Modal Dialogs&rdquo;.</p>
 <h4 id="command-line">Command line<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>If <em>gnome-tweaks</em> isn&rsquo;t available on the system and cannot be installed, one could use the gsettings command line utility by typing the following on the command line:</p>

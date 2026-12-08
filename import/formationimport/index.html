@@ -142,6 +142,18 @@ Formations for k-layers – formation names for ranges of grid k-layers. Used fo
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/formationimport/index.html">
@@ -301,8 +313,8 @@ Below is an example of a <em><code>layer_zone_table.txt</code></em> file:</p>
 <p>Well Pick files are imported by using the command: <strong>File-&gt;Import-&gt;Well Data-&gt;Import Well Picks</strong>.
 The user is asked to select <em><code>*.csv</code></em> files for import.</p>
 <p>The imported Well Pick files will be added to their associated well path, if a match on well name can be found. If not, new paths will be created, and they can all be found in <strong>Wells</strong> in the <strong>Project Tree</strong>. The file path of the formations can be found in a well path&rsquo;s <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-13061de4c70e16e870b288f679b677f8" class="lightbox-link"><img class="lazy lightbox figure-image" height="160" loading="lazy" src="/images/3d-main-window/wellPathFormationsInPropertyEditor.PNG" style="height: auto;" width="405"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-13061de4c70e16e870b288f679b677f8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellPathFormationsInPropertyEditor.PNG"></a></p>
+<p><a href="#R-image-22ecb1188b29a47f281f81034d9a755e" class="lightbox-link"><img class="lazy lightbox figure-image" height="160" loading="lazy" src="/images/3d-main-window/wellPathFormationsInPropertyEditor.PNG" style="height: auto;" width="405"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-22ecb1188b29a47f281f81034d9a755e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/wellPathFormationsInPropertyEditor.PNG"></a></p>
 <p>A Well Pick file is a csv-file, which uses semicolon to separate entries in a table. Below is an example of such a file:</p>
 <div class="highlight actionbar-wrapper wrap-code" dir="auto"><pre tabindex="0"><code>Well name; Column name; Unit name; Top MD; Base MD
 B-3H; FLUID; GAS;2203.2;2317.4

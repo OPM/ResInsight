@@ -142,6 +142,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/getting-started/overview/index.html">
@@ -210,11 +222,11 @@
 <h3 id="user-interface">User Interface<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>ResInsight has two main windows, one for 3D related visualizations and one for 2D graphs and plots.</p>
 <h4 id="3d-main-window">3D Main Window<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-2bf8ad23bbb4b7c8e79d237d3a561f21" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2bf8ad23bbb4b7c8e79d237d3a561f21"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
+<p><a href="#R-image-6f61925b981a345c155c0b06e0722d4b" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="546" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png" style="height: auto;" width="790"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6f61925b981a345c155c0b06e0722d4b"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightUIMediumSize.png"></a></p>
 <h4 id="plot-main-window">Plot Main Window<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-0247f12bf42b16c2faffaec30f9661c1" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="600" loading="lazy" src="/images/getting-started/ResInsightMainPlotMediumSize.png" style="height: auto;" width="802"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0247f12bf42b16c2faffaec30f9661c1"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightMainPlotMediumSize.png"></a></p>
+<p><a href="#R-image-499fc969fb5497b5be2aa6e02fc499e0" class="lightbox-link"><img alt="ResInsight User Interface" class="lazy lightbox figure-image" height="600" loading="lazy" src="/images/getting-started/ResInsightMainPlotMediumSize.png" style="height: auto;" width="802"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-499fc969fb5497b5be2aa6e02fc499e0"><img alt="ResInsight User Interface" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/ResInsightMainPlotMediumSize.png"></a></p>
 <h4 id="switching-between-the-two-main-windows">Switching Between the Two Main Windows<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>The two main windows has a toolbar button each, that directly opens and raises the other window. 
 
@@ -259,8 +271,8 @@ a new Project Tree and Property Editor by using the command <b>Windows-&gt;New P
 <h4 id="managing-3d-views-and-plot-windows">Managing 3D Views and Plot Windows<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>In the main area of the application, several 3D views or plot windows can be open at the same time. One of them will be active and the active view can be either maximized to use the whole main area, or restored so that you can see the open windows.</p>
 <p>Standard window management for applying minimized, normal and maximized state is available in the upper right corner.</p>
-<p><a href="#R-image-5a7f56d59759957a7380c02fb113aa87" class="lightbox-link"><img alt="Restore Down" class="lazy lightbox figure-image" height="148" loading="lazy" src="/images/getting-started/RestoreDown.PNG" style="height: auto;" width="148"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5a7f56d59759957a7380c02fb113aa87"><img alt="Restore Down" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/RestoreDown.PNG"></a></p>
+<p><a href="#R-image-8b7c70ab99202218c07b11d75076adbe" class="lightbox-link"><img alt="Restore Down" class="lazy lightbox figure-image" height="148" loading="lazy" src="/images/getting-started/RestoreDown.PNG" style="height: auto;" width="148"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8b7c70ab99202218c07b11d75076adbe"><img alt="Restore Down" class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/RestoreDown.PNG"></a></p>
 <p>Commands to arrange the windows in the standard ways are available from the <strong>Windows</strong> menu</p>
 <ul>
 <li><strong>Tile Windows</strong> &ndash; distribute all open view windows to fill available view widget space

@@ -142,6 +142,18 @@ Scan a directory for sub directories containing a RegressionTest.rsp files. Each
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/regressiontestsystem/index.html">
@@ -213,8 +225,8 @@ Scan a directory for sub directories containing a RegressionTest.rsp files. Each
 <p>To be able to run regression tests you need the <strong>compare</strong> tool from the <a href="http://www.imagemagick.org/script/compare.php" rel="external">ImageMagic suite</a>.</p>
 <p>You can start the tests either from the command line or from the ResInsight Gui.
 From the ResInsight Gui select : <strong>File-&gt;Testing-&gt;Regression Test Dialog</strong></p>
-<p><a href="#R-image-024aa34418baac6330b5c68ffb886bb5" class="lightbox-link"><img class="lazy lightbox figure-image" height="333" loading="lazy" src="/images/appendix/RegressionTestDialog.png" style="height: auto;" width="604"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-024aa34418baac6330b5c68ffb886bb5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/RegressionTestDialog.png"></a></p>
+<p><a href="#R-image-9858f70163f779c413f18ac60df900e4" class="lightbox-link"><img class="lazy lightbox figure-image" height="333" loading="lazy" src="/images/appendix/RegressionTestDialog.png" style="height: auto;" width="604"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9858f70163f779c413f18ac60df900e4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/appendix/RegressionTestDialog.png"></a></p>
 <p>Specify location of compare tool in <strong>Folder containing compare</strong>. The current working directory of ResInsight is temporarily changed to this path during execution.</p>
 <p>To execute a subset of tests, specify folder names separated by &ldquo;;&rdquo; in the <em>Test Filter</em>. If the test filter is empty, all tests are executed.</p>
 <h2 id="creating-regression-tests">Creating Regression Tests<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

@@ -146,6 +146,18 @@ Ascii Well Paths The command File -&gt; Import -&gt; Well Data -&gt; Import Well
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/wells-and-completions/wellpaths/index.html">
@@ -223,8 +235,8 @@ Ascii Well Paths The command File -&gt; Import -&gt; Well Data -&gt; Import Well
 
 <h1 id="well-paths">Well Paths</h1>
 
-<p><a href="#R-image-6b103cd75d7c47d6448a1531147dc388" class="lightbox-link"><img class="lazy lightbox figure-image" height="430" loading="lazy" src="/images/3d-main-window/ResInsight_WellPathWithSimulationWell.png" style="height: auto;" width="1178"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6b103cd75d7c47d6448a1531147dc388"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResInsight_WellPathWithSimulationWell.png"></a></p>
+<p><a href="#R-image-b90f20bdae7961d213e7681fa46dd00d" class="lightbox-link"><img class="lazy lightbox figure-image" height="430" loading="lazy" src="/images/3d-main-window/ResInsight_WellPathWithSimulationWell.png" style="height: auto;" width="1178"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b90f20bdae7961d213e7681fa46dd00d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/ResInsight_WellPathWithSimulationWell.png"></a></p>
 <p>ResInsight can import well paths from simple Ascii files.
 In addition, ResInsight is able to retrieve well paths from an Equinor internal web service.</p>
 <p>ResInsight also supports creation of your own user-defined well paths. See <a href="/wells-and-completions/createnewwellpaths/index.html">Create Well Paths</a></p>
@@ -293,11 +305,11 @@ Make sure you have access to &ldquo;OSDU - Base access&rdquo; and &ldquo;Linux E
 
 <img src="https://resinsight.org/images/3d-main-window/WellCollection.png" style="display:inline; vertical-align:middle; margin:0">
  <strong>Wells</strong> item in the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-b43f25204e6d489f3cbd77d169a76725" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/3d-main-window/WellsInTree.png" style="height: auto;" width="255"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b43f25204e6d489f3cbd77d169a76725"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellsInTree.png"></a></p>
+<p><a href="#R-image-71856ddbcc35e951c3f33098813e524f" class="lightbox-link"><img class="lazy lightbox figure-image" height="163" loading="lazy" src="/images/3d-main-window/WellsInTree.png" style="height: auto;" width="255"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-71856ddbcc35e951c3f33098813e524f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellsInTree.png"></a></p>
 <p>The visible wells are always shown in all the 3D Views in the complete project, so the toggles and settings control the overall project visibility of the Well Paths. The <strong>Property Editor</strong> of the <strong>Wells</strong> item is shown below</p>
-<p><a href="#R-image-9d668349d59c78b063cb6032402abb0c" class="lightbox-link"><img class="lazy lightbox figure-image" height="297" loading="lazy" src="/images/3d-main-window/WellPathCollectionProperties.png" style="height: auto;" width="301"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9d668349d59c78b063cb6032402abb0c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathCollectionProperties.png"></a></p>
+<p><a href="#R-image-fe74d3273681f50b1a8dd8b5ebbf8a0e" class="lightbox-link"><img class="lazy lightbox figure-image" height="297" loading="lazy" src="/images/3d-main-window/WellPathCollectionProperties.png" style="height: auto;" width="301"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fe74d3273681f50b1a8dd8b5ebbf8a0e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathCollectionProperties.png"></a></p>
 <ul>
 <li><strong>Global well path visibility</strong> &ndash; This option forces the well paths on or off, ignoring the individual settings unless it is set to Individual.</li>
 <li><strong>Clip Well Paths</strong> &ndash; This option hides the top of the Well Paths to avoid displaying the very long lines from the reservoir to the sea surface.</li>
@@ -310,8 +322,8 @@ Make sure you have access to &ldquo;OSDU - Base access&rdquo; and &ldquo;Linux E
 <p>RMS Well Log files are also supported. See <a href="https://github.com/OPM/ResInsight/blob/dev/ApplicationLibCode/UnitTests/TestData/RifRmsWellPathReader/55_33-1.rmswell" rel="external">here for and example</a>.</p>
 <h3 id="well-path-property-editor">Well Path Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The well path property editor lets the user control the appearance of the well path and associate the well path to a simulation well. It also gives some information about the well path metadata.</p>
-<p><a href="#R-image-3f16137a63ac13ce9224fdb07013f3cc" class="lightbox-link"><img class="lazy lightbox figure-image" height="588" loading="lazy" src="/images/3d-main-window/WellPathPropertyEditor.png" style="height: auto;" width="283"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3f16137a63ac13ce9224fdb07013f3cc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathPropertyEditor.png"></a></p>
+<p><a href="#R-image-e1843581480d74b54ad953553b853b3d" class="lightbox-link"><img class="lazy lightbox figure-image" height="588" loading="lazy" src="/images/3d-main-window/WellPathPropertyEditor.png" style="height: auto;" width="283"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e1843581480d74b54ad953553b853b3d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/WellPathPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Appearance group</strong> &ndash; Settings in this group affect the well path appearance in the 3D view</li>
 <li><strong>File group</strong> &ndash; Information about the well path file</li>
@@ -328,13 +340,13 @@ Make sure you have access to &ldquo;OSDU - Base access&rdquo; and &ldquo;Linux E
 <p>Some Casing Design elements can be assigned to the well path by selecting <strong>Create Casign Design</strong> from the right-click menu of the well path.</p>
 <p>This will create a new child object for the Well Path, named <strong>Casing Design</strong>. In the <strong>Casign Design</strong> Property editor
 well path containment properties such as Casing (with Casing Shoe) and Liner can be added to the well path along with a start and end depth and a diameter.</p>
-<p><a href="#R-image-5b96bdf3bb95020a3705af7ffef60ccc" class="lightbox-link"><img class="lazy lightbox figure-image" height="310" loading="lazy" src="/images/3d-main-window/CasignDesign.png" style="height: auto;" width="376"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5b96bdf3bb95020a3705af7ffef60ccc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesign.png"></a></p>
+<p><a href="#R-image-5d4794128f21f9898bfd4bd40a62d1f1" class="lightbox-link"><img class="lazy lightbox figure-image" height="310" loading="lazy" src="/images/3d-main-window/CasignDesign.png" style="height: auto;" width="376"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5d4794128f21f9898bfd4bd40a62d1f1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesign.png"></a></p>
 <p>These can be visualised in the 3D View and Well Log Plots on a <a href="/plot-window/welllogsandplots/index.html#tracks">Well Log Track</a>.</p>
-<p><a href="#R-image-accc84e7a693d79ab437b3d8dbc34bdf" class="lightbox-link"><img class="lazy lightbox figure-image" height="806" loading="lazy" src="/images/3d-main-window/CasignDesign3D.png" style="height: auto;" width="252"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-accc84e7a693d79ab437b3d8dbc34bdf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesign3D.png"></a></p>
-<p><a href="#R-image-b6a79e3192302647d046d1211b0d2ceb" class="lightbox-link"><img class="lazy lightbox figure-image" height="759" loading="lazy" src="/images/3d-main-window/CasignDesignPlot.png" style="height: auto;" width="343"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b6a79e3192302647d046d1211b0d2ceb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesignPlot.png"></a></p>
+<p><a href="#R-image-925c5985842c1782baa7076f76a244bb" class="lightbox-link"><img class="lazy lightbox figure-image" height="806" loading="lazy" src="/images/3d-main-window/CasignDesign3D.png" style="height: auto;" width="252"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-925c5985842c1782baa7076f76a244bb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesign3D.png"></a></p>
+<p><a href="#R-image-fae4c9b94f0041d0804070744ec93fa7" class="lightbox-link"><img class="lazy lightbox figure-image" height="759" loading="lazy" src="/images/3d-main-window/CasignDesignPlot.png" style="height: auto;" width="343"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-fae4c9b94f0041d0804070744ec93fa7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/CasignDesignPlot.png"></a></p>
 <h2 id="ascii-well-paths-file-format">Ascii Well Paths File Format<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The supported ASCII format is quite flexible but the main requirements are:</p>
 <ul>

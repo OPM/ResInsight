@@ -142,6 +142,18 @@ Summary tables are displayed with the summary vectors on each row, and time step
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/summarytables/index.html">
@@ -208,8 +220,8 @@ Summary tables are displayed with the summary vectors on each row, and time step
 
 <h1 id="summary-tables">Summary Tables</h1>
 
-<p><a href="#R-image-0f0c14f6fbb15858840d9b09e8be1d9b" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png" style="height: auto;" width="1000"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0f0c14f6fbb15858840d9b09e8be1d9b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png"></a></p>
+<p><a href="#R-image-adc6c3497569f0fa37e1c375b600f77f" class="lightbox-link"><img class="lazy lightbox figure-image" height="745" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png" style="height: auto;" width="1000"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-adc6c3497569f0fa37e1c375b600f77f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_WOPR.png"></a></p>
 <p><strong>Summary Tables</strong> are a display of curve data based on <a href="/import/eclipsesummarydata/index.html">Eclipse Summary Data</a> as a color map in table format. It shows summary data of vectors for the selectable categories: <em>Well</em>,  <em>Group</em> or <em>Region</em>.</p>
 <p>Summary tables are displayed with the summary vectors on each row, and time step values according to selected <em>Date Resampling</em> in each column - as shown with resampling <em>Year</em> in the screenshot above.</p>
 <p>The table can be formatted by use of the <strong>Property Editor</strong>, shown below. Columns are controlled by the selection of resampling, and rows are controlled by selected <em>Threshold</em> value and <em>Exclude Rows</em>.</p>
@@ -220,20 +232,20 @@ Summary tables are displayed with the summary vectors on each row, and time step
 <li>Search or navigate <strong>Data Sources</strong> to find the desired source and vector</li>
 <li><em>Right-click</em> selected vector and select <strong>New Summary Table</strong></li>
 </ul>
-<p><a href="#R-image-ef476cd70be21efb3f17024e1851eec7" class="lightbox-link"><img class="lazy lightbox figure-image" height="309" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable.png" style="height: auto;" width="427"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ef476cd70be21efb3f17024e1851eec7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable.png"></a></p>
+<p><a href="#R-image-22f7ff3c8ef01c2a85221da1e9df93e3" class="lightbox-link"><img class="lazy lightbox figure-image" height="309" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable.png" style="height: auto;" width="427"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-22f7ff3c8ef01c2a85221da1e9df93e3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable.png"></a></p>
 <h3 id="duplicate-summary-table">Duplicate Summary Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>When a Summary Table is created and configured, the table can be duplicated by <em>Right-click</em> on the respective table in the <a href="/getting-started/projecttree/index.html">Project Tree</a> and selecting <strong>Duplicate Summary Table</strong>. This creates a new Summary Table with the same configuration, and a new table can be created with minor adjustments in the <em>Property Editor</em>.</p>
-<p><a href="#R-image-f8e8ca372f4f1be86ccc3a166bcf129c" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/plot-window/Summary_Table_DuplicateSummaryTable.png" style="height: auto;" width="721"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f8e8ca372f4f1be86ccc3a166bcf129c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_DuplicateSummaryTable.png"></a></p>
+<p><a href="#R-image-7db194717688c383afc0ed6aef8df4a8" class="lightbox-link"><img class="lazy lightbox figure-image" height="408" loading="lazy" src="/images/plot-window/Summary_Table_DuplicateSummaryTable.png" style="height: auto;" width="721"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7db194717688c383afc0ed6aef8df4a8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_DuplicateSummaryTable.png"></a></p>
 <h3 id="create-default-summary-table">Create default Summary Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A default Summary Table can be created by <em>Right-click</em> on the Summary Table collection and select <strong>New Summary Table</strong>. This creates a new default Summary Table, which can be configured by selections in the <em>Property Editor</em></p>
-<p><a href="#R-image-fb16209958c9285075a4b0dceae8c873" class="lightbox-link"><img class="lazy lightbox figure-image" height="252" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable2.png" style="height: auto;" width="726"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-fb16209958c9285075a4b0dceae8c873"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable2.png"></a></p>
+<p><a href="#R-image-48a50511f3f4f8a1f8152f581e09579a" class="lightbox-link"><img class="lazy lightbox figure-image" height="252" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable2.png" style="height: auto;" width="726"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-48a50511f3f4f8a1f8152f581e09579a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_CreateNewSummaryTable2.png"></a></p>
 <h2 id="editing-summary-table">Editing Summary Table<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The settings of each table is listed in the <em>Property Editor</em> for a Summary Table. By selecting a Summary Table, its properties are displayed.</p>
-<p><a href="#R-image-ceaa6930f67907c59d6e4efd9cbe4f01" class="lightbox-link"><img class="lazy lightbox figure-image" height="823" loading="lazy" src="/images/plot-window/Summary_Table_PropertyEditor.png" style="height: auto;" width="713"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ceaa6930f67907c59d6e4efd9cbe4f01"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_PropertyEditor.png"></a></p>
+<p><a href="#R-image-7d7cf2b4b2027e26c0293e3eea988b9f" class="lightbox-link"><img class="lazy lightbox figure-image" height="823" loading="lazy" src="/images/plot-window/Summary_Table_PropertyEditor.png" style="height: auto;" width="713"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7d7cf2b4b2027e26c0293e3eea988b9f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/Summary_Table_PropertyEditor.png"></a></p>
 <p>The main controls for a Summary Table is listed below:</p>
 <ul>
 <li><strong>Category</strong> - Select which category to select vectors from: <em>Well</em>, <em>Group</em> or <em>Region</em>.</li>

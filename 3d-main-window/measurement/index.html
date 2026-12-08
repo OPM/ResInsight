@@ -142,6 +142,18 @@ When ResInsight is in measurement mode, clicking on an surface in the 3D view wi
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/measurement/index.html">
@@ -192,8 +204,8 @@ When ResInsight is in measurement mode, clicking on an surface in the 3D view wi
 
 <h1 id="measurement">Measurement</h1>
 
-<p><a href="#R-image-6e3740ccce8af6dafad2f592ff2c61c9" class="lightbox-link"><img class="lazy lightbox figure-image" height="318" loading="lazy" src="/images/3d-main-window/Measurement.png" style="height: auto;" width="773"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6e3740ccce8af6dafad2f592ff2c61c9"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Measurement.png"></a></p>
+<p><a href="#R-image-c2fcb660e786cefe2a6f98cd7f4b0641" class="lightbox-link"><img class="lazy lightbox figure-image" height="318" loading="lazy" src="/images/3d-main-window/Measurement.png" style="height: auto;" width="773"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-c2fcb660e786cefe2a6f98cd7f4b0641"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/Measurement.png"></a></p>
 <p>ResInsight supports measurements in the 3D views. To enter measurement mode, press the ruler toolbar button 
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
@@ -201,8 +213,8 @@ When ResInsight is in measurement mode, clicking on an surface in the 3D view wi
 
 <img src="https://resinsight.org/images/3d-main-window/MeasurementButton.png" style="display:inline; vertical-align:middle; margin:0">
  or the keyboard shortcut <strong>Ctrl-M</strong>. This mode can also be activated from the right-click menu in a 3D view.</p>
-<p><a href="#R-image-8a074fc1aa927e0d04caaf824bfd3219" class="lightbox-link"><img class="lazy lightbox figure-image" height="53" loading="lazy" src="/images/3d-main-window/MeasurementToolbar.png" style="height: auto;" width="222"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-8a074fc1aa927e0d04caaf824bfd3219"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MeasurementToolbar.png"></a></p>
+<p><a href="#R-image-0046f4ce399851a6bec3eb225e5ccbcc" class="lightbox-link"><img class="lazy lightbox figure-image" height="53" loading="lazy" src="/images/3d-main-window/MeasurementToolbar.png" style="height: auto;" width="222"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0046f4ce399851a6bec3eb225e5ccbcc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MeasurementToolbar.png"></a></p>
 <p>When ResInsight is in measurement mode, clicking on an surface in the 3D view will set the first measurement point. Clicking on a different surface will set the second measurement point, and display a label with measurements. Additional clicking will start a new measurement between two points.</p>
 <p>The measurement label contains the following:</p>
 <ul>
@@ -216,8 +228,8 @@ When ResInsight is in measurement mode, clicking on an surface in the 3D view wi
 
 <img src="https://resinsight.org/images/3d-main-window/PolylineMeasurementButton.png" style="display:inline; vertical-align:middle; margin:0">
  or <strong>Ctrl-Shift-M</strong>. The measurement label will now contain additional measurements.</p>
-<p><a href="#R-image-cc3cfda8dac2c2dd6140588742503674" class="lightbox-link"><img class="lazy lightbox figure-image" height="68" loading="lazy" src="/images/3d-main-window/PolylineMeasurement.png" style="height: auto;" width="293"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-cc3cfda8dac2c2dd6140588742503674"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolylineMeasurement.png"></a></p>
+<p><a href="#R-image-b5e5cad879f8ade7869db47a405592af" class="lightbox-link"><img class="lazy lightbox figure-image" height="68" loading="lazy" src="/images/3d-main-window/PolylineMeasurement.png" style="height: auto;" width="293"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b5e5cad879f8ade7869db47a405592af"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolylineMeasurement.png"></a></p>
 <p>The measurement label contains several lengths.</p>
 <ul>
 <li><strong>Segment Length</strong> - The length of the last segment</li>

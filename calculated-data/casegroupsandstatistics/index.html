@@ -142,6 +142,18 @@ If you have several reservoir simulations with different input parameters availa
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/calculated-data/casegroupsandstatistics/index.html">
@@ -214,8 +226,8 @@ If you have several reservoir simulations with different input parameters availa
 
 <h1 id="grid-case-groups-and-statistics">Grid Case Groups and Statistics</h1>
 
-<p><a href="#R-image-45d489346d1056d33e3069116e643129" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/3d-main-window/GridCaseGroupTree.png" style="height: auto;" width="176"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-45d489346d1056d33e3069116e643129"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridCaseGroupTree.png"></a></p>
+<p><a href="#R-image-efaba39502cf4b127e1634ca3002317f" class="lightbox-link"><img class="lazy lightbox figure-image" height="146" loading="lazy" src="/images/3d-main-window/GridCaseGroupTree.png" style="height: auto;" width="176"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-efaba39502cf4b127e1634ca3002317f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/GridCaseGroupTree.png"></a></p>
 <p><strong>Grid Case Group</strong>&rsquo;s are designed to make it easy to calculate statistics per cell and per time step of a large number of reservoir simulation cases with identical Grids (often labeled <em>realizations</em>).</p>
 <p>If you have several reservoir simulations with different input parameters available, you can put all the realizations into a Grid Case Group and easily calculate each of the cells mean value, range and max/min values at each time step. Grid calculations can optionally be used as a data source for computations.</p>
 <h2 id="creating-grid-case-groups">Creating Grid Case Groups<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
@@ -245,8 +257,8 @@ To reduce memory usage, project loading time etc. remember to delete the 3D View
 <p>After creating a grid case group, an empty <strong>Statistics Case</strong> is created for you in the <strong>Derived Statistics</strong> folder of the <strong>Grid Case Group</strong>.</p>
 <h3 id="setting-up-and-calculate">Setting Up and Calculate<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p><strong>Settings for grid case property statistics</strong></p>
-<p><a href="#R-image-c55373ef013321098388cede00b93bb0" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseProperties.png" style="height: auto;" width="349"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c55373ef013321098388cede00b93bb0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseProperties.png"></a></p>
+<p><a href="#R-image-16f618fdad588c46ac9f43783cabbe69" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseProperties.png" style="height: auto;" width="349"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-16f618fdad588c46ac9f43783cabbe69"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseProperties.png"></a></p>
 <ul>
 <li><strong>Compute</strong> &ndash;  Starts to calculate requested statistical Properties.</li>
 <li><strong>Edit</strong> &ndash; Deletes the calculated results, and makes the controls to edit the setup available.</li>
@@ -256,8 +268,8 @@ To reduce memory usage, project loading time etc. remember to delete the 3D View
 <li><strong>Well Data Source Case</strong> &ndash; This option selects which set of <strong>Simulation Wells</strong> to be shown along with the statistical results. You can select one of the <strong>Source Cases</strong>.</li>
 </ul>
 <p><strong>Settings for grid cell calculations</strong></p>
-<p><a href="#R-image-1d768b763c68eb65b244ef724b07851e" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseGridCalculation.png" style="height: auto;" width="349"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-1d768b763c68eb65b244ef724b07851e"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseGridCalculation.png"></a></p>
+<p><a href="#R-image-b53aa3d3abbcf2b595815c4f9d6a2864" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseGridCalculation.png" style="height: auto;" width="349"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b53aa3d3abbcf2b595815c4f9d6a2864"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseGridCalculation.png"></a></p>
 <ul>
 <li><strong>Data Source</strong> &ndash;  Defines either a cell property or a grid calculation expression to be used as data source for the statistical calculations.</li>
 <li><strong>Grid Calculation</strong> &ndash; List of all defined calculations in the project.</li>
@@ -265,8 +277,8 @@ To reduce memory usage, project loading time etc. remember to delete the 3D View
 </ul>
 <p>Cell values in a selection of cells can be aggregated as described in <a href="/calculated-data/grid-property-calculations/aggregationofgridcellvalues/index.html">Aggregation of Grid Cell Values</a></p>
 <p><strong>Settings for when statistics has been computed</strong></p>
-<p><a href="#R-image-014dd320dcb719ea2f79adac3ed70fd6" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseGridAfterComputations.png" style="height: auto;" width="349"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-014dd320dcb719ea2f79adac3ed70fd6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseGridAfterComputations.png"></a></p>
+<p><a href="#R-image-4a3bf3e2863e950a96fc256b6c3c52d6" class="lightbox-link"><img class="lazy lightbox figure-image" height="581" loading="lazy" src="/images/calculated-data/StatisticsCaseGridAfterComputations.png" style="height: auto;" width="349"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-4a3bf3e2863e950a96fc256b6c3c52d6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/calculated-data/StatisticsCaseGridAfterComputations.png"></a></p>
 <h4 id="percentile-methods">Percentile Methods<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <p>Three Percentile methods are implemented:</p>
 <ul>

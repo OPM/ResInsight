@@ -142,6 +142,18 @@ defining preferences to customize and adapt the behavior of ResInsight for your 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/misc/index.html">
@@ -192,8 +204,8 @@ defining preferences to customize and adapt the behavior of ResInsight for your 
 
 <h1 id="miscellaneous">Miscellaneous</h1>
 
-<p><a href="#R-image-0324050cce418bbf053538fb5f1c4397" class="lightbox-link"><img class="lazy lightbox figure-image" height="530" loading="lazy" src="/images/3d-main-window/MemoryManagementBanner.png" style="height: auto;" width="1276"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-0324050cce418bbf053538fb5f1c4397"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MemoryManagementBanner.png"></a></p>
+<p><a href="#R-image-0056f5dbd84c3518145e1385338bdc4d" class="lightbox-link"><img class="lazy lightbox figure-image" height="530" loading="lazy" src="/images/3d-main-window/MemoryManagementBanner.png" style="height: auto;" width="1276"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0056f5dbd84c3518145e1385338bdc4d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/MemoryManagementBanner.png"></a></p>
 <p>This chapter of the ResInsight documentation describes the following:</p>
 <ul>
 <li>defining preferences to customize and adapt the behavior of ResInsight for your purposes and work flow</li>

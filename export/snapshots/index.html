@@ -142,6 +142,18 @@ Snapshots of Existing Views The commands to snapshot existing views and plots ar
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/export/snapshots/index.html">
@@ -263,8 +275,8 @@ Snapshots of Existing Views The commands to snapshot existing views and plots ar
  command is useful for exporting several images of a specified set of views while simultaneously changing some of their settings. By using this command it is easy to document all layers of a specific model, or generate images with identical setup across several different cases. It is also easy to export an image for each of the time steps in a case, or even a combination of all these parameters.</p>
 <p>The <strong>Advanced Snapshot Export</strong> is available from the <strong>File</strong>-&gt;<strong>Export</strong> menu in the <strong>3D Main Window</strong>
 Invoking the command will display the following dialog:</p>
-<p><a href="#R-image-ad9911d308579871195f8434cf907f2b" class="lightbox-link"><img class="lazy lightbox figure-image" height="405" loading="lazy" src="/images/export/SnapshotAdvancedExport.png" style="height: auto;" width="1016"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad9911d308579871195f8434cf907f2b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SnapshotAdvancedExport.png"></a></p>
+<p><a href="#R-image-ae93611e011139324be13b4553b7442f" class="lightbox-link"><img class="lazy lightbox figure-image" height="405" loading="lazy" src="/images/export/SnapshotAdvancedExport.png" style="height: auto;" width="1016"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ae93611e011139324be13b4553b7442f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/export/SnapshotAdvancedExport.png"></a></p>
 <p>This table defines which 3D Views to modify, and how to modify them. Each row defines the modifications of a specific view, and for all the combinations a row specifies, a snapshot is generated.</p>
 <p>To edit a row, the row must be activated by toggling it on in the <strong>Active</strong> column, then double click on the cell to edit.</p>
 <p>Options represented by columns:</p>

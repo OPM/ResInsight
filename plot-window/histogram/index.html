@@ -146,6 +146,18 @@ Summary Vector Shows the distribution of summary vector values, such as producti
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/histogram/index.html">
@@ -214,8 +226,8 @@ Summary Vector Shows the distribution of summary vector values, such as producti
 
 <h1 id="histogram-plots">Histogram Plots</h1>
 
-<p><a href="#R-image-f041e4e706938e3e7259b28857dd727a" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f041e4e706938e3e7259b28857dd727a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
+<p><a href="#R-image-ad16b7f632db4201838c13d2b40d0c2c" class="lightbox-link"><img class="lazy lightbox figure-image" height="704" loading="lazy" src="/images/plot-window/histogram-plot.png" style="height: auto;" width="857"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-ad16b7f632db4201838c13d2b40d0c2c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot.png"></a></p>
 <p>Histogram Plots provide a graphical representation of the distribution of data values, making it easy to analyze the frequency and spread of results from various sources in ResInsight.</p>
 <h2 id="data-sources">Data Sources<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Histogram Plots can be generated from several types of data in ResInsight:</p>
@@ -232,8 +244,8 @@ Summary Vector Shows the distribution of summary vector values, such as producti
 <p>Presents the distribution of statistical measures (such as mean, P10, P50, P90) calculated from ensemble fractures.</p>
 <h2 id="creating-a-histogram-plot">Creating a Histogram Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To create a Histogram Plot, right-click on Histogram object in <strong>Plot Project Tree</strong> and select <em>New Histogram Plot</em>. The plot will be added under the <strong>Histogram Plots</strong> section.</p>
-<p><a href="#R-image-bd0e81e8fff2e64f51264328befb68b0" class="lightbox-link"><img class="lazy lightbox figure-image" height="302" loading="lazy" src="/images/plot-window/histogram-plot-create.png" style="height: auto;" width="657"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bd0e81e8fff2e64f51264328befb68b0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot-create.png"></a></p>
+<p><a href="#R-image-75a9cacd89a16ca0db7af66fe3dc8f38" class="lightbox-link"><img class="lazy lightbox figure-image" height="302" loading="lazy" src="/images/plot-window/histogram-plot-create.png" style="height: auto;" width="657"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-75a9cacd89a16ca0db7af66fe3dc8f38"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/histogram-plot-create.png"></a></p>
 <p>Histogram plots can also be created from the right-click menu of summary plots and ensemble parameter plots.</p>
 <h2 id="logarithmic-display">Logarithmic Display<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To display histogram values on a logarithmic axis, enable <strong>Logarithmic Scale</strong> in the histogram plot&rsquo;s <strong>Property Editor</strong>. Logarithmic display is useful for properties with values spanning several orders of magnitude, such as permeability (PERM).</p>

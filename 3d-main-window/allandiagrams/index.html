@@ -146,6 +146,18 @@ Property Editor Settings Binary Formation Allan One color for all NNC areas with
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/allandiagrams/index.html">
@@ -208,13 +220,13 @@ Property Editor Settings Binary Formation Allan One color for all NNC areas with
 
 <h1 id="allan-diagram">Allan Diagram</h1>
 
-<p><a href="#R-image-5cd5d7cff7bb503f996bfa71f1f3cbfb" class="lightbox-link"><img class="lazy lightbox figure-image" height="593" loading="lazy" src="/images/3d-main-window/AllanDiagram.png" style="height: auto;" width="1407"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5cd5d7cff7bb503f996bfa71f1f3cbfb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagram.png"></a></p>
+<p><a href="#R-image-1a742ce525f756a50db468686bd91ea1" class="lightbox-link"><img class="lazy lightbox figure-image" height="593" loading="lazy" src="/images/3d-main-window/AllanDiagram.png" style="height: auto;" width="1407"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1a742ce525f756a50db468686bd91ea1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagram.png"></a></p>
 <p><strong>Allan Diagrams</strong> displays the overlap of formations and layers across fault faces.</p>
 <h2 id="separate-fault-result">Separate Fault Result<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The <strong>Allan Diagram</strong> is displayed by selecting the <strong>Separate Fault Result</strong> in the project tree.
-<a href="#R-image-65b88eb6d9aa4ca4748296d24727a1f5" class="lightbox-link"><img class="lazy lightbox figure-image" height="461" loading="lazy" src="/images/3d-main-window/AllanDiagramPropertyEditor.png" style="height: auto;" width="352"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-65b88eb6d9aa4ca4748296d24727a1f5"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagramPropertyEditor.png"></a></p>
+<a href="#R-image-51afd356090bdeb207ba0e8ec4ad6e63" class="lightbox-link"><img class="lazy lightbox figure-image" height="461" loading="lazy" src="/images/3d-main-window/AllanDiagramPropertyEditor.png" style="height: auto;" width="352"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-51afd356090bdeb207ba0e8ec4ad6e63"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagramPropertyEditor.png"></a></p>
 <p>See <a href="/3d-main-window/faults/index.html#fault-result">Faults </a> for more details.</p>
 <h2 id="property-editor-settings">Property Editor Settings<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <ul>
@@ -223,8 +235,8 @@ Property Editor Settings Binary Formation Allan One color for all NNC areas with
 </ul>
 <h2 id="mouse-interaction">Mouse interaction<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>When clicking on an NNC area multiple times, the highlighted cell switched from the cell in front of the formation and behind the fault. The Result Info text is updated when the selected cell is changed.</p>
-<p><a href="#R-image-e3e14e2f18f2a53544632a2440ada5e6" class="lightbox-link"><img class="lazy lightbox figure-image" height="407" loading="lazy" src="/images/3d-main-window/AllanDiagramCellHighlight.png" style="height: auto;" width="429"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3e14e2f18f2a53544632a2440ada5e6"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagramCellHighlight.png"></a></p>
+<p><a href="#R-image-bc0d49ee6f398d55debbb18d4cb4d5a3" class="lightbox-link"><img class="lazy lightbox figure-image" height="407" loading="lazy" src="/images/3d-main-window/AllanDiagramCellHighlight.png" style="height: auto;" width="429"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-bc0d49ee6f398d55debbb18d4cb4d5a3"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/AllanDiagramCellHighlight.png"></a></p>
 <h2 id="other-related-results">Other related results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Other useful NNC results are descrived in <a href="/calculated-data/derivedresults/index.html">Derived Results</a></p>
 

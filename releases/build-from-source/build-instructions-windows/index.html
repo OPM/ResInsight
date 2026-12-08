@@ -138,6 +138,18 @@
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/releases/build-from-source/build-instructions-windows/index.html">
@@ -247,8 +259,8 @@ git submodule update --init
 <h3 id="qt">Qt<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p><strong>Official install tools</strong></p>
 <p>Qt can be installed using the <code>MaintenanceTool.exe</code>, and select the following modules:</p>
-<p><a href="#R-image-4aab5a591161d11e198cc3b0f9a9808b" class="lightbox-link"><img class="lazy lightbox figure-image" height="559" loading="lazy" src="/images/getting-started/qtmaintenancetool.png" style="height: auto;" width="456"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4aab5a591161d11e198cc3b0f9a9808b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/qtmaintenancetool.png"></a></p>
+<p><a href="#R-image-7e484e2856b57e3159a3b92ec558c2ea" class="lightbox-link"><img class="lazy lightbox figure-image" height="559" loading="lazy" src="/images/getting-started/qtmaintenancetool.png" style="height: auto;" width="456"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7e484e2856b57e3159a3b92ec558c2ea"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/getting-started/qtmaintenancetool.png"></a></p>
 <p><strong>aqtinstall</strong></p>
 <p><a href="https://github.com/miurahr/aqtinstall" rel="external">aqtinstall</a> is a Python tool used to install Qt directly from Qt distribution sites, and does not require a user account for Qt sites. Other ways to install Qt is described <a href="https://www.qt.io/download-qt-installer-oss" rel="external">official Qt documentation</a></p>
 <p>Create a root folder for Qt installations. In this folder, create a virtual environment for <strong>aqtinstall</strong>:</p>

@@ -146,6 +146,18 @@ Intersection Box: can be used as a box cutting grid cells or collapsed to a rest
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/intersections/index.html">
@@ -218,8 +230,8 @@ Intersection Box: can be used as a box cutting grid cells or collapsed to a rest
 
 <h1 id="intersections">Intersections</h1>
 
-<p><a href="#R-image-2c3418558753a97652575cb7679d7efb" class="lightbox-link"><img class="lazy lightbox figure-image" height="541" loading="lazy" src="/images/3d-main-window/IntersectionOverview.png" style="height: auto;" width="1216"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-2c3418558753a97652575cb7679d7efb"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionOverview.png"></a></p>
+<p><a href="#R-image-9538c4d796a871733ca5a11cd41dd666" class="lightbox-link"><img class="lazy lightbox figure-image" height="541" loading="lazy" src="/images/3d-main-window/IntersectionOverview.png" style="height: auto;" width="1216"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-9538c4d796a871733ca5a11cd41dd666"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionOverview.png"></a></p>
 <p>Intersections are cross sections of a grid model that cut the grid in various ways to display grid cell values.
 There are two main types of intersections:</p>
 <ol>
@@ -232,8 +244,8 @@ There are two main types of intersections:</p>
 </ol>
 <p>Structural uncertainty can be visualized on intersections as described in <a href="/workflows/ensemblesurface/index.html">Ensemble Surface</a>.</p>
 <p>All types of intersections are stored in the folder <strong>Intersections</strong> of a <strong>View</strong>. An intersection may be copied to other views by the menu option <strong>Copy intersections to all views in case</strong> in the right-click menu.</p>
-<p><a href="#R-image-9844291ef65fc4057a322234041aa307" class="lightbox-link"><img class="lazy lightbox figure-image" height="430" loading="lazy" src="/images/3d-main-window/IntersectionInTreeCopy.png" style="height: auto;" width="517"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9844291ef65fc4057a322234041aa307"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionInTreeCopy.png"></a></p>
+<p><a href="#R-image-350310eca137a01f027a862e857c8558" class="lightbox-link"><img class="lazy lightbox figure-image" height="430" loading="lazy" src="/images/3d-main-window/IntersectionInTreeCopy.png" style="height: auto;" width="517"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-350310eca137a01f027a862e857c8558"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionInTreeCopy.png"></a></p>
 <h2 id="curve-based-intersections">Curve Based Intersections<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>There are four types of curve based intersections: Well Path, Simulation Well, Polyline, and Azimuth and Dip. Azimuth and Dip differs from the other three curves, as it is defined just by one straight line. It is called Azimuth and Dip because the plane&rsquo;s extrusion direction can be defined by the two angles.</p>
 <p>Any of these intersections can be created by activating 
@@ -255,8 +267,8 @@ There are two main types of intersections:</p>
 </details>
 <h3 id="common-curve-based-intersection-options">Common Curve Based Intersection Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>The property panel of a well path based intersection is shown below:</p>
-<p><a href="#R-image-3473362c1e84831f3f0218ff756b761d" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/IntersectionWellPath.png" style="height: auto;" width="432"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-3473362c1e84831f3f0218ff756b761d"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionWellPath.png"></a></p>
+<p><a href="#R-image-d6fd45d0dcfbb91df866b82fc630f271" class="lightbox-link"><img class="lazy lightbox figure-image" height="396" loading="lazy" src="/images/3d-main-window/IntersectionWellPath.png" style="height: auto;" width="432"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-d6fd45d0dcfbb91df866b82fc630f271"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionWellPath.png"></a></p>
 <ul>
 <li><strong>Name</strong> &ndash; Automatically created based on the item specifying the intersection. The user can edit the name, but it will be updated if you change well or well path.</li>
 <li><strong>Intersecting Geometry</strong> &ndash; Options to control the curve used for the cross section dependent on the type of intersection.</li>
@@ -278,8 +290,8 @@ By <strong>Defined by two points</strong>, the user can define the direction bas
 <p>If the well contains more than one branch, the intersection geometry will be created for the selected branch in the <strong>Branch</strong> combo box.</p>
 <h3 id="polyline-intersection">Polyline Intersection<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A new <strong>Polyline</strong> intersection can be created from the right-click menu in the 3D view. Then, by left-clicking on reservoir geometry, a polyline is created. The points are added to the point list in the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-d5c286e1b49ae12bf4cae3066feaf2ed" class="lightbox-link"><img class="lazy lightbox figure-image" height="473" loading="lazy" src="/images/3d-main-window/IntersectionPolyline.png" style="height: auto;" width="365"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d5c286e1b49ae12bf4cae3066feaf2ed"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionPolyline.png"></a></p>
+<p><a href="#R-image-33e0064e8c7e5a49bd2e622aab69971f" class="lightbox-link"><img class="lazy lightbox figure-image" height="473" loading="lazy" src="/images/3d-main-window/IntersectionPolyline.png" style="height: auto;" width="365"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-33e0064e8c7e5a49bd2e622aab69971f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionPolyline.png"></a></p>
 <ul>
 <li>The background color of point list is light pink when additional points can be picked in 3D view.</li>
 <li>To finish adding points, click button <strong>Stop picking points</strong> (color of point list turns white).</li>
@@ -288,12 +300,12 @@ By <strong>Defined by two points</strong>, the user can define the direction bas
 <p>The point list can be copied to clipboard using <strong>CTRL-C</strong> when in keyboard focus. A new list of points can be pasted into the point list by using <strong>CTRL-V</strong>.</p>
 <h3 id="polygon-intersection">Polygon Intersection<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A polyline or polygon intersection can also be based on a <a href="/3d-main-window/polygons/index.html">Polygons</a> in the project. The polygon is then used as the polyline. This is done by selecting the polygon in the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-b49e9b4c269c6ff47084a5543eec79d4" class="lightbox-link"><img class="lazy lightbox figure-image" height="198" loading="lazy" src="/images/3d-main-window/IntersectionProjectPolygon.png" style="height: auto;" width="359"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-b49e9b4c269c6ff47084a5543eec79d4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionProjectPolygon.png"></a></p>
+<p><a href="#R-image-591a7d48b9e1d852d004bb382da1d294" class="lightbox-link"><img class="lazy lightbox figure-image" height="198" loading="lazy" src="/images/3d-main-window/IntersectionProjectPolygon.png" style="height: auto;" width="359"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-591a7d48b9e1d852d004bb382da1d294"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionProjectPolygon.png"></a></p>
 <h3 id="azimuth-and-dip">Azimuth and Dip<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A new <strong>Azimuth and Dip</strong> intersection can be created from the right-click menu in 3D view. Then, by left-clicking two points on reservoir geometry, a single line is created between the first point, and the second point projected down to the plane with same z-value as the first point. The two points are added to the point list in the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-d3720512b323713ccdbe4a643b939ce4" class="lightbox-link"><img class="lazy lightbox figure-image" height="480" loading="lazy" src="/images/3d-main-window/IntersectionAzimuthDip.png" style="height: auto;" width="363"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-d3720512b323713ccdbe4a643b939ce4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionAzimuthDip.png"></a></p>
+<p><a href="#R-image-371c486163f9814decb731183a90f900" class="lightbox-link"><img class="lazy lightbox figure-image" height="480" loading="lazy" src="/images/3d-main-window/IntersectionAzimuthDip.png" style="height: auto;" width="363"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-371c486163f9814decb731183a90f900"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionAzimuthDip.png"></a></p>
 <ul>
 <li>The background color of point list is light pink when additional points can be picked in 3D view.</li>
 <li>To finish adding points, click button <strong>Stop picking points</strong> (color of point list turns white).</li>
@@ -310,20 +322,20 @@ By <strong>Defined by two points</strong>, the user can define the direction bas
 <li><strong>Length Up</strong> is the distance from the user defined horizontal line, to the top of the plane intersecting the model.</li>
 <li><strong>Length Down</strong> is the distance from the user defined horizontal line, to the bottom of the plane intersecting the model.</li>
 </ul>
-<p><a href="#R-image-ab733acaa25e4aca845fe2310f28026c" class="lightbox-link"><img class="lazy lightbox figure-image" height="614" loading="lazy" src="/images/3d-main-window/azimuthDip3DView.PNG" style="height: auto;" width="313"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-ab733acaa25e4aca845fe2310f28026c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/azimuthDip3DView.PNG"></a></p>
+<p><a href="#R-image-0a54dedaa019b2a3cebeed04270087de" class="lightbox-link"><img class="lazy lightbox figure-image" height="614" loading="lazy" src="/images/3d-main-window/azimuthDip3DView.PNG" style="height: auto;" width="313"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-0a54dedaa019b2a3cebeed04270087de"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/azimuthDip3DView.PNG"></a></p>
 <h3 id="2d-intersection-views">2D Intersection Views<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>A 2D Intersection View displays the intersection in a separate 2D view along with the defining curve. The intersection and the defining well path, simulation well or polyline is flattened to make it easier to see the intersected grid and how the well traverses it.</p>
-<p><a href="#R-image-114483596041b9d4a5cc1b078aec02f4" class="lightbox-link"><img class="lazy lightbox figure-image" height="494" loading="lazy" src="/images/3d-main-window/IntersectionView.png" style="height: auto;" width="1011"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-114483596041b9d4a5cc1b078aec02f4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionView.png"></a></p>
+<p><a href="#R-image-59cd6c717fe3fcfcb8102494b588ae81" class="lightbox-link"><img class="lazy lightbox figure-image" height="494" loading="lazy" src="/images/3d-main-window/IntersectionView.png" style="height: auto;" width="1011"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-59cd6c717fe3fcfcb8102494b588ae81"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionView.png"></a></p>
 <p>Each of the curve based intersections have a corresponding <strong>2D Intersection View</strong>. Management of these views are automatic. They will be created and deleted along with the intersection.</p>
 <p>A 2D Intersection View is shown either by right clicking an intersection and select <strong>Show 2D intersection View</strong> or by checking its entry in <strong>Project tree</strong>.</p>
-<p><a href="#R-image-9247f20bf2b8cad5d6471e1d34d79a72" class="lightbox-link"><img class="lazy lightbox figure-image" height="130" loading="lazy" src="/images/3d-main-window/IntersectionViewsProjectTree.png" style="height: auto;" width="221"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9247f20bf2b8cad5d6471e1d34d79a72"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionViewsProjectTree.png"></a></p>
+<p><a href="#R-image-50e33bc38efd6414aaf18ecf51ec20f4" class="lightbox-link"><img class="lazy lightbox figure-image" height="130" loading="lazy" src="/images/3d-main-window/IntersectionViewsProjectTree.png" style="height: auto;" width="221"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-50e33bc38efd6414aaf18ecf51ec20f4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionViewsProjectTree.png"></a></p>
 <p>Scales along the edges of the view show the depth and the horizontal length of the intersection. The length is measured from the start of the wellpath or the well head of a simulation well.</p>
 <p>The view is mostly controlled by the options in the 3D view where the intersection is defined. There are, however, some independent controls, like drawstyle, timestep and Z-scale:</p>
-<p><a href="#R-image-55d502417e2bab6de32f5acef7634dbe" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/2DIntersectionViewProperties.png" style="height: auto;" width="319"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-55d502417e2bab6de32f5acef7634dbe"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/2DIntersectionViewProperties.png"></a></p>
+<p><a href="#R-image-1d6c4c71ca9b21ac9b48edc76c696c50" class="lightbox-link"><img class="lazy lightbox figure-image" height="315" loading="lazy" src="/images/3d-main-window/2DIntersectionViewProperties.png" style="height: auto;" width="319"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-1d6c4c71ca9b21ac9b48edc76c696c50"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/2DIntersectionViewProperties.png"></a></p>
 <ul>
 <li><strong>Viewer</strong>
 <ul>
@@ -360,8 +372,8 @@ By <strong>Defined by two points</strong>, the user can define the direction bas
 <p>These options are similar to the options for a regular 3D view (See <a href="/3d-main-window/3dviews/index.html#view-properties">View Properties</a> )</p>
 <h2 id="intersection-box-and-intersection-planes">Intersection Box and Intersection Planes<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A new <strong>Intersection Box</strong> or <strong>Intersection Plane</strong> can be created from the right-click menu in the 3D view or the right-click menu in the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-5c8ca1a5da0fb39aafd20785062353f7" class="lightbox-link"><img class="lazy lightbox figure-image" height="198" loading="lazy" src="/images/3d-main-window/3d_view_context_menu.png" style="height: auto;" width="531"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5c8ca1a5da0fb39aafd20785062353f7"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3d_view_context_menu.png"></a></p>
+<p><a href="#R-image-2a1bb2ee853ac96c222d0d734550ea30" class="lightbox-link"><img class="lazy lightbox figure-image" height="198" loading="lazy" src="/images/3d-main-window/3d_view_context_menu.png" style="height: auto;" width="531"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-2a1bb2ee853ac96c222d0d734550ea30"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/3d_view_context_menu.png"></a></p>
 <p>The following list describes the properties for an <strong>Intersection Box</strong>:</p>
 <ul>
 <li><strong>Name</strong> &ndash; Automatically created based on the item specifying the intersection</li>
@@ -374,8 +386,8 @@ By <strong>Defined by two points</strong>, the user can define the direction bas
 <li><strong>Depth Slider Step Size</strong> &ndash; Defines incremental changes for slider when depth values are changed (default value 0.5)</li>
 </ul>
 <p>Direct interaction in a 3D view is activated when <strong>Show 3D manipulator</strong> is pressed. Handles are displayed at the sides of the intersection object, and interactive modification is done by dragging a handle in the 3D view.</p>
-<p><a href="#R-image-69947a70e1df74364c04475baadeced1" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/3d-main-window/IntersectionBoxWithHandles.png" style="height: auto;" width="713"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-69947a70e1df74364c04475baadeced1"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionBoxWithHandles.png"></a></p>
+<p><a href="#R-image-b71d75a957532dad04a54354cbd33a40" class="lightbox-link"><img class="lazy lightbox figure-image" height="306" loading="lazy" src="/images/3d-main-window/IntersectionBoxWithHandles.png" style="height: auto;" width="713"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-b71d75a957532dad04a54354cbd33a40"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionBoxWithHandles.png"></a></p>
 <h2 id="depth-and-range-filter">Depth and Range Filter<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>An intersection can be visually filtered, i.e. partly hidden from display, by employing a user defined <strong>Depth Filter</strong>.
 Depth filtering is performed by selecting an intersection in <strong>Project Tree</strong> and setting <strong>Depth Filter</strong> properties in <strong>Property Editor</strong>:</p>
@@ -387,22 +399,22 @@ Depth filtering is performed by selecting an intersection in <strong>Project Tre
 </ul>
 <p>An intersection can be also be visually filtered by a user defined <strong>K Range Filter</strong>.
 K Range filtering is performed by enabling <strong>K Range Filter</strong> of an intersection. The filtering is defined using a text string, i.e. &ldquo;5,10-15,20:3&rdquo;, see <a href="/misc/advancedtextinput/index.html">Advanced Text Input</a> for details.</p>
-<p><a href="#R-image-21dbe8820f6657f5f48320925e98a667" class="lightbox-link"><img class="lazy lightbox figure-image" height="305" loading="lazy" src="/images/3d-main-window/IntersectionPropEdDepthFilter.png" style="height: auto;" width="389"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-21dbe8820f6657f5f48320925e98a667"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionPropEdDepthFilter.png"></a></p>
+<p><a href="#R-image-626d909e893debabbc665cd5f2fce2c8" class="lightbox-link"><img class="lazy lightbox figure-image" height="305" loading="lazy" src="/images/3d-main-window/IntersectionPropEdDepthFilter.png" style="height: auto;" width="389"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-626d909e893debabbc665cd5f2fce2c8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionPropEdDepthFilter.png"></a></p>
 <h2 id="filter-options-for-all-intersections">Filter Options for all Intersections<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-6b7bd0b6a9ee457a9848e77b9bec4b49" class="lightbox-link"><img class="lazy lightbox figure-image" height="378" loading="lazy" src="/images/3d-main-window/IntersectionFolderOverrides.png" style="height: auto;" width="387"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6b7bd0b6a9ee457a9848e77b9bec4b49"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionFolderOverrides.png"></a></p>
+<p><a href="#R-image-8aa9129ce80a84edc295f180df595f5f" class="lightbox-link"><img class="lazy lightbox figure-image" height="378" loading="lazy" src="/images/3d-main-window/IntersectionFolderOverrides.png" style="height: auto;" width="387"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8aa9129ce80a84edc295f180df595f5f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionFolderOverrides.png"></a></p>
 <p>The filtering of all intersections can be controlled when selecting the <strong>Intersections</strong> folder object. Activating these options will override the settings defined locally on each intersection.</p>
 <p>Similar options can also be activated for <strong>Faults</strong>.</p>
 <h2 id="intersection-results">Intersection Results<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To select a simulation result to display on an intersection, right-click <strong>Intersection Results</strong> in <strong>Project Tree</strong> and select <strong>New Result Definition</strong>.</p>
-<p><a href="#R-image-7096bf7d838f7c22a3336cb47f83d6e8" class="lightbox-link"><img class="lazy lightbox figure-image" height="176" loading="lazy" src="/images/3d-main-window/SeparateIntersectionResults.png" style="height: auto;" width="602"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7096bf7d838f7c22a3336cb47f83d6e8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeparateIntersectionResults.png"></a></p>
+<p><a href="#R-image-527f1fe5e1b2dd89adcfe9893ef894ef" class="lightbox-link"><img class="lazy lightbox figure-image" height="176" loading="lazy" src="/images/3d-main-window/SeparateIntersectionResults.png" style="height: auto;" width="602"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-527f1fe5e1b2dd89adcfe9893ef894ef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/SeparateIntersectionResults.png"></a></p>
 <p>By selecting a specific <strong>Intersection Result</strong>, the <strong>Property Editor</strong> allows to specify case, type or position etc depending on whether the result stems from a reservoir simulation case or a Geomechanical case.</p>
 <p>The next step is to select an <strong>Intersection</strong> in <strong>Project Tree</strong> and define <strong>Result Reference</strong>.
 In the example below, available sources are the two <strong>Intersections Results</strong> of previous figure, one of which stems from a geomechanical case and the other from a reservoir simulation case.</p>
-<p><a href="#R-image-bc32f80337a160889a804080f26dbbfd" class="lightbox-link"><img class="lazy lightbox figure-image" height="502" loading="lazy" src="/images/3d-main-window/IntersectionSeparateResultReference.png" style="height: auto;" width="417"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bc32f80337a160889a804080f26dbbfd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionSeparateResultReference.png"></a></p>
+<p><a href="#R-image-8b25223028523b4c9aaeb771a5bddadf" class="lightbox-link"><img class="lazy lightbox figure-image" height="502" loading="lazy" src="/images/3d-main-window/IntersectionSeparateResultReference.png" style="height: auto;" width="417"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-8b25223028523b4c9aaeb771a5bddadf"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/IntersectionSeparateResultReference.png"></a></p>
 
   <footer class="footline">
   </footer>

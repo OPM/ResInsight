@@ -142,6 +142,18 @@ Import Observed Time History Data Importing observed time history data to ResIns
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/import/observeddata/index.html">
@@ -235,11 +247,11 @@ The imported
  <strong>Observed Data</strong>.</li>
 </ul>
 <p>Which summaries that has been detected in a Observed Data file can be read in an Observed Data&rsquo;s <strong>Property Editor</strong>. In the image below, time and year info has been found together with the summary &ldquo;WBP9L&rdquo; for the well &ldquo;OP-1&rdquo;.</p>
-<p><a href="#R-image-be2efa3dee189d326eb37806991133e4" class="lightbox-link"><img class="lazy lightbox figure-image" height="532" loading="lazy" src="/images/import/observedDataProperty.png" style="height: auto;" width="385"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-be2efa3dee189d326eb37806991133e4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/observedDataProperty.png"></a></p>
+<p><a href="#R-image-6dea4a7d026501227e270c7756db58e0" class="lightbox-link"><img class="lazy lightbox figure-image" height="532" loading="lazy" src="/images/import/observedDataProperty.png" style="height: auto;" width="385"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6dea4a7d026501227e270c7756db58e0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/observedDataProperty.png"></a></p>
 <h2 id="viewing-observed-time-history-data">Viewing Observed Time History Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
-<p><a href="#R-image-c842f18bb8e5be9b1b5c088278404be4" class="lightbox-link"><img class="lazy lightbox figure-image" height="834" loading="lazy" src="/images/import/observedDataCurveCreator.png" style="height: auto;" width="1207"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-c842f18bb8e5be9b1b5c088278404be4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/observedDataCurveCreator.png"></a></p>
+<p><a href="#R-image-5bc5860f5ca23e6798cd80e21f5d4e4f" class="lightbox-link"><img class="lazy lightbox figure-image" height="834" loading="lazy" src="/images/import/observedDataCurveCreator.png" style="height: auto;" width="1207"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-5bc5860f5ca23e6798cd80e21f5d4e4f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/observedDataCurveCreator.png"></a></p>
 <p>To plot <strong>Observed Time History Data</strong>, choose <strong>New Summary Plot</strong> in the right-click menu of <strong>Summary Plots</strong>, in <strong>Plot Object Project Tree</strong>. Observed time history data will appear in <strong>Sources</strong> together with summary cases. How to use the <strong>Plot Editor</strong> is covered in <a href="/plot-window/summaryploteditor/index.html">Summary Plot Editor</a>. Observed time history data points are plotted without lines by default.</p>
 <p>When inspecting resampled data, it can be useful to manually specify if this curve is <strong>Accumulated</strong> or <strong>Rate</strong>.
 <a href="/plot-window/summaryplots/index.html#editing-a-summary-curve">Summary Curve Properties</a>.</p>
@@ -247,8 +259,8 @@ The imported
 <h3 id="import-csvtxt-observed-time-history-data">Import CSV/txt Observed Time History Data<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>CSV/txt files are generic ascii files where data is arranged in columns. Some variations in formatting is supported, for instance deifferent cell separators, date and time format, decimal separator etc. When importing these types of files the user is presented a dialog, where the user may tell ResInsight how to import the selected file(s). If more than one file is selected, the dialog appears once for each file.</p>
 <h4 id="csvtxt-import-options-dialog">CSV/txt Import Options Dialog<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
-<p><a href="#R-image-98ce106585188e8820c2c6893d84f54c" class="lightbox-link"><img class="lazy lightbox figure-image" height="787" loading="lazy" src="/images/import/ImportObservedTimeHistoryDataDialog.png" style="height: auto;" width="559"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-98ce106585188e8820c2c6893d84f54c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportObservedTimeHistoryDataDialog.png"></a></p>
+<p><a href="#R-image-e3b2fe28072c263e45f159623334fa0f" class="lightbox-link"><img class="lazy lightbox figure-image" height="787" loading="lazy" src="/images/import/ImportObservedTimeHistoryDataDialog.png" style="height: auto;" width="559"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-e3b2fe28072c263e45f159623334fa0f"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ImportObservedTimeHistoryDataDialog.png"></a></p>
 <p>Dialog fields description:</p>
 <ul>
 <li><strong>Cell Separator</strong> &ndash; Select the correct cell separator character. ResInsight will try to set the correct value as default.</li>
@@ -336,8 +348,8 @@ A valid simulation vector having a standard name ending with &lsquo;T&rsquo; or 
 <p><strong>Error data</strong><br>
 Any address may have associated error data. Those type of data will have the same address as their associated data, but are prefixed by &lsquo;ER:&rsquo;, &lsquo;ERR:&rsquo; or &lsquo;ERROR:&rsquo;. Example: &lsquo;ERR:FOPT&rsquo;. It is not possible to select error data explicitly in the plot editor selection fields, but when selecting a vector having associated error data, the error data is plotted as error bars in the summary plot.</p>
 <p>Example:</p>
-<p><a href="#R-image-181c0a25966ed21667b27e7b3c8dc61a" class="lightbox-link"><img class="lazy lightbox figure-image" height="101" loading="lazy" src="/images/import/ErrorBars.png" style="height: auto;" width="232"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-181c0a25966ed21667b27e7b3c8dc61a"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ErrorBars.png"></a></p>
+<p><a href="#R-image-eea817233ee08a933fdf3e6fc6be5eac" class="lightbox-link"><img class="lazy lightbox figure-image" height="101" loading="lazy" src="/images/import/ErrorBars.png" style="height: auto;" width="232"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-eea817233ee08a933fdf3e6fc6be5eac"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/import/ErrorBars.png"></a></p>
 <h3 id="csv-line-based-format">CSV Line Based Format<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h3>
 <p>ResInsight supports a &rsquo;line based&rsquo; CSV file format variant as well. As opposed to the normal CSV format, data values are organized in lines. Each line must contain at least a date (and time), a vector address and a sample value. Optionally it may also contain an error value and a comment. The information carried by this format is equivalent to the normal CSV format, it is only a different file layout.</p>
 <p>When importing a line based CSV file, no dialog appears. Instead a more stict set of rules apply to this type of files:</p>

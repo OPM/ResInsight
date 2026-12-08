@@ -142,6 +142,18 @@ RFT Plot – pressure versus depth for the realizations of an ensemble, as in a 
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/plot-window/rftcorrelationplot/index.html">
@@ -212,8 +224,8 @@ RFT Plot – pressure versus depth for the realizations of an ensemble, as in a 
 
 <h1 id="rft-correlation-plot">RFT Correlation Plot</h1>
 
-<p><a href="#R-image-15888b6397d4c11d211abc84bf2af3cd" class="lightbox-link"><img class="lazy lightbox figure-image" height="1289" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png" style="height: auto;" width="1355"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-15888b6397d4c11d211abc84bf2af3cd"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png"></a></p>
+<p><a href="#R-image-af052afb407eab6b292bc1026e36b520" class="lightbox-link"><img class="lazy lightbox figure-image" height="1289" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png" style="height: auto;" width="1355"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-af052afb407eab6b292bc1026e36b520"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlot.png"></a></p>
 <p>The <strong>RFT Correlation Plot</strong> combines an ensemble RFT plot with correlation analysis, making it possible to investigate how ensemble parameters relate to the RFT pressure response. The plot links three coordinated views in a single layout:</p>
 <ul>
 <li><strong>RFT Plot</strong> &ndash; pressure versus depth for the realizations of an ensemble, as in a standard <a href="/plot-window/ensemblerftplot/index.html">Ensemble RFT Plot</a>. The RFT curves are colored by the selected ensemble parameter.</li>
@@ -230,8 +242,8 @@ RFT Plot – pressure versus depth for the realizations of an ensemble, as in a 
 <p>The well picks do not require a well path trajectory. The RFT track in the correlation plot uses the <strong>Well Picks (no trajectory)</strong> formation source, which shows the zones as colored formation shading. See <a href="/plot-window/welllogformations/index.html#well-picks-without-a-trajectory">Well Picks Without a Trajectory</a>.</p>
 <h2 id="property-editor">Property Editor<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>All data source and filter settings are controlled from the property editor of the RFT Correlation Plot itself. The property editor of the <strong>Parameter RFT Cross Plot</strong> sub-item only contains plot appearance settings.</p>
-<p><a href="#R-image-bef35db267a4a1341093ef74085bbcf0" class="lightbox-link"><img class="lazy lightbox figure-image" height="682" loading="lazy" src="/images/plot-window/RftCorrelationPlotPropertyEditor.png" style="height: auto;" width="389"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-bef35db267a4a1341093ef74085bbcf0"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlotPropertyEditor.png"></a></p>
+<p><a href="#R-image-eaa2d410914858e219866e6cbdafccda" class="lightbox-link"><img class="lazy lightbox figure-image" height="682" loading="lazy" src="/images/plot-window/RftCorrelationPlotPropertyEditor.png" style="height: auto;" width="389"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-eaa2d410914858e219866e6cbdafccda"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationPlotPropertyEditor.png"></a></p>
 <ul>
 <li><strong>Depth Unit</strong> &ndash; measured depth (MD) or true vertical depth (TVD), used for the depth axis and the depth filter in all three views.</li>
 </ul>
@@ -276,8 +288,8 @@ RFT Plot – pressure versus depth for the realizations of an ensemble, as in a 
 <h2 id="parameter-cross-plot">Parameter Cross Plot<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>The cross plot shows the RFT pressure of each realization against the value of the selected ensemble parameter. This reveals the shape of the relationship behind the correlation coefficient &ndash; for example whether the trend is linear or driven by a few outlying realizations.</p>
 <p>The observed RFT pressure within the active depth filter is drawn as a horizontal line, showing which parameter values give simulated pressures that match the observations:</p>
-<p><a href="#R-image-19d959e9c7e4d5f619459bdc441d0605" class="lightbox-link"><img class="lazy lightbox figure-image" height="604" loading="lazy" src="/images/plot-window/RftCorrelationCrossPlotObserved.png" style="height: auto;" width="655"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-19d959e9c7e4d5f619459bdc441d0605"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationCrossPlotObserved.png"></a></p>
+<p><a href="#R-image-a3f977588787276afb017624b4b6c6bc" class="lightbox-link"><img class="lazy lightbox figure-image" height="604" loading="lazy" src="/images/plot-window/RftCorrelationCrossPlotObserved.png" style="height: auto;" width="655"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-a3f977588787276afb017624b4b6c6bc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/plot-window/RftCorrelationCrossPlotObserved.png"></a></p>
 <ul>
 <li>A single observation is drawn as a solid line, with dashed lines and a shaded band at plus and minus the observation error.</li>
 <li>Several observations within the same formation are combined into one line at their mean pressure, labelled <em>Observed Pressure (average of N observations)</em>. The dashed lines and band span the full range of these observations, including their errors.</li>

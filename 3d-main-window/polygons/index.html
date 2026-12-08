@@ -146,6 +146,18 @@ Create a Polygon To create a polygon, the user clicks on a set of locations in 3
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/polygons/index.html">
@@ -216,12 +228,12 @@ Create a Polygon To create a polygon, the user clicks on a set of locations in 3
 <h1 id="polygons">Polygons</h1>
 
 <p>ResInsight supports import, export and creation of polygons and polylines.</p>
-<p><a href="#R-image-7ed123efe8dbeb4c3cb9869bfb8ae67c" class="lightbox-link"><img class="lazy lightbox figure-image" height="552" loading="lazy" src="/images/3d-main-window/PolygonHeading.png" style="height: auto;" width="1307"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-7ed123efe8dbeb4c3cb9869bfb8ae67c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonHeading.png"></a></p>
+<p><a href="#R-image-83e0d1f37f7b48fca7bb505a6aff7757" class="lightbox-link"><img class="lazy lightbox figure-image" height="552" loading="lazy" src="/images/3d-main-window/PolygonHeading.png" style="height: auto;" width="1307"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-83e0d1f37f7b48fca7bb505a6aff7757"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonHeading.png"></a></p>
 <h2 id="polygons-in-project">Polygons in Project<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>A polygon is available for all views in a project. The polygons can be imported from file, exported to file or created by interactively clicking in a view.</p>
-<p><a href="#R-image-5c15a2f2f252be83fcc97614ebe96297" class="lightbox-link"><img class="lazy lightbox figure-image" height="422" loading="lazy" src="/images/3d-main-window/PolygonInProject.png" style="height: auto;" width="362"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-5c15a2f2f252be83fcc97614ebe96297"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonInProject.png"></a></p>
+<p><a href="#R-image-6f815b0469c8ceef2f9935a3d4d88e0c" class="lightbox-link"><img class="lazy lightbox figure-image" height="422" loading="lazy" src="/images/3d-main-window/PolygonInProject.png" style="height: auto;" width="362"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-6f815b0469c8ceef2f9935a3d4d88e0c"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonInProject.png"></a></p>
 <h2 id="create-a-polygon">Create a Polygon<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To create a polygon, the user clicks on a set of locations in 3D. This operation can be started by:</p>
 <ul>
@@ -232,8 +244,8 @@ Create a Polygon To create a polygon, the user clicks on a set of locations in 3
 <p>When completed, the user can click on the button <strong>Stop Picking Points</strong> in the <strong>Property Editor</strong>.</p>
 <p><strong>Length and Area</strong></p>
 <p>The polygon length and area can be displayed as a label in the 3D view controlled by the <strong>Show Label</strong> checkbox.</p>
-<p><a href="#R-image-9b35ceab5d13b7b57b4146b308b4fba8" class="lightbox-link"><img class="lazy lightbox figure-image" height="606" loading="lazy" src="/images/3d-main-window/PolygonEdit.png" style="height: auto;" width="1484"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-9b35ceab5d13b7b57b4146b308b4fba8"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonEdit.png"></a></p>
+<p><a href="#R-image-17dd8e61426e3d9586f08cf7c6b9ea1b" class="lightbox-link"><img class="lazy lightbox figure-image" height="606" loading="lazy" src="/images/3d-main-window/PolygonEdit.png" style="height: auto;" width="1484"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-17dd8e61426e3d9586f08cf7c6b9ea1b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/PolygonEdit.png"></a></p>
 <h2 id="duplication-and-simplification">Duplication and Simplification<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>Polygons can be duplicated by using the right-click menu. Imported polygons can have very many coordinates. To reduce the number of points, the user can select <strong>Simplify Polygon</strong> from the right-click menu. The simplification is done by removing points that are close to each other, but still conserves the overall shape of the polygon. The user can define a threshold to control the  simplification. A larger value will remove more points, and a smaller value will remove fewer points.</p>
 <h2 id="create-intersection-and-polygon-cell-filter">Create Intersection and Polygon Cell Filter<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>

@@ -142,6 +142,18 @@ Establish Linked Views To establish a link between views, select Link Visible Vi
   TeX: { equationNumbers: { autoNumber: "AMS" } }
   });
 </script>
+<script>
+    
+    (function () {
+        var url = new URL(window.location.href);
+        var query = url.searchParams.get('q');
+        if (query && /\/search\/?$/.test(url.pathname) && !url.searchParams.has('search-by')) {
+            url.searchParams.delete('q');
+            url.searchParams.set('search-by', query);
+            window.location.replace(url.toString());
+        }
+    })();
+</script>
 
   </head>
   <body class="mobile-support html" data-origin="/3d-main-window/linkedviews/index.html">
@@ -209,8 +221,8 @@ Establish Linked Views To establish a link between views, select Link Visible Vi
 
 <h1 id="linked-views">Linked Views</h1>
 
-<p><a href="#R-image-a220937923d4d5e62364a10d15540cef" class="lightbox-link"><img class="lazy lightbox figure-image" height="542" loading="lazy" src="/images/3d-main-window/LinkedViewsOverview.png" style="height: auto;" width="1314"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-a220937923d4d5e62364a10d15540cef"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsOverview.png"></a></p>
+<p><a href="#R-image-85e7af213142468e3a1ddc9e7875826b" class="lightbox-link"><img class="lazy lightbox figure-image" height="542" loading="lazy" src="/images/3d-main-window/LinkedViewsOverview.png" style="height: auto;" width="1314"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-85e7af213142468e3a1ddc9e7875826b"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsOverview.png"></a></p>
 <p>One or more views can be linked together to allow some settings like camera position and range filters, propagate from one view to another.</p>
 <h2 id="establish-linked-views">Establish Linked Views<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>To establish a link between views, select 
@@ -220,15 +232,15 @@ Establish Linked Views To establish a link between views, select Link Visible Vi
 
 <img src="https://resinsight.org/images/3d-main-window/chain.png" style="display:inline; vertical-align:middle; margin:0">
 <strong>Link Visible Views</strong> from the View toolbar. This will open a dialog where the Master View is selected. When pressing Ok in this dialog, the <strong>Linked Views</strong> items are displayed in the top of the <strong>Project Tree</strong>.</p>
-<p><a href="#R-image-6f3fa4afc5f75d374321eb0d0dcf5acc" class="lightbox-link"><img class="lazy lightbox figure-image" height="98" loading="lazy" src="/images/3d-main-window/LinkedViewsInProjectTree.png" style="height: auto;" width="309"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-6f3fa4afc5f75d374321eb0d0dcf5acc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsInProjectTree.png"></a></p>
+<p><a href="#R-image-72efaeb144ad18a30659bce09e376aa4" class="lightbox-link"><img class="lazy lightbox figure-image" height="98" loading="lazy" src="/images/3d-main-window/LinkedViewsInProjectTree.png" style="height: auto;" width="309"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-72efaeb144ad18a30659bce09e376aa4"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsInProjectTree.png"></a></p>
 <p>It is also possible to link specific views by selecting them and choosing <strong>Link Selected Views</strong> from the right-click menu. The following image shows the linking of a regular view with a <strong>Contour Map</strong>. Note that contour maps can never be the Master View.</p>
-<p><a href="#R-image-4be8cb84100d2aa066ea697d62274b50" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/3d-main-window/LinkedContourMap.png" style="height: auto;" width="422"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-4be8cb84100d2aa066ea697d62274b50"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedContourMap.png"></a></p>
+<p><a href="#R-image-7f3f4262fc6c26fcc8b80ce383769a43" class="lightbox-link"><img class="lazy lightbox figure-image" height="232" loading="lazy" src="/images/3d-main-window/LinkedContourMap.png" style="height: auto;" width="422"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-7f3f4262fc6c26fcc8b80ce383769a43"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedContourMap.png"></a></p>
 <h2 id="linked-view-options">Linked View Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h2>
 <p>When selecting a linked view in the project tree, the different options are available in the <strong>Property Editor</strong>.</p>
-<p><a href="#R-image-f7e23548be3368219332687249b99e46" class="lightbox-link"><img class="lazy lightbox figure-image" height="294" loading="lazy" src="/images/3d-main-window/LinkedViewsProperties.png" style="height: auto;" width="309"></a>
-<a href="javascript:history.back();" class="lightbox-back" id="R-image-f7e23548be3368219332687249b99e46"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsProperties.png"></a></p>
+<p><a href="#R-image-669c0a376145c9b15dfb507e5b7d01cc" class="lightbox-link"><img class="lazy lightbox figure-image" height="294" loading="lazy" src="/images/3d-main-window/LinkedViewsProperties.png" style="height: auto;" width="309"></a>
+<a href="javascript:history.back();" class="lightbox-back" id="R-image-669c0a376145c9b15dfb507e5b7d01cc"><img class="lazy lightbox lightbox-image" loading="lazy" src="/images/3d-main-window/LinkedViewsProperties.png"></a></p>
 <h4 id="link-options">Link Options<span class="btn cstyle anchor copyanchor scrollanchor link noborder notitle interactive"><button type="button" title="Copy link to clipboard"><i class="fa-fw fas fa-link fa-lg"></i></button></span></h4>
 <ul>
 <li><strong>Camera</strong> &ndash; Navigation in any of the views where this option is active will be applied to the other linked views with this option set. This option is not available for Contour Maps.</li>
