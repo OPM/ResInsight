@@ -31,7 +31,7 @@ public:
     // clang-format off
     static constexpr auto RIA_URL_BASE                   = "https://resinsight.org";
     static constexpr auto RIA_URL_FALLBACK_BASE          = "https://opm.github.io/ResInsight-UserDocumentation";
-    static constexpr auto RIA_URL_SEARCH                 = "https://resinsight.org/search/?q=";
+    static constexpr auto RIA_URL_SEARCH                 = "https://resinsight.org/search/?search-by=";
     static constexpr auto RIA_URL_USERS_GUIDE            = "https://resinsight.org/getting-started/overview/";
     static constexpr auto RIA_URL_RELEASE_NOTES          = "https://resinsight.org/releases/release-notes/latest/";
     static constexpr auto RIA_URL_ISSUES                 = "https://github.com/OPM/ResInsight/issues";
