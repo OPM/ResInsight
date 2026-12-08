@@ -32,7 +32,7 @@
 //--------------------------------------------------------------------------------------------------
 void RiaNetworkTools::openSearchPage( const QString& searchText )
 {
-    QString url = QString( RIA_URL_SEARCH ) + searchText;
+    QString url = QString( RIA_URL_SEARCH ) + QString::fromUtf8( QUrl::toPercentEncoding( searchText ) );
 
     RiaNetworkTools::openUrl( url );
 }
