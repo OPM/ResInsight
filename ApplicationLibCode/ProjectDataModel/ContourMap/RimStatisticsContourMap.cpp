@@ -35,6 +35,7 @@
 #include "RigCellFilterInterface.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
+#include "RigFloodingSettings.h"
 #include "RigMainGrid.h"
 #include "RigPolyLinesData.h"
 #include "RigStatisticsMath.h"
@@ -83,6 +84,52 @@
 
 namespace
 {
+//--------------------------------------------------------------------------------------------------
+/// The (local) time steps the result is read at: a single time-independent step unless the mapped property
+/// or the data filter is dynamic. Shared by the prefetch and the required-results check, so they cover the
+/// same steps that extractCaseResults() reads.
+//--------------------------------------------------------------------------------------------------
+std::vector<int> resultTimeSteps( bool hasDynamicResult, bool hasDynamicFilter, const std::vector<std::pair<int, int>>& localToGlobalTimeSteps )
+{
+    if ( !hasDynamicResult && !hasDynamicFilter ) return { 0 };
+
+    std::vector<int> steps;
+    for ( auto [localTs, globalTs] : localToGlobalTimeSteps )
+        steps.push_back( hasDynamicResult ? localTs : 0 );
+
+    return steps;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The results needed for the contour map (e.g. SOWCR for mobile oil column) must be present in the
+/// realization. Without them the realization only contributes no-data values, so it is left out and the
+/// problem is reported as soon as it is found.
+//--------------------------------------------------------------------------------------------------
+bool hasRequiredResults( RigCaseCellResultsData&                        resultData,
+                         RigContourMapCalculator::ResultAggregationType resultAggregation,
+                         const RigFloodingSettings&                     floodSettings,
+                         const RigEclipseResultAddress&                 resultAddress,
+                         const std::vector<int>&                        timeSteps,
+                         const QString&                                 caseDescription )
+{
+    // No selected time step exists in this realization, so it adds no samples whatever its data
+    if ( timeSteps.empty() ) return true;
+
+    const auto missing =
+        RigEclipseContourMapProjection::missingResults( resultData, resultAggregation, floodSettings, resultAddress, timeSteps );
+    if ( missing.empty() ) return true;
+
+    QStringList names;
+    for ( const auto& name : missing )
+        names.push_back( QString::fromStdString( name ) );
+
+    RiaLogging::warning( QString( "Ensemble contour map: %1 not available in '%2', the realization is left out." )
+                             .arg( names.join( ", " ) )
+                             .arg( caseDescription )
+                             .toStdString() );
+    return false;
+}
+
 //--------------------------------------------------------------------------------------------------
 /// Restrict the grid mapping to the cells accepted by the data filter, evaluated against the given
 /// realization at the given (local) time step.
@@ -745,7 +792,8 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
         TimestepResultsMap                              timestepResults;
         bool                                            useSharedGrid = false;
         std::unique_ptr<RigEclipseContourMapProjection> sharedProjection;
-        bool                                            active = false;
+        bool                                            active                   = false;
+        size_t                                          contributingRealizations = 0;
     };
 
     // Each realization is opened only to read the grid and one result, so skip optional imports (faults, NNCs, etc.)
@@ -788,7 +836,6 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
                             map->m_gridImportMode() == GridImportMode::SHARED_GRID;
 
         ctx.active = primaryCase->ensureReservoirCaseIsOpen();
-
         // The bounding box is empty unless the primary case is open with active cell info
         cvf::BoundingBox gridBoundingBox = primaryCase->activeCellsBoundingBox();
         gridBoundingBox.expandPercent( map->m_boundingBoxExpPercent(), map->m_boundingBoxExpPercent() );
@@ -878,19 +925,39 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
 
                     auto localToGlobalTimeSteps = ctx.map->mapLocalToGlobalTimeSteps( caseTimeStepDates );
 
-                    std::vector<QString> dynamicResultNames;
-                    if ( ctx.map->m_resultDefinition()->hasDynamicResult() )
-                        dynamicResultNames.push_back( ctx.map->m_resultDefinition()->eclipseResultAddress().resultName() );
-                    if ( auto* filter = ctx.map->m_dataFilter() )
+                    auto addSteps = [&]( const QString& resultName, const std::vector<int>& steps )
                     {
-                        if ( auto address = filter->dynamicResultAddress() ) dynamicResultNames.push_back( address->resultName() );
+                        auto& stepsOfResult = stepsToPrefetchByResult[resultName];
+                        for ( int step : steps )
+                            stepsOfResult.push_back( static_cast<size_t>( step ) );
+                    };
+
+                    std::vector<int> allLocalSteps;
+                    for ( auto [localTs, globalTs] : localToGlobalTimeSteps )
+                        allLocalSteps.push_back( localTs );
+
+                    const bool isColumn         = RigContourMapCalculator::isColumnResult( ctx.resultAggregation );
+                    const bool hasDynamicResult = ctx.map->m_resultDefinition()->hasDynamicResult();
+                    const bool filterIsDynamic  = ctx.map->m_dataFilter() && ctx.map->m_dataFilter()->isDynamic();
+
+                    // A column result reads its own inputs, not the result definition's result (which is hidden for it)
+                    if ( isColumn )
+                    {
+                        const auto steps = resultTimeSteps( hasDynamicResult, filterIsDynamic, localToGlobalTimeSteps );
+                        for ( const auto& address : RigEclipseContourMapProjection::neededResults( ctx.resultAggregation, ctx.floodSettings ) )
+                        {
+                            if ( address.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE )
+                                addSteps( address.resultName(), steps );
+                        }
+                    }
+                    else if ( hasDynamicResult )
+                    {
+                        addSteps( ctx.map->m_resultDefinition()->eclipseResultAddress().resultName(), allLocalSteps );
                     }
 
-                    for ( const auto& resultName : dynamicResultNames )
+                    if ( auto* filter = ctx.map->m_dataFilter() )
                     {
-                        auto& steps = stepsToPrefetchByResult[resultName];
-                        for ( auto [localTs, globalTs] : localToGlobalTimeSteps )
-                            steps.push_back( static_cast<size_t>( localTs ) );
+                        if ( auto address = filter->dynamicResultAddress() ) addSteps( address->resultName(), allLocalSteps );
                     }
                 }
 
@@ -907,7 +974,7 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
                 for ( auto& ctx : contexts )
                 {
                     if ( !ctx.active ) continue;
-                    if ( ctx.map->m_resultDefinition()->hasDynamicResult() )
+                    if ( ctx.map->m_resultDefinition()->hasDynamicResult() && !RigContourMapCalculator::isColumnResult( ctx.resultAggregation ) )
                         resultData->ensureKnownResultLoaded( ctx.map->m_resultDefinition()->eclipseResultAddress() );
                     if ( auto* filter = ctx.map->m_dataFilter() )
                     {
@@ -918,9 +985,31 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
                 // The loaded-result based dates only report the full time step count once a dynamic result is known.
                 if ( !datesFromReader ) caseTimeStepDates = eCase->timeStepDates();
 
-                for ( auto& ctx : contexts )
+                // A realization that lacks results the map needs would only add no-data values, so leave it out for
+                // the maps concerned. The check only inspects what generation needs anyway, so it loads nothing extra.
+                std::vector<bool> realizationHasData( contexts.size(), false );
+                for ( size_t ctxIndex = 0; ctxIndex < contexts.size(); ctxIndex++ )
                 {
+                    auto& ctx = contexts[ctxIndex];
                     if ( !ctx.active ) continue;
+
+                    const auto steps = resultTimeSteps( ctx.map->m_resultDefinition()->hasDynamicResult(),
+                                                        ctx.map->m_dataFilter() && ctx.map->m_dataFilter()->isDynamic(),
+                                                        ctx.map->mapLocalToGlobalTimeSteps( caseTimeStepDates ) );
+
+                    realizationHasData[ctxIndex] = hasRequiredResults( *resultData,
+                                                                       ctx.resultAggregation,
+                                                                       ctx.floodSettings,
+                                                                       ctx.map->m_resultDefinition()->eclipseResultAddress(),
+                                                                       steps,
+                                                                       eCase->caseUserDescription() );
+                    if ( realizationHasData[ctxIndex] ) ctx.contributingRealizations++;
+                }
+
+                for ( size_t ctxIndex = 0; ctxIndex < contexts.size(); ctxIndex++ )
+                {
+                    auto& ctx = contexts[ctxIndex];
+                    if ( !ctx.active || !realizationHasData[ctxIndex] ) continue;
 
                     RimStatisticsContourMap* map                    = ctx.map;
                     auto                     localToGlobalTimeSteps = map->mapLocalToGlobalTimeSteps( caseTimeStepDates );
@@ -991,6 +1080,15 @@ void RimStatisticsContourMap::computeStatisticsForMaps( const std::vector<RimSta
         primaryCase->setReaderSettings( settings );
 
     RiaPreferencesGrid::current()->setGridModelReaderOverride( oldReaderType );
+
+    for ( auto& ctx : contexts )
+    {
+        if ( ctx.active && ctx.contributingRealizations == 0 )
+        {
+            RiaLogging::error( "Ensemble contour map computation failed: no realization has the results required by the map." );
+            ctx.active = false;
+        }
+    }
 
     for ( auto& ctx : contexts )
     {

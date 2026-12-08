@@ -35,6 +35,15 @@
 #include <algorithm>
 #include <array>
 
+namespace
+{
+bool isTernaryResult( const RigEclipseResultAddress& address )
+{
+    return address.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE &&
+           ( address.resultName().compare( RiaResultNames::ternarySaturationResultName(), Qt::CaseInsensitive ) == 0 );
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -66,6 +75,65 @@ void RigEclipseContourMapProjection::updateRealizationData( RigActiveCellInfo* a
 {
     m_activeCellInfo = activeCellInfo;
     m_resultData     = resultData;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<std::string> RigEclipseContourMapProjection::missingResults( RigCaseCellResultsData&                        resultData,
+                                                                         RigContourMapCalculator::ResultAggregationType resultAggregation,
+                                                                         const RigFloodingSettings&                     floodingSettings,
+                                                                         const RigEclipseResultAddress&                 resultAddress,
+                                                                         const std::vector<int>&                        timeSteps )
+{
+    std::vector<std::string> missing;
+
+    // Inspect the stored time steps by reference: no copies. A realization may only hold some time steps (e.g. cloud
+    // prefetch of the selected steps), and may legitimately lack data at some of them, so a dynamic result counts as
+    // available if it has data at any of the time steps that will be used.
+    auto hasDataAtTimeSteps = [&]( const RigEclipseResultAddress& address, bool singleFrameFallback ) -> bool
+    {
+        const auto& allTimeSteps = resultData.cellScalarResults( address );
+        if ( address.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE )
+        {
+            return !allTimeSteps.empty() && !allTimeSteps.front().empty();
+        }
+
+        return std::ranges::any_of( timeSteps,
+                                    [&]( int timeStep )
+                                    {
+                                        // Results with a single time step (e.g. input properties) are used for all time steps
+                                        if ( singleFrameFallback && allTimeSteps.size() == 1 ) timeStep = 0;
+
+                                        return timeStep >= 0 && static_cast<size_t>( timeStep ) < allTimeSteps.size() &&
+                                               !allTimeSteps[timeStep].empty();
+                                    } );
+    };
+
+    if ( RigContourMapCalculator::isColumnResult( resultAggregation ) )
+    {
+        for ( const auto& address : neededResults( resultAggregation, floodingSettings ) )
+        {
+            if ( !resultData.ensureKnownResultLoaded( address ) || !hasDataAtTimeSteps( address, false ) )
+            {
+                missing.push_back( address.resultName().toStdString() );
+            }
+        }
+    }
+    else if ( resultAddress.isValid() )
+    {
+        if ( !isTernaryResult( resultAddress ) )
+        {
+            resultData.ensureKnownResultLoaded( resultAddress );
+            if ( !resultData.hasResultEntry( resultAddress ) || !resultData.isResultLoaded( resultAddress ) ||
+                 !hasDataAtTimeSteps( resultAddress, true ) )
+            {
+                missing.push_back( resultAddress.resultName().toStdString() );
+            }
+        }
+    }
+
+    return missing;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -119,12 +187,6 @@ std::pair<bool, std::vector<double>>
 
     bool useActiveCellInfo = resultAddress.isValid() && resultData.hasResultEntry( resultAddress ) &&
                              resultData.isUsingGlobalActiveIndex( resultAddress );
-
-    auto isTernaryResult = []( const RigEclipseResultAddress& address ) -> bool
-    {
-        return address.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE &&
-               ( address.resultName().compare( RiaResultNames::ternarySaturationResultName(), Qt::CaseInsensitive ) == 0 );
-    };
 
     if ( !isTernaryResult( resultAddress ) )
     {
@@ -382,7 +444,7 @@ std::vector<bool> RigEclipseContourMapProjection::getMapCellVisibility( int     
 ///
 //--------------------------------------------------------------------------------------------------
 std::set<RigEclipseResultAddress> RigEclipseContourMapProjection::neededResults( RigContourMapCalculator::ResultAggregationType resultAggregation,
-                                                                                 RigFloodingSettings& floodingSettings )
+                                                                                 const RigFloodingSettings& floodingSettings )
 {
     std::set<RigEclipseResultAddress> results;
 

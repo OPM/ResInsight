@@ -68,6 +68,14 @@ public:
 
     void updateRealizationData( RigActiveCellInfo* activeCellInfo, RigCaseCellResultsData* resultData );
 
+    // Names of the results needed to generate the given aggregation that are missing in resultData, or have no data at
+    // any of the given (local) time steps. Generating results from such data silently produces no-data values.
+    static std::vector<std::string> missingResults( RigCaseCellResultsData&                        resultData,
+                                                    RigContourMapCalculator::ResultAggregationType resultAggregation,
+                                                    const RigFloodingSettings&                     floodingSettings,
+                                                    const RigEclipseResultAddress&                 resultAddress,
+                                                    const std::vector<int>&                        timeSteps );
+
     // The case data this projection cached its raw pointers from. Used to detect when the owning case has been
     // reloaded (RigEclipseCaseData freed and recreated) so the projection can be rebuilt before the stale pointers
     // are dereferenced.
@@ -75,6 +83,9 @@ public:
 
     std::vector<bool> getMapCellVisibility( int viewStepIndex, RigContourMapCalculator::ResultAggregationType resultAggregation ) override;
     bool              isCellActive( size_t globalCellIdx ) const override;
+
+    static std::set<RigEclipseResultAddress> neededResults( RigContourMapCalculator::ResultAggregationType resultAggregation,
+                                                            const RigFloodingSettings&                     floodingSettings );
 
 protected:
     using CellIndexAndResult = RigContourMapProjection::CellIndexAndResult;
@@ -91,9 +102,6 @@ protected:
                                                                                   RigContourMapCalculator::ResultAggregationType resultAggregation,
                                                                                   int                  timeStep,
                                                                                   RigFloodingSettings& floodingSettings );
-
-    static std::set<RigEclipseResultAddress> neededResults( RigContourMapCalculator::ResultAggregationType resultAggregation,
-                                                            RigFloodingSettings&                           floodingSettings );
 
 protected:
     RigEclipseCaseData*     m_eclipseCaseData;
