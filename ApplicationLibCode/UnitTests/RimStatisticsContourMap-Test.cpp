@@ -24,6 +24,7 @@
 
 #include "ContourMap/RigContourMapCalculator.h"
 #include "ContourMap/RigContourMapGrid.h"
+#include "ContourMap/RigEclipseContourMapProjection.h"
 #include "RifReaderInterface.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
@@ -53,6 +54,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QTemporaryDir>
 
 #include <cmath>
 #include <memory>
@@ -107,12 +109,14 @@ std::unique_ptr<RimReservoirGridEnsemble> createBruggeEnsemble( GridModeType gri
 // Real1-3 have their PORO and SWAT values scaled by a distinct per-realization factor relative to Real0,
 // so the ensemble also exercises real inter-realization variability, not just identical copies.
 template <typename CaseType = RimEclipseResultCase>
-std::unique_ptr<RimReservoirGridEnsemble> createSyntheticDynamicFilterEnsemble()
+std::unique_ptr<RimReservoirGridEnsemble>
+    createSyntheticDynamicFilterEnsemble( const QString& ensembleFolder = QString( TEST_MODEL_DIR ) +
+                                                                          "/synthetic_ensemble_with_dynamic_filter" )
 {
     auto ensemble = std::make_unique<RimReservoirGridEnsemble>();
 
-    QDir baseFolder( TEST_MODEL_DIR );
-    if ( !baseFolder.cd( "synthetic_ensemble_with_dynamic_filter" ) ) return nullptr;
+    QDir baseFolder( ensembleFolder );
+    if ( !baseFolder.exists() ) return nullptr;
 
     for ( const auto& folder : { "Real0", "Real1", "Real2", "Real3" } )
     {
@@ -563,6 +567,212 @@ TEST( RimStatisticsContourMapTest, OnlySelectedTimeStepsAreRequestedFromCloudBac
 
     EXPECT_GT( countValidValues( map->result( 0, RiaDefines::StatisticsType::MEAN ) ), 0u );
     EXPECT_GT( countValidValues( map->result( 1, RiaDefines::StatisticsType::MEAN ) ), 0u );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A column result reads SOIL/SGAS rather than the result definition's result, so those must be prefetched for the
+/// selected time steps only too, or reading them downloads the whole time series of a cloud-backed case.
+//--------------------------------------------------------------------------------------------------
+TEST( RimStatisticsContourMapTest, ColumnResultInputsArePrefetchedForSelectedTimeStepsOnly )
+{
+    auto ensemble = createSyntheticDynamicFilterEnsemble<PrefetchingCase>();
+    ASSERT_TRUE( ensemble != nullptr );
+
+    auto* map = addPoroContourMap( ensemble.get(), GridImportMode::SHARED_GRID );
+    ASSERT_TRUE( map != nullptr );
+
+    auto* aggregationField =
+        dynamic_cast<caf::PdmField<caf::AppEnum<RigContourMapCalculator::ResultAggregationType>>*>( map->findField( "ResultAggregation" ) );
+    ASSERT_TRUE( aggregationField != nullptr );
+    aggregationField->setValue( RigContourMapCalculator::HYDROCARBON_COLUMN );
+
+    // The result definition keeps a dynamic result (SOIL by default) for column results, which makes the map per time step
+    auto* resultDefinitionField = dynamic_cast<caf::PdmChildField<RimEclipseResultDefinition*>*>( map->findField( "ResultDefinition" ) );
+    ASSERT_TRUE( resultDefinitionField != nullptr );
+    ( *resultDefinitionField )()->setResultType( RiaDefines::ResultCatType::DYNAMIC_NATIVE );
+    ( *resultDefinitionField )()->setResultVariable( RiaResultNames::soil() );
+
+    auto* selectedTimeStepsField = dynamic_cast<caf::PdmField<std::vector<int>>*>( map->findField( "SelectedTimeSteps" ) );
+    ASSERT_TRUE( selectedTimeStepsField != nullptr );
+    selectedTimeStepsField->setValue( { 2, 7 } );
+
+    RimStatisticsContourMap::computeStatisticsForMaps( { map } );
+
+    for ( auto* eclipseCase : ensemble->cases() )
+    {
+        auto* prefetchingCase = dynamic_cast<PrefetchingCase*>( eclipseCase );
+        ASSERT_TRUE( prefetchingCase != nullptr );
+
+        for ( const auto& name : { RiaResultNames::soil(), RiaResultNames::sgas() } )
+        {
+            auto requested = prefetchingCase->prefetchedSteps[name];
+            std::sort( requested.begin(), requested.end() );
+            requested.erase( std::unique( requested.begin(), requested.end() ), requested.end() );
+            EXPECT_EQ( ( std::vector<size_t>{ 2, 7 } ), requested ) << name.toStdString();
+        }
+    }
+}
+
+namespace
+{
+// Copy of the synthetic ensemble where the SOWCR keyword is renamed in the INIT file of the given realizations,
+// so those realizations lack the residual oil saturation that mobile oil column needs with water flooding.
+struct EnsembleLackingSowcr
+{
+    std::unique_ptr<QTemporaryDir>            folder;
+    std::unique_ptr<RimReservoirGridEnsemble> ensemble;
+};
+
+EnsembleLackingSowcr createEnsembleLackingSowcr( const QStringList& realizationsWithoutSowcr )
+{
+    EnsembleLackingSowcr result;
+    result.folder = std::make_unique<QTemporaryDir>();
+    if ( !result.folder->isValid() ) return result;
+
+    const QDir sourceFolder( QString( TEST_MODEL_DIR ) + "/synthetic_ensemble_with_dynamic_filter" );
+
+    for ( const auto& realization : { "Real0", "Real1", "Real2", "Real3" } )
+    {
+        const QString targetPath = result.folder->filePath( realization );
+        if ( !QDir().mkpath( targetPath ) ) return result;
+
+        for ( const auto& fileName : { "SYNTH.EGRID", "SYNTH.INIT", "SYNTH.UNRST" } )
+        {
+            QFile source( sourceFolder.absoluteFilePath( QString( "%1/%2" ).arg( realization ).arg( fileName ) ) );
+            if ( !source.open( QIODevice::ReadOnly ) ) return result;
+            QByteArray content = source.readAll();
+
+            if ( QString( fileName ) == "SYNTH.INIT" && realizationsWithoutSowcr.contains( realization ) )
+            {
+                content.replace( "SOWCR", "SOWXX" );
+            }
+
+            QFile target( QDir( targetPath ).absoluteFilePath( fileName ) );
+            if ( !target.open( QIODevice::WriteOnly ) || target.write( content ) != content.size() ) return result;
+        }
+    }
+
+    result.ensemble = createSyntheticDynamicFilterEnsemble( result.folder->path() );
+    return result;
+}
+
+RimStatisticsContourMap* addMobileOilColumnMap( RimReservoirGridEnsemble* ensemble )
+{
+    auto* map = addPoroContourMap( ensemble, GridImportMode::SHARED_GRID );
+    if ( !map ) return nullptr;
+
+    auto* aggregationField =
+        dynamic_cast<caf::PdmField<caf::AppEnum<RigContourMapCalculator::ResultAggregationType>>*>( map->findField( "ResultAggregation" ) );
+    auto* resultDefinitionField = dynamic_cast<caf::PdmChildField<RimEclipseResultDefinition*>*>( map->findField( "ResultDefinition" ) );
+    if ( !aggregationField || !resultDefinitionField ) return nullptr;
+
+    aggregationField->setValue( RigContourMapCalculator::MOBILE_OIL_COLUMN );
+    ( *resultDefinitionField )()->setResultType( RiaDefines::ResultCatType::DYNAMIC_NATIVE );
+    ( *resultDefinitionField )()->setResultVariable( RiaResultNames::soil() );
+
+    return map;
+}
+
+const RigFloodingSettings
+    waterFlooding( RigFloodingSettings::FloodingType::WATER_FLOODING, 0.0, RigFloodingSettings::FloodingType::GAS_FLOODING, 0.0 );
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// The residual oil saturation is needed for mobile oil column with water flooding, and is reported as missing
+/// when the realization lacks it. A dynamic input only counts as missing if none of the used time steps has data,
+/// as a lazily loaded (cloud) realization may legitimately lack data at some of them.
+//--------------------------------------------------------------------------------------------------
+TEST( RimStatisticsContourMapTest, MissingResultsReportsUnavailableInputs )
+{
+    auto lacking = createEnsembleLackingSowcr( { "Real0" } );
+    ASSERT_TRUE( lacking.ensemble != nullptr );
+
+    auto* resultsWithoutSowcr = lacking.ensemble->cases().front()->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_TRUE( lacking.ensemble->cases().front()->ensureReservoirCaseIsOpen() );
+    ASSERT_TRUE( resultsWithoutSowcr != nullptr );
+
+    const RigEclipseResultAddress noAddress;
+
+    EXPECT_EQ( ( std::vector<std::string>{ "SOWCR" } ),
+               RigEclipseContourMapProjection::missingResults( *resultsWithoutSowcr,
+                                                               RigContourMapCalculator::MOBILE_OIL_COLUMN,
+                                                               waterFlooding,
+                                                               noAddress,
+                                                               { 0 } ) );
+
+    // The residual oil saturation is not needed for a column result that is not mobile
+    EXPECT_TRUE(
+        RigEclipseContourMapProjection::missingResults( *resultsWithoutSowcr, RigContourMapCalculator::OIL_COLUMN, waterFlooding, noAddress, { 0 } )
+            .empty() );
+
+    // A selected result that does not exist
+    const RigEclipseResultAddress unknownResult( RiaDefines::ResultCatType::DYNAMIC_NATIVE, "NOT_A_RESULT" );
+    EXPECT_EQ( ( std::vector<std::string>{ "NOT_A_RESULT" } ),
+               RigEclipseContourMapProjection::missingResults( *resultsWithoutSowcr,
+                                                               RigContourMapCalculator::MEAN,
+                                                               waterFlooding,
+                                                               unknownResult,
+                                                               { 0 } ) );
+
+    // A realization holding only some of the time steps, like a cloud-backed one after prefetching
+    auto sparse = createSyntheticDynamicFilterEnsemble<PrefetchingCase>();
+    ASSERT_TRUE( sparse != nullptr );
+
+    auto* sparseCase = dynamic_cast<PrefetchingCase*>( sparse->cases().front() );
+    ASSERT_TRUE( sparseCase != nullptr );
+    ASSERT_TRUE( sparseCase->ensureReservoirCaseIsOpen() );
+    ASSERT_TRUE( sparseCase->prefetchDynamicResult( RiaResultNames::swat(), { 2 } ) );
+
+    auto* sparseResults = sparseCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_TRUE( sparseResults != nullptr );
+
+    const RigEclipseResultAddress swat( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
+
+    EXPECT_TRUE(
+        RigEclipseContourMapProjection::missingResults( *sparseResults, RigContourMapCalculator::MEAN, waterFlooding, swat, { 0, 2, 5 } ).empty() );
+
+    EXPECT_EQ( ( std::vector<std::string>{ RiaResultNames::swat().toStdString() } ),
+               RigEclipseContourMapProjection::missingResults( *sparseResults, RigContourMapCalculator::MEAN, waterFlooding, swat, { 0, 5 } ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A realization that lacks a required input is left out with a warning, so the other realizations still give
+/// statistics. The map only fails when no realization has the data.
+//--------------------------------------------------------------------------------------------------
+TEST( RimStatisticsContourMapTest, RealizationLackingRequiredResultIsLeftOut )
+{
+    {
+        auto complete = createEnsembleLackingSowcr( {} );
+        ASSERT_TRUE( complete.ensemble != nullptr );
+
+        auto* map = addMobileOilColumnMap( complete.ensemble.get() );
+        ASSERT_TRUE( map != nullptr );
+        RimStatisticsContourMap::computeStatisticsForMaps( { map } );
+
+        EXPECT_GT( countValidValues( map->result( 0, RiaDefines::StatisticsType::MEAN ) ), 0u );
+    }
+
+    {
+        auto partial = createEnsembleLackingSowcr( { "Real2" } );
+        ASSERT_TRUE( partial.ensemble != nullptr );
+
+        auto* map = addMobileOilColumnMap( partial.ensemble.get() );
+        ASSERT_TRUE( map != nullptr );
+        RimStatisticsContourMap::computeStatisticsForMaps( { map } );
+
+        EXPECT_GT( countValidValues( map->result( 0, RiaDefines::StatisticsType::MEAN ) ), 0u );
+    }
+
+    {
+        auto none = createEnsembleLackingSowcr( { "Real0", "Real1", "Real2", "Real3" } );
+        ASSERT_TRUE( none.ensemble != nullptr );
+
+        auto* map = addMobileOilColumnMap( none.ensemble.get() );
+        ASSERT_TRUE( map != nullptr );
+        RimStatisticsContourMap::computeStatisticsForMaps( { map } );
+
+        EXPECT_EQ( 0u, countValidValues( map->result( 0, RiaDefines::StatisticsType::MEAN ) ) );
+    }
 }
 
 namespace
