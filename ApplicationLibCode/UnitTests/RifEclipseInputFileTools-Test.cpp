@@ -396,7 +396,9 @@ TEST( RifEclipseInputFileToolsTest, ExportGrid )
 
     QString exportFileName = tempDir.path() + "/exported_grid.grdecl";
 
-    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName, eclipseCase.get(), false );
+    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName,
+                                                               eclipseCase.get(),
+                                                               RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS );
 
     EXPECT_TRUE( exportSuccess ) << "Failed to export grid";
 
@@ -453,8 +455,13 @@ TEST( RifEclipseInputFileToolsTest, ExportGridWithRefinement )
 
     cvf::Vec3st refinement( 2, 2, 1 );
 
-    bool exportSuccess =
-        RifEclipseInputFileTools::exportGrid( exportFileName, eclipseCase.get(), false, nullptr, cvf::Vec3st::ZERO, cvf::Vec3st::UNDEFINED, refinement );
+    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName,
+                                                               eclipseCase.get(),
+                                                               RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
+                                                               nullptr,
+                                                               cvf::Vec3st::ZERO,
+                                                               cvf::Vec3st::UNDEFINED,
+                                                               refinement );
 
     EXPECT_TRUE( exportSuccess ) << "Failed to export refined grid";
 
@@ -507,7 +514,12 @@ TEST( RifEclipseInputFileToolsTest, ExportGridSubset )
 
     QString exportFileName = tempDir.path() + "/exported_grid_subset.grdecl";
 
-    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName, eclipseCase.get(), false, nullptr, min, max );
+    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName,
+                                                               eclipseCase.get(),
+                                                               RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
+                                                               nullptr,
+                                                               min,
+                                                               max );
 
     EXPECT_TRUE( exportSuccess ) << "Failed to export grid subset";
 
@@ -711,9 +723,14 @@ TEST( RifEclipseInputFileToolsTest, ExportKeywordsWithRefinement )
     exportedFile.close();
 
     // Create a temporary grid file for the refined case to read the property back
-    QString gridFileName = tempDir.path() + "/refined_grid.grdecl";
-    bool    gridExportSuccess =
-        RifEclipseInputFileTools::exportGrid( gridFileName, eclipseCase.get(), false, nullptr, cvf::Vec3st::ZERO, cvf::Vec3st::UNDEFINED, refinement );
+    QString gridFileName      = tempDir.path() + "/refined_grid.grdecl";
+    bool    gridExportSuccess = RifEclipseInputFileTools::exportGrid( gridFileName,
+                                                                   eclipseCase.get(),
+                                                                   RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
+                                                                   nullptr,
+                                                                   cvf::Vec3st::ZERO,
+                                                                   cvf::Vec3st::UNDEFINED,
+                                                                   refinement );
     ASSERT_TRUE( gridExportSuccess ) << "Failed to export refined grid for validation";
 
     // Read the refined grid and exported properties back
@@ -838,7 +855,8 @@ TEST( RifEclipseInputFileToolsTest, ExportGridInvalidParams )
 
     QString exportFileName = tempDir.path() + "/invalid_export.grdecl";
 
-    bool exportSuccess = RifEclipseInputFileTools::exportGrid( exportFileName, nullptr, false );
+    bool exportSuccess =
+        RifEclipseInputFileTools::exportGrid( exportFileName, nullptr, RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS );
 
     EXPECT_FALSE( exportSuccess ) << "Should fail when passing nullptr eclipseCase";
 }

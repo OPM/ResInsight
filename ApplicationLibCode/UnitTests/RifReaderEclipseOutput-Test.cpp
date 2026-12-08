@@ -30,6 +30,7 @@
 #include <ert/ecl/fortio.h>
 #include <ert/ecl_well/well_info.hpp>
 
+#include "RiaModelExportDefines.h"
 #include "RiaStringEncodingTools.h"
 #include "RiaTestDataDirectory.h"
 #include "RifEclipseInputFileTools.h"
@@ -409,8 +410,8 @@ TEST( RigReservoirTest, ResdataReaderPreservesMapAxes )
     ASSERT_TRUE( tempDir.isValid() );
     const QString exportPath = tempDir.filePath( "exported.grdecl" );
 
-    const bool exportInLocalCoordinates = false;
-    ASSERT_TRUE( RigResdataGridConverter::exportGrid( exportPath, caseData[0].p(), exportInLocalCoordinates ) );
+    ASSERT_TRUE(
+        RigResdataGridConverter::exportGrid( exportPath, caseData[0].p(), RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS ) );
 
     {
         QFile exportedFile( exportPath );

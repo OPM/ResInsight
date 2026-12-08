@@ -166,7 +166,7 @@ void RicExportEclipseSectorModelFeature::exportGrid( RimEclipseView* view, const
 
     bool worked = RifEclipseInputFileTools::exportGrid( exportSettings.exportGridFilename(),
                                                         view->eclipseCase()->eclipseCaseData(),
-                                                        exportSettings.exportInLocalCoordinates(),
+                                                        exportSettings.coordinateTransformation(),
                                                         cellVisibilityForActnum,
                                                         exportSettings.min(),
                                                         exportSettings.max(),

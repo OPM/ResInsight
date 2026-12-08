@@ -66,5 +66,6 @@ public:
                                      bool                       writeEchoKeywords,
                                      const QString&             eclipseKeyword,
                                      const std::vector<double>& resultData,
-                                     int                        valuesPerRow );
+                                     int                        valuesPerRow,
+                                     bool                       writeExportedComment = true );
 };

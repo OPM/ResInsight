@@ -82,7 +82,14 @@ RicExportEclipseSectorModelUi::RicExportEclipseSectorModelUi()
     m_exportGridFilename.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::SELECT_SAVE_FILE_NAME, true );
     m_exportGridFilename.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::FILE_SELECTION_FILTER,
                                                        QString( "GRDECL files (*.grdecl *.GRDECL);;All files (*.*)" ) );
-    CAF_PDM_InitField( &exportInLocalCoordinates, "ExportInLocalCoords", false, "Export in Local Coordinates", "", "Remove UTM location on export", "" );
+    CAF_PDM_InitFieldNoDefault( &coordinateTransformation,
+                                "CoordinateTransformation",
+                                "Coordinate Transformation",
+                                "",
+                                "None: UTM coordinates and no MAPAXES\n"
+                                "Preserve Map Axis: Original MAPAXES, coordinates in the MAPAXES coordinate system\n"
+                                "Translate to Origo: UTM coordinates moved to origo and no MAPAXES",
+                                "" );
     CAF_PDM_InitField( &makeInvisibleCellsInactive, "InvisibleCellActnum", false, "Make Invisible Cells Inactive" );
 
     CAF_PDM_InitFieldNoDefault( &exportGridBox, "GridBoxSelection", "Cells to Export" );
@@ -280,8 +287,8 @@ void RicExportEclipseSectorModelUi::defineUiOrdering( QString uiConfigName, caf:
         gridGroup->add( &exportGrid );
         gridGroup->add( &m_exportGridFilename );
         m_exportGridFilename.uiCapability()->setUiReadOnly( !exportGrid() );
-        gridGroup->add( &exportInLocalCoordinates );
-        exportInLocalCoordinates.uiCapability()->setUiReadOnly( !exportGrid() );
+        gridGroup->add( &coordinateTransformation );
+        coordinateTransformation.uiCapability()->setUiReadOnly( !exportGrid() );
 
         caf::PdmUiGroup* gridBoxGroup = uiOrdering.addNewGroup( "Grid Box Selection" );
         gridBoxGroup->add( &exportGridBox, { .newRow = true, .totalColumnSpan = 4, .leftLabelColumnSpan = 1 } );

@@ -403,7 +403,7 @@ TEST( RigGridExportAdapterTest, MapAxes )
     if ( adapter.useMapAxes() )
     {
         auto adapterMapAxes  = adapter.mapAxes();
-        auto mainGridMapAxes = mainGrid->mapAxesF();
+        auto mainGridMapAxes = mainGrid->mapAxes();
 
         for ( size_t i = 0; i < 6; ++i )
         {

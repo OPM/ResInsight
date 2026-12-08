@@ -18,6 +18,7 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaModelExportDefines.h"
 #include "RiaTestDataDirectory.h"
 #include "RifEclipseInputFileTools.h"
 #include "RigGridExportAdapter.h"
@@ -94,7 +95,7 @@ TEST( RigResdataGridConverterTest, NativeGridExportRoundTrip )
 
     bool exportResult = RigResdataGridConverter::exportGrid( exportFilePath,
                                                              originalCaseData.p(),
-                                                             false, // exportInLocalCoordinates
+                                                             RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
                                                              nullptr, // cellVisibilityOverrideForActnum
                                                              cvf::Vec3st::ZERO, // min
                                                              cvf::Vec3st::UNDEFINED, // max (use full grid)
@@ -237,7 +238,7 @@ TEST( RigResdataGridConverterTest, FullRoundTrip )
 
     bool exportResult = RigResdataGridConverter::exportGrid( exportFilePath,
                                                              originalCaseData.p(),
-                                                             false,
+                                                             RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
                                                              nullptr,
                                                              cvf::Vec3st::ZERO,
                                                              cvf::Vec3st::UNDEFINED,
@@ -310,7 +311,7 @@ TEST( RigResdataGridConverterTest, GridExportWith2x2x2Refinement )
 
     bool exportResult = RigResdataGridConverter::exportGrid( exportFilePath,
                                                              originalCaseData.p(),
-                                                             false, // exportInLocalCoordinates
+                                                             RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
                                                              nullptr, // cellVisibilityOverrideForActnum
                                                              cvf::Vec3st::ZERO, // min
                                                              cvf::Vec3st::UNDEFINED, // max
@@ -468,9 +469,9 @@ TEST( RigResdataGridConverterTest, GridExportWith2x2x2Refinement )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Test grid export with local coordinates
+/// Test grid export with the three coordinate transformation modes
 //--------------------------------------------------------------------------------------------------
-TEST( RigResdataGridConverterTest, GridExportWithLocalCoordinates )
+TEST( RigResdataGridConverterTest, GridExportCoordinateTransformationModes )
 {
     // Setup test data
     QDir baseFolder( TEST_MODEL_DIR );
@@ -499,51 +500,75 @@ TEST( RigResdataGridConverterTest, GridExportWithLocalCoordinates )
 
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
-    QString globalExportPath = tempDir.filePath( "global_coords.grdecl" );
-    QString localExportPath  = tempDir.filePath( "local_coords.grdecl" );
+    const QString preservePath = tempDir.filePath( "preserve_map_axis.grdecl" );
+    const QString nonePath     = tempDir.filePath( "none.grdecl" );
+    const QString origoPath    = tempDir.filePath( "origo.grdecl" );
 
-    // Export with global coordinates
-    bool globalExportResult = RigResdataGridConverter::exportGrid( globalExportPath,
-                                                                   originalCaseData.p(),
-                                                                   false, // exportInLocalCoordinates = false
-                                                                   nullptr,
-                                                                   cvf::Vec3st::ZERO,
-                                                                   cvf::Vec3st::UNDEFINED,
-                                                                   cvf::Vec3st( 1, 1, 1 ) );
+    auto exportWith = [&]( const QString& path, RiaModelExportDefines::CoordinateTransformation transformation )
+    {
+        return RigResdataGridConverter::exportGrid( path,
+                                                    originalCaseData.p(),
+                                                    transformation,
+                                                    nullptr,
+                                                    cvf::Vec3st::ZERO,
+                                                    cvf::Vec3st::UNDEFINED,
+                                                    cvf::Vec3st( 1, 1, 1 ) );
+    };
 
-    // Export with local coordinates
-    bool localExportResult = RigResdataGridConverter::exportGrid( localExportPath,
-                                                                  originalCaseData.p(),
-                                                                  true, // exportInLocalCoordinates = true
-                                                                  nullptr,
-                                                                  cvf::Vec3st::ZERO,
-                                                                  cvf::Vec3st::UNDEFINED,
-                                                                  cvf::Vec3st( 1, 1, 1 ) );
+    ASSERT_TRUE( exportWith( preservePath, RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS ) );
+    ASSERT_TRUE( exportWith( nonePath, RiaModelExportDefines::CoordinateTransformation::NO_TRANSFORMATION ) );
+    ASSERT_TRUE( exportWith( origoPath, RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO ) );
 
-    ASSERT_TRUE( globalExportResult ) << "Global coordinates export failed";
-    ASSERT_TRUE( localExportResult ) << "Local coordinates export failed";
+    auto fileContent = []( const QString& path )
+    {
+        QFile file( path );
+        EXPECT_TRUE( file.open( QIODevice::ReadOnly | QIODevice::Text ) );
+        return QTextStream( &file ).readAll();
+    };
 
-    // Both files should exist and have different MAPAXES values
-    ASSERT_TRUE( QFile::exists( globalExportPath ) );
-    ASSERT_TRUE( QFile::exists( localExportPath ) );
+    EXPECT_TRUE( fileContent( preservePath ).contains( "MAPAXES" ) );
+    EXPECT_FALSE( fileContent( nonePath ).contains( "MAPAXES" ) );
+    EXPECT_FALSE( fileContent( origoPath ).contains( "MAPAXES" ) );
 
-    // Read both files and compare MAPAXES
-    QFile globalFile( globalExportPath );
-    QFile localFile( localExportPath );
+    // Without MAPAXES, the exported coordinates are the UTM coordinates of the original grid, or the same
+    // coordinates translated so that the grid bounding box starts in origo
+    auto readGrid = [&]( const QString& path, std::unique_ptr<RimEclipseResultCase>& resultCase, cvf::ref<RigEclipseCaseData>& caseData )
+    {
+        resultCase.reset( new RimEclipseResultCase );
+        caseData = new RigEclipseCaseData( resultCase.get() );
+        QString errors;
+        return RifEclipseInputFileTools::openGridFile( path, caseData.p(), false, &errors );
+    };
 
-    ASSERT_TRUE( globalFile.open( QIODevice::ReadOnly | QIODevice::Text ) );
-    ASSERT_TRUE( localFile.open( QIODevice::ReadOnly | QIODevice::Text ) );
+    std::unique_ptr<RimEclipseResultCase> noneCase;
+    cvf::ref<RigEclipseCaseData>          noneData;
+    ASSERT_TRUE( readGrid( nonePath, noneCase, noneData ) );
 
-    QString globalContent = QTextStream( &globalFile ).readAll();
-    QString localContent  = QTextStream( &localFile ).readAll();
+    std::unique_ptr<RimEclipseResultCase> origoCase;
+    cvf::ref<RigEclipseCaseData>          origoData;
+    ASSERT_TRUE( readGrid( origoPath, origoCase, origoData ) );
 
-    globalFile.close();
-    localFile.close();
+    const cvf::Vec3d minPoint = originalGrid->boundingBox().min();
 
-    // Both should have MAPAXES, but values should be different (local should be shifted)
-    EXPECT_TRUE( globalContent.contains( "MAPAXES" ) ) << "Global export missing MAPAXES";
-    EXPECT_TRUE( localContent.contains( "MAPAXES" ) ) << "Local export missing MAPAXES";
-    EXPECT_NE( globalContent, localContent ) << "Global and local exports should be different";
+    const auto originalCorners = originalGrid->cellCornerVertices( 0 );
+    const auto noneCorners     = noneData->mainGrid()->cellCornerVertices( 0 );
+    const auto origoCorners    = origoData->mainGrid()->cellCornerVertices( 0 );
+
+    // COORD and ZCORN are exported with 3 fixed decimals. The grid reader stores COORD as float, which limits the
+    // precision of the UTM coordinates read back from file to about 0.5 m
+    const double tolerance    = 1e-2;
+    const double utmTolerance = 0.5;
+
+    for ( size_t i = 0; i < 8; ++i )
+    {
+        EXPECT_NEAR( originalCorners[i].x(), noneCorners[i].x(), utmTolerance );
+        EXPECT_NEAR( originalCorners[i].y(), noneCorners[i].y(), utmTolerance );
+        EXPECT_NEAR( originalCorners[i].z(), noneCorners[i].z(), tolerance );
+
+        EXPECT_NEAR( originalCorners[i].x() - minPoint.x(), origoCorners[i].x(), tolerance );
+        EXPECT_NEAR( originalCorners[i].y() - minPoint.y(), origoCorners[i].y(), tolerance );
+        EXPECT_NEAR( originalCorners[i].z(), origoCorners[i].z(), tolerance );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -579,7 +604,7 @@ TEST( RigResdataGridConverterTest, GridExportSectorSelection )
 
     bool sectorExportResult = RigResdataGridConverter::exportGrid( sectorExportPath,
                                                                    originalCaseData.p(),
-                                                                   false, // exportInLocalCoordinates
+                                                                   RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
                                                                    nullptr, // cellVisibilityOverrideForActnum
                                                                    min,
                                                                    max,
@@ -749,5 +774,11 @@ TEST( RigResdataGridConverterTest, ExportGridWithInvertedBoxFails )
 
     cvf::Vec3st min( 2, 2, 2 );
     cvf::Vec3st max( 0, 0, 0 );
-    EXPECT_FALSE( RigResdataGridConverter::exportGrid( fileName, eclipseCase.p(), false, nullptr, min, max, cvf::Vec3st( 1, 1, 1 ) ) );
+    EXPECT_FALSE( RigResdataGridConverter::exportGrid( fileName,
+                                                       eclipseCase.p(),
+                                                       RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS,
+                                                       nullptr,
+                                                       min,
+                                                       max,
+                                                       cvf::Vec3st( 1, 1, 1 ) ) );
 }

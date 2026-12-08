@@ -43,4 +43,15 @@ void caf::AppEnum<RiaModelExportDefines::BoundaryCondition>::setUp()
     setDefault( RiaModelExportDefines::OPERNUM_OPERATER );
 }
 
+template <>
+void caf::AppEnum<RiaModelExportDefines::CoordinateTransformation>::setUp()
+{
+    using CT = RiaModelExportDefines::CoordinateTransformation;
+    addItem( CT::NO_TRANSFORMATION, "NONE", "None (UTM, no MAPAXES)" );
+    addItem( CT::PRESERVE_MAP_AXIS, "PRESERVE_MAP_AXIS", "Preserve Map Axis" );
+    addItem( CT::TRANSLATE_TO_ORIGO, "TRANSLATE_TO_ORIGO", "Translate to Origo" );
+
+    setDefault( CT::PRESERVE_MAP_AXIS );
+}
+
 } // namespace caf

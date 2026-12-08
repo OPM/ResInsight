@@ -145,11 +145,15 @@ void RicEclipseCellResultToFileImpl::writeDataToTextFile( QFile*                
                                                           bool                       writeEchoKeywords,
                                                           const QString&             eclipseKeyword,
                                                           const std::vector<double>& resultData,
-                                                          int                        valuesPerRow )
+                                                          int                        valuesPerRow,
+                                                          bool                       writeExportedComment )
 {
     QTextStream textstream( file );
     textstream << "\n";
-    textstream << "-- Exported from ResInsight" << "\n";
+    if ( writeExportedComment )
+    {
+        textstream << "-- Exported from ResInsight" << "\n";
+    }
 
     if ( writeEchoKeywords )
     {
@@ -171,6 +175,11 @@ void RicEclipseCellResultToFileImpl::writeDataToTextFile( QFile*                
             textstream << resultData[i] << " " << resultData[i + 1] << "\n";
         }
         textstream << "/\n";
+
+        if ( writeEchoKeywords )
+        {
+            textstream << "ECHO\n";
+        }
         return; // Skip the normal loop for MAPAXES
     }
 
