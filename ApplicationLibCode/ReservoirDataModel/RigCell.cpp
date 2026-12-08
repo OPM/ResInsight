@@ -440,7 +440,7 @@ RigCell RigCell::neighborCell( cvf::StructGridInterface::FaceType face ) const
 {
     size_t i, j, k;
 
-    m_hostGrid->ijkFromCellIndexUnguarded( mainGridCellIndex(), &i, &j, &k );
+    m_hostGrid->ijkFromCellIndexUnguarded( gridLocalCellIndex(), &i, &j, &k );
 
     size_t neighborIdx;
     if ( m_hostGrid->cellIJKNeighbor( i, j, k, face, &neighborIdx ) )
@@ -462,7 +462,7 @@ std::vector<size_t> RigCell::allNeighborMainGridCellIndexes() const
 
     size_t ni, nj, nk;
 
-    m_hostGrid->ijkFromCellIndexUnguarded( mainGridCellIndex(), &ni, &nj, &nk );
+    m_hostGrid->ijkFromCellIndexUnguarded( gridLocalCellIndex(), &ni, &nj, &nk );
 
     for ( size_t i = ni - 1; i <= ni + 1; i++ )
     {
