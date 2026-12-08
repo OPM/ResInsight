@@ -1,0 +1,31 @@
+-- Small 2x2x1 grid with MAPAXES, used to test coordinate transformation in sector model export.
+-- 100 m cells. Origin (1000, 1000), grid X axis pointing north, grid Y axis pointing west.
+-- Grid local (x, y) is at UTM (1000 - y, 1000 + x)
+MAPAXES
+ 0 1000  1000 1000  1000 2000 /
+
+SPECGRID
+ 2 2 1 1 F /
+
+COORD
+   0   0 1000    0   0 1100
+ 100   0 1000  100   0 1100
+ 200   0 1000  200   0 1100
+   0 100 1000    0 100 1100
+ 100 100 1000  100 100 1100
+ 200 100 1000  200 100 1100
+   0 200 1000    0 200 1100
+ 100 200 1000  100 200 1100
+ 200 200 1000  200 200 1100
+/
+
+ZCORN
+ 1000 1000 1000 1000 1000 1000 1000 1000
+ 1000 1000 1000 1000 1000 1000 1000 1000
+ 1100 1100 1100 1100 1100 1100 1100 1100
+ 1100 1100 1100 1100 1100 1100 1100 1100
+/
+
+ACTNUM
+ 1 1 1 1
+/

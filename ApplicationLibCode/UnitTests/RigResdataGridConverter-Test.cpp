@@ -33,6 +33,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTextStream>
 
@@ -569,6 +570,180 @@ TEST( RigResdataGridConverterTest, GridExportCoordinateTransformationModes )
         EXPECT_NEAR( originalCorners[i].y() - minPoint.y(), origoCorners[i].y(), tolerance );
         EXPECT_NEAR( originalCorners[i].z(), origoCorners[i].z(), tolerance );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Export a small rotated grid with MAPAXES using the three coordinate transformation variants
+//--------------------------------------------------------------------------------------------------
+TEST( RigResdataGridConverterTest, GridExportCoordinateTransformationSmallGrid )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    // small_mapaxes.grdecl: 2x2x1 grid with 100 m cells. MAPAXES: origin (1000, 1000), grid X axis pointing north,
+    // grid Y axis pointing west. Grid local (xl, yl) is then at UTM (1000 - yl, 1000 + xl)
+    QDir baseFolder( TEST_MODEL_DIR );
+    ASSERT_TRUE( baseFolder.cd( "small_mapaxes" ) );
+    const QString inputPath = baseFolder.absoluteFilePath( "small_mapaxes.grdecl" );
+    ASSERT_TRUE( QFile::exists( inputPath ) );
+
+    std::unique_ptr<RimEclipseResultCase> originalCase( new RimEclipseResultCase );
+    cvf::ref<RigEclipseCaseData>          originalCaseData = new RigEclipseCaseData( originalCase.get() );
+    QString                               errorMessages;
+    ASSERT_TRUE( RifEclipseInputFileTools::openGridFile( inputPath, originalCaseData.p(), false, &errorMessages ) )
+        << errorMessages.toStdString();
+    originalCaseData->mainGrid()->computeCachedData();
+    ASSERT_TRUE( originalCaseData->mainGrid()->useMapAxes() );
+
+    struct Variant
+    {
+        RiaModelExportDefines::CoordinateTransformation transformation;
+        QString                                         fileName;
+        bool                                            expectMapAxes;
+        double                                          expectedMinX;
+        double                                          expectedMinY;
+    };
+
+    const std::vector<Variant> variants = {
+        { RiaModelExportDefines::CoordinateTransformation::NO_TRANSFORMATION, "none.grdecl", false, 800.0, 1000.0 },
+        { RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS, "preserve.grdecl", true, 0.0, 0.0 },
+        { RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO, "origo.grdecl", false, 0.0, 0.0 },
+    };
+
+    auto keywordValues = []( const QString& content, const QString& keyword )
+    {
+        std::vector<double> values;
+        int                 start = content.indexOf( keyword + "\n" );
+        if ( start < 0 ) return values;
+        start += keyword.size();
+        const int end = content.indexOf( '/', start );
+        for ( const QString& token : content.mid( start, end - start ).split( QRegularExpression( "\\s+" ), Qt::SkipEmptyParts ) )
+        {
+            values.push_back( token.toDouble() );
+        }
+        return values;
+    };
+
+    for ( const auto& variant : variants )
+    {
+        const QString exportPath = tempDir.filePath( variant.fileName );
+        ASSERT_TRUE( RigResdataGridConverter::exportGrid( exportPath, originalCaseData.p(), variant.transformation ) );
+
+        QFile file( exportPath );
+        ASSERT_TRUE( file.open( QIODevice::ReadOnly | QIODevice::Text ) );
+        const QString content = QTextStream( &file ).readAll();
+
+        EXPECT_EQ( variant.expectMapAxes, content.contains( "MAPAXES" ) ) << variant.fileName.toStdString();
+
+        // Keyword order: MAPAXES, SPECGRID, COORD, ZCORN, ACTNUM
+        if ( variant.expectMapAxes )
+        {
+            EXPECT_LT( content.indexOf( "MAPAXES" ), content.indexOf( "SPECGRID" ) );
+        }
+        EXPECT_LT( content.indexOf( "SPECGRID" ), content.indexOf( "COORD" ) );
+        EXPECT_LT( content.indexOf( "COORD" ), content.indexOf( "ZCORN" ) );
+        EXPECT_LT( content.indexOf( "ZCORN" ), content.indexOf( "ACTNUM" ) );
+
+        // COORD has 6 values per pillar: x1 y1 z1 x2 y2 z2
+        const auto coord = keywordValues( content, "COORD" );
+        ASSERT_EQ( 9u * 6u, coord.size() ) << variant.fileName.toStdString();
+
+        double minX = std::numeric_limits<double>::max();
+        double minY = std::numeric_limits<double>::max();
+        double maxX = -std::numeric_limits<double>::max();
+        double maxY = -std::numeric_limits<double>::max();
+        for ( size_t p = 0; p < 9; p++ )
+        {
+            minX = std::min( minX, coord[p * 6 + 0] );
+            maxX = std::max( maxX, coord[p * 6 + 0] );
+            minY = std::min( minY, coord[p * 6 + 1] );
+            maxY = std::max( maxY, coord[p * 6 + 1] );
+            EXPECT_NEAR( 1000.0, std::abs( coord[p * 6 + 2] ), 1e-3 );
+            EXPECT_NEAR( 1100.0, std::abs( coord[p * 6 + 5] ), 1e-3 );
+        }
+
+        EXPECT_NEAR( variant.expectedMinX, minX, 1e-3 ) << variant.fileName.toStdString();
+        EXPECT_NEAR( variant.expectedMinY, minY, 1e-3 ) << variant.fileName.toStdString();
+        EXPECT_NEAR( 200.0, maxX - minX, 1e-3 ) << variant.fileName.toStdString();
+        EXPECT_NEAR( 200.0, maxY - minY, 1e-3 ) << variant.fileName.toStdString();
+
+        // Reading the file back, MAPAXES (if present) must restore the original UTM positions
+        std::unique_ptr<RimEclipseResultCase> exportedCase( new RimEclipseResultCase );
+        cvf::ref<RigEclipseCaseData>          exportedCaseData = new RigEclipseCaseData( exportedCase.get() );
+        QString                               readErrors;
+        ASSERT_TRUE( RifEclipseInputFileTools::openGridFile( exportPath, exportedCaseData.p(), false, &readErrors ) );
+
+        const bool   translatedToOrigo = variant.transformation == RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO;
+        const double offsetX           = translatedToOrigo ? 800.0 : 0.0;
+        const double offsetY           = translatedToOrigo ? 1000.0 : 0.0;
+
+        for ( size_t cellIdx = 0; cellIdx < 4; cellIdx++ )
+        {
+            const auto originalCorners = originalCaseData->mainGrid()->cellCornerVertices( cellIdx );
+            const auto exportedCorners = exportedCaseData->mainGrid()->cellCornerVertices( cellIdx );
+            for ( size_t c = 0; c < 8; c++ )
+            {
+                EXPECT_NEAR( originalCorners[c].x() - offsetX, exportedCorners[c].x(), 1e-2 ) << variant.fileName.toStdString();
+                EXPECT_NEAR( originalCorners[c].y() - offsetY, exportedCorners[c].y(), 1e-2 ) << variant.fileName.toStdString();
+                EXPECT_NEAR( originalCorners[c].z(), exportedCorners[c].z(), 1e-2 ) << variant.fileName.toStdString();
+            }
+        }
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Translate to origo uses the bounding box of the exported sector, not the full grid
+//--------------------------------------------------------------------------------------------------
+TEST( RigResdataGridConverterTest, GridExportSectorTranslatedToOrigo )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir baseFolder( TEST_MODEL_DIR );
+    ASSERT_TRUE( baseFolder.cd( "small_mapaxes" ) );
+    const QString inputPath = baseFolder.absoluteFilePath( "small_mapaxes.grdecl" );
+
+    std::unique_ptr<RimEclipseResultCase> originalCase( new RimEclipseResultCase );
+    cvf::ref<RigEclipseCaseData>          originalCaseData = new RigEclipseCaseData( originalCase.get() );
+    QString                               errorMessages;
+    ASSERT_TRUE( RifEclipseInputFileTools::openGridFile( inputPath, originalCaseData.p(), false, &errorMessages ) )
+        << errorMessages.toStdString();
+    originalCaseData->mainGrid()->computeCachedData();
+
+    // Cell (1, 0, 0) covers UTM x [900, 1000] and y [1100, 1200], while the full grid starts at (800, 1000)
+    const cvf::Vec3st sector( 1, 0, 0 );
+    const QString     exportPath = tempDir.filePath( "sector_origo.grdecl" );
+    ASSERT_TRUE( RigResdataGridConverter::exportGrid( exportPath,
+                                                      originalCaseData.p(),
+                                                      RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO,
+                                                      nullptr,
+                                                      sector,
+                                                      sector ) );
+
+    std::unique_ptr<RimEclipseResultCase> exportedCase( new RimEclipseResultCase );
+    cvf::ref<RigEclipseCaseData>          exportedCaseData = new RigEclipseCaseData( exportedCase.get() );
+    QString                               readErrors;
+    ASSERT_TRUE( RifEclipseInputFileTools::openGridFile( exportPath, exportedCaseData.p(), false, &readErrors ) );
+    ASSERT_EQ( 1u, exportedCaseData->mainGrid()->cellCount() );
+
+    const size_t originalCellIndex = originalCaseData->mainGrid()->cellIndexFromIJK( sector.x(), sector.y(), sector.z() );
+    const auto   originalCorners   = originalCaseData->mainGrid()->cellCornerVertices( originalCellIndex );
+    const auto   exportedCorners   = exportedCaseData->mainGrid()->cellCornerVertices( 0 );
+
+    double minX = std::numeric_limits<double>::max();
+    double minY = std::numeric_limits<double>::max();
+    for ( size_t c = 0; c < 8; c++ )
+    {
+        minX = std::min( minX, exportedCorners[c].x() );
+        minY = std::min( minY, exportedCorners[c].y() );
+
+        EXPECT_NEAR( originalCorners[c].x() - 900.0, exportedCorners[c].x(), 1e-2 );
+        EXPECT_NEAR( originalCorners[c].y() - 1100.0, exportedCorners[c].y(), 1e-2 );
+        EXPECT_NEAR( originalCorners[c].z(), exportedCorners[c].z(), 1e-2 );
+    }
+
+    EXPECT_NEAR( 0.0, minX, 1e-2 );
+    EXPECT_NEAR( 0.0, minY, 1e-2 );
 }
 
 //--------------------------------------------------------------------------------------------------
