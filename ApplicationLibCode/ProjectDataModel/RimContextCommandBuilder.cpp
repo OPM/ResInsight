@@ -296,6 +296,8 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder.addSeparator();
             menuBuilder << "RicAddEclipseInputPropertyFeature";
             menuBuilder << "RicShowGridCalculatorFeature";
+            menuBuilder.addSeparator();
+            menuBuilder << "RicExportGridQCReportFeature";
         }
         else if ( dynamic_cast<RimEclipseInputProperty*>( firstUiItem ) )
         {
