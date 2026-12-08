@@ -80,9 +80,9 @@ public:
     QString exportParametersFilename() const;
     bool    writeEchoKeywords() const;
 
-    caf::PdmField<bool> exportGrid;
-    caf::PdmField<bool> exportInLocalCoordinates;
-    caf::PdmField<bool> makeInvisibleCellsInactive;
+    caf::PdmField<bool>                                                          exportGrid;
+    caf::PdmField<caf::AppEnum<RiaModelExportDefines::CoordinateTransformation>> coordinateTransformation;
+    caf::PdmField<bool>                                                          makeInvisibleCellsInactive;
 
     caf::PdmField<ResultExportOptionsEnum> exportFaults;
 

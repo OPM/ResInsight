@@ -22,6 +22,7 @@
 #include "RiaGuiApplication.h"
 #include "RiaKeyValueStoreUtil.h"
 #include "RiaLogging.h"
+#include "RiaModelExportDefines.h"
 
 #include "CompletionExportCommands/RicWellPathExportCompletionDataFeatureImpl.h"
 #include "CompletionExportCommands/RicWellPathExportMswCompletionsImpl.h"
@@ -277,14 +278,18 @@ std::expected<caf::PdmObjectHandle*, QString> RimcEclipseCase_exportCornerPointG
 
     // Use RigGridExportAdapter to handle full grid export
     // Export the full grid (no min/max bounds, no refinement, no visibility override)
-    const auto*          mainGrid = eclipseCaseData->mainGrid();
-    cvf::Vec3st          fullSize( mainGrid->cellCountI(), mainGrid->cellCountJ(), mainGrid->cellCountK() );
-    cvf::Vec3st          fullMax( mainGrid->cellCountI() - 1, mainGrid->cellCountJ() - 1, mainGrid->cellCountK() - 1 );
-    RigGridExportAdapter gridAdapter( eclipseCaseData, cvf::Vec3st::ZERO, fullMax, RigNoRefinement( fullSize ), nullptr );
+    const auto* mainGrid = eclipseCaseData->mainGrid();
+    cvf::Vec3st fullSize( mainGrid->cellCountI(), mainGrid->cellCountJ(), mainGrid->cellCountK() );
+    cvf::Vec3st fullMax( mainGrid->cellCountI() - 1, mainGrid->cellCountJ() - 1, mainGrid->cellCountK() - 1 );
 
     // MAPAXES is not part of the exported data, so export the coordinates in the domain coordinate system. This makes the
     // exported arrays consistent with create_corner_point_grid(), which does not apply MAPAXES
-    gridAdapter.setApplyMapAxesTransformation( false );
+    RigGridExportAdapter gridAdapter( eclipseCaseData,
+                                      cvf::Vec3st::ZERO,
+                                      fullMax,
+                                      RigNoRefinement( fullSize ),
+                                      nullptr,
+                                      RiaModelExportDefines::CoordinateTransformation::NO_TRANSFORMATION );
 
     // Use the existing conversion utility to get the arrays in the correct format
     std::vector<double> coordArray;

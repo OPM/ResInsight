@@ -33,6 +33,9 @@
 
 #include <QString>
 
+#include <algorithm>
+#include <limits>
+
 //--------------------------------------------------------------------------------------------------
 /// Generate refined cell corners using non-uniform cumulative fractions
 //--------------------------------------------------------------------------------------------------
@@ -65,18 +68,20 @@ static std::array<cvf::Vec3d, 8> generateRefinedCellCornersNonUniform( const std
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RigGridExportAdapter::RigGridExportAdapter( RigEclipseCaseData*    eclipseCase,
-                                            const cvf::Vec3st&     min,
-                                            const cvf::Vec3st&     max,
-                                            const RigRefinement&   refinement,
-                                            const cvf::UByteArray* cellVisibilityOverrideForActnum )
+RigGridExportAdapter::RigGridExportAdapter( RigEclipseCaseData*                             eclipseCase,
+                                            const cvf::Vec3st&                              min,
+                                            const cvf::Vec3st&                              max,
+                                            const RigRefinement&                            refinement,
+                                            const cvf::UByteArray*                          cellVisibilityOverrideForActnum,
+                                            RiaModelExportDefines::CoordinateTransformation coordinateTransformation )
     : m_mainGrid( nullptr )
     , m_activeCellInfo( nullptr )
     , m_cellVisibilityOverride( cellVisibilityOverrideForActnum )
     , m_min( min )
     , m_max( max )
     , m_refinement( refinement.clone() )
-    , m_applyMapAxesTransformation( true )
+    , m_coordinateTransformation( coordinateTransformation )
+    , m_translationToOrigo( cvf::Vec3d::ZERO )
     , m_refinedNI( 0 )
     , m_refinedNJ( 0 )
     , m_refinedNK( 0 )
@@ -89,6 +94,11 @@ RigGridExportAdapter::RigGridExportAdapter( RigEclipseCaseData*    eclipseCase,
     CAF_ASSERT( m_mainGrid );
     CAF_ASSERT( m_activeCellInfo );
     CAF_ASSERT( !max.isUndefined() );
+
+    if ( m_coordinateTransformation == RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO )
+    {
+        m_translationToOrigo = computeTranslationToOrigo();
+    }
 
     m_refinedNI = m_refinement->totalRefinedCount( RigRefinement::DimI );
     m_refinedNJ = m_refinement->totalRefinedCount( RigRefinement::DimJ );
@@ -257,17 +267,17 @@ bool RigGridExportAdapter::isCellActive( size_t i, size_t j, size_t k ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigGridExportAdapter::setApplyMapAxesTransformation( bool apply )
+bool RigGridExportAdapter::useMapAxes() const
 {
-    m_applyMapAxesTransformation = apply;
+    return m_mainGrid->useMapAxes();
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// True if MAPAXES should be written to the exported file
 //--------------------------------------------------------------------------------------------------
-bool RigGridExportAdapter::useMapAxes() const
+bool RigGridExportAdapter::exportsMapAxes() const
 {
-    return m_applyMapAxesTransformation && m_mainGrid->useMapAxes();
+    return useMapAxes() && m_coordinateTransformation == RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -281,9 +291,42 @@ cvf::Mat4d RigGridExportAdapter::mapAxisTransform() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::array<float, 6> RigGridExportAdapter::mapAxes() const
+const std::array<double, 6>& RigGridExportAdapter::mapAxes() const
 {
-    return m_mainGrid->mapAxesF();
+    return m_mainGrid->mapAxes();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Offset moving the lower left corner of the exported sector to origo. Z is kept as is. Refined corners are
+/// interpolated within the original cells, so the corners of the original cells are sufficient.
+//--------------------------------------------------------------------------------------------------
+cvf::Vec3d RigGridExportAdapter::computeTranslationToOrigo() const
+{
+    double minX = std::numeric_limits<double>::max();
+    double minY = std::numeric_limits<double>::max();
+
+    for ( size_t k = m_min.z(); k <= m_max.z(); ++k )
+    {
+        for ( size_t j = m_min.y(); j <= m_max.y(); ++j )
+        {
+            for ( size_t i = m_min.x(); i <= m_max.x(); ++i )
+            {
+                const size_t cellIndex = m_mainGrid->cellIndexFromIJK( i, j, k );
+                if ( m_mainGrid->cell( cellIndex ).isInvalid() ) continue;
+
+                for ( const cvf::Vec3d& corner : m_mainGrid->cellCornerVertices( cellIndex ) )
+                {
+                    minX = std::min( minX, corner.x() );
+                    minY = std::min( minY, corner.y() );
+                }
+            }
+        }
+    }
+
+    // No valid cells in the sector
+    if ( minX == std::numeric_limits<double>::max() ) return cvf::Vec3d::ZERO;
+
+    return cvf::Vec3d( minX, minY, 0.0 );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -332,30 +375,30 @@ std::array<cvf::Vec3d, 8> RigGridExportAdapter::computeRefinedCorners( const std
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigGridExportAdapter::applyCoordinateTransformation( std::array<cvf::Vec3d, 8>& corners ) const
+void RigGridExportAdapter::applyCoordinateTransformation( std::span<cvf::Vec3d> corners ) const
 {
-    if ( useMapAxes() )
+    switch ( m_coordinateTransformation )
     {
-        cvf::Mat4d transform = mapAxisTransform();
-        for ( cvf::Vec3d& corner : corners )
-        {
-            corner.transformPoint( transform );
-        }
-    }
-}
+        case RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS:
+            if ( useMapAxes() )
+            {
+                cvf::Mat4d transform = mapAxisTransform();
+                for ( cvf::Vec3d& corner : corners )
+                {
+                    corner.transformPoint( transform );
+                }
+            }
+            break;
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigGridExportAdapter::applyCoordinateTransformation( std::array<cvf::Vec3d, 4>& corners ) const
-{
-    if ( useMapAxes() )
-    {
-        cvf::Mat4d transform = mapAxisTransform();
-        for ( cvf::Vec3d& corner : corners )
-        {
-            corner.transformPoint( transform );
-        }
+        case RiaModelExportDefines::CoordinateTransformation::TRANSLATE_TO_ORIGO:
+            for ( cvf::Vec3d& corner : corners )
+            {
+                corner -= m_translationToOrigo;
+            }
+            break;
+
+        case RiaModelExportDefines::CoordinateTransformation::NO_TRANSFORMATION:
+            break;
     }
 }
 

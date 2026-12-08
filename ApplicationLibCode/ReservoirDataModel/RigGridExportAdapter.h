@@ -20,6 +20,8 @@
 
 #include "RigRefinement.h"
 
+#include "RiaModelExportDefines.h"
+
 #include "cafVecIjk.h"
 
 #include "cvfArray.h"
@@ -29,6 +31,7 @@
 
 #include <array>
 #include <expected>
+#include <span>
 
 class RigEclipseCaseData;
 class RigMainGrid;
@@ -62,11 +65,13 @@ class QString;
 class RigGridExportAdapter
 {
 public:
-    RigGridExportAdapter( RigEclipseCaseData*    eclipseCase,
-                          const cvf::Vec3st&     min,
-                          const cvf::Vec3st&     max,
-                          const RigRefinement&   refinement,
-                          const cvf::UByteArray* cellVisibilityOverrideForActnum = nullptr );
+    RigGridExportAdapter( RigEclipseCaseData*                             eclipseCase,
+                          const cvf::Vec3st&                              min,
+                          const cvf::Vec3st&                              max,
+                          const RigRefinement&                            refinement,
+                          const cvf::UByteArray*                          cellVisibilityOverrideForActnum = nullptr,
+                          RiaModelExportDefines::CoordinateTransformation coordinateTransformation =
+                              RiaModelExportDefines::CoordinateTransformation::PRESERVE_MAP_AXIS );
 
     // Grid dimensions (after refinement)
     size_t cellCountI() const;
@@ -79,12 +84,11 @@ public:
     std::array<cvf::Vec3d, 4> getFaceCorners( size_t i, size_t j, size_t k, cvf::StructGridInterface::FaceType face ) const;
     bool                      isCellActive( size_t i, size_t j, size_t k ) const;
 
-    // Coordinate transformation info. When MAPAXES transformation is disabled, coordinates are exported in the domain
-    // (world) coordinate system, and useMapAxes() returns false
-    void                 setApplyMapAxesTransformation( bool apply );
-    bool                 useMapAxes() const;
-    cvf::Mat4d           mapAxisTransform() const;
-    std::array<float, 6> mapAxes() const;
+    // Coordinate transformation info
+    bool                         useMapAxes() const;
+    bool                         exportsMapAxes() const;
+    cvf::Mat4d                   mapAxisTransform() const;
+    const std::array<double, 6>& mapAxes() const;
 
     // Grid bounds and refinement info
     cvf::Vec3st originalMin() const;
@@ -121,8 +125,8 @@ private:
                                                      size_t                           subI,
                                                      size_t                           subJ,
                                                      size_t                           subK ) const;
-    void                      applyCoordinateTransformation( std::array<cvf::Vec3d, 8>& corners ) const;
-    void                      applyCoordinateTransformation( std::array<cvf::Vec3d, 4>& corners ) const;
+    void                      applyCoordinateTransformation( std::span<cvf::Vec3d> corners ) const;
+    cvf::Vec3d                computeTranslationToOrigo() const;
 
     const RigMainGrid*       m_mainGrid;
     const RigActiveCellInfo* m_activeCellInfo;
@@ -133,7 +137,8 @@ private:
 
     std::unique_ptr<const RigRefinement> m_refinement;
 
-    bool m_applyMapAxesTransformation;
+    RiaModelExportDefines::CoordinateTransformation m_coordinateTransformation;
+    cvf::Vec3d                                      m_translationToOrigo;
 
     // Cached refined grid dimensions
     size_t m_refinedNI;

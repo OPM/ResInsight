@@ -236,16 +236,16 @@ bool RifEclipseInputFileTools::openGridFile( const QString& fileName, RigEclipse
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RifEclipseInputFileTools::exportGrid( const QString&         fileName,
-                                           RigEclipseCaseData*    eclipseCase,
-                                           bool                   exportInLocalCoordinates,
-                                           const cvf::UByteArray* cellVisibilityOverrideForActnum,
-                                           const cvf::Vec3st&     min,
-                                           const cvf::Vec3st&     maxIn,
-                                           const cvf::Vec3st&     refinement )
+bool RifEclipseInputFileTools::exportGrid( const QString&                                  fileName,
+                                           RigEclipseCaseData*                             eclipseCase,
+                                           RiaModelExportDefines::CoordinateTransformation coordinateTransformation,
+                                           const cvf::UByteArray*                          cellVisibilityOverrideForActnum,
+                                           const cvf::Vec3st&                              min,
+                                           const cvf::Vec3st&                              maxIn,
+                                           const cvf::Vec3st&                              refinement )
 {
     // Use the new native implementation instead of resdata
-    return RigResdataGridConverter::exportGrid( fileName, eclipseCase, exportInLocalCoordinates, cellVisibilityOverrideForActnum, min, maxIn, refinement );
+    return RigResdataGridConverter::exportGrid( fileName, eclipseCase, coordinateTransformation, cellVisibilityOverrideForActnum, min, maxIn, refinement );
 }
 
 //--------------------------------------------------------------------------------------------------

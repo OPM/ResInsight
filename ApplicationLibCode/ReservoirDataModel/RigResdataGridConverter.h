@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "RiaModelExportDefines.h"
+
 #include "cvfArray.h"
 #include "cvfMatrix4.h"
 #include "cvfVector3.h"
@@ -38,13 +40,13 @@ class RigGridExportAdapter;
 class RigResdataGridConverter
 {
 public:
-    static bool exportGrid( const QString&         gridFileName,
-                            RigEclipseCaseData*    eclipseCase,
-                            bool                   exportInLocalCoordinates,
-                            const cvf::UByteArray* cellVisibilityOverrideForActnum = nullptr,
-                            const cvf::Vec3st&     min                             = cvf::Vec3st::ZERO,
-                            const cvf::Vec3st&     max                             = cvf::Vec3st::UNDEFINED,
-                            const cvf::Vec3st&     refinement                      = cvf::Vec3st( 1, 1, 1 ) );
+    static bool exportGrid( const QString&                                  gridFileName,
+                            RigEclipseCaseData*                             eclipseCase,
+                            RiaModelExportDefines::CoordinateTransformation coordinateTransformation,
+                            const cvf::UByteArray*                          cellVisibilityOverrideForActnum = nullptr,
+                            const cvf::Vec3st&                              min                             = cvf::Vec3st::ZERO,
+                            const cvf::Vec3st&                              max                             = cvf::Vec3st::UNDEFINED,
+                            const cvf::Vec3st&                              refinement                      = cvf::Vec3st( 1, 1, 1 ) );
 
     static void convertGridToCornerPointArrays( const RigGridExportAdapter& gridAdapter,
                                                 std::vector<double>&        coordArray,

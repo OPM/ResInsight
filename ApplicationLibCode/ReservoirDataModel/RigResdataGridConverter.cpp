@@ -40,13 +40,13 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigResdataGridConverter::exportGrid( const QString&         resultFileName,
-                                          RigEclipseCaseData*    eclipseCase,
-                                          bool                   exportInLocalCoordinates,
-                                          const cvf::UByteArray* cellVisibilityOverrideForActnum /*= nullptr*/,
-                                          const cvf::Vec3st&     min /*= cvf::Vec3st::ZERO*/,
-                                          const cvf::Vec3st&     max /*= cvf::Vec3st::UNDEFINED*/,
-                                          const cvf::Vec3st&     refinement /*= cvf::Vec3st( 1, 1, 1 ) */ )
+bool RigResdataGridConverter::exportGrid( const QString&                                  resultFileName,
+                                          RigEclipseCaseData*                             eclipseCase,
+                                          RiaModelExportDefines::CoordinateTransformation coordinateTransformation,
+                                          const cvf::UByteArray*                          cellVisibilityOverrideForActnum /*= nullptr*/,
+                                          const cvf::Vec3st&                              min /*= cvf::Vec3st::ZERO*/,
+                                          const cvf::Vec3st&                              max /*= cvf::Vec3st::UNDEFINED*/,
+                                          const cvf::Vec3st&                              refinement /*= cvf::Vec3st( 1, 1, 1 ) */ )
 {
     if ( !eclipseCase ) return false;
 
@@ -58,8 +58,13 @@ bool RigResdataGridConverter::exportGrid( const QString&         resultFileName,
     // An inverted box, e.g. the visible cell range of a view without visible cells, underflows the sector size
     if ( resolvedMax.x() < min.x() || resolvedMax.y() < min.y() || resolvedMax.z() < min.z() ) return false;
 
-    cvf::Vec3st sectorSize( resolvedMax.x() - min.x() + 1, resolvedMax.y() - min.y() + 1, resolvedMax.z() - min.z() + 1 );
-    RigGridExportAdapter gridAdapter( eclipseCase, min, resolvedMax, RigUniformRefinement( refinement, sectorSize ), cellVisibilityOverrideForActnum );
+    cvf::Vec3st          sectorSize( resolvedMax.x() - min.x() + 1, resolvedMax.y() - min.y() + 1, resolvedMax.z() - min.z() + 1 );
+    RigGridExportAdapter gridAdapter( eclipseCase,
+                                      min,
+                                      resolvedMax,
+                                      RigUniformRefinement( refinement, sectorSize ),
+                                      cellVisibilityOverrideForActnum,
+                                      coordinateTransformation );
 
     size_t ni = gridAdapter.cellCountI();
     size_t nj = gridAdapter.cellCountJ();
@@ -69,19 +74,8 @@ bool RigResdataGridConverter::exportGrid( const QString&         resultFileName,
     std::vector<double> zcornArray;
     std::vector<int>    actnumArray;
 
-    // Get coordinate transformation if needed for local coordinates export
-    std::array<float, 6> mapAxes = gridAdapter.mapAxes();
-
-    if ( gridAdapter.useMapAxes() && exportInLocalCoordinates )
-    {
-        const RigMainGrid* mainGrid = eclipseCase->mainGrid();
-        cvf::Vec3d         minPoint3d( mainGrid->boundingBox().min() );
-        cvf::Vec2f         minPoint2f( minPoint3d.x(), minPoint3d.y() );
-        cvf::Vec2f         origin( mapAxes[2] - minPoint2f.x(), mapAxes[3] - minPoint2f.y() );
-        cvf::Vec2f         xPoint = cvf::Vec2f( mapAxes[4], mapAxes[5] ) - minPoint2f;
-        cvf::Vec2f         yPoint = cvf::Vec2f( mapAxes[0], mapAxes[1] ) - minPoint2f;
-        mapAxes                   = { yPoint.x(), yPoint.y(), origin.x(), origin.y(), xPoint.x(), xPoint.y() };
-    }
+    // The original MAPAXES are only valid together with coordinates transformed by the inverse map axis transform
+    const std::array<double, 6>& mapAxes = gridAdapter.mapAxes();
 
     // Use the new simplified interface
     convertGridToCornerPointArrays( gridAdapter, coordArray, zcornArray, actnumArray );
@@ -93,33 +87,64 @@ bool RigResdataGridConverter::exportGrid( const QString&         resultFileName,
         return false;
     }
 
+    // NOECHO and ECHO are written once around all keywords
+    const bool writeEchoKeywordsInExporterObject = false;
+    const bool writeExportedComment              = false;
+    {
+        QTextStream out( &exportFile );
+        out << "-- Exported from ResInsight\n";
+        out << "NOECHO\n";
+    }
+
+    // Write MAPAXES first if needed, as it must be defined before the grid keywords
+    if ( gridAdapter.exportsMapAxes() )
+    {
+        QString                   keyword = "MAPAXES";
+        const std::vector<double> mapAxesDouble( mapAxes.begin(), mapAxes.end() );
+
+        int valuesPerRow = 2; // MAPAXES uses 2 values per row, not 6
+        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile,
+                                                             writeEchoKeywordsInExporterObject,
+                                                             keyword,
+                                                             mapAxesDouble,
+                                                             valuesPerRow,
+                                                             writeExportedComment );
+    }
+
     // Write SPECGRID
     {
         QTextStream out( &exportFile );
-        out << "SPECGRID\n";
-        out << "  " << ni << "  " << nj << "  " << nk << "  1  F /\n\n";
+        out << "\nSPECGRID\n";
+        out << "  " << ni << "  " << nj << "  " << nk << "  1  F /\n";
     }
 
     // Write COORD
     {
-        bool    writeEchoKeywordsInExporterObject = true;
-        QString keyword                           = "COORD";
-        int     valuesPerRow                      = 6;
-        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile, writeEchoKeywordsInExporterObject, keyword, coordArray, valuesPerRow );
+        QString keyword      = "COORD";
+        int     valuesPerRow = 6;
+        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile,
+                                                             writeEchoKeywordsInExporterObject,
+                                                             keyword,
+                                                             coordArray,
+                                                             valuesPerRow,
+                                                             writeExportedComment );
     }
 
     // Write ZCORN
     {
-        bool    writeEchoKeywordsInExporterObject = true;
-        QString keyword                           = "ZCORN";
-        int     valuesPerRow                      = 6;
-        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile, writeEchoKeywordsInExporterObject, keyword, zcornArray, valuesPerRow );
+        QString keyword      = "ZCORN";
+        int     valuesPerRow = 6;
+        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile,
+                                                             writeEchoKeywordsInExporterObject,
+                                                             keyword,
+                                                             zcornArray,
+                                                             valuesPerRow,
+                                                             writeExportedComment );
     }
 
     // Write ACTNUM
     {
-        bool                writeEchoKeywordsInExporterObject = true;
-        QString             keyword                           = "ACTNUM";
+        QString             keyword = "ACTNUM";
         std::vector<double> actnumArrayDouble;
         actnumArrayDouble.reserve( actnumArray.size() );
         for ( const auto& v : actnumArray )
@@ -128,22 +153,17 @@ bool RigResdataGridConverter::exportGrid( const QString&         resultFileName,
         }
 
         int valuesPerRow = 6;
-        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile, writeEchoKeywordsInExporterObject, keyword, actnumArrayDouble, valuesPerRow );
+        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile,
+                                                             writeEchoKeywordsInExporterObject,
+                                                             keyword,
+                                                             actnumArrayDouble,
+                                                             valuesPerRow,
+                                                             writeExportedComment );
     }
 
-    // Write MAPAXES if needed
-    if ( gridAdapter.useMapAxes() )
     {
-        bool                writeEchoKeywordsInExporterObject = true;
-        QString             keyword                           = "MAPAXES";
-        std::vector<double> mapAxesDouble;
-        for ( const auto& v : mapAxes )
-        {
-            mapAxesDouble.push_back( v );
-        }
-
-        int valuesPerRow = 2; // MAPAXES uses 2 values per row, not 6
-        RicEclipseCellResultToFileImpl::writeDataToTextFile( &exportFile, writeEchoKeywordsInExporterObject, keyword, mapAxesDouble, valuesPerRow );
+        QTextStream out( &exportFile );
+        out << "\nECHO\n";
     }
 
     return true;

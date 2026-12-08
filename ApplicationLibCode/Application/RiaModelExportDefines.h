@@ -38,4 +38,11 @@ enum BoundaryCondition
     BCCON_BCPROP
 };
 
+enum class CoordinateTransformation
+{
+    NO_TRANSFORMATION,
+    PRESERVE_MAP_AXIS,
+    TRANSLATE_TO_ORIGO
+};
+
 } // namespace RiaModelExportDefines
