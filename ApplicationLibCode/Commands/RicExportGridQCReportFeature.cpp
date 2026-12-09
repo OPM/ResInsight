@@ -20,12 +20,16 @@
 
 #include "RiaApplication.h"
 
+#include "RicExportFeatureImpl.h"
+#include "RicExportGridQCReportUi.h"
+
 #include "RimEclipseCase.h"
 #include "RimEclipseCellColors.h"
 
 #include "Riu3DMainWindowTools.h"
 #include "RiuFileDialogTools.h"
 
+#include "cafPdmUiPropertyViewDialog.h"
 #include "cafSelectionManager.h"
 
 #include <QAction>
@@ -79,4 +83,22 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
     if ( filename.isEmpty() ) return;
 
     app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( filename ).absolutePath() );
+
+    RicExportGridQCReportUi exportSettings;
+    exportSettings.setExportFileName( filename );
+
+    caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), &exportSettings, featureTitle, "" );
+    RicExportFeatureImpl::configureForExport( propertyDialog.dialogButtonBox() );
+
+    if ( propertyDialog.exec() != QDialog::Accepted ) return;
+
+    doExport( &exportSettings, eCase );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase )
+{
+    if ( exportSettings == nullptr || eCase == nullptr ) return;
 }
