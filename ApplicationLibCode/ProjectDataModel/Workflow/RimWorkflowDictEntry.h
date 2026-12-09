@@ -21,12 +21,20 @@
 #include "cafFilePath.h"
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
+#include "cafPdmProxyValueField.h"
+#include "cafPdmPtrField.h"
 
 #include <QJsonValue>
 
+class RimEclipseCase;
+class RimEclipseView;
+class RimWellPath;
+
 //==================================================================================================
 /// A key and value of a dict config field, shown as a row in the table of RimWorkflowDictBinding.
-/// The value type is one of the types of RimWorkflowSchemaTools::dictValueType.
+/// The value type is one of the types of RimWorkflowSchemaTools::dictValueType: a plain value type,
+/// or the resinsight type of a supported ResInsight object (EclipseCase, WellPath, View), shown as
+/// an option list like the matching single-value binding.
 /// A row added in the table is not part of the value until a key is entered, while an empty key
 /// of a row from a value (e.g. input.yaml) or with an entered key is a key.
 //==================================================================================================
@@ -60,18 +68,26 @@ protected:
     void initAfterRead() override;
 
 private:
-    caf::PdmFieldHandle* valueField();
+    QString                       objectSelection() const;
+    void                          setObjectSelection( const QString& selection );
+    caf::PdmFieldHandle*          valueField();
+    QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
 
 private:
-    caf::PdmField<QString>       m_key;
-    caf::PdmField<bool>          m_isKeyEntered;
-    caf::PdmField<QString>       m_valueType;
-    caf::PdmField<QString>       m_stringValue;
-    caf::PdmField<caf::FilePath> m_pathValue;
-    caf::PdmField<qint64>        m_intValue;
-    caf::PdmField<double>        m_doubleValue;
-    caf::PdmField<bool>          m_boolValue;
-    caf::PdmField<bool>          m_remove;
+    caf::PdmField<QString>            m_key;
+    caf::PdmField<bool>               m_isKeyEntered;
+    caf::PdmField<QString>            m_valueType;
+    caf::PdmField<QString>            m_stringValue;
+    caf::PdmField<caf::FilePath>      m_pathValue;
+    caf::PdmField<qint64>             m_intValue;
+    caf::PdmField<double>             m_doubleValue;
+    caf::PdmField<bool>               m_boolValue;
+    caf::PdmPtrField<RimEclipseCase*> m_caseValue;
+    caf::PdmPtrField<RimWellPath*>    m_wellPathValue;
+    caf::PdmPtrField<RimEclipseView*> m_viewValue;
+    caf::PdmField<QString>            m_missingReference;
+    caf::PdmProxyValueField<QString>  m_objectSelection;
+    caf::PdmField<bool>               m_remove;
 
     bool m_isDuplicateKey  = false;
     bool m_removeRequested = false;
