@@ -39,6 +39,7 @@ public:
     void       applySchema( const QJsonObject& fieldSchema ) override;
     QJsonValue toJsonValue() const override;
     bool       isExplicitNull() const override;
+    bool       isObjectReference() const override;
     QString    displayValue() const override;
 
     caf::PdmFieldHandle* valueField() override;

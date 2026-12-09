@@ -18,7 +18,10 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaApplication.h"
 #include "RiaTestDataDirectory.h"
+#include "RimWellPath.h"
+#include "RimWellPathCollection.h"
 #include "RimWorkflow.h"
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDictBinding.h"
@@ -490,6 +493,103 @@ TEST( RimWorkflowJobSync, dictFieldsAreEditedAsTables )
         entry.setValue( value );
         EXPECT_EQ( QJsonValue( expectedBool ), entry.value() );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Dicts of the ResInsight objects supported as single-value fields (EclipseCase, WellPath, View)
+/// are configurable and edited as tables, with missing references kept for run time.
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, dictOfResInsightObjectsAreEditedAsTables )
+{
+    auto dictOf = []( const QJsonObject& valueSchema )
+    { return QJsonObject{ { "type", "object" }, { "additionalProperties", valueSchema } }; };
+
+    // The shape taskmaestro generates for an ObjectModel[<rips class>] field, see
+    // RimWorkflowDescribeTools-Test's describe.json fixture
+    auto objectModelOf = []( const QString& pythonType )
+    {
+        return QJsonObject{ { "type", "object" },
+                            { "properties",
+                              QJsonObject{
+                                  { "value", QJsonObject{ { "x-taskmaestro-opaque", true }, { "x-taskmaestro-python-type", pythonType } } } } },
+                            { "required", QJsonArray{ "value" } } };
+    };
+
+    const QJsonObject inputSchema{
+        { "properties",
+          QJsonObject{ { "cases", dictOf( objectModelOf( "rips.generated.generated_classes.Reservoir" ) ) },
+                       { "well_paths", dictOf( objectModelOf( "rips.generated.generated_classes.WellPath" ) ) },
+                       { "views", dictOf( objectModelOf( "rips.generated.generated_classes.EclipseView" ) ) },
+                       { "bare_wells",
+                         dictOf( QJsonObject{ { "x-taskmaestro-opaque", true }, { "x-taskmaestro-python-type", "rips.WellPath" } } ) },
+                       { "opaque_things", dictOf( objectModelOf( "rips.instance.Instance" ) ) } } } };
+    const QJsonObject properties = inputSchema.value( "properties" ).toObject();
+
+    auto fieldSchema = [&]( const QString& name ) { return RimWorkflowSchemaTools::configFieldSchema( name, inputSchema, {}, {} ); };
+
+    EXPECT_EQ( "EclipseCase", fieldSchema( "cases" ).value( "dict_value_type" ).toString() );
+    EXPECT_EQ( "WellPath", fieldSchema( "well_paths" ).value( "dict_value_type" ).toString() );
+    EXPECT_EQ( "View", fieldSchema( "views" ).value( "dict_value_type" ).toString() );
+
+    EXPECT_FALSE( fieldSchema( "bare_wells" ).contains( "dict_value_type" ) );
+    EXPECT_FALSE( RimWorkflowSchemaTools::isConfigurable( properties.value( "bare_wells" ).toObject(), inputSchema ) );
+
+    // An object model with no mapped resinsight_type (here Instance) is still not configurable
+    EXPECT_FALSE( fieldSchema( "opaque_things" ).contains( "dict_value_type" ) );
+    EXPECT_FALSE( RimWorkflowSchemaTools::isConfigurable( properties.value( "opaque_things" ).toObject(), inputSchema ) );
+
+    for ( const QString& name : { "cases", "well_paths", "views" } )
+    {
+        EXPECT_TRUE( RimWorkflowSchemaTools::isConfigurable( properties.value( name ).toObject(), inputSchema ) );
+        EXPECT_EQ( RimWorkflowDictBinding::classKeywordStatic(), RimWorkflowTaskInput::bindingClassKeyword( fieldSchema( name ) ) );
+    }
+
+    RimWorkflowTaskInput input;
+    input.buildFromSchema( QJsonArray{ fieldSchema( "cases" ), fieldSchema( "well_paths" ), fieldSchema( "views" ) } );
+
+    auto* wellPaths = dynamic_cast<RimWorkflowDictBinding*>( input.items()[1] );
+    ASSERT_TRUE( wellPaths );
+
+    // An unresolved name is distinct from an explicitly empty selection.
+    QJsonObject wellPathsSchema = fieldSchema( "well_paths" );
+    wellPathsSchema["default"] =
+        QJsonObject{ { "primary", QJsonValue::Null },
+                     { "secondary", QJsonObject{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Does not exist" } } } };
+    wellPaths->applySchema( wellPathsSchema );
+    EXPECT_FALSE( input.literalValues().contains( "well_paths" ) );
+
+    ASSERT_EQ( 2u, wellPaths->entries().size() );
+    EXPECT_EQ( wellPathsSchema["default"], input.jsonValues().value( "well_paths" ) );
+
+    // The rows, including their keys and value type, survive the project file format
+    RimWorkflowTaskInput read;
+    read.buildFromSchema( QJsonArray{ fieldSchema( "cases" ), wellPathsSchema, fieldSchema( "views" ) } );
+    readThroughProjectFile( input, read );
+    auto* readWellPaths = dynamic_cast<RimWorkflowDictBinding*>( read.items()[1] );
+    ASSERT_TRUE( readWellPaths );
+    ASSERT_EQ( 2u, readWellPaths->entries().size() );
+    EXPECT_EQ( "WellPath", readWellPaths->entries().front()->valueType() );
+    EXPECT_EQ( wellPathsSchema["default"], read.jsonValues().value( "well_paths" ) );
+
+    auto*      entry     = readWellPaths->entries().back();
+    auto*      selection = entry->findField( "ObjectSelection" )->uiCapability();
+    const auto options   = selection->valueOptions();
+    ASSERT_EQ( 2, options.size() );
+    EXPECT_EQ( "Unresolved: Does not exist", options.back().optionUiText() );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( selection, 0u );
+    EXPECT_TRUE( entry->value().isNull() );
+
+    entry->setValue( wellPathsSchema["default"].toObject().value( "secondary" ) );
+    auto* well = new RimWellPath;
+    well->setName( "Replacement" );
+    RimWellPathCollection::instance()->addWellPath( well );
+    const auto liveOptions = selection->valueOptions();
+    ASSERT_EQ( 3, liveOptions.size() );
+    EXPECT_EQ( "Replacement", liveOptions[1].optionUiText() );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( selection, 1u );
+    well->setName( "Renamed" );
+    EXPECT_EQ( "Renamed", entry->value().toObject().value( "well_path_name" ).toString() );
+    RiaApplication::instance()->closeProject();
 }
 
 //--------------------------------------------------------------------------------------------------
