@@ -52,9 +52,10 @@ public:
     void setWellSpecData( const RimWellSpecData& data );
     void setBaselineData( const RimWellSpecData& data );
 
-    // Pressure drop stored by older project files, now set by SEGMENTSPEC events
-    RimWellPathCompletionSettings::PressureDropEnum obsoletePressureDrop() const;
-    RimWellPathCompletionSettings::PressureDropEnum obsoleteBaselinePressureDrop() const;
+    // Pressure drop stored by older project files, now set by SEGMENTSPEC events. Returns nullopt when the
+    // project file has no pressure drop for the event.
+    std::optional<RimCompletionEnums::PressureDropType> obsoletePressureDrop() const;
+    std::optional<RimCompletionEnums::PressureDropType> obsoleteBaselinePressureDrop() const;
 
     EventType eventType() const override;
     QString   generateScheduleKeyword( const QString& wellName ) const override;
@@ -73,6 +74,7 @@ private:
     caf::PdmField<std::optional<double>>                                 m_baselineReferenceDepth;
     caf::PdmField<caf::AppEnum<RimWellPathCompletionSettings::WellType>> m_baselineWellType;
 
-    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum> m_pressureDrop_OBSOLETE;
-    caf::PdmField<RimWellPathCompletionSettings::PressureDropEnum> m_baselinePressureDrop_OBSOLETE;
+    // Stored as text to detect project files without a pressure drop on WELLSPEC events
+    caf::PdmField<QString> m_pressureDrop_OBSOLETE;
+    caf::PdmField<QString> m_baselinePressureDrop_OBSOLETE;
 };

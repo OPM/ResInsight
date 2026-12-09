@@ -651,31 +651,41 @@ void RimWellEventTimeline::migrateLegacyWellSpecPressureDrop()
     {
         if ( !wellPath->isTopLevelWellPath() || wellsWithSegmentSpec.contains( wellPath ) || !wellPath->segmentCollection() ) continue;
 
-        const auto settings        = wellPath->segmentCollection()->segmentSpecData();
+        // Only project files written between #14958 and #15108 store a pressure drop on WELLSPEC events. Older files
+        // have WELLSPEC events without it, and their WELSEGS header uses the segment collection pressure drop.
         const bool hasPressureDrop = std::ranges::any_of( wellSpecs,
-                                                          [&settings]( const RimWellEventWellSpec* wellSpec )
-                                                          {
-                                                              const auto defaultPressureDrop =
-                                                                  RimCompletionEnums::PressureDropType::HYDROSTATIC_FRICTION;
-                                                              return wellSpec->obsoletePressureDrop() != defaultPressureDrop ||
-                                                                     wellSpec->obsoletePressureDrop() != settings.pressureDrop ||
-                                                                     wellSpec->obsoleteBaselinePressureDrop() != defaultPressureDrop;
-                                                          } );
+                                                          []( const RimWellEventWellSpec* wellSpec )
+                                                          { return wellSpec->obsoletePressureDrop().has_value(); } );
         if ( !hasPressureDrop ) continue;
+
+        std::ranges::stable_sort( wellSpecs, {}, []( const RimWellEventWellSpec* wellSpec ) { return wellSpec->eventDate(); } );
+
+        // The WELSEGS header used the pressure drop of the latest WELLSPEC event, otherwise the baseline of the first
+        // one. Create SEGMENTSPEC events only where this pressure drop changes, all sharing the first baseline.
+        const auto settings   = wellPath->segmentCollection()->segmentSpecData();
+        auto       baseline   = settings;
+        baseline.pressureDrop = wellSpecs.front()->obsoleteBaselinePressureDrop().value_or( settings.pressureDrop );
+
+        auto previousPressureDrop = baseline.pressureDrop;
+        bool needsEvent           = baseline.pressureDrop != settings.pressureDrop;
 
         for ( auto* wellSpec : wellSpecs )
         {
-            auto data             = settings;
-            data.pressureDrop     = wellSpec->obsoletePressureDrop();
-            auto baseline         = settings;
-            baseline.pressureDrop = wellSpec->obsoleteBaselinePressureDrop();
+            const auto pressureDrop = wellSpec->obsoletePressureDrop().value_or( previousPressureDrop );
+            if ( pressureDrop != previousPressureDrop || needsEvent )
+            {
+                auto data         = settings;
+                data.pressureDrop = pressureDrop;
 
-            auto* event = new RimWellEventSegmentSpec();
-            event->setWellPath( wellPath );
-            event->setEventDate( wellSpec->eventDate() );
-            event->setSegmentSpecData( data );
-            event->setBaselineData( baseline );
-            m_events.push_back( event );
+                auto* event = new RimWellEventSegmentSpec();
+                event->setWellPath( wellPath );
+                event->setEventDate( wellSpec->eventDate() );
+                event->setSegmentSpecData( data );
+                event->setBaselineData( baseline );
+                m_events.push_back( event );
+                needsEvent = false;
+            }
+            previousPressureDrop = pressureDrop;
         }
     }
 }

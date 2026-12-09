@@ -91,6 +91,9 @@ public:
     static void sortCompletionsMainBoreFirst( const std::vector<RimWellPath*>& topLevelWells, std::vector<RigCompletionData>& compdata );
 
 private:
+    // A WELSEGS / COMPSEGS block of one well, which cannot be merged with the blocks of other wells
+    struct WellKeywordBlock;
+
     // Generate schedule section for a single date. When dateAsComment is true, the date is
     // written as a comment line instead of a DATES keyword.
     static std::expected<QString, QString> generateDateSection( const RimWellEventTimeline&         timeline,
@@ -123,18 +126,18 @@ private:
 
     // Generate WELSEGS / COMPSEGS / WSEGVALV / WSEGAICD for a well at a specific date.
     // WSEGVALV / WSEGAICD are merged into keywordBlocks; WELSEGS / COMPSEGS cannot be merged across
-    // wells and are appended as separate per-well blocks in unmergedBlocks.
+    // wells and are appended as separate per-well blocks in unmergedBlocks, tagged with the export well name.
     // The caller decides which wells get MSW keywords (see mswWells in generateSchedule).
-    // WELSEGS / COMPSEGS are written for segment/perforation events, and for valve events when the
-    // segment layout differs from the one last written for the well (tracked in emittedSegmentLayouts).
-    // The WELSEGS pressure drop components come from the WELSPECS event in effect at the date.
+    // WELSEGS / COMPSEGS are written for segment/perforation events, and for valve and SEGMENTSPEC events when
+    // the segment layout differs from the one last written for the well (tracked in emittedSegmentLayouts).
+    // The WELSEGS / COMPSEGS settings come from the SEGMENTSPEC event in effect at the date.
     static void generateMswForWell( const RimWellEventTimeline&                       timeline,
                                     RimEclipseCase*                                   eclipseCase,
                                     RimWellPath&                                      well,
                                     const QDateTime&                                  date,
                                     const std::vector<RimWellEvent*>&                 eventsAtDate,
                                     std::map<QString, Opm::DeckKeyword>&              keywordBlocks,
-                                    std::map<QString, std::vector<Opm::DeckKeyword>>& unmergedBlocks,
+                                    std::map<QString, std::vector<WellKeywordBlock>>& unmergedBlocks,
                                     std::map<QString, QString>&                       emittedSegmentLayouts,
                                     std::set<QString>&                                warnings );
 

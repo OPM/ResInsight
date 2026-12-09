@@ -70,6 +70,13 @@ QString exportNameForWell( const RimWellPath& well )
     return well.completionSettings() ? well.completionSettings()->wellNameForExport() : well.name();
 }
 
+// Export name of the well of an event
+QString eventExportName( const RimWellEvent& event )
+{
+    const RimWellPath* eventWell = event.wellPath();
+    return eventWell ? exportNameForWell( *eventWell ) : event.wellName();
+}
+
 // Wells in a multilateral group share one export name, so an event on any member applies to the whole group.
 bool eventBelongsToWell( const RimWellEvent& event, const RimWellPath& well )
 {
@@ -110,6 +117,19 @@ std::optional<RimWellSpecData> wellSpecDataAtDate( const RimWellEventTimeline& t
     return specDataAtDate<RimWellEventWellSpec, &RimWellEventWellSpec::wellSpecData>( timeline, well, date, RimWellEvent::EventType::WELLSPEC );
 }
 
+// True when the well has SEGMENT or PERFORATION events at or before the date. These events write WELSPECS and define the
+// segments and connections referenced by WELSEGS/COMPSEGS.
+bool hasSegmentOrPerforationEventsAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date )
+{
+    return std::ranges::any_of( timeline.events(),
+                                [&]( const RimWellEvent* event )
+                                {
+                                    return ( event->eventType() == RimWellEvent::EventType::SEGMENT ||
+                                             event->eventType() == RimWellEvent::EventType::PERF ) &&
+                                           event->eventDate() <= date && eventBelongsToWell( *event, well );
+                                } );
+}
+
 std::optional<RimSegmentSpecData> segmentSpecDataAtDate( const RimWellEventTimeline& timeline, const RimWellPath& well, const QDateTime& date )
 {
     return specDataAtDate<RimWellEventSegmentSpec, &RimWellEventSegmentSpec::segmentSpecData>( timeline,
@@ -118,6 +138,15 @@ std::optional<RimSegmentSpecData> segmentSpecDataAtDate( const RimWellEventTimel
                                                                                                RimWellEvent::EventType::SEGMENTSPEC );
 }
 } // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// A WELSEGS / COMPSEGS block of one well. The export well name places the well's event comments above its block.
+//--------------------------------------------------------------------------------------------------
+struct RicScheduleDataGenerator::WellKeywordBlock
+{
+    QString          wellName;
+    Opm::DeckKeyword keyword;
+};
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -397,7 +426,7 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
     // WELSEGS and COMPSEGS cannot be merged across wells: each block carries a per-well header
     // record followed by that well's segment records, so they are kept as separate per-well blocks
     // (keyed by keyword name, preserving well order) and serialised individually.
-    std::map<QString, std::vector<Opm::DeckKeyword>> unmergedBlocks;
+    std::map<QString, std::vector<WellKeywordBlock>> unmergedBlocks;
 
     // Wells sharing an export name (multilateral wells) are one well in the deck, so WELSPECS/COMPORD, COMPDAT and
     // the MSW keywords are generated once per export name. Groups keep the export-name order of wellPaths, and
@@ -480,7 +509,9 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
         }
     }
 
-    auto appendEventComments = [&]( const QString& keywordName )
+    // wellName is the export name of the well owning a per-well block (WELSEGS / COMPSEGS), and empty for blocks merged
+    // across wells
+    auto appendEventComments = [&]( const QString& keywordName, const QString& wellName )
     {
         for ( const auto* event : events )
         {
@@ -493,7 +524,9 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
             }
             else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
             {
-                isRelevant = keywordName == "WELSEGS";
+                // Only above the WELSEGS block of the event's own well. A comment is dropped when the event writes
+                // no WELSEGS for its well at this date.
+                isRelevant = keywordName == "WELSEGS" && !wellName.isEmpty() && eventExportName( *event ) == wellName;
             }
             else if ( event->eventType() == RimWellEvent::EventType::VALVE )
             {
@@ -528,10 +561,10 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
         }
     };
 
-    auto appendKeywordText = [&]( const Opm::DeckKeyword& kw )
+    auto appendKeywordText = [&]( const Opm::DeckKeyword& kw, const QString& wellName )
     {
         if ( !shouldEmitKeyword( kw ) ) return;
-        appendEventComments( QString::fromStdString( kw.name() ) );
+        appendEventComments( QString::fromStdString( kw.name() ), wellName );
         result += serializeKeyword( kw );
         result += "\n";
     };
@@ -578,13 +611,13 @@ std::expected<QString, QString> RicScheduleDataGenerator::generateDateSection( c
         appendRawText( RimWellEventRawText::Placement::BEFORE_KEYWORD, name );
         if ( auto it = keywordBlocks.find( name ); it != keywordBlocks.end() )
         {
-            appendKeywordText( it->second );
+            appendKeywordText( it->second, QString() );
         }
         if ( auto it = unmergedBlocks.find( name ); it != unmergedBlocks.end() )
         {
-            for ( const auto& keyword : it->second )
+            for ( const auto& block : it->second )
             {
-                appendKeywordText( keyword );
+                appendKeywordText( block.keyword, block.wellName );
             }
         }
         appendRawText( RimWellEventRawText::Placement::AFTER_KEYWORD, name );
@@ -798,7 +831,7 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
                                                    const QDateTime&                                  date,
                                                    const std::vector<RimWellEvent*>&                 eventsAtDate,
                                                    std::map<QString, Opm::DeckKeyword>&              keywordBlocks,
-                                                   std::map<QString, std::vector<Opm::DeckKeyword>>& unmergedBlocks,
+                                                   std::map<QString, std::vector<WellKeywordBlock>>& unmergedBlocks,
                                                    std::map<QString, QString>&                       emittedSegmentLayouts,
                                                    std::set<QString>&                                warnings )
 {
@@ -809,8 +842,9 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
     }
 
     // MSW is generated only when there are valve/segment/perforation/segment spec events at this exact date.
-    bool hasValveEvents    = false;
-    bool hasGeometryEvents = false; // segment or perforation changes require WELSEGS/COMPSEGS to be redefined
+    bool hasValveEvents       = false;
+    bool hasGeometryEvents    = false; // segment or perforation changes require WELSEGS/COMPSEGS to be redefined
+    bool hasSegmentSpecEvents = false; // settings changes redefine WELSEGS/COMPSEGS when they change the output
     for ( auto* event : eventsAtDate )
     {
         if ( !eventBelongsToWell( *event, wellPath ) ) continue;
@@ -819,14 +853,25 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
         {
             hasValveEvents = true;
         }
-        else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::PERF ||
-                  event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
+        else if ( event->eventType() == RimWellEvent::EventType::SEGMENT || event->eventType() == RimWellEvent::EventType::PERF )
         {
             hasGeometryEvents = true;
         }
+        else if ( event->eventType() == RimWellEvent::EventType::SEGMENTSPEC )
+        {
+            hasSegmentSpecEvents = true;
+        }
     }
 
-    if ( !hasValveEvents && !hasGeometryEvents )
+    if ( !hasValveEvents && !hasGeometryEvents && !hasSegmentSpecEvents )
+    {
+        return;
+    }
+
+    // A SEGMENTSPEC event before the well has segments or connections must not write WELSEGS/COMPSEGS for a well that
+    // is not defined yet. Its settings are used when the segments are written later.
+    const bool onlySegmentSpecEvents = !hasValveEvents && !hasGeometryEvents;
+    if ( onlySegmentSpecEvents && !hasSegmentOrPerforationEventsAtDate( timeline, wellPath, date ) )
     {
         return;
     }
@@ -852,10 +897,11 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
 
     // WELSEGS and COMPSEGS are not merged across wells (see generateDateSection): each well keeps
     // its own block, appended in well order.
-    auto appendUnmerged = [&unmergedBlocks]( const QString& name, Opm::DeckKeyword kw )
+    const QString wellName       = exportNameForWell( wellPath );
+    auto          appendUnmerged = [&unmergedBlocks, &wellName]( const QString& name, Opm::DeckKeyword kw )
     {
         if ( kw.size() == 0 && !kw.isDataKeyword() ) return;
-        unmergedBlocks[name].push_back( std::move( kw ) );
+        unmergedBlocks[name].push_back( { wellName, std::move( kw ) } );
     };
 
     int  maxSegments = 0;
@@ -867,9 +913,11 @@ void RicScheduleDataGenerator::generateMswForWell( const RimWellEventTimeline&  
     // WSEGVALV/WSEGAICD, but a valve becoming active adds valve segments and remaps connections, so the
     // segments are also redefined when the layout differs from the one last written for this well.
     const QString segmentLayout = RimKeywordFactory::deckKeywordToString( welsegsKw ) + RimKeywordFactory::deckKeywordToString( compsegsKw );
-    const QString wellName      = exportNameForWell( wellPath );
-    auto          layoutIt      = emittedSegmentLayouts.find( wellName );
-    const bool    layoutChanged = layoutIt == emittedSegmentLayouts.end() || layoutIt->second != segmentLayout;
+    auto       layoutIt      = emittedSegmentLayouts.find( wellName );
+    const bool layoutChanged = layoutIt == emittedSegmentLayouts.end() || layoutIt->second != segmentLayout;
+
+    // A SEGMENTSPEC event that does not change the output does not redefine the segments
+    if ( onlySegmentSpecEvents && !layoutChanged ) return;
 
     if ( hasGeometryEvents || layoutChanged )
     {

@@ -3714,6 +3714,49 @@ class TestSimulatorEventsIntegration:
         assert segments.compsegs_segment_number == "Exported"
         assert segments.single_segment_after_last_perforation is True
 
+    def test_segment_comments_are_written_above_the_well_welsegs_only(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+        well_a = next(wp for wp in project.well_paths() if "A" in wp.name)
+        well_b = next(wp for wp in project.well_paths() if "B" in wp.name)
+        for well, export_name in ((well_a, "WA"), (well_b, "WB")):
+            settings = well.completion_settings()
+            settings.well_name_for_export = export_name
+            settings.update()
+
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well_a.name}"\n'
+            '  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500  COMMENT="Segments A"\n'
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+            '  2024-03-01 SEGMENTSPEC  PRESSURE_COMPONENTS=HF-  COMMENT="Unchanged"\n'
+            '  2024-06-01 SEGMENTSPEC  PRESSURE_COMPONENTS=H--  COMMENT="Hydrostatic"\n'
+            f'WELL "{well_b.name}"\n'
+            "  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500\n"
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+            "  2024-03-01 SEGMENT      MDSTART=2500  MDEND=2600\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[well_a, well_b]
+        )
+
+        # The comment of a well's event is written once, directly above its own WELSEGS
+        assert schedule.count("-- Segments A\n") == 1
+        welsegs_a = schedule.split("-- Segments A\nWELSEGS\n", 1)[1].split("/", 1)[0]
+        assert "'WA'" in welsegs_a
+
+        # A SEGMENTSPEC that does not change the output writes no WELSEGS, and its
+        # comment is not attached to the WELSEGS of another well at the same date
+        assert "-- Unchanged" not in schedule
+
+        welsegs_h = schedule.split("-- Hydrostatic\nWELSEGS\n", 1)[1].split("/", 1)[0]
+        assert "'WA'" in welsegs_h
+        assert "'H--'" in welsegs_h
+
     def test_legacy_pressure_drop_is_migrated_to_segment_settings(
         self, rips_instance, project_with_case_and_wells, tmp_path
     ):
@@ -3765,6 +3808,124 @@ class TestSimulatorEventsIntegration:
             datetime.datetime(2024, 6, 1),
         ]
         assert all(event.length_and_depth == "INC" for event in segment_specs)
+
+    def test_pre_wellspec_pressure_drop_project_keeps_segment_pressure_drop(
+        self, rips_instance, project_with_case_and_wells, tmp_path
+    ):
+        """Project files written before #14958 have WELLSPEC events without a
+        pressure drop, and the pressure drop in the segment collection."""
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        segments = well.segment_collection()
+        segments.pressure_drop = "HFA"
+        segments.update()
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 WELSPECS GROUP=G1\n"
+            "  2024-06-01 WELSPECS GROUP=G2\n"
+        )
+        assert apply_simulator_events_document(document, timeline, project).errors == []
+
+        project_file = tmp_path / "pre_wellspec_pressure_drop.rsp"
+        project.save(str(project_file))
+        xml = project_file.read_text()
+        wellspec_blocks = re.findall(
+            r"<WellEventWellSpec>.*?</WellEventWellSpec>", xml, flags=re.DOTALL
+        )
+        assert wellspec_blocks
+        assert not any("PressureDrop" in block for block in wellspec_blocks)
+
+        project = rips_instance.project.open(str(project_file))
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        assert well.segment_collection().pressure_drop == "HFA"
+        assert project.descendants(rips.WellEventSegmentSpec) == []
+
+    def test_legacy_pressure_drop_migration_creates_events_on_change_only(
+        self, rips_instance, project_with_case_and_wells, tmp_path
+    ):
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 WELSPECS GROUP=G1\n"
+            "  2024-03-01 WELSPECS GROUP=G2\n"
+            "  2024-06-01 WELSPECS GROUP=G3\n"
+        )
+        assert apply_simulator_events_document(document, timeline, project).errors == []
+
+        project_file = tmp_path / "legacy_pressure_drop_changes.rsp"
+        project.save(str(project_file))
+        xml = re.sub(
+            r"\s*<PressureDrop>[^<]*</PressureDrop>", "", project_file.read_text()
+        )
+        legacy_values = iter(["HF-", "HF-", "H--"])
+        xml = re.sub(
+            "<WellEventWellSpec>",
+            lambda _match: (
+                "<WellEventWellSpec>"
+                f"<PressureDrop>{next(legacy_values)}</PressureDrop>"
+                "<BaselinePressureDrop>HF-</BaselinePressureDrop>"
+            ),
+            xml,
+        )
+        project_file.write_text(xml)
+
+        project = rips_instance.project.open(str(project_file))
+        segment_specs = project.descendants(rips.WellEventSegmentSpec)
+        assert [event.pressure_drop for event in segment_specs] == ["H--"]
+        timeline = project.descendants(rips.WellPathCollection)[0].event_timeline()
+        assert timeline.event_dates(event_types=["SEGMENTSPEC"]) == [
+            datetime.datetime(2024, 6, 1)
+        ]
+
+    def test_segmentspec_without_change_does_not_redefine_segments(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 SEGMENTSPEC  PRESSURE_COMPONENTS=HFA\n"
+            "  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500\n"
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+            "  2024-06-01 SEGMENTSPEC  PRESSURE_COMPONENTS=HFA\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+        timeline.set_timestamp(timestamp="2024-12-24")
+
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[well]
+        )
+        assert schedule.count("WELSEGS\n") == 1
+        assert schedule.count("COMPSEGS\n") == 1
+
+    def test_segmentspec_before_segments_does_not_write_segments(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 SEGMENTSPEC  PRESSURE_COMPONENTS=H--\n"
+            "  2024-03-01 SEGMENT      MDSTART=0  MDEND=2500\n"
+            "  2024-03-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+        )
+        report = apply_simulator_events_document(document, timeline, project)
+        assert report.errors == []
+        timeline.set_timestamp(timestamp="2024-12-24")
+
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[well]
+        )
+        headers = [block.split("/", 1)[0] for block in schedule.split("WELSEGS\n")[1:]]
+        assert len(headers) == 1
+        assert "'H--'" in headers[0]
+        assert schedule.index("WELSPECS") < schedule.index("WELSEGS")
 
     def test_segmentspec_on_lateral_is_error(self, project_with_case_and_wells):
         project, _case, timeline = project_with_case_and_wells
