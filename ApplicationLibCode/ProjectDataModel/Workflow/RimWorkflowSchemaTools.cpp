@@ -442,8 +442,9 @@ QJsonArray RimWorkflowSchemaTools::enumChoices( const QJsonObject& typeSchema )
 
 //--------------------------------------------------------------------------------------------------
 /// The value type of a dict with plain values, e.g. dict[str, Path]: `string`, `path`,
-/// `directory-path`, `integer`, `number` or `boolean`. Empty for other schemas, including dicts of
-/// models and optional values.
+/// `directory-path`, `integer`, `number` or `boolean`; or the resinsight type of a dict of
+/// supported ResInsight objects, e.g. dict[str, WellPath]: `EclipseCase`, `WellPath` or `View`.
+/// Empty for other schemas, including dicts of unsupported models and of optional values.
 //--------------------------------------------------------------------------------------------------
 QString RimWorkflowSchemaTools::dictValueType( const QJsonObject& typeSchema, const QJsonObject& rootSchema )
 {
@@ -453,7 +454,20 @@ QString RimWorkflowSchemaTools::dictValueType( const QJsonObject& typeSchema, co
     if ( valueSchema.isEmpty() || isNullable( valueSchema, rootSchema ) ) return {};
 
     const QJsonObject underlying = underlyingSchema( valueSchema, rootSchema );
-    const QString     type       = underlying.value( "type" ).toString();
+
+    // A dict of a supported ResInsight object, e.g. dict[str, WellPath]. An object model with more
+    // required fields than `value` cannot be given as a single object (see isConfigurable).
+    // The run helper resolves references to {"value": object}, not to a bare rips object.
+    if ( underlying.contains( "x-taskmaestro-python-type" ) ) return {};
+    const QString pythonType = objectPythonType( underlying, rootSchema );
+    if ( !pythonType.isEmpty() )
+    {
+        QStringList required = requiredFields( underlying );
+        required.removeAll( "value" );
+        return required.isEmpty() ? resinsightTypeFromPythonType( pythonType ) : QString();
+    }
+
+    const QString type = underlying.value( "type" ).toString();
     if ( type == "integer" || type == "number" || type == "boolean" ) return type;
     if ( type != "string" ) return {};
 

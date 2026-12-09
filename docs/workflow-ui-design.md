@@ -341,7 +341,7 @@ unrecognised falls through to the string binding.
 | `bool`                                                           | `type: boolean`                       | `RimWorkflowBoolBinding`     | `PdmField<bool>`                    | Checkbox                                 |
 | `int`                                                            | `type: integer`                       | `RimWorkflowIntBinding`      | `PdmField<int>`                     | Spinbox                                  |
 | `float`                                                          | `type: number`                        | `RimWorkflowFloatBinding`    | `PdmField<double>`                  | Decimal text field                       |
-| `dict[str, T]`, `T` = `str` / `Path` / `int` / `float` / `bool`  | `type: object`, `dict_value_type`     | `RimWorkflowDictBinding`     | `PdmChildArrayField<RimWorkflowDictEntry*>` | Table of keys and values, Add Entry / Remove buttons; an `Optional` dict has a `None` check box |
+| `dict[str, T]`, `T` = `str` / `Path` / `int` / `float` / `bool` / `EclipseCase` / `WellPath` / `View`  | `type: object`, `dict_value_type`     | `RimWorkflowDictBinding`     | `PdmChildArrayField<RimWorkflowDictEntry*>` | Table of keys and values, Add Entry / Remove buttons; an `Optional` dict has a `None` check box; a dict of a supported ResInsight object has an option list per row, like the matching single-value binding |
 | `str` (or anything unrecognised)                                 | `type: string`                        | `RimWorkflowStringBinding`   | `PdmField<QString>`                 | Plain text field                         |
 
 \*`format` extraction goes through `pydantic.TypeAdapter(field).json_schema()`
@@ -354,13 +354,22 @@ its `dir` marker.
 toggled at `defineEditorAttribute` time; the same `caf::PdmField<caf::FilePath>`
 flips between file-open and folder-pick dialogs based on the schema's format.
 
-`dict_value_type` is `string`, `path`, `directory-path`, `integer`, `number`
-or `boolean`. Dicts of models (e.g. `dict[str, WellPath]`) and of optional
-values are not configurable and stay connectable ports. Integer values are
-64-bit. Rows added in the table are kept but left out of the value until a key
-is entered; an empty key from `input.yaml`, or one entered in the table, is a
-key. Duplicate keys are shown in red, and the last row with the key is used. A
-dict that is not required is unset while no row has a key, so the model
+`dict_value_type` is `string`, `path`, `directory-path`, `integer`, `number`,
+`boolean`, or the `resinsight_type` of a dict of a supported ResInsight object
+(`EclipseCase`, `WellPath`, `View`; see `resinsightTypeFromPythonType`), e.g.
+`dict[str, WellPath]`. Each row of such a dict is edited the same way as the
+matching single-value field (`RimWorkflowCaseBinding`, `RimWorkflowWellPathBinding`,
+`RimWorkflowViewBinding`): an option list of the live objects of that type, and
+the same `{__resinsight_ref__: <type>, ...}` JSON shape. If the referenced object
+is not loaded, the row shows `Unresolved: <name or id>` and retains the reference
+for run time until it is cleared or replaced. These dictionaries, even empty ones,
+are job inputs and are not written to shared `input.yaml`. The editable object
+types are `ObjectModel` wrappers; dictionaries of bare rips objects, other models,
+and optional values stay connectable ports. Integer
+values are 64-bit. Rows added in the table are kept but left out of the value
+until a key is entered; an empty key from `input.yaml`, or one entered in the
+table, is a key. Duplicate keys are shown in red, and the last row with the key
+is used. A dict that is not required is unset while no row has a key, so the model
 default is used. When the model
 default has entries (`dict_default_has_entries`), an empty table is an empty
 dict instead. A `None` entered for an `Optional` dict or list of choices
