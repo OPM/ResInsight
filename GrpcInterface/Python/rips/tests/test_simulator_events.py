@@ -3781,6 +3781,52 @@ class TestSimulatorEventsIntegration:
         assert event.single_segment_before_first_perforation is False
         assert event.single_segment_after_last_perforation is True
 
+    def test_partial_api_segment_spec_events_inherit_from_preceding_event(
+        self, project_with_case_and_wells
+    ):
+        project, case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        document = parse_simulator_events(
+            "SIMEVENTS 1.3\n"
+            f'WELL "{well.name}"\n'
+            "  2024-01-01 SEGMENT      MDSTART=0  MDEND=2500\n"
+            "  2024-01-01 PERFORATION  MDSTART=1000  MDEND=1200\n"
+        )
+        assert apply_simulator_events_document(document, timeline, project).errors == []
+        segments = well.segment_collection()
+        assert segments.pressure_drop == "HF-"
+        assert segments.length_and_depth == "ABS"
+
+        # Partial events created without applying the timeline in between
+        january = timeline.add_segment_spec_event(
+            well_path=well, event_date="2024-01-01", pressure_drop="HFA"
+        )
+        february = timeline.add_segment_spec_event(
+            well_path=well, event_date="2024-02-01", length_and_depth="INC"
+        )
+        assert january.pressure_drop == "HFA"
+        assert january.length_and_depth == "ABS"
+        assert february.pressure_drop == "HFA"
+        assert february.length_and_depth == "INC"
+
+        # An event before the first one starts from the state before the timeline
+        earlier = timeline.add_segment_spec_event(
+            well_path=well, event_date="2023-12-01", compsegs_segment_number="Exported"
+        )
+        assert earlier.pressure_drop == "HF-"
+        assert earlier.length_and_depth == "ABS"
+
+        timeline.set_timestamp(timestamp="2024-12-24")
+        schedule = timeline.generate_schedule_text(
+            eclipse_case=case, export_msw_for_wells=[well]
+        )
+        headers = [block.split("/", 1)[0] for block in schedule.split("WELSEGS\n")[1:]]
+        assert len(headers) == 2
+        assert "'HFA'" in headers[0]
+        assert "'ABS'" in headers[0]
+        assert "'HFA'" in headers[1]
+        assert "'INC'" in headers[1]
+
     def test_add_wellspec_event_with_optional_reference_depth(
         self, project_with_case_and_wells
     ):

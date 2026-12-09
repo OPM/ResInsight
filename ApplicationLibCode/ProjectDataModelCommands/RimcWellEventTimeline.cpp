@@ -584,7 +584,27 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_addSegmentSp
     auto* segmentCollection = m_wellPath()->segmentCollection();
     if ( !segmentCollection ) return std::unexpected( QString( "Well path '%1' has no segments" ).arg( m_wellPath()->name() ) );
 
+    // Omitted values are inherited from the settings in effect at the date, resolved like the schedule export: the
+    // latest SEGMENTSPEC event before the date, otherwise the baseline of the first one, otherwise the segment settings.
+    const RimWellEventSegmentSpec* firstEvent    = nullptr;
+    const RimWellEventSegmentSpec* previousEvent = nullptr;
+    for ( const auto* existing : timeline->events() )
+    {
+        const auto* segmentSpec = dynamic_cast<const RimWellEventSegmentSpec*>( existing );
+        if ( !segmentSpec || segmentSpec->wellPath() != m_wellPath() ) continue;
+
+        if ( !firstEvent || segmentSpec->eventDate() < firstEvent->eventDate() ) firstEvent = segmentSpec;
+        if ( segmentSpec->eventDate() < date && ( !previousEvent || segmentSpec->eventDate() >= previousEvent->eventDate() ) )
+        {
+            previousEvent = segmentSpec;
+        }
+    }
+
     auto data = segmentCollection->segmentSpecData();
+    if ( previousEvent )
+        data = previousEvent->segmentSpecData();
+    else if ( firstEvent )
+        data = firstEvent->baselineData();
     if ( !m_pressureDrop().isEmpty() )
     {
         if ( !RimSegmentCollection::PressureDropEnum::isValid( m_pressureDrop() ) )
@@ -622,6 +642,8 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellEventTimeline_addSegmentSp
 
     auto* event = timeline->addSegmentSpecEvent( m_wellPath(), date );
     event->setSegmentSpecData( data );
+    // All events of a well share the baseline of the first event, the state before the timeline starts
+    if ( firstEvent ) event->setBaselineData( firstEvent->baselineData() );
     return event;
 }
 
