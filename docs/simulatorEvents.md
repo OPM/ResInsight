@@ -270,7 +270,7 @@ Well-level settings. At least one setting attribute is required; omitted values 
 
 Multi-segment well settings of a top-level well. At least one setting attribute is required; omitted values inherit the previous SEGMENTSPEC event for the well, initially the well's segment settings. Only one SEGMENTSPEC event per well and timestamp is allowed, and SEGMENTSPEC on a lateral is an error. The event is allowed on a well without SEGMENT events, as segments can be added later. Values are checked when the file is parsed.
 
-The settings in effect at a date are used for the WELSEGS and COMPSEGS keywords exported at that date. A SEGMENTSPEC event writes WELSEGS and COMPSEGS again at its date for wells exported as multi-segment wells, also without SEGMENT or PERFORATION events at that date. `timeline.set_timestamp()` writes the values in effect back to the segment settings.
+The settings in effect at a date are used for the WELSEGS and COMPSEGS keywords exported at that date. A SEGMENTSPEC event writes WELSEGS and COMPSEGS again at its date for wells exported as multi-segment wells, also without SEGMENT or PERFORATION events at that date, when the settings change the exported keywords. Before the well has SEGMENT or PERFORATION events, nothing is written at the SEGMENTSPEC date; the settings are used when the segments are first written. `timeline.set_timestamp()` writes the values in effect back to the segment settings.
 
 | Attribute | Required | Maps to |
 |---|---|---|
