@@ -21,6 +21,7 @@
 #include "cafCmdFeature.h"
 
 class RimEclipseCase;
+class RicExportGridQCReportUi;
 
 //==================================================================================================
 ///
@@ -31,6 +32,7 @@ class RicExportGridQCReportFeature : public caf::CmdFeature
 
 public:
     static void exportGridQCReport( RimEclipseCase* eCase );
+    static void doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
 
 protected:
     void onActionTriggered( bool isChecked ) override;
