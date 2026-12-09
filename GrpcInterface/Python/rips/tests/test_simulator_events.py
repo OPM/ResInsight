@@ -3757,6 +3757,49 @@ class TestSimulatorEventsIntegration:
         assert "'WA'" in welsegs_h
         assert "'H--'" in welsegs_h
 
+    def test_add_segment_spec_event_with_optional_merge_flags(
+        self, project_with_case_and_wells
+    ):
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+        segments = well.segment_collection()
+        segments.single_segment_before_first_perforation = True
+        segments.single_segment_after_last_perforation = True
+        segments.update()
+
+        event = timeline.add_segment_spec_event(well_path=well, pressure_drop="HFA")
+        assert event.pressure_drop == "HFA"
+        assert event.single_segment_before_first_perforation is True
+        assert event.single_segment_after_last_perforation is True
+
+        event = timeline.add_segment_spec_event(
+            well_path=well,
+            event_date="2024-02-01",
+            single_segment_before_first_perforation=False,
+            single_segment_after_last_perforation=None,
+        )
+        assert event.single_segment_before_first_perforation is False
+        assert event.single_segment_after_last_perforation is True
+
+    def test_add_wellspec_event_with_optional_reference_depth(
+        self, project_with_case_and_wells
+    ):
+        project, _case, timeline = project_with_case_and_wells
+        well = next(wp for wp in project.well_paths() if "A" in wp.name)
+
+        event = timeline.add_wellspec_event(well_path=well, group_name="G1")
+        # The returned proxy exposes an unset reference depth as an empty string.
+        assert event.reference_depth == ""
+
+    def test_non_optional_method_argument_rejects_none(
+        self, project_with_case_and_wells
+    ):
+        _project, case, _timeline = project_with_case_and_wells
+        view = case.create_view()
+
+        with pytest.raises(rips.RipsError, match='Boolean argument "None"'):
+            view.set_grid_cells_visible(visible=None)
+
     def test_legacy_pressure_drop_is_migrated_to_segment_settings(
         self, rips_instance, project_with_case_and_wells, tmp_path
     ):

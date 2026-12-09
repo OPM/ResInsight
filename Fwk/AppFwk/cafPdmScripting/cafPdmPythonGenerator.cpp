@@ -625,11 +625,12 @@ QString caf::PdmPythonGenerator::generate( PdmObjectFactory* factory, std::vecto
                     auto argumentName  = camelToSnakeCase( scriptability->scriptFieldName() );
                     auto dataType      = dataTypeString( field, false );
 
-                    bool isList = field->xmlCapability()->isVectorField();
+                    const bool isList          = field->xmlCapability()->isVectorField();
+                    const bool isOptionalValue = !isList && dataType.startsWith( "Optional[" );
                     if ( isList ) dataType = QString( "List[%1]" ).arg( dataType );
 
                     QString defaultValue = getDefaultValue( field );
-                    if ( defaultValue == "None" )
+                    if ( defaultValue == "None" && !isOptionalValue )
                     {
                         // TODO: Consider using PdmField<std::optional<T>> for optional fields instead of using
                         // the default value to manipulate the type
@@ -656,7 +657,10 @@ QString caf::PdmPythonGenerator::generate( PdmObjectFactory* factory, std::vecto
 
                     inputArgumentStrings.push_back(
                         QString( "%1: %2=%3" ).arg( argumentName ).arg( dataType ).arg( defaultValue ) );
-                    outputArgumentStrings.push_back( QString( "%1=%1" ).arg( argumentName ) );
+                    // The CAF parser reads an empty value as an unset std::optional.
+                    const QString argumentValue =
+                        isOptionalValue ? QString( "\"\" if %1 is None else %1" ).arg( argumentName ) : argumentName;
+                    outputArgumentStrings.push_back( QString( "%1=%2" ).arg( argumentName, argumentValue ) );
                     argumentComments.push_back(
                         QString( "%1 (%2): %3" ).arg( argumentName ).arg( dataType ).arg( commentOrEnumDescription ) );
                 }
