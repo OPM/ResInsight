@@ -51,8 +51,6 @@
 
 #include "Well/RigWellPath.h"
 
-#include "cafAssert.h"
-
 #include <algorithm>
 #include <cmath>
 #include <limits>
