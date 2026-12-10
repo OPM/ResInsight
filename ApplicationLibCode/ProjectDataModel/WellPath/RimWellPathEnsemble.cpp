@@ -18,6 +18,7 @@
 
 #include "RimWellPathEnsemble.h"
 
+#include "RiaCompletionTypeCalculationScheduler.h"
 #include "RiaLogging.h"
 
 #include "RigEclipseCaseData.h"
@@ -25,6 +26,7 @@
 #include "Well/RigGeoGuidedWellPlacementTools.h"
 #include "Well/RigWellPath.h"
 
+#include "Rim3dView.h"
 #include "RimCellFilter.h"
 #include "RimDataFilterCollection.h"
 #include "RimEclipseCase.h"
@@ -120,6 +122,12 @@ RimWellPathEnsemble::RimWellPathEnsemble()
 
                           if ( auto result = compute(); !result ) RiaLogging::warning( result.error().toStdString() );
                       } );
+
+    m_perforationIntervalExtendedTimer.setSingleShot( true );
+    QObject::connect( &m_perforationIntervalExtendedTimer,
+                      &QTimer::timeout,
+                      &m_perforationIntervalExtendedTimer,
+                      [this]() { onPerforationIntervalExtended(); } );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -180,6 +188,7 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     if ( auto valid = validateInput(); !valid ) return valid;
 
     m_recomputeTimer.stop();
+    m_perforationIntervalExtendedTimer.stop();
     connectFilterSignals();
 
     m_gridEnsemble()->ensureAllCasesAreOpen();
@@ -708,6 +717,32 @@ void RimWellPathEnsemble::includeInPerforationInterval( const RigWellPath& geome
 
     perforation->setStartAndEndMD( startMD, endMD );
     perforation->updateConnectedEditors();
+
+    // Completion data and visualization of the other realizations are based on the shorter interval. This function is
+    // called while computing data for a realization, so the update is deferred to the event loop.
+    m_perforationIntervalExtendedTimer.start( 0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Recompute the completion data and redraw the views of all realizations, as these may use the interval before
+/// it was extended
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onPerforationIntervalExtended()
+{
+    if ( !m_gridEnsemble() ) return;
+
+    const auto cases = m_gridEnsemble()->cases();
+    RiaCompletionTypeCalculationScheduler::instance()->scheduleRecalculateCompletionTypeAndRedrawAllViews( cases );
+
+    for ( auto eclipseCase : cases )
+    {
+        if ( !eclipseCase ) continue;
+
+        for ( auto view : eclipseCase->views() )
+        {
+            if ( view ) view->scheduleCreateDisplayModelAndRedraw();
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

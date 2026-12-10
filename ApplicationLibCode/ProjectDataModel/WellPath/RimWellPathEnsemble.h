@@ -94,6 +94,7 @@ private:
 
     void updatePerforationInterval();
     void includeInPerforationInterval( const RigWellPath& geometry ) const;
+    void onPerforationIntervalExtended();
     void scheduleRecompute();
     void clearRealizationGeometries() const;
 
@@ -109,6 +110,7 @@ private:
     caf::PdmPointer<RimCellFilter>           m_connectedCellFilter;
     caf::PdmPointer<RimDataFilterCollection> m_connectedFilterCollection;
     QTimer                                   m_recomputeTimer;
+    mutable QTimer                           m_perforationIntervalExtendedTimer;
 
     // Computed on demand. A null geometry marks a realization where the computation failed. The case, its data and
     // a fingerprint of the grid are stored to detect a deleted case whose address is reused, and a reloaded grid
