@@ -26,6 +26,7 @@
 #include "RimProject.h"
 #include "RimWellPathCollection.h"
 #include "RimWellPathGeometryDef.h"
+#include "RimWellPathTools.h"
 
 #include "Riu3DMainWindowTools.h"
 
@@ -41,7 +42,7 @@ CAF_CMD_SOURCE_INIT( RicDuplicateWellPathFeature, "RicDuplicateWellPathFeature" 
 bool RicDuplicateWellPathFeature::isCommandEnabled() const
 {
     auto wellPath = caf::firstAncestorOfTypeFromSelectedObject<RimModeledWellPath>();
-    return wellPath != nullptr;
+    return RimWellPathTools::canBeCopied( wellPath );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -67,7 +68,7 @@ void RicDuplicateWellPathFeature::setupActionLook( QAction* actionToSetup )
 //--------------------------------------------------------------------------------------------------
 RimWellPath* RicDuplicateWellPathFeature::duplicateWellPath( RimWellPath* wellPath )
 {
-    if ( wellPath == nullptr ) return nullptr;
+    if ( !RimWellPathTools::canBeCopied( wellPath ) ) return nullptr;
 
     RimProject*            project            = RimProject::current();
     RimWellPathCollection* wellPathCollection = RimWellPathCollection::instance();

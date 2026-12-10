@@ -37,6 +37,7 @@
 #include "RimWellAllocationPlot.h"
 #include "RimWellLogPlot.h"
 #include "RimWellLogTrack.h"
+#include "RimWellPathTools.h"
 #include "RimWellRftPlot.h"
 
 #include "cafPdmObject.h"
@@ -131,7 +132,7 @@ bool RicCopyReferencesToClipboardFeature::isCopyOfObjectSupported( caf::PdmObjec
     if ( dynamic_cast<RimFractureTemplate*>( pdmObject ) ) return true;
     if ( dynamic_cast<RimEnsembleCurveSet*>( pdmObject ) ) return true;
     if ( dynamic_cast<RimGridCrossPlotDataSet*>( pdmObject ) ) return true;
-    if ( dynamic_cast<RimModeledWellPath*>( pdmObject ) ) return true;
+    if ( auto modeledWellPath = dynamic_cast<RimModeledWellPath*>( pdmObject ) ) return RimWellPathTools::canBeCopied( modeledWellPath );
     if ( dynamic_cast<RimSummaryMultiPlot*>( pdmObject ) ) return true;
     if ( dynamic_cast<RimCellFilter*>( pdmObject ) ) return true;
 

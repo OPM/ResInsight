@@ -94,6 +94,11 @@ std::expected<caf::PdmObjectHandle*, QString> RimcModeledWellPath_duplicate::exe
 {
     auto wellPath = self<RimWellPath>();
 
+    if ( !RimWellPathTools::canBeCopied( wellPath ) )
+    {
+        return std::unexpected( QString( "A well path ensemble cannot be duplicated" ) );
+    }
+
     return RicDuplicateWellPathFeature::duplicateWellPath( wellPath );
 }
 

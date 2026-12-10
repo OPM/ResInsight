@@ -63,3 +63,11 @@ bool RimWellPathTools::canHaveLaterals( const RimWellPath* wellPath )
 {
     return wellPath && dynamic_cast<const RimWellPathEnsemble*>( wellPath ) == nullptr;
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathTools::canBeCopied( const RimWellPath* wellPath )
+{
+    return wellPath && dynamic_cast<const RimWellPathEnsemble*>( wellPath ) == nullptr;
+}
