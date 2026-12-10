@@ -74,6 +74,7 @@ public:
 
     void setEnsemble( RimSummaryEnsemble* ensemble );
     void setWellName( const QString& wellName );
+    void changeWell( const QString& wellName );
     void setTimeStep( const QDateTime& timeStep );
     void setDepthRange( double minMd, double maxMd );
     void setDepthType( RiaDefines::DepthType depthType );
@@ -131,6 +132,7 @@ private:
     void            updatePlotTitle();
     void            updateValueRanges();
     void            cleanupBeforeClose();
+    void            resetSelectedTimeStep();
     RimSummaryCase* findClosestCase( const QPoint& canvasPos );
 
     std::vector<RimRftCrossPlotTools::DepthInterval>    depthIntervals() const;

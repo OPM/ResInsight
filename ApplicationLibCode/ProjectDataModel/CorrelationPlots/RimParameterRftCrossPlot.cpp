@@ -133,6 +133,37 @@ void RimParameterRftCrossPlot::setWellName( const QString& wellName )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Switches well and resets the selections that belong to the previous well
+//--------------------------------------------------------------------------------------------------
+void RimParameterRftCrossPlot::changeWell( const QString& wellName )
+{
+    m_wellName = wellName;
+    resetSelectedTimeStep();
+    m_selectedZones = std::vector<QString>();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Reset time step to the first available one for the current ensemble/well combination
+//--------------------------------------------------------------------------------------------------
+void RimParameterRftCrossPlot::resetSelectedTimeStep()
+{
+    std::set<QDateTime> timeSteps;
+    if ( m_ensemble() && !m_wellName().isEmpty() )
+    {
+        for ( RimSummaryCase* summaryCase : m_ensemble->allSummaryCases() )
+        {
+            RifReaderRftInterface* reader = summaryCase->rftReader();
+            if ( reader )
+            {
+                for ( const QDateTime& dt : reader->availableTimeSteps( m_wellName() ) )
+                    timeSteps.insert( dt );
+            }
+        }
+    }
+    m_selectedTimeStep = timeSteps.empty() ? QDateTime() : *timeSteps.begin();
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void RimParameterRftCrossPlot::setTimeStep( const QDateTime& timeStep )
@@ -584,21 +615,7 @@ void RimParameterRftCrossPlot::fieldChangedByUi( const caf::PdmFieldHandle* chan
 {
     if ( changedField == &m_ensemble || changedField == &m_wellName )
     {
-        // Reset time step to the first available one for the new ensemble/well combination
-        std::set<QDateTime> timeSteps;
-        if ( m_ensemble() && !m_wellName().isEmpty() )
-        {
-            for ( RimSummaryCase* summaryCase : m_ensemble->allSummaryCases() )
-            {
-                RifReaderRftInterface* reader = summaryCase->rftReader();
-                if ( reader )
-                {
-                    for ( const QDateTime& dt : reader->availableTimeSteps( m_wellName() ) )
-                        timeSteps.insert( dt );
-                }
-            }
-        }
-        m_selectedTimeStep = timeSteps.empty() ? QDateTime() : *timeSteps.begin();
+        resetSelectedTimeStep();
     }
 
     if ( changedField == &m_wellName || changedField == &m_wellFormations )

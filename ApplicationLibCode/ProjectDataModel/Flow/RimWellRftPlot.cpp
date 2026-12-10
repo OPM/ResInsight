@@ -933,14 +933,6 @@ void RimWellRftPlot::setSimWellOrWellPathName( const QString& currWellName )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWellRftPlot::setWellNameReadOnly( bool readOnly )
-{
-    m_isWellNameReadOnly = readOnly;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 void RimWellRftPlot::setEnsembleEclipseCaseReadOnly( bool readOnly )
 {
     m_isEnsembleEclipseCaseReadOnly = readOnly;
@@ -1241,8 +1233,6 @@ void RimWellRftPlot::defineUiTreeOrdering( caf::PdmUiTreeOrdering& uiTreeOrderin
 //--------------------------------------------------------------------------------------------------
 void RimWellRftPlot::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
-    m_wellPathNameOrSimWellName.uiCapability()->setUiReadOnly( m_isWellNameReadOnly );
-
     uiOrdering.add( &m_wellPathNameOrSimWellName );
     uiOrdering.add( &m_showStatisticsCurves );
     uiOrdering.add( &m_showEnsembleCurves );
