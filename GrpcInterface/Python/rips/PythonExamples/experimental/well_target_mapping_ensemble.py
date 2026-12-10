@@ -9,18 +9,31 @@
 # statistics are computed per cell together with the
 # probability of a cell being part of a well target.
 #
-# Finally, a vertical well is added through each of the
-# two most promising targets.
+# The mapping only grows targets inside the middle
+# formation of the ensemble, more than 200 m from the
+# faults. Finally, a well path ensemble
+# is created through the three most promising positions.
+# For each realization, the well is moved vertically into
+# the middle formation, and perforated in that formation.
 #
-# Assumes a reservoir grid ensemble with SOIL, PRESSURE
-# and PERMX is already loaded in the running ResInsight
-# instance.
+# Assumes a reservoir grid ensemble with SOIL, PRESSURE,
+# PERMX and formation names is already loaded in the
+# running ResInsight instance.
 #
 #######################################################
 
 import math
+import sys
 
 import rips
+
+
+def fail(message: str) -> None:
+    # Flush stdout first so the error is printed after the previous output
+    sys.stdout.flush()
+    print(f"Error: {message}", file=sys.stderr)
+    sys.exit(1)
+
 
 resinsight = rips.Instance.find()
 
@@ -29,19 +42,52 @@ assert ensembles, "No reservoir grid ensemble loaded in ResInsight."
 ensemble = ensembles[0]
 print(f"Using ensemble: {ensemble.name}")
 
+# Select the middle formation of the formation list used by formation filters.
+# Each realization resolves the formation name against its own formations.
+formation_names = ensemble.formation_names()
+if not formation_names:
+    fail(f"No formations found for ensemble '{ensemble.name}'.")
+middle_formation = formation_names[len(formation_names) // 2]
+print(f"Using formation: {middle_formation}")
+
+formation_filter = ensemble.data_filter_collection().add_formation_filter(
+    formation_names=[middle_formation]
+)
+formation_filter.name = f"Formation {middle_formation}"
+formation_filter.update()
+
+# The targets grow in the formation, away from the faults. Each realization
+# computes the distance to its own faults.
+MIN_FAULT_DISTANCE = 200.0
+grow_filter = ensemble.data_filter_collection().add_combined_filter(
+    name=f"Formation {middle_formation}, FAULTDIST > {MIN_FAULT_DISTANCE:g}",
+    combine_mode=rips.CombineMode.AND,
+)
+grow_filter.add_formation_filter(formation_names=[middle_formation])
+fault_distance = grow_filter.add_property_filter(
+    result_variable="FAULTDIST", result_type="STATIC_NATIVE"
+)
+fault_distance.lower_bound = MIN_FAULT_DISTANCE
+# The default upper bound is the maximum of the main case. Use a larger value, as
+# the maximum fault distance varies between the realizations.
+fault_distance.upper_bound = 1.0e10
+fault_distance.update()
+
 # The realizations have different grids, so the results are resampled onto a
 # regular statistics grid. The cell counts set the resolution of this grid, and
 # the bounding box of the realizations is expanded by the given percentages.
 # The mapping is created with the same defaults as the user interface, using the
-# last time step.
+# last time step. The targets can only grow inside the grow filter, and the start
+# cells are searched for in the grow filter when no start filter is set.
 mapping = ensemble.add_well_target_mapping(name="Ensemble Well Targets")
 mapping.volume_type = rips.VolumeType.OIL
-mapping.max_num_targets = 2
+mapping.max_num_targets = 3
 mapping.cell_count_i = 50
 mapping.cell_count_j = 50
 mapping.cell_count_k = 10
 mapping.expand_bounding_box_xy_percent = 5.0
 mapping.expand_bounding_box_z_percent = 10.0
+mapping.grow_data_filter = grow_filter
 mapping.update()
 mapping.compute()
 
@@ -89,47 +135,82 @@ candidates = [
 candidates.sort(key=lambda c: (c[1], c[0]), reverse=True)
 assert candidates, "No well targets found in the ensemble."
 
-# Pick the two most promising targets. Neighbouring cells usually belong to the
-# same target, so the second well must be at least MIN_WELL_SPACING away
-# (horizontally) from the first.
+# Pick the three most promising positions. Neighbouring cells usually belong to
+# the same target, so each position must be at least MIN_WELL_SPACING away
+# (horizontally) from the positions already selected.
+NUM_POSITIONS = 3
 MIN_WELL_SPACING = 500.0
-selected = [candidates[0]]
-for candidate in candidates[1:]:
-    first_center = selected[0][3]
+selected = []
+for candidate in candidates:
     center = candidate[3]
-    spacing = math.hypot(center.x - first_center.x, center.y - first_center.y)
-    if spacing >= MIN_WELL_SPACING:
+    if all(
+        math.hypot(center.x - other[3].x, center.y - other[3].y) >= MIN_WELL_SPACING
+        for other in selected
+    ):
         selected.append(candidate)
-        break
+        if len(selected) == NUM_POSITIONS:
+            break
 
+if len(selected) < 2:
+    fail(f"Found no two positions at least {MIN_WELL_SPACING} m apart.")
+if len(selected) < NUM_POSITIONS:
+    print(f"Found only {len(selected)} positions at least {MIN_WELL_SPACING} m apart.")
 
-# Add a vertical well through each selected target. The wells start above the
-# top of the reservoir and end below the bottom.
-min_depth, max_depth = statistics_case.reservoir_depth_range()
-DEPTH_MARGIN = 50.0
-top_depth = min_depth - DEPTH_MARGIN
-bottom_depth = max_depth + DEPTH_MARGIN
+# Order the positions from heel to toe along the line between the two positions
+# furthest apart, so the well does not zig-zag
+heel, toe = max(
+    ((a, b) for i, a in enumerate(selected) for b in selected[i + 1 :]),
+    key=lambda pair: math.hypot(
+        pair[0][3].x - pair[1][3].x, pair[0][3].y - pair[1][3].y
+    ),
+)
+direction_x = toe[3].x - heel[3].x
+direction_y = toe[3].y - heel[3].y
+selected.sort(
+    key=lambda c: (
+        (c[3].x - heel[3].x) * direction_x + (c[3].y - heel[3].y) * direction_y
+    )
+)
 
-well_path_collection = resinsight.project.well_path_collection()
-for index, (p, volume, cell, center) in enumerate(selected, start=1):
+for p, volume, cell, center in selected:
     ijk = cell.local_ijk
-    well_path = well_path_collection.add_new_object(rips.ModeledWellPath)
-    well_path.name = f"Well Target {index}"
-    well_path.update()
-
-    geometry = well_path.well_path_geometry()
-    geometry.reference_point = [center.x, center.y, top_depth]
-    geometry.update()
-
-    # Coordinates are x, y and positive depth
-    geometry.append_well_target([center.x, center.y, top_depth], absolute=True)
-    geometry.append_well_target([center.x, center.y, bottom_depth], absolute=True)
-
     print(
-        f"Added '{well_path.name}' through cell [{ijk.i + 1}, {ijk.j + 1}, "
-        f"{ijk.k + 1}] at ({center.x:.1f}, {center.y:.1f}, {center.z:.1f}): "
+        f"Position in cell [{ijk.i + 1}, {ijk.j + 1}, {ijk.k + 1}] at "
+        f"({center.x:.1f}, {center.y:.1f}, {center.z:.1f}): "
         f"probability={p:.2f}, P10 PORV*SOIL={volume:.4g}"
     )
 
-if len(selected) < 2:
-    print(f"Found no second target at least {MIN_WELL_SPACING} m from the first.")
+# Create a well path ensemble placed at the middle of the formation in each
+# realization, and perforated in the formation
+well_path = resinsight.project.well_path_collection().add_new_object(
+    rips.WellPathEnsemble
+)
+well_path.name = "Ensemble Well Path"
+well_path.grid_ensemble = ensemble
+well_path.cell_filter = formation_filter
+well_path.perforation_filter = formation_filter
+well_path.fraction = 0.5  # 0 is the bottom of the formation, 1 is the top
+well_path.update()
+
+# The targets use the cell center depths, and are moved vertically into the
+# formation for each realization. The well starts at the target generated at sea
+# level, which is placed so the well builds from vertical to the direction at the
+# heel. This target is outside the grid, so it is the same in all realizations.
+heel_center = selected[0][3]
+
+geometry = well_path.well_path_geometry()
+geometry.reference_point = [heel_center.x, heel_center.y, heel_center.z]
+geometry.update()
+
+# Coordinates are x, y and positive depth
+for _, _, _, center in selected:
+    geometry.append_well_target([center.x, center.y, center.z], absolute=True)
+geometry.update()
+
+well_path.compute()
+print(f"Added '{well_path.name}' through {len(selected)} positions")
+
+for case in ensemble.descendants(rips.EclipseCase):
+    trajectory = well_path.trajectory_properties(resampling_interval=100.0, case=case)
+    depths = trajectory["coordinate_z"]
+    print(f"  {case.name}: depth range {min(depths):.1f} - {max(depths):.1f}")
