@@ -22,6 +22,7 @@
 #include "RiaResultNames.h"
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
+#include "RigEclipseCaseData.h"
 #include "RigEclipseResultInfo.h"
 #include "RigFault.h"
 #include "RigFaultDistanceCalculator.h"
@@ -78,6 +79,19 @@ void RigFaultDistanceResultCalculator::calculate( const RigEclipseResultAddress&
     if ( !shouldCompute ) return;
 
     const auto mainGrid = m_resultsData->m_ownerMainGrid;
+
+    // The faults are not computed when the grid is opened without fault import, as for the realizations of a well
+    // target mapping. Compute them here, as the distances would otherwise be infinite for all cells. The faults are only
+    // computed once for a grid, and always use the matrix active cells, as when the case is opened.
+    const RigActiveCellInfo* faultActiveCellInfo = m_resultsData->activeCellInfo();
+    if ( auto caseData = m_resultsData->m_ownerCaseData )
+    {
+        if ( auto matrixActiveCellInfo = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL ) )
+        {
+            faultActiveCellInfo = matrixActiveCellInfo;
+        }
+    }
+    mainGrid->calculateFaults( faultActiveCellInfo );
 
     std::vector<const RigFault*> allFaults;
     for ( size_t i = 0; i < mainGrid->faults().size(); ++i )
