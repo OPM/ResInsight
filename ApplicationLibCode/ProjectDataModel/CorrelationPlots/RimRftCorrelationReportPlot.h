@@ -90,6 +90,7 @@ private:
 
     void updateDockTitleBarsVisibility();
     void syncCrossPlotSelectionToRftPlot();
+    void syncRftPlotWellToCrossPlot();
     void onTornadoParameterSelected( const QString& paramName );
     void syncTornadoInputsFromCrossPlot();
     void applyDepthTypeToSubPlots();

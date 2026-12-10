@@ -146,7 +146,6 @@ RimRftCorrelationReportPlot::RimRftCorrelationReportPlot()
     m_wellRftPlot = new RimWellRftPlot;
     m_wellRftPlot->detachFromDockPermanently();
     m_wellRftPlot->setShowWindow( true );
-    m_wellRftPlot->setWellNameReadOnly( true );
     m_wellRftPlot->setEnsembleEclipseCaseReadOnly( true );
 
     m_parameterRftCrossPlot = new RimParameterRftCrossPlot;
@@ -398,7 +397,6 @@ void RimRftCorrelationReportPlot::initAfterRead()
     {
         m_wellRftPlot->detachFromDockPermanently();
         m_wellRftPlot->setShowWindow( true );
-        m_wellRftPlot->setWellNameReadOnly( true );
         m_wellRftPlot->setEnsembleEclipseCaseReadOnly( true );
     }
 
@@ -512,9 +510,14 @@ void RimRftCorrelationReportPlot::fieldChangedByUi( const caf::PdmFieldHandle* c
 void RimRftCorrelationReportPlot::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
     if ( m_rftDockWidget && changedChildField == &m_wellRftPlot )
+    {
         m_rftDockWidget->toggleView( m_wellRftPlot->showWindow() );
+        syncRftPlotWellToCrossPlot();
+    }
     else if ( m_correlationDockWidget && changedChildField == &m_tornadoPlot )
+    {
         m_correlationDockWidget->toggleView( m_tornadoPlot->showWindow() );
+    }
     else if ( m_crossPlotDockWidget && changedChildField == &m_parameterRftCrossPlot )
     {
         m_crossPlotDockWidget->toggleView( m_parameterRftCrossPlot->showWindow() );
@@ -523,6 +526,21 @@ void RimRftCorrelationReportPlot::childFieldChangedByUi( const caf::PdmFieldHand
 
     updateDockTitleBarsVisibility();
     loadDataAndUpdate();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The well can be changed from the RFT plot; make the cross plot and tornado plot follow it
+//--------------------------------------------------------------------------------------------------
+void RimRftCorrelationReportPlot::syncRftPlotWellToCrossPlot()
+{
+    if ( !m_wellRftPlot() || !m_parameterRftCrossPlot() ) return;
+
+    const QString wellName = m_wellRftPlot->simWellOrWellPathName();
+    if ( wellName.isEmpty() || wellName == m_parameterRftCrossPlot->wellName() ) return;
+
+    m_parameterRftCrossPlot->changeWell( wellName );
+    syncCrossPlotSelectionToRftPlot();
+    m_parameterRftCrossPlot->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------
