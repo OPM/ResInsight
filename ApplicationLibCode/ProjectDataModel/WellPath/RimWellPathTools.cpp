@@ -55,3 +55,11 @@ bool RimWellPathTools::warnIfDefaultGeometryIsUsed( const RimWellPath* wellPath,
                              .toStdString() );
     return true;
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathTools::canHaveLaterals( const RimWellPath* wellPath )
+{
+    return wellPath && dynamic_cast<const RimWellPathEnsemble*>( wellPath ) == nullptr;
+}

@@ -30,6 +30,7 @@
 #include "RimWellPathCollection.h"
 #include "RimWellPathGeometryDef.h"
 #include "RimWellPathTarget.h"
+#include "RimWellPathTools.h"
 
 #include "Riu3DMainWindowTools.h"
 #include "Riu3dSelectionManager.h"
@@ -48,7 +49,8 @@ CAF_CMD_SOURCE_INIT( RicNewWellPathLateralAtDepthFeature, "RicNewWellPathLateral
 //--------------------------------------------------------------------------------------------------
 bool RicNewWellPathLateralAtDepthFeature::isCommandEnabled() const
 {
-    return RiuWellPathSelectionItem::wellPathSelectionItem() != nullptr;
+    auto wellPathSelItem = RiuWellPathSelectionItem::wellPathSelectionItem();
+    return wellPathSelItem && RimWellPathTools::canHaveLaterals( wellPathSelItem->m_wellpath );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -81,6 +83,8 @@ void RicNewWellPathLateralAtDepthFeature::setupActionLook( QAction* actionToSetu
 //--------------------------------------------------------------------------------------------------
 RimModeledWellPath* RicNewWellPathLateralAtDepthFeature::createLateralAtMeasuredDepth( RimWellPath* parentWellPath, double parentWellMD )
 {
+    if ( !RimWellPathTools::canHaveLaterals( parentWellPath ) ) return nullptr;
+
     RimProject*            project      = RimProject::current();
     RimWellPathCollection* wellPathColl = RimWellPathCollection::instance();
     if ( project && wellPathColl )

@@ -23,6 +23,7 @@
 #include "Well/RigWellPath.h"
 
 #include "RimWellPath.h"
+#include "RimWellPathTools.h"
 
 #include "cafSelectionManager.h"
 
@@ -37,7 +38,7 @@ bool RicNewWellPathLateralFeature::isCommandEnabled() const
 {
     RimWellPath* wellPath = caf::SelectionManager::instance()->selectedItemOfType<RimWellPath>();
 
-    return wellPath != nullptr;
+    return RimWellPathTools::canHaveLaterals( wellPath );
 }
 
 //--------------------------------------------------------------------------------------------------
