@@ -41,6 +41,7 @@ class RimFractureTemplate;
 class RigFracturedEclipseCellExportData;
 class RigMainGrid;
 class RigFractureGrid;
+class RigWellPath;
 
 class NonDarcyData
 {
@@ -96,8 +97,16 @@ public:
 
     cvf::Mat4d transformMatrix() const;
     cvf::Mat4d transformMatrix( const cvf::Vec3d& center, double azimuth ) const;
-    void       setDip( double dip );
-    double     dip() const;
+
+    // True if the fracture is placed along the given well path geometry as stored, which is the case for a null geometry and
+    // the default geometry of the well path. The geometry of a realization of a well path ensemble differs from the default.
+    virtual bool usesDefaultPlacement( const RigWellPath* wellPathGeometry ) const;
+
+    // The transform of the fracture positioned along the given well path geometry. The stored transform is used for the
+    // default placement.
+    virtual cvf::Mat4d transformMatrixAlongWellPath( const RigWellPath* wellPathGeometry ) const;
+    void               setDip( double dip );
+    double             dip() const;
 
     void   setTilt( double tilt );
     double tilt() const;
@@ -127,8 +136,13 @@ public:
 
     // Fracture properties
     const NonDarcyData& nonDarcyProperties() const;
-    void                ensureValidNonDarcyProperties();
-    void                clearCachedNonDarcyProperties();
+
+    // The non-Darcy properties of the fracture placed along the given well path geometry. The cached properties are used for
+    // the default placement, see ensureValidNonDarcyProperties(), and the properties are computed for other geometries.
+    NonDarcyData nonDarcyProperties( const RigWellPath* wellPathGeometry ) const;
+    NonDarcyData computeNonDarcyProperties( const RigWellPath* wellPathGeometry ) const;
+    void         ensureValidNonDarcyProperties();
+    void         clearCachedNonDarcyProperties();
 
     virtual void triangleGeometry( std::vector<cvf::Vec3f>* nodeCoords, std::vector<cvf::uint>* triangleIndices ) const;
 

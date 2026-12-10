@@ -42,6 +42,7 @@ class RimFractureContainment;
 class MinMaxAccumulator;
 class PosNegAccumulator;
 class RimFracture;
+class RigWellPath;
 
 class WellFractureIntersectionData
 {
@@ -181,12 +182,14 @@ public:
     void setContainmentTopKLayer( int topKLayer );
     void setContainmentBaseKLayer( int baseKLayer );
 
-    double computeDFactor( const RimFracture* fractureInstance ) const;
-    double computeKh( const RimFracture* fractureInstance ) const;
-    double computeEffectivePermeability( const RimFracture* fractureInstance ) const;
+    // The well path geometry is the geometry the fracture is placed along, as for a realization of a well path ensemble. The
+    // default geometry of the well path is used if null.
+    double computeDFactor( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry = nullptr ) const;
+    double computeKh( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry = nullptr ) const;
+    double computeEffectivePermeability( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry = nullptr ) const;
     double computeWellRadiusForDFactorCalculation( const RimFracture* fractureInstance ) const;
-    double computeFractureWidth( const RimFracture* fractureInstance ) const;
-    double getOrComputeBetaFactor( const RimFracture* fractureInstance ) const;
+    double computeFractureWidth( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry = nullptr ) const;
+    double getOrComputeBetaFactor( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry = nullptr ) const;
 
     void loadDataAndUpdateGeometryHasChanged();
 
@@ -202,7 +205,8 @@ protected:
 
 private:
     void                                 prepareFieldsForUiDisplay();
-    virtual WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance ) const = 0;
+    virtual WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance,
+                                                                       const RigWellPath* wellPathGeometry ) const = 0;
 
     QString dFactorSummary() const;
     double  dFactorForTemplate() const;

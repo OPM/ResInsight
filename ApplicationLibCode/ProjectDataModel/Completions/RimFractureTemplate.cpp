@@ -583,7 +583,7 @@ double RimFractureTemplate::dFactorForTemplate() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RimFractureTemplate::computeEffectivePermeability( const RimFracture* fractureInstance ) const
+double RimFractureTemplate::computeEffectivePermeability( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry ) const
 {
     if ( m_permeabilityType() == RimFractureTemplate::USER_DEFINED_PERMEABILITY )
     {
@@ -591,7 +591,7 @@ double RimFractureTemplate::computeEffectivePermeability( const RimFracture* fra
     }
 
     double fracPermeability = 0.0;
-    auto   values           = wellFractureIntersectionData( fractureInstance );
+    auto   values           = wellFractureIntersectionData( fractureInstance, wellPathGeometry );
     if ( values.isWidthAndPermeabilityDefined() )
     {
         fracPermeability = values.m_permeability;
@@ -599,7 +599,7 @@ double RimFractureTemplate::computeEffectivePermeability( const RimFracture* fra
     else
     {
         auto conductivity = values.m_conductivity;
-        auto width        = computeFractureWidth( fractureInstance );
+        auto width        = computeFractureWidth( fractureInstance, wellPathGeometry );
 
         if ( fabs( width ) < 1e-10 ) return std::numeric_limits<double>::infinity();
 
@@ -639,7 +639,7 @@ double RimFractureTemplate::computeWellRadiusForDFactorCalculation( const RimFra
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RimFractureTemplate::computeDFactor( const RimFracture* fractureInstance ) const
+double RimFractureTemplate::computeDFactor( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry ) const
 {
     double d;
 
@@ -651,12 +651,12 @@ double RimFractureTemplate::computeDFactor( const RimFracture* fractureInstance 
     {
         double radius  = computeWellRadiusForDFactorCalculation( fractureInstance );
         double alpha   = RiaDefines::nonDarcyFlowAlpha( m_fractureTemplateUnit() );
-        double beta    = getOrComputeBetaFactor( fractureInstance );
-        double effPerm = computeEffectivePermeability( fractureInstance );
+        double beta    = getOrComputeBetaFactor( fractureInstance, wellPathGeometry );
+        double effPerm = computeEffectivePermeability( fractureInstance, wellPathGeometry );
         double gamma   = m_relativeGasDensity;
 
         double mu = m_gasViscosity;
-        double h  = computeFractureWidth( fractureInstance );
+        double h  = computeFractureWidth( fractureInstance, wellPathGeometry );
 
         double numerator   = alpha * beta * effPerm * gamma;
         double denumerator = h * radius * mu;
@@ -680,19 +680,19 @@ double RimFractureTemplate::computeDFactor( const RimFracture* fractureInstance 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RimFractureTemplate::computeKh( const RimFracture* fractureInstance ) const
+double RimFractureTemplate::computeKh( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry ) const
 {
     // kh           = permeability * h
     // conductivity = permeability * h
 
-    auto values = wellFractureIntersectionData( fractureInstance );
+    auto values = wellFractureIntersectionData( fractureInstance, wellPathGeometry );
     if ( values.isConductivityDefined() )
     {
         // If conductivity is found in stim plan file, use this directly
         return values.m_conductivity;
     }
 
-    return computeEffectivePermeability( fractureInstance ) * computeFractureWidth( fractureInstance );
+    return computeEffectivePermeability( fractureInstance, wellPathGeometry ) * computeFractureWidth( fractureInstance, wellPathGeometry );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -789,11 +789,11 @@ void RimFractureTemplate::setContainmentBaseKLayer( int baseKLayer )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RimFractureTemplate::computeFractureWidth( const RimFracture* fractureInstance ) const
+double RimFractureTemplate::computeFractureWidth( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry ) const
 {
     if ( m_fractureWidthType == RimFractureTemplate::WIDTH_FROM_FRACTURE )
     {
-        auto values = wellFractureIntersectionData( fractureInstance );
+        auto values = wellFractureIntersectionData( fractureInstance, wellPathGeometry );
 
         return values.m_width;
     }
@@ -804,11 +804,11 @@ double RimFractureTemplate::computeFractureWidth( const RimFracture* fractureIns
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-double RimFractureTemplate::getOrComputeBetaFactor( const RimFracture* fractureInstance ) const
+double RimFractureTemplate::getOrComputeBetaFactor( const RimFracture* fractureInstance, const RigWellPath* wellPathGeometry ) const
 {
     if ( m_betaFactorType == RimFractureTemplate::BETA_FACTOR_FROM_FRACTURE )
     {
-        auto values = wellFractureIntersectionData( fractureInstance );
+        auto values = wellFractureIntersectionData( fractureInstance, wellPathGeometry );
 
         return values.m_betaFactorInForcheimerUnits;
     }

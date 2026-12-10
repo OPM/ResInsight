@@ -258,6 +258,18 @@ std::vector<RigCompletionData>
 
     std::vector<std::vector<RigCompletionData>> sharedComplForFracture( fractures.size() );
 
+    // The non-Darcy properties of a fracture placed along the geometry of a realization of a well path ensemble differ from
+    // the cached properties for the default geometry. Computed before the parallel loop, as the cached properties are.
+    std::vector<NonDarcyData> nonDarcyProperties( fractures.size() );
+    for ( size_t i = 0; i < fractures.size(); i++ )
+    {
+        const RimFractureTemplate* fracTemplate = fractures[i]->fractureTemplate();
+        if ( fracTemplate && fracTemplate->isNonDarcyFlowEnabled() )
+        {
+            nonDarcyProperties[i] = fractures[i]->nonDarcyProperties( wellPathGeometry );
+        }
+    }
+
     const double transmissibilityThreshold = 1e-9;
 
 #pragma omp parallel for
@@ -282,7 +294,7 @@ std::vector<RigCompletionData>
         RigTransmissibilityCondenser transCondenser;
         transCondenser.setTransmissibilityThreshold( transmissibilityThreshold );
 
-        const cvf::Mat4d fractureXf = fractureTransform( fracture, wellPathGeometry );
+        const cvf::Mat4d fractureXf = fracture->transformMatrixAlongWellPath( wellPathGeometry );
 
         //////
         // Calculate Matrix To Fracture Trans
@@ -341,7 +353,7 @@ std::vector<RigCompletionData>
         }
 
         std::vector<RigCompletionData> allCompletionsForOneFracture =
-            generateCompdatValuesForFracture( matrixToWellTrans, wellNameForExport, caseToApply, fracture, fracTemplate );
+            generateCompdatValuesForFracture( matrixToWellTrans, wellNameForExport, caseToApply, fracture, fracTemplate, nonDarcyProperties[i] );
 
         if ( fractureDataReportItems )
         {
@@ -642,22 +654,6 @@ void RicExportFractureCompletionsImpl::calculateFractureToWellTransmissibilities
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-cvf::Mat4d RicExportFractureCompletionsImpl::fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry )
-{
-    // Use the stored transform when the geometry is the default geometry of the well path, as for other well paths
-    // than a well path ensemble
-    if ( auto wellFracture = dynamic_cast<const RimWellPathFracture*>( fracture ); wellFracture && wellPathGeometry )
-    {
-        auto wellPath = wellFracture->firstAncestorOrThisOfType<RimWellPath>();
-        if ( !wellPath || wellPath->wellPathGeometry() != wellPathGeometry ) return wellFracture->transformForWellPath( *wellPathGeometry );
-    }
-
-    return fracture->transformMatrix();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 std::vector<cvf::Vec3d> RicExportFractureCompletionsImpl::computeWellPointsInFracturePlane( const RimFracture* fracture,
                                                                                             const RigWellPath* wellPathGeometry,
                                                                                             const cvf::Mat4d&  fractureTransform )
@@ -760,7 +756,8 @@ std::vector<RigCompletionData>
                                                                         const QString&                  wellNameForExport,
                                                                         const RimEclipseCase*           caseToApply,
                                                                         const RimFracture*              fracture,
-                                                                        const RimFractureTemplate*      fracTemplate )
+                                                                        const RimFractureTemplate*      fracTemplate,
+                                                                        const NonDarcyData&             nonDarcyProperties )
 {
     std::vector<RigCompletionData> allCompletionsForOneFracture;
     for ( const auto& matrixToWellTransmissibility : matrixToWellTransmissibilites )
@@ -780,7 +777,7 @@ std::vector<RigCompletionData>
 
     if ( fracTemplate->isNonDarcyFlowEnabled() )
     {
-        computeNonDarcyFlowParameters( fracture, allCompletionsForOneFracture );
+        computeNonDarcyFlowParameters( nonDarcyProperties, allCompletionsForOneFracture );
     }
 
     return allCompletionsForOneFracture;
@@ -789,11 +786,11 @@ std::vector<RigCompletionData>
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicExportFractureCompletionsImpl::computeNonDarcyFlowParameters( const RimFracture*              fracture,
+void RicExportFractureCompletionsImpl::computeNonDarcyFlowParameters( const NonDarcyData&             nonDarcyProperties,
                                                                       std::vector<RigCompletionData>& allCompletionsForOneFracture )
 {
-    double dFactorForFracture = fracture->nonDarcyProperties().dFactor;
-    double khForFracture      = fracture->nonDarcyProperties().conductivity;
+    double dFactorForFracture = nonDarcyProperties.dFactor;
+    double khForFracture      = nonDarcyProperties.conductivity;
 
     double sumOfTransmissibilitiesInFracture = sumUpTransmissibilities( allCompletionsForOneFracture );
 

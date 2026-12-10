@@ -49,6 +49,8 @@ public:
 
     double     wellAzimuthAtFracturePosition() const override;
     cvf::Mat4d transformForWellPath( const RigWellPath& geometry ) const;
+    bool       usesDefaultPlacement( const RigWellPath* wellPathGeometry ) const override;
+    cvf::Mat4d transformMatrixAlongWellPath( const RigWellPath* wellPathGeometry ) const override;
 
     void placeUsingTemplateData() override;
 

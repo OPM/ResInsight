@@ -305,21 +305,40 @@ void RimFracture::ensureValidNonDarcyProperties()
 
     if ( m_cachedFractureProperties.isDirty() )
     {
-        NonDarcyData props;
-
-        if ( m_fractureTemplate )
-        {
-            props.width                 = m_fractureTemplate->computeFractureWidth( this );
-            props.conductivity          = m_fractureTemplate->computeKh( this );
-            props.dFactor               = m_fractureTemplate->computeDFactor( this );
-            props.effectivePermeability = m_fractureTemplate->computeEffectivePermeability( this );
-            props.eqWellRadius          = m_fractureTemplate->computeWellRadiusForDFactorCalculation( this );
-            props.betaFactor            = m_fractureTemplate->getOrComputeBetaFactor( this );
-
-            props.isDataDirty = false;
-        }
-        m_cachedFractureProperties = props;
+        m_cachedFractureProperties = computeNonDarcyProperties( nullptr );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+NonDarcyData RimFracture::nonDarcyProperties( const RigWellPath* wellPathGeometry ) const
+{
+    if ( usesDefaultPlacement( wellPathGeometry ) ) return nonDarcyProperties();
+
+    return computeNonDarcyProperties( wellPathGeometry );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+NonDarcyData RimFracture::computeNonDarcyProperties( const RigWellPath* wellPathGeometry ) const
+{
+    NonDarcyData props;
+
+    if ( m_fractureTemplate )
+    {
+        props.width                 = m_fractureTemplate->computeFractureWidth( this, wellPathGeometry );
+        props.conductivity          = m_fractureTemplate->computeKh( this, wellPathGeometry );
+        props.dFactor               = m_fractureTemplate->computeDFactor( this, wellPathGeometry );
+        props.effectivePermeability = m_fractureTemplate->computeEffectivePermeability( this, wellPathGeometry );
+        props.eqWellRadius          = m_fractureTemplate->computeWellRadiusForDFactorCalculation( this );
+        props.betaFactor            = m_fractureTemplate->getOrComputeBetaFactor( this, wellPathGeometry );
+
+        props.isDataDirty = false;
+    }
+
+    return props;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -494,6 +513,22 @@ cvf::Vec3d RimFracture::anchorPosition() const
 cvf::Mat4d RimFracture::transformMatrix() const
 {
     return transformMatrix( anchorPosition(), azimuth() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimFracture::usesDefaultPlacement( const RigWellPath* wellPathGeometry ) const
+{
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Mat4d RimFracture::transformMatrixAlongWellPath( const RigWellPath* wellPathGeometry ) const
+{
+    return transformMatrix();
 }
 
 //--------------------------------------------------------------------------------------------------
