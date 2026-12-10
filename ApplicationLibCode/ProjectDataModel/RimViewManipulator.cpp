@@ -128,6 +128,13 @@ void RimViewManipulator::applySourceViewCameraOnDestinationViews( Rim3dView* sou
                 pointOfInterest -= offset;
                 destinationViewer->updateParallelProjectionHeightFromMoveZoom( pointOfInterest );
                 destinationViewer->updateParallelProjectionCameraPosFromPointOfInterestMove( pointOfInterest );
+
+                // Keep the point of interest in sync in perspective views. It is used when computing the near clipping plane
+                // if the camera is inside the model bounding box. A stale point of interest gives clipped geometry.
+                if ( sourceView->isPerspectiveView && destinationViewer->getNavigationPolicy() != nullptr )
+                {
+                    destinationViewer->setPointOfInterest( pointOfInterest );
+                }
             }
 
             destinationViewer->update();
