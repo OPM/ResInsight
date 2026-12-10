@@ -120,6 +120,28 @@ cvf::Mat4d RimWellPathFracture::transformForWellPath( const RigWellPath& geometr
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The fracture is placed along the default geometry of the well path. The geometry of a realization of a well path
+/// ensemble differs from the default geometry.
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathFracture::usesDefaultPlacement( const RigWellPath* wellPathGeometry ) const
+{
+    if ( !wellPathGeometry ) return true;
+
+    auto wellPath = firstAncestorOrThisOfType<RimWellPath>();
+    return wellPath && wellPath->wellPathGeometry() == wellPathGeometry;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Mat4d RimWellPathFracture::transformMatrixAlongWellPath( const RigWellPath* wellPathGeometry ) const
+{
+    if ( usesDefaultPlacement( wellPathGeometry ) ) return transformMatrix();
+
+    return transformForWellPath( *wellPathGeometry );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 double RimWellPathFracture::wellAzimuthAtFracturePosition() const

@@ -85,7 +85,8 @@ private:
 
     double computeHeightOffset( double wellPathDepthAtFractureRange ) const;
 
-    WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance ) const override;
+    WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance,
+                                                               const RigWellPath* wellPathGeometry ) const override;
 
 private:
     caf::PdmField<double> m_halfLength;

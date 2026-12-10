@@ -241,7 +241,8 @@ cvf::cref<RigFractureGrid> RimEllipseFractureTemplate::createFractureGrid( doubl
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-WellFractureIntersectionData RimEllipseFractureTemplate::wellFractureIntersectionData( const RimFracture* fractureInstance ) const
+WellFractureIntersectionData RimEllipseFractureTemplate::wellFractureIntersectionData( const RimFracture* fractureInstance,
+                                                                                       const RigWellPath* wellPathGeometry ) const
 {
     WellFractureIntersectionData values;
     // Width is in inches for field units, but length unit (feet) is required for conductivity and D-factor

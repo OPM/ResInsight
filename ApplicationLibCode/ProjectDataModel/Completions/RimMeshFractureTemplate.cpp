@@ -215,7 +215,8 @@ QList<caf::PdmOptionItemInfo> RimMeshFractureTemplate::calculateValueOptions( co
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-WellFractureIntersectionData RimMeshFractureTemplate::wellFractureIntersectionData( const RimFracture* fractureInstance ) const
+WellFractureIntersectionData RimMeshFractureTemplate::wellFractureIntersectionData( const RimFracture* fractureInstance,
+                                                                                    const RigWellPath* wellPathGeometry ) const
 {
     if ( !fractureInstance || !fractureInstance->fractureGrid() ) return {};
 
@@ -224,8 +225,11 @@ WellFractureIntersectionData RimMeshFractureTemplate::wellFractureIntersectionDa
     const RigFractureGrid* fractureGrid = fractureInstance->fractureGrid();
     if ( orientationType() == ALONG_WELL_PATH )
     {
-        auto rimWellPath = fractureInstance->firstAncestorOrThisOfType<RimWellPath>();
-        if ( rimWellPath && rimWellPath->wellPathGeometry() )
+        // The well path geometry the fracture is placed along, which differs from the default geometry for a realization of a
+        // well path ensemble
+        auto               rimWellPath = fractureInstance->firstAncestorOrThisOfType<RimWellPath>();
+        const RigWellPath* geometry    = wellPathGeometry ? wellPathGeometry : ( rimWellPath ? rimWellPath->wellPathGeometry() : nullptr );
+        if ( geometry )
         {
             double totalLength              = 0.0;
             double weightedConductivity     = 0.0;
@@ -258,8 +262,10 @@ WellFractureIntersectionData RimMeshFractureTemplate::wellFractureIntersectionDa
                 RiaWeightedGeometricMeanCalculator betaFactorCalc;
 
                 std::vector<cvf::Vec3d> wellPathPoints =
-                    rimWellPath->wellPathGeometry()->wellPathPointsIncludingInterpolatedIntersectionPoint( fractureInstance->fractureMD() );
-                RigWellPathStimplanIntersector intersector( wellPathPoints, fractureInstance );
+                    geometry->wellPathPointsIncludingInterpolatedIntersectionPoint( fractureInstance->fractureMD() );
+                RigWellPathStimplanIntersector intersector( wellPathPoints,
+                                                            fractureInstance,
+                                                            fractureInstance->transformMatrixAlongWellPath( geometry ) );
                 for ( const auto& v : intersector.intersections() )
                 {
                     size_t fractureGlobalCellIndex = v.first;

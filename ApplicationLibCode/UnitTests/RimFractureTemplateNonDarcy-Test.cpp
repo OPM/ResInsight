@@ -101,6 +101,33 @@ TEST( RimWellPathFracture, RealizationTransformUsesTemplateOrientation )
     }
 }
 
+TEST( RimWellPathFracture, TransformAlongWellPathUsesStoredTransformForDefaultPlacement )
+{
+    TestEllipseFractureTemplate tmpl( RiaDefines::EclipseUnitSystem::UNITS_METRIC );
+    tmpl.setOrientation( RimFractureTemplate::ALONG_WELL_PATH );
+    RimWellPathFracture fracture;
+    fracture.setFractureTemplateNoUpdate( &tmpl );
+    fracture.setMeasuredDepth( 5.0 );
+
+    EXPECT_TRUE( fracture.usesDefaultPlacement( nullptr ) );
+    const auto stored         = fracture.transformMatrixAlongWellPath( nullptr );
+    const auto expectedStored = fracture.transformMatrix();
+
+    // A geometry which is not the default geometry of a well path, as for a realization of a well path ensemble
+    const RigWellPath northward( { { 0.0, 100.0, -50.0 }, { 0.0, 110.0, -50.0 } }, { 0.0, 10.0 } );
+    EXPECT_FALSE( fracture.usesDefaultPlacement( &northward ) );
+    const auto actual   = fracture.transformMatrixAlongWellPath( &northward );
+    const auto expected = fracture.transformForWellPath( northward );
+    for ( int r = 0; r < 4; ++r )
+    {
+        for ( int c = 0; c < 4; ++c )
+        {
+            EXPECT_DOUBLE_EQ( expectedStored( r, c ), stored( r, c ) );
+            EXPECT_NEAR( actual( r, c ), expected( r, c ), 1e-10 );
+        }
+    }
+}
+
 //--------------------------------------------------------------------------------------------------
 /// Ellipse templates report the user entered width and permeability as intersection data
 //--------------------------------------------------------------------------------------------------

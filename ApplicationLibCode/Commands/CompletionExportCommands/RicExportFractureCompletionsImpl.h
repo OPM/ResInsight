@@ -36,6 +36,7 @@ class RigCaseCellResultsData;
 class RimEclipseCase;
 class RimFracture;
 class RimFractureTemplate;
+class NonDarcyData;
 class RimWellPath;
 
 class QTextStream;
@@ -127,9 +128,11 @@ private:
                                                                             const QString&                  wellPathName,
                                                                             const RimEclipseCase*           caseToApply,
                                                                             const RimFracture*              fracture,
-                                                                            const RimFractureTemplate*      fracTemplate );
+                                                                            const RimFractureTemplate*      fracTemplate,
+                                                                            const NonDarcyData&             nonDarcyProperties );
 
-    static void computeNonDarcyFlowParameters( const RimFracture* fracture, std::vector<RigCompletionData>& allCompletionsForOneFracture );
+    static void computeNonDarcyFlowParameters( const NonDarcyData&             nonDarcyProperties,
+                                               std::vector<RigCompletionData>& allCompletionsForOneFracture );
 
     static double sumUpTransmissibilities( const std::vector<RigCompletionData>& allCompletionsForOneFracture );
 
@@ -146,11 +149,6 @@ private:
     static std::vector<cvf::Vec3d> computeWellPointsInFracturePlane( const RimFracture* fracture,
                                                                      const RigWellPath* wellPathGeometry,
                                                                      const cvf::Mat4d&  fractureTransform );
-
-    // The transform of the fracture, positioned along the given well path geometry for a well path fracture. The
-    // geometry of a well path ensemble depends on the realization, while the fracture is positioned along the default
-    // geometry. The stored transform of the fracture is used for the default geometry.
-    static cvf::Mat4d fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry );
 
     static bool loadResultsByName( RigCaseCellResultsData* cellResultsData, const std::vector<QString>& resultNames );
 };

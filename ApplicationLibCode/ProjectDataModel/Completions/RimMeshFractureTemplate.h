@@ -83,7 +83,8 @@ protected:
                                                                   size_t                        timeStepIndex,
                                                                   RiaDefines::EclipseUnitSystem requiredUnitSystem ) const = 0;
 
-    WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance ) const override;
+    WellFractureIntersectionData wellFractureIntersectionData( const RimFracture* fractureInstance,
+                                                               const RigWellPath* wellPathGeometry ) const override;
 
     virtual std::pair<QString, QString> widthParameterNameAndUnit() const        = 0;
     virtual std::pair<QString, QString> conductivityParameterNameAndUnit() const = 0;
