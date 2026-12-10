@@ -580,11 +580,15 @@ bool RiuQwtPlotWidget::eventFilter( QObject* watched, QEvent* event )
         if ( ( mouseEvent->type() == QMouseEvent::MouseButtonPress ) &&
              ( mouseEvent->button() == Qt::LeftButton || mouseEvent->button() == Qt::RightButton ) && m_plotDefinition )
         {
-            // Select the plot clicked at in the Project Tree for both left and right mouse button clicks
-            // If we have plots contained in other plots, select the first visible plot item in the hierarchy
+            // Plots that are part of a report (selectionRootOnClick) keep the current selection if it is the report or anything under
+            // it, otherwise the report is selected. Other plots are selected in the Project Tree for both left and right mouse button
+            // clicks. If we have plots contained in other plots, select the first visible plot item in the hierarchy.
 
-            auto firstVisibleItem = RiuPlotMainWindowTools::firstVisibleAncestorOrThis( m_plotDefinition );
-            RiuPlotMainWindowTools::selectAsCurrentItem( firstVisibleItem );
+            if ( !m_plotDefinition->selectRootObjectOnClick() )
+            {
+                auto firstVisibleItem = RiuPlotMainWindowTools::firstVisibleAncestorOrThis( m_plotDefinition );
+                RiuPlotMainWindowTools::selectAsCurrentItem( firstVisibleItem );
+            }
         }
 
         bool toggleItemInSelection = ( mouseEvent->modifiers() & Qt::ControlModifier ) != 0;
@@ -1090,7 +1094,9 @@ void RiuQwtPlotWidget::selectClosestPlotItem( const QPoint& pos, bool toggleItem
     findClosestPlotItem( pos, &closestItem, &closestCurvePoint, &distanceFromClick );
 
     RiuPlotMainWindowTools::showPlotMainWindow();
-    if ( closestItem )
+    // Inside a report a click far from any curve is handled as a plot click, so the report selection policy applies
+    const bool isInReport = m_plotDefinition && m_plotDefinition->selectionRootOnClick();
+    if ( closestItem && !( isInReport && distanceFromClick >= 100 ) )
     {
         RimPlotCurve* clickedCurve = nullptr;
         if ( auto curve = dynamic_cast<RiuPlotCurve*>( closestItem ) )

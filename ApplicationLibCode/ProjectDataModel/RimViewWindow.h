@@ -89,6 +89,12 @@ public:
 
     // Window hosting this window as a sub plot. Set explicitly by the owner; not persisted.
     void           setContainingViewWindow( RimViewWindow* containingWindow );
+    RimViewWindow* containingViewWindow() const;
+
+    // Windows that host sub plots can own the selection of those plots. When a sub plot is clicked, the selection is kept if it is
+    // this window or something under it, otherwise this window is selected.
+    virtual bool ownsSubPlotSelection() const;
+
     RimViewWindow* activationWindow();
 
 protected:

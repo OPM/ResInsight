@@ -419,6 +419,22 @@ void RimViewWindow::setContainingViewWindow( RimViewWindow* containingWindow )
 }
 
 //--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimViewWindow* RimViewWindow::containingViewWindow() const
+{
+    return m_containingViewWindow;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimViewWindow::ownsSubPlotSelection() const
+{
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// The window to activate when this window, or an object within it, is selected in the project tree
 //--------------------------------------------------------------------------------------------------
 RimViewWindow* RimViewWindow::activationWindow()

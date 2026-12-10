@@ -29,6 +29,8 @@
 #include "RiuPlotWidget.h"
 
 #include "cafPdmObject.h"
+#include "cafPdmUiFieldHandle.h"
+#include "cafSelectionManager.h"
 
 #include "qwt_legend_data.h"
 
@@ -205,6 +207,8 @@ void RimPlot::doRenderWindowContent( QPaintDevice* paintDevice )
 //--------------------------------------------------------------------------------------------------
 void RimPlot::onPlotSelected( bool toggle )
 {
+    if ( selectRootObjectOnClick() ) return;
+
     RiuPlotMainWindowTools::selectOrToggleObject( this, toggle );
 }
 
@@ -315,6 +319,58 @@ void RimPlot::zoomAllForMultiPlot()
     // Default behavior is to call zoomAll() on the current plot. Override this function to find the parent multi plot and do zoomAll(). See
     // RimSummaryPlot::zoomAllForMultiPlot()
     zoomAll();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimViewWindow* RimPlot::selectionRootOnClick() const
+{
+    for ( RimViewWindow* window = containingViewWindow(); window; window = window->containingViewWindow() )
+    {
+        if ( window->ownsSubPlotSelection() ) return window;
+    }
+
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimPlot::selectRootObjectOnClick()
+{
+    RimViewWindow* root = selectionRootOnClick();
+    if ( !root ) return false;
+
+    auto selectedItems = caf::SelectionManager::instance()->selectedItems();
+
+    auto isPartOfRoot = [root]( caf::PdmUiItem* item )
+    {
+        caf::PdmObjectHandle* handle = nullptr;
+        if ( auto* fieldItem = dynamic_cast<caf::PdmUiFieldHandle*>( item ) )
+        {
+            if ( fieldItem->fieldHandle() ) handle = fieldItem->fieldHandle()->ownerObject();
+        }
+        else
+        {
+            handle = dynamic_cast<caf::PdmObjectHandle*>( item );
+        }
+
+        auto* object = dynamic_cast<caf::PdmObject*>( handle );
+        while ( object )
+        {
+            if ( object == root ) return true;
+            object = object->firstAncestorOfType<caf::PdmObject>();
+        }
+        return false;
+    };
+
+    if ( selectedItems.empty() || !std::ranges::all_of( selectedItems, isPartOfRoot ) )
+    {
+        RiuPlotMainWindowTools::selectAsCurrentItem( root );
+    }
+
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------

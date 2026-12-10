@@ -109,6 +109,12 @@ public:
 
     virtual void zoomAllForMultiPlot();
 
+    // The closest containing window owning the selection of its sub plots (e.g. a report), or nullptr. When a plot in such a window is
+    // clicked, the current selection is kept if it is part of that window, otherwise the window is selected.
+    RimViewWindow* selectionRootOnClick() const;
+    // Returns false if the plot has no selection root object, and the default selection behavior should be used
+    bool selectRootObjectOnClick();
+
 protected:
     virtual RiuPlotWidget* doCreatePlotViewWidget( QWidget* parent ) = 0;
 
