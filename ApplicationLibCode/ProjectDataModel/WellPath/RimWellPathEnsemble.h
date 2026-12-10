@@ -48,7 +48,8 @@ class RimReservoirGridEnsemble;
 /// For each realization of the ensemble, the targets inside the grid are moved vertically to a
 /// fraction of the zone defined by a cell filter, see realizationGeometry(). A target is inside the grid
 /// when it is inside the bounding box of the main grid, including depth. Targets above or below the grid
-/// are not moved, so the default targets in the reservoir must be placed at reservoir depth.
+/// are not moved, so the default targets in the reservoir must be placed at reservoir depth. A target inside
+/// the grid where the vertical line through the target does not hit the zone is not moved either.
 //==================================================================================================
 class RimWellPathEnsemble : public RimModeledWellPath
 {

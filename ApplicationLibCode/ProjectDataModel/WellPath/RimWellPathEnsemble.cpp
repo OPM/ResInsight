@@ -578,18 +578,20 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
     const cvf::BoundingBox gridBox  = caseData->mainGrid()->boundingBox();
     const double           fraction = m_fraction();
 
-    size_t  adjustedCount = 0;
-    QString error;
+    size_t      adjustedCount = 0;
+    QStringList skippedTargets;
 
+    // A target where the vertical line does not hit the zone, e.g. where the zone is eroded in this realization or the
+    // grid does not fill its bounding box, is not moved. The other targets are still moved into the zone.
     auto moveIntoZone = [&]( const cvf::Vec3d& relativePoint ) -> cvf::Vec3d
     {
         cvf::Vec3d point = relativePoint + anchor;
-        if ( !error.isEmpty() || !gridBox.contains( point ) ) return relativePoint;
+        if ( !gridBox.contains( point ) ) return relativePoint;
 
         auto z = RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction );
         if ( !z )
         {
-            error = z.error();
+            skippedTargets.push_back( z.error() );
             return relativePoint;
         }
 
@@ -600,10 +602,23 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
 
     auto geometry = geometryDefinition()->createTransformedWellPathGeometry( moveIntoZone );
 
-    if ( !error.isEmpty() ) return std::unexpected( error );
     if ( adjustedCount == 0 )
+    {
+        if ( !skippedTargets.isEmpty() ) return std::unexpected( skippedTargets.join( ". " ) );
+
         return std::unexpected(
             "No well targets are located inside the bounding box of the grid. Place the default targets at reservoir depth" );
+    }
+
+    if ( !skippedTargets.isEmpty() )
+    {
+        RiaLogging::warning( QString( "Well path ensemble %1, %2: %3 well target(s) are not moved. %4" )
+                                 .arg( name(), eclipseCase->caseUserDescription() )
+                                 .arg( skippedTargets.size() )
+                                 .arg( skippedTargets.join( ". " ) )
+                                 .toStdString() );
+    }
+
     if ( geometry.isNull() || geometry->measuredDepths().size() < 2 ) return std::unexpected( "Could not create the well path geometry" );
 
     return geometry;
