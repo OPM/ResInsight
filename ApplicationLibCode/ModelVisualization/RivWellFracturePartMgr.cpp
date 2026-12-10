@@ -41,6 +41,8 @@
 #include "RimStimPlanColors.h"
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
+#include "RimWellPathFracture.h"
+#include "RimWellPathTools.h"
 
 #include "RivFaultGeometryGenerator.h"
 #include "RivObjectSourceInfo.h"
@@ -79,6 +81,36 @@ RivWellFracturePartMgr::RivWellFracturePartMgr( RimFracture* fracture )
 //--------------------------------------------------------------------------------------------------
 RivWellFracturePartMgr::~RivWellFracturePartMgr()
 {
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The geometry of the well path in the case of the view, if it differs from the default geometry of the well path.
+/// This is the case for a realization of a well path ensemble.
+//--------------------------------------------------------------------------------------------------
+const RigWellPath* RivWellFracturePartMgr::realizationWellPathGeometry( const RimEclipseView& view ) const
+{
+    if ( !dynamic_cast<const RimWellPathFracture*>( m_rimFracture.p() ) ) return nullptr;
+
+    auto wellPath = m_rimFracture->firstAncestorOrThisOfType<RimWellPath>();
+    if ( !wellPath ) return nullptr;
+
+    const RigWellPath* geometry = RimWellPathTools::wellPathGeometry( wellPath, view.eclipseCase() );
+    if ( !geometry || geometry == wellPath->wellPathGeometry() ) return nullptr;
+
+    return geometry;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The transform of the fracture positioned along the well path geometry of the case of the view
+//--------------------------------------------------------------------------------------------------
+cvf::Mat4d RivWellFracturePartMgr::fractureTransform( const RimEclipseView& view ) const
+{
+    if ( const RigWellPath* geometry = realizationWellPathGeometry( view ) )
+    {
+        return static_cast<const RimWellPathFracture*>( m_rimFracture.p() )->transformForWellPath( *geometry );
+    }
+
+    return m_rimFracture->transformMatrix();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -147,7 +179,7 @@ void RivWellFracturePartMgr::appendGeometryPartsToModel( cvf::ModelBasicList* mo
         distanceToCenterLine = 0.03;
     }
 
-    auto fractureMatrix = m_rimFracture->transformMatrix();
+    auto fractureMatrix = fractureTransform( eclView );
 
     if ( m_rimFracture->fractureTemplate() && m_rimFracture->fractureTemplate()->orientationType() == RimFractureTemplate::ALONG_WELL_PATH )
     {
@@ -231,7 +263,7 @@ const QString RivWellFracturePartMgr::resultInfoText( const RimEclipseView& acti
     }
     else if ( stimPlanTemplate )
     {
-        const RigFractureCell* cell = getFractureCellAtDomainCoord( domainIntersectionPoint );
+        const RigFractureCell* cell = getFractureCellAtDomainCoord( activeView, domainIntersectionPoint );
         if ( cell )
         {
             QString resultNameFromColors = activeView.fractureColors()->uiResultName();
@@ -272,11 +304,11 @@ const QString RivWellFracturePartMgr::resultInfoText( const RimEclipseView& acti
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-const RigFractureCell* RivWellFracturePartMgr::getFractureCellAtDomainCoord( cvf::Vec3d domainCoord ) const
+const RigFractureCell* RivWellFracturePartMgr::getFractureCellAtDomainCoord( const RimEclipseView& activeView, cvf::Vec3d domainCoord ) const
 {
     if ( !m_rimFracture ) return nullptr;
 
-    cvf::Mat4d toFractureXf  = m_rimFracture->transformMatrix().getInverted();
+    cvf::Mat4d toFractureXf  = fractureTransform( activeView ).getInverted();
     cvf::Vec3d fractureCoord = domainCoord.getTransformedPoint( toFractureXf );
 
     auto* stimPlanTempl = dynamic_cast<RimMeshFractureTemplate*>( m_rimFracture->fractureTemplate() );
@@ -339,7 +371,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createEllipseSurfacePart( const RimE
             std::vector<cvf::Vec3f> nodeCoords;
             m_rimFracture->triangleGeometry( &nodeCoords, &triangleIndices );
 
-            cvf::Mat4d fractureXf = m_rimFracture->transformMatrix();
+            cvf::Mat4d fractureXf = fractureTransform( activeView );
             nodeDisplayCoords     = transformToFractureDisplayCoords( nodeCoords, fractureXf, *displayCoordTransform );
         }
 
@@ -416,7 +448,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createStimPlanColorInterpolatedSurfa
             return nullptr;
         }
 
-        cvf::Mat4d fractureXf = m_rimFracture->transformMatrix();
+        cvf::Mat4d fractureXf = fractureTransform( activeView );
         nodeDisplayCoords     = transformToFractureDisplayCoords( nodeCoords, fractureXf, *displayCoordTransform );
     }
 
@@ -596,7 +628,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createStimPlanElementColorSurfacePar
         return nullptr;
     }
 
-    cvf::Mat4d fractureXf = m_rimFracture->transformMatrix();
+    cvf::Mat4d fractureXf = fractureTransform( activeView );
     std::vector<cvf::Vec3f> nodeDisplayCoords = transformToFractureDisplayCoords( stimPlanMeshVertices, fractureXf, *displayCoordTransform );
 
     std::vector<cvf::uint> triIndicesToInclude;
@@ -642,7 +674,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createStimPlanElementColorSurfacePar
 cvf::ref<cvf::Part> RivWellFracturePartMgr::createContainmentMaskPart( const RimEclipseView& activeView )
 {
     std::vector<cvf::Vec3d> borderPolygonLocalCS = fractureBorderPolygon();
-    cvf::Mat4d              frMx                 = m_rimFracture->transformMatrix();
+    cvf::Mat4d              frMx                 = fractureTransform( activeView );
 
     cvf::BoundingBox        frBBox;
     std::vector<cvf::Vec3d> borderPolygonLocalCsd;
@@ -758,7 +790,7 @@ cvf::ref<cvf::Part> RivWellFracturePartMgr::createContainmentMaskPart( const Rim
 //--------------------------------------------------------------------------------------------------
 cvf::ref<cvf::Part> RivWellFracturePartMgr::createMaskOfFractureOutsideGrid( const RimEclipseView& activeView )
 {
-    cvf::Mat4d frMx = m_rimFracture->transformMatrix();
+    cvf::Mat4d frMx = fractureTransform( activeView );
 
     std::vector<cvf::Vec3f> maskTriangles;
 
@@ -943,8 +975,15 @@ void RivWellFracturePartMgr::appendFracturePerforationLengthParts( const RimEcli
         }
     }
 
-    std::vector<cvf::Vec3d> displayCoords =
-        displayCoordTransform->transformToDisplayCoords( m_rimFracture->perforationLengthCenterLineCoords() );
+    std::vector<cvf::Vec3d> centerLineCoords = m_rimFracture->perforationLengthCenterLineCoords();
+    if ( const RigWellPath* geometry = realizationWellPathGeometry( activeView ) )
+    {
+        const double halfLength = m_rimFracture->perforationLength() / 2.0;
+        centerLineCoords =
+            geometry->clippedPointSubset( m_rimFracture->fractureMD() - halfLength, m_rimFracture->fractureMD() + halfLength ).first;
+    }
+
+    std::vector<cvf::Vec3d> displayCoords = displayCoordTransform->transformToDisplayCoords( centerLineCoords );
 
     if ( !displayCoords.empty() )
     {
@@ -1061,7 +1100,7 @@ cvf::ref<cvf::DrawableGeo> RivWellFracturePartMgr::createStimPlanMeshDrawable( R
         return nullptr;
     }
 
-    cvf::Mat4d              fractureXf = m_rimFracture->transformMatrix();
+    cvf::Mat4d              fractureXf = fractureTransform( activeView );
     std::vector<cvf::Vec3f> stimPlanMeshVerticesDisplayCoords =
         transformToFractureDisplayCoords( stimPlanMeshVertices, fractureXf, *displayCoordTransform );
 

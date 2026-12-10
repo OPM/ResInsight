@@ -707,12 +707,10 @@ RiaLineArcWellPathCalculator RimWellPathGeometryDef::lineArcWellPathCalculator( 
     // The first target of a lateral is the tie-in point on the parent well, and is not transformed
     const bool keepFirstTarget = m_isAttachedToParentWell();
 
-    const cvf::Vec3d anchor     = anchorPointXyz();
-    auto             targetData = [&transform, keepFirstTarget, targetPositions, &anchor]( RimWellPathTarget* target, bool isFirst )
+    auto targetData = [&transform, keepFirstTarget]( RimWellPathTarget* target, bool isFirst )
     {
         auto data = target->wellTargetData();
         if ( transform && !( isFirst && keepFirstTarget ) ) data.targetPointXYZ = transform( data.targetPointXYZ );
-        if ( targetPositions ) targetPositions->push_back( anchor + data.targetPointXYZ );
         return data;
     };
 
@@ -733,6 +731,16 @@ RiaLineArcWellPathCalculator RimWellPathGeometryDef::lineArcWellPathCalculator( 
                 activeTargets.push_back( candidates[i] );
                 targetDatas.push_back( candidateData );
             }
+        }
+    }
+
+    const cvf::Vec3d anchor = anchorPointXyz();
+    if ( targetPositions )
+    {
+        // Only the targets used by the calculator, as targets coinciding with the previous target are skipped
+        for ( const auto& data : targetDatas )
+        {
+            targetPositions->push_back( anchor + data.targetPointXYZ );
         }
     }
 

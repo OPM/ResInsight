@@ -47,6 +47,7 @@ class RimFractureTemplate;
 class RimMeshFractureTemplate;
 class RimEclipseView;
 class RigFractureCell;
+class RigWellPath;
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -61,9 +62,12 @@ public:
 
     const QString resultInfoText( const RimEclipseView& activeView, cvf::Vec3d domainIntersectionPoint ) const;
 
-    const RigFractureCell* getFractureCellAtDomainCoord( cvf::Vec3d domainCoord ) const;
+    const RigFractureCell* getFractureCellAtDomainCoord( const RimEclipseView& activeView, cvf::Vec3d domainCoord ) const;
 
 private:
+    const RigWellPath* realizationWellPathGeometry( const RimEclipseView& view ) const;
+    cvf::Mat4d         fractureTransform( const RimEclipseView& view ) const;
+
     cvf::ref<cvf::Part> createEllipseSurfacePart( const RimEclipseView& activeView );
     cvf::ref<cvf::Part> createStimPlanColorInterpolatedSurfacePart( const RimEclipseView& activeView );
 
