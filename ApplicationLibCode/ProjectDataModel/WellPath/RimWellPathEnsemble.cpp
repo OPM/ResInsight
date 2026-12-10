@@ -49,6 +49,12 @@
 
 CAF_PDM_SOURCE_INIT( RimWellPathEnsemble, "WellPathEnsemble" );
 
+namespace
+{
+// Delay before all realizations are recomputed after a partial update, e.g. while a target is dragged in 3D
+constexpr int partialUpdateRecomputeDelayMs = 500;
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -412,11 +418,25 @@ void RimWellPathEnsemble::onDataFiltersChanged( const caf::SignalEmitter* emitte
 }
 
 //--------------------------------------------------------------------------------------------------
-/// The targets are the default trajectory, so the realization geometries must be computed again
+/// The targets are the default trajectory, so the realization geometries must be computed again.
+///
+/// A partial update is sent for every movement while a target is dragged in 3D. Opening and computing all
+/// realizations for each movement is too slow, so the cached geometries are only cleared and computed on demand for
+/// the realizations that are shown. The full recompute is deferred until the edits pause, or done when the drag
+/// finishes with a full update.
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::updateGeometry( bool fullUpdate )
 {
-    scheduleRecompute();
+    if ( fullUpdate || !m_isComputed() || !validateInput() )
+    {
+        scheduleRecompute();
+    }
+    else
+    {
+        clearRealizationGeometries();
+        m_recomputeTimer.start( partialUpdateRecomputeDelayMs );
+    }
+
     RimModeledWellPath::updateGeometry( fullUpdate );
 }
 
@@ -567,7 +587,7 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
         auto z = RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction );
         if ( !z )
         {
-            error = QString( "Well target at (%1, %2): %3" ).arg( point.x(), 0, 'f', 1 ).arg( point.y(), 0, 'f', 1 ).arg( z.error() );
+            error = z.error();
             return relativePoint;
         }
 

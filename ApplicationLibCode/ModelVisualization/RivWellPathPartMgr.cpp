@@ -186,9 +186,10 @@ const RigWellPath* RivWellPathPartMgr::viewWellPathGeometry() const
 //--------------------------------------------------------------------------------------------------
 bool RivWellPathPartMgr::isWellPathWithinBoundingBox( const cvf::BoundingBox& wellPathClipBoundingBox ) const
 {
-    if ( !viewWellPathGeometry() ) return false;
+    const RigWellPath* wellPathGeometry = viewWellPathGeometry();
+    if ( !wellPathGeometry ) return false;
 
-    const std::vector<cvf::Vec3d>& wellpathCenterLine = viewWellPathGeometry()->wellPathPoints();
+    const std::vector<cvf::Vec3d>& wellpathCenterLine = wellPathGeometry->wellPathPoints();
     if ( wellpathCenterLine.size() < 2 ) return false;
 
     // Skip visualization if outside the domain of this case
@@ -283,7 +284,8 @@ void RivWellPathPartMgr::appendWellPathAttributesToModel( cvf::ModelBasicList*  
                                                           const caf::DisplayCoordTransform* displayCoordTransform,
                                                           double                            characteristicCellSize )
 {
-    if ( !m_rimWellPath || !viewWellPathGeometry() ) return;
+    const RigWellPath* wellPathGeometry = viewWellPathGeometry();
+    if ( !m_rimWellPath || !wellPathGeometry ) return;
 
     RivPipeGeometryGenerator           geoGenerator;
     std::vector<RimWellPathAttribute*> attributes = m_rimWellPath->attributeCollection()->attributes();
@@ -301,11 +303,11 @@ void RivWellPathPartMgr::appendWellPathAttributesToModel( cvf::ModelBasicList*  
 
                 std::vector<cvf::Vec3d> displayCoords;
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( shoeStartMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( shoeStartMD ) ) );
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
 
                 std::vector<double> radii;
                 radii.push_back( wellPathRadius );
@@ -333,13 +335,13 @@ void RivWellPathPartMgr::appendWellPathAttributesToModel( cvf::ModelBasicList*  
 
                 std::vector<cvf::Vec3d> displayCoords;
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( startMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( startMD ) ) );
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( startMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( startMD ) ) );
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
                 displayCoords.push_back(
-                    displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                    displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
 
                 std::vector<double> radii;
                 radii.push_back( wellPathRadius );
@@ -371,7 +373,8 @@ void RivWellPathPartMgr::appendWellMeasurementsToModel( cvf::ModelBasicList*    
                                                         const caf::DisplayCoordTransform* displayCoordTransform,
                                                         double                            characteristicCellSize )
 {
-    if ( !m_rimWellPath || !viewWellPathGeometry() ) return;
+    const RigWellPath* wellPathGeometry = viewWellPathGeometry();
+    if ( !m_rimWellPath || !wellPathGeometry ) return;
 
     RimGridView* gridView = dynamic_cast<RimGridView*>( m_rimView.p() );
     if ( !gridView ) return;
@@ -416,13 +419,13 @@ void RivWellPathPartMgr::appendWellMeasurementsToModel( cvf::ModelBasicList*    
 
             std::vector<cvf::Vec3d> displayCoords;
             displayCoords.push_back(
-                displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( startMD ) ) );
+                displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( startMD ) ) );
             displayCoords.push_back(
-                displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( startMD ) ) );
+                displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( startMD ) ) );
             displayCoords.push_back(
-                displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
             displayCoords.push_back(
-                displayCoordTransform->transformToDisplayCoord( viewWellPathGeometry()->interpolatedPointAlongWellPath( endMD ) ) );
+                displayCoordTransform->transformToDisplayCoord( wellPathGeometry->interpolatedPointAlongWellPath( endMD ) ) );
 
             std::vector<double> radii;
             radii.push_back( std::min( wellPathRadius, wellMeasurementRadius ) );
@@ -585,7 +588,8 @@ void RivWellPathPartMgr::appendValvesToModel( cvf::ModelBasicList*              
                                               double                                wellPathRadius,
                                               const caf::DisplayCoordTransform*     displayCoordTransform )
 {
-    if ( !m_rimWellPath || !viewWellPathGeometry() ) return;
+    const RigWellPath* wellPathGeometry = viewWellPathGeometry();
+    if ( !m_rimWellPath || !wellPathGeometry ) return;
 
     for ( auto valve : valves )
     {
@@ -612,7 +616,7 @@ void RivWellPathPartMgr::appendValvesToModel( cvf::ModelBasicList*              
             for ( double mdRelativeToStart : measuredDepthsRelativeToStartMD )
             {
                 displayCoords.push_back( displayCoordTransform->transformToDisplayCoord(
-                    viewWellPathGeometry()->interpolatedPointAlongWellPath( mdRelativeToStart * 0.333 * wellPathRadius + startMD ) ) );
+                    wellPathGeometry->interpolatedPointAlongWellPath( mdRelativeToStart * 0.333 * wellPathRadius + startMD ) ) );
             }
 
             cvf::ref<RivObjectSourceInfo> objectSourceInfo = new RivObjectSourceInfo( valve );
@@ -670,7 +674,7 @@ void RivWellPathPartMgr::appendValvesToModel( cvf::ModelBasicList*              
                 for ( double mdRelativeToStart : measuredDepthsRelativeToStartMD )
                 {
                     displayCoords.push_back( displayCoordTransform->transformToDisplayCoord(
-                        viewWellPathGeometry()->interpolatedPointAlongWellPath( mdRelativeToStart * 0.333 * wellPathRadius + startMD ) ) );
+                        wellPathGeometry->interpolatedPointAlongWellPath( mdRelativeToStart * 0.333 * wellPathRadius + startMD ) ) );
                 }
 
                 cvf::ref<RivObjectSourceInfo> objectSourceInfo = new RivObjectSourceInfo( valve );
