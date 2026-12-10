@@ -204,7 +204,6 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
         }
     }
 
-    createWellPathGeometry();
     clearRealizationGeometries();
 
     QStringList errors;
@@ -234,9 +233,9 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     m_isComputed = successCount > 0;
     if ( !m_isComputed() ) clearRealizationGeometries();
 
-    updatePerforationInterval();
-
+    // Creates the default geometry, which is used by the perforation interval
     updateWellPathVisualization();
+    updatePerforationInterval();
     scheduleUpdateOfDependentVisualization();
     updateConnectedEditors();
 
