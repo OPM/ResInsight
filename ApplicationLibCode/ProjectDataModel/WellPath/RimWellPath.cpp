@@ -58,6 +58,7 @@
 #include "RimWellPathFracture.h"
 #include "RimWellPathFractureCollection.h"
 #include "RimWellPathTieIn.h"
+#include "RimWellPathTools.h"
 
 #include "Formations/RimWellFormationsCollection.h"
 #include "Formations/RimWellFormationsFile.h"
@@ -1325,6 +1326,14 @@ RimWellPathTieIn* RimWellPath::wellPathTieIn() const
 void RimWellPath::connectWellPaths( RimWellPath* parentWell, double parentTieInMeasuredDepth )
 {
     CAF_ASSERT( parentWell != this );
+
+    if ( parentWell && !RimWellPathTools::canHaveLaterals( parentWell ) )
+    {
+        RiaLogging::warning( QString( "Well path '%1' cannot be connected to '%2'. A well path ensemble cannot have laterals." )
+                                 .arg( name(), parentWell->name() )
+                                 .toStdString() );
+        return;
+    }
 
     if ( parentWell != this )
     {

@@ -413,3 +413,12 @@ def test_trajectory_for_realization_that_cannot_be_opened_fails(
     )
     with pytest.raises(rips.RipsError, match="Could not open the case"):
         well_path.trajectory_properties(resampling_interval=20.0, case=missing)
+
+
+def test_well_path_ensemble_cannot_have_laterals(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "Zone", 3, 2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+
+    with pytest.raises(rips.RipsError, match="cannot have laterals"):
+        well_path.append_lateral(tie_in_depth=100.0)

@@ -608,6 +608,11 @@ std::expected<caf::PdmObjectHandle*, QString> RimcWellPath_appendLateralFromGeom
 {
     auto wellPath = self<RimWellPath>();
 
+    if ( !RimWellPathTools::canHaveLaterals( wellPath ) )
+    {
+        return std::unexpected( QString( "A well path ensemble cannot have laterals" ) );
+    }
+
     const auto mainWellPathGeometry = wellPath->wellPathGeometry();
     if ( !mainWellPathGeometry )
     {

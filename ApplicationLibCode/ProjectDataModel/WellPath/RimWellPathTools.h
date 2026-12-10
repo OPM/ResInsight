@@ -33,4 +33,8 @@ const RigWellPath* wellPathGeometry( const RimWellPath* wellPath, const RimEclip
 // Log a warning if the default trajectory is used for a realization of a well path ensemble, as when the geo-guided
 // geometry could not be computed. Returns true if a warning was logged.
 bool warnIfDefaultGeometryIsUsed( const RimWellPath* wellPath, const RimEclipseCase* eclipseCase, const QString& context );
+
+// A lateral copies the geometry of the parent well up to the tie-in. The geometry of a well path ensemble depends on
+// the realization, so a well path ensemble cannot be the parent of a lateral.
+bool canHaveLaterals( const RimWellPath* wellPath );
 } // namespace RimWellPathTools

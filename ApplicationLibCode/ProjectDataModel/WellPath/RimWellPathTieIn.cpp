@@ -26,6 +26,7 @@
 #include "RimWellPathCollection.h"
 #include "RimWellPathGeometryDef.h"
 #include "RimWellPathTarget.h"
+#include "RimWellPathTools.h"
 #include "RimWellPathValve.h"
 
 #include "RiuMainWindow.h"
@@ -322,6 +323,14 @@ QList<caf::PdmOptionItemInfo> RimWellPathTieIn::calculateValueOptions( const caf
     if ( fieldNeedingOptions == &m_parentWell )
     {
         std::vector<RimWellPath*> wellPathsToExclude = { m_childWell() };
+        if ( auto wellPathCollection = RimWellPathCollection::instance() )
+        {
+            // A well path ensemble cannot be the parent of a lateral
+            for ( auto wellPath : wellPathCollection->allWellPaths() )
+            {
+                if ( !RimWellPathTools::canHaveLaterals( wellPath ) ) wellPathsToExclude.push_back( wellPath );
+            }
+        }
         RimTools::wellPathOptionItemsSubset( wellPathsToExclude, &options );
 
         options.push_front( caf::PdmOptionItemInfo( "None", nullptr ) );

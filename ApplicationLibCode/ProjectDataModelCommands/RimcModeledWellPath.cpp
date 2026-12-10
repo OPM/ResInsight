@@ -22,6 +22,7 @@
 #include "RimWellPathCollection.h"
 #include "RimWellPathGeometryDef.h"
 #include "RimWellPathTarget.h"
+#include "RimWellPathTools.h"
 
 #include "WellPathCommands/RicDuplicateWellPathFeature.h"
 #include "WellPathCommands/RicNewWellPathLateralAtDepthFeature.h"
@@ -50,7 +51,14 @@ std::expected<caf::PdmObjectHandle*, QString> RimcModeledWellPath_appendLateral:
 {
     auto parentWellPath = self<RimModeledWellPath>();
 
+    if ( !RimWellPathTools::canHaveLaterals( parentWellPath ) )
+    {
+        return std::unexpected( QString( "A well path ensemble cannot have laterals" ) );
+    }
+
     auto lateral = RicNewWellPathLateralAtDepthFeature::createLateralAtMeasuredDepth( parentWellPath, m_tieInDepth );
+    if ( !lateral ) return std::unexpected( QString( "Could not create the lateral" ) );
+
     if ( !m_lateralName().isEmpty() )
     {
         lateral->setName( m_lateralName );
