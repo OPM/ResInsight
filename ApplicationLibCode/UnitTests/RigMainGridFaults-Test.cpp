@@ -21,10 +21,14 @@
 #include "RiaResultNames.h"
 
 #include "RigActiveCellInfo.h"
+#include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
+#include "RigEclipseResultAddress.h"
 #include "RigFault.h"
 #include "RigMainGrid.h"
 #include "RigReservoirBuilder.h"
+
+#include <cmath>
 
 namespace
 {
@@ -144,4 +148,32 @@ TEST( RigMainGridFaults, UnnamedFaultFacesWithInactiveCellGoToSeparateList )
     EXPECT_EQ( 2u, unnamedFaultInactive->faultFaces()[0].m_oppositeReservoirCellIndex );
     EXPECT_EQ( 2u, unnamedFaultInactive->faultFaces()[1].m_nativeReservoirCellIndex );
     EXPECT_EQ( 3u, unnamedFaultInactive->faultFaces()[1].m_oppositeReservoirCellIndex );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A grid opened without fault import has no faults. The fault distance result computes the faults, as the distances
+/// would otherwise be infinite for all cells.
+//--------------------------------------------------------------------------------------------------
+TEST( RigMainGridFaults, FaultDistanceComputesFaultsIfMissing )
+{
+    const int cellCount = 4;
+
+    cvf::ref<RigEclipseCaseData> eclipseCase = buildStaggeredRowGridCase( cellCount );
+    RigMainGrid*                 mainGrid    = eclipseCase->mainGrid();
+    ASSERT_TRUE( mainGrid->faults().empty() );
+
+    RigCaseCellResultsData* results = eclipseCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_NE( results, nullptr );
+    results->createPlaceholderResultEntries();
+
+    const RigEclipseResultAddress address( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() );
+    ASSERT_TRUE( results->ensureKnownResultLoaded( address ) );
+    EXPECT_FALSE( mainGrid->faults().empty() );
+
+    const std::vector<double>& distances = results->cellScalarResults( address, 0 );
+    ASSERT_EQ( static_cast<size_t>( cellCount ), distances.size() );
+    for ( size_t i = 0; i < distances.size(); i++ )
+    {
+        EXPECT_TRUE( std::isfinite( distances[i] ) ) << "Cell " << i;
+    }
 }
