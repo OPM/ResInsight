@@ -509,9 +509,9 @@ void RimRftCorrelationReportPlot::fieldChangedByUi( const caf::PdmFieldHandle* c
 //--------------------------------------------------------------------------------------------------
 void RimRftCorrelationReportPlot::childFieldChangedByUi( const caf::PdmFieldHandle* changedChildField )
 {
-    if ( m_rftDockWidget && changedChildField == &m_wellRftPlot )
+    if ( changedChildField == &m_wellRftPlot )
     {
-        m_rftDockWidget->toggleView( m_wellRftPlot->showWindow() );
+        if ( m_rftDockWidget ) m_rftDockWidget->toggleView( m_wellRftPlot->showWindow() );
         syncRftPlotWellToCrossPlot();
     }
     else if ( m_correlationDockWidget && changedChildField == &m_tornadoPlot )

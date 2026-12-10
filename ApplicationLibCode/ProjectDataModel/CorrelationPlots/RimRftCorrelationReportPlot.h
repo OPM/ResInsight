@@ -57,6 +57,7 @@ public:
     QWidget* viewWidget() override;
     QString  description() const override;
     void     zoomAll() override {}
+    bool     ownsSubPlotSelection() const override { return true; }
 
     caf::PdmFieldHandle* userDescriptionField() override;
 
