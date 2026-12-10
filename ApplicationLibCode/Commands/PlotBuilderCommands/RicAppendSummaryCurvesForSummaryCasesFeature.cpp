@@ -18,6 +18,10 @@
 
 #include "RicAppendSummaryCurvesForSummaryCasesFeature.h"
 
+#include "RicHistogramPlotTools.h"
+
+#include "Histogram/RimHistogramMultiPlot.h"
+#include "Histogram/RimHistogramPlot.h"
 #include "Summary/RiaSummaryPlotTools.h"
 
 #include "RimSummaryCase.h"
@@ -51,6 +55,15 @@ void RicAppendSummaryCurvesForSummaryCasesFeature::onActionTriggered( bool isChe
     for ( auto summaryMultiPlot : selectedMultiPlots )
     {
         for ( auto plot : summaryMultiPlot->summaryPlots() )
+        {
+            plot->handleDroppedObjects( objectsForDrop );
+        }
+    }
+
+    // Histogram plots accept ensemble file sets and ignore other object types
+    for ( auto histogramMultiPlot : RicHistogramPlotTools::selectedHistogramMultiPlots() )
+    {
+        for ( auto plot : histogramMultiPlot->histogramPlots() )
         {
             plot->handleDroppedObjects( objectsForDrop );
         }

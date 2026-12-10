@@ -18,6 +18,8 @@
 
 #include "RimSummaryEnsembleParameter.h"
 
+#include "cafCmdFeatureMenuBuilder.h"
+
 CAF_PDM_SOURCE_INIT( RimSummaryEnsembleParameter, "RimSummaryEnsembleParameter" );
 
 //--------------------------------------------------------------------------------------------------
@@ -73,4 +75,14 @@ void RimSummaryEnsembleParameter::setEnsembleId( int ensembleId )
 int RimSummaryEnsembleParameter::ensembleId() const
 {
     return m_ensembleId;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSummaryEnsembleParameter::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const
+{
+    menuBuilder << "RicCreateHistogramForEnsembleParameterFeature";
+    menuBuilder << "RicAppendHistogramForEnsembleParameterFeature";
+    menuBuilder << "RicAppendHistogramPlotForEnsembleParameterFeature";
 }

@@ -24,6 +24,8 @@
 #include "RimCorrelationPlotCollection.h"
 #include "RimCorrelationReportPlot.h"
 #include "RimParameterResultCrossPlot.h"
+#include "Summary/Ensemble/RimSummaryEnsembleParameter.h"
+#include "Summary/RiaSummaryTools.h"
 
 #include "cafSelectionManagerTools.h"
 
@@ -36,7 +38,7 @@ CAF_CMD_SOURCE_INIT( RicCreateHistogramForEnsembleParameterFeature, "RicCreateHi
 //--------------------------------------------------------------------------------------------------
 bool RicCreateHistogramForEnsembleParameterFeature::isCommandEnabled() const
 {
-    return selectedCrossPlot() != nullptr;
+    return !selectedEnsembleParameters().empty() || selectedCrossPlot() != nullptr;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -44,7 +46,20 @@ bool RicCreateHistogramForEnsembleParameterFeature::isCommandEnabled() const
 //--------------------------------------------------------------------------------------------------
 void RicCreateHistogramForEnsembleParameterFeature::onActionTriggered( bool isChecked )
 {
-    if ( auto crossPlot = selectedCrossPlot() )
+    if ( auto parameters = selectedEnsembleParameters(); !parameters.empty() )
+    {
+        auto multiplot     = RicHistogramPlotTools::addNewHistogramMultiplot();
+        auto histogramPlot = RicHistogramPlotTools::addNewHistogramPlot( multiplot );
+
+        for ( RimSummaryEnsembleParameter* parameter : parameters )
+        {
+            auto dataSource = new RimEnsembleParameterHistogramDataSource();
+            dataSource->setEnsembleParameter( parameter->name() );
+            dataSource->setEnsemble( RiaSummaryTools::ensembleById( parameter->ensembleId() ) );
+            RicHistogramPlotTools::createHistogramCurve( histogramPlot, dataSource );
+        }
+    }
+    else if ( auto crossPlot = selectedCrossPlot() )
     {
         auto multiplot     = RicHistogramPlotTools::addNewHistogramMultiplot();
         auto histogramPlot = RicHistogramPlotTools::addNewHistogramPlot( multiplot );
@@ -84,4 +99,18 @@ RimParameterResultCrossPlot* RicCreateHistogramForEnsembleParameterFeature::sele
     }
 
     return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<RimSummaryEnsembleParameter*> RicCreateHistogramForEnsembleParameterFeature::selectedEnsembleParameters()
+{
+    std::vector<RimSummaryEnsembleParameter*> parameters;
+    for ( auto parameter : caf::selectedObjectsByTypeStrict<RimSummaryEnsembleParameter*>() )
+    {
+        if ( RiaSummaryTools::ensembleById( parameter->ensembleId() ) != nullptr ) parameters.push_back( parameter );
+    }
+
+    return parameters;
 }
