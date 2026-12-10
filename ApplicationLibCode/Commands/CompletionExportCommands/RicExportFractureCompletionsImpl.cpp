@@ -644,8 +644,13 @@ void RicExportFractureCompletionsImpl::calculateFractureToWellTransmissibilities
 //--------------------------------------------------------------------------------------------------
 cvf::Mat4d RicExportFractureCompletionsImpl::fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry )
 {
+    // Use the stored transform when the geometry is the default geometry of the well path, as for other well paths
+    // than a well path ensemble
     if ( auto wellFracture = dynamic_cast<const RimWellPathFracture*>( fracture ); wellFracture && wellPathGeometry )
-        return wellFracture->transformForWellPath( *wellPathGeometry );
+    {
+        auto wellPath = wellFracture->firstAncestorOrThisOfType<RimWellPath>();
+        if ( !wellPath || wellPath->wellPathGeometry() != wellPathGeometry ) return wellFracture->transformForWellPath( *wellPathGeometry );
+    }
 
     return fracture->transformMatrix();
 }
