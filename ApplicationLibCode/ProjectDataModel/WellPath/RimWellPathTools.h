@@ -37,4 +37,8 @@ bool warnIfDefaultGeometryIsUsed( const RimWellPath* wellPath, const RimEclipseC
 // A lateral copies the geometry of the parent well up to the tie-in. The geometry of a well path ensemble depends on
 // the realization, so a well path ensemble cannot be the parent of a lateral.
 bool canHaveLaterals( const RimWellPath* wellPath );
+
+// A well path ensemble references the grid ensemble, its data filters and its own perforation interval. These
+// references are not restored when the well path is copied, so copy, paste and duplicate are not supported.
+bool canBeCopied( const RimWellPath* wellPath );
 } // namespace RimWellPathTools

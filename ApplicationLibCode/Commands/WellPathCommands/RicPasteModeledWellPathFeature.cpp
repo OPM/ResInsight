@@ -28,6 +28,7 @@ CAF_CMD_SOURCE_INIT( RicPasteModeledWellPathFeature, "RicPasteModeledWellPathFea
 #include "RimWellPathCollection.h"
 #include "RimWellPathFracture.h"
 #include "RimWellPathTieIn.h"
+#include "RimWellPathTools.h"
 
 #include "Riu3DMainWindowTools.h"
 
@@ -108,7 +109,7 @@ std::vector<RimModeledWellPath*> RicPasteModeledWellPathFeature::modeledWellPath
     std::vector<RimModeledWellPath*> wellPaths;
     for ( auto obj : typedObjects )
     {
-        wellPaths.push_back( obj );
+        if ( RimWellPathTools::canBeCopied( obj.p() ) ) wellPaths.push_back( obj );
     }
 
     return wellPaths;
