@@ -469,8 +469,27 @@ void RimWellPathEnsemble::updateGeometry( bool fullUpdate )
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
-    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep ||
-         changedField == &m_perforationFilter )
+    if ( changedField == &m_perforationFilter )
+    {
+        // The perforation filter does not change the trajectories, so only the completions are updated
+        if ( auto perforation = m_perforationInterval() )
+        {
+            perforation->setCellFilter( m_perforationFilter() );
+            perforation->updateConnectedEditors();
+            perforation->updateAllReferringTracks();
+        }
+
+        if ( auto project = RimProject::current() ) project->reloadCompletionTypeResultsInAllViews();
+        return;
+    }
+
+    if ( changedField == &m_timeStep && !( m_cellFilter() && m_cellFilter()->isDynamic() ) )
+    {
+        // A static cell filter does not depend on the time step, and the time step is hidden in the UI
+        return;
+    }
+
+    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep )
     {
         if ( changedField == &m_gridEnsemble )
         {

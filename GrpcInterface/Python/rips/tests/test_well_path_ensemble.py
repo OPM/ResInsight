@@ -261,19 +261,58 @@ def test_deleting_cell_filter_uses_default_geometry(rips_instance, initialize_te
         assert depth == pytest.approx(TARGET_DEPTH, abs=0.5)
 
 
+def _shorten_perforation(well_path):
+    """A recompute resets the perforation interval to cover the whole well, so a shortened interval detects a
+    recompute"""
+    perforation = well_path.completions().perforations().perforations()[0]
+    perforation.end_measured_depth = perforation.start_measured_depth + 1.0
+    perforation.update()
+    return perforation.end_measured_depth
+
+
+def _perforation_end_md(rips_instance):
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    return well_path.completions().perforations().perforations()[0].end_measured_depth
+
+
+def test_perforation_filter_change_does_not_recompute(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.compute()
+    end_md = _shorten_perforation(well_path)
+
+    # The perforation filter does not change the trajectories, so the ensemble is not recomputed
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    well_path.perforation_filter = zone
+    well_path.update()
+
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    perforation = well_path.completions().perforations().perforations()[0]
+    assert perforation.cell_filter().name == "K3-4"
+    assert _perforation_end_md(rips_instance) == pytest.approx(end_md)
+
+
 def test_static_cell_filter_ignores_time_step(rips_instance, initialize_test):
     ensemble = _create_ensemble(rips_instance)
     zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
     well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.compute()
+    end_md = _shorten_perforation(well_path)
 
-    # The time step is only used by dynamic filters, so a value out of range is ignored
+    # The time step is only used by dynamic filters, so a value out of range is ignored, and the ensemble is not
+    # recomputed
     for time_step in [1000, -1]:
+        well_path = rips_instance.project.well_path_by_name("Ensemble Well")
         well_path.time_step = time_step
         well_path.update()
-        well_path.compute()
+        assert _perforation_end_md(rips_instance) == pytest.approx(end_md)
 
+        well_path.compute()
         well_path = rips_instance.project.well_path_by_name("Ensemble Well")
         assert well_path.is_computed
+        end_md = _shorten_perforation(well_path)
 
 
 def test_dynamic_cell_filter_rejects_time_step_out_of_range(
