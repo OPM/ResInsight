@@ -63,6 +63,7 @@ public:
     RimReservoirGridEnsemble* gridEnsemble() const;
     void                      setDefaults();
 
+    // Fails if the geometry could not be computed for any realization. Failures for some of the realizations are logged.
     std::expected<void, QString> compute();
     bool                         isComputed() const;
 

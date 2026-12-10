@@ -34,7 +34,8 @@ RimcWellPathEnsemble_compute::RimcWellPathEnsemble_compute( caf::PdmObjectHandle
                         "",
                         "",
                         "Compute the geo-guided well path geometry for each realization of the grid ensemble using the "
-                        "current settings and default well targets." );
+                        "current settings and default well targets. Fails if the geometry could not be computed for any realization. "
+                        "The default trajectory is used for realizations where the computation fails, and the failures are logged." );
 }
 
 //--------------------------------------------------------------------------------------------------
