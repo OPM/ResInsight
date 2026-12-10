@@ -240,13 +240,27 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     scheduleUpdateOfDependentVisualization();
     updateConnectedEditors();
 
+    if ( successCount == 0 && errors.isEmpty() )
+    {
+        return std::unexpected( QString( "Well path ensemble %1: The grid ensemble has no realizations" ).arg( name() ) );
+    }
+
     if ( !errors.isEmpty() )
     {
-        return std::unexpected( QString( "Well path ensemble %1 failed for %2 of %3 realizations:\n%4" )
+        const QString message = QString( "Well path ensemble %1 failed for %2 of %3 realizations:\n%4" )
                                     .arg( name() )
                                     .arg( errors.size() )
                                     .arg( cases.size() )
-                                    .arg( errors.join( "\n" ) ) );
+                                    .arg( errors.join( "\n" ) );
+
+        // The default trajectory is used for the failed realizations, so the ensemble is still usable
+        if ( successCount > 0 )
+        {
+            RiaLogging::warning( message.toStdString() );
+            return {};
+        }
+
+        return std::unexpected( message );
     }
 
     return {};
