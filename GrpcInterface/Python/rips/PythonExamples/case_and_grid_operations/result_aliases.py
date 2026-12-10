@@ -41,10 +41,10 @@ for prop in roff_case.available_properties(rips.PropertyType.STATIC_NATIVE):
     print(prop)
 
 # The name "DYBDE" should point to the "DEPTH" result
-roff_case.add_result_alias("DEPTH", "DYBDE")
+roff_case.add_result_alias("DYBDE", "DEPTH")
 
 # The name "PERMX" should point to the "BOTTOM" result
-roff_case.add_result_alias("BOTTOM", "PERMX")
+roff_case.add_result_alias("PERMX", "BOTTOM")
 
 # Print all available properties, now with two additional props
 print("Results including aliases:")

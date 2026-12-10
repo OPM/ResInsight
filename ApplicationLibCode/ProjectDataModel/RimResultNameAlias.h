@@ -35,10 +35,10 @@ public:
     RimResultNameAlias();
     ~RimResultNameAlias() override;
 
-    void setResultNameAndAlias( const QString& resultName, const QString& aliasName );
+    void setAliasAndResultName( const QString& aliasName, const QString& resultName );
 
-    QString resultName() const { return m_resultName; }
     QString aliasName() const { return m_aliasName; }
+    QString resultName() const { return m_resultName; }
 
 protected:
     void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
@@ -46,6 +46,6 @@ protected:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
 private:
-    caf::PdmField<QString> m_resultName;
     caf::PdmField<QString> m_aliasName;
+    caf::PdmField<QString> m_resultName;
 };

@@ -312,8 +312,8 @@ RimcEclipseCase_addResultAlias::RimcEclipseCase_addResultAlias( caf::PdmObjectHa
     : caf::PdmVoidObjectMethod( self )
 {
     CAF_PDM_InitObject( "Add Result Alias", "", "", "Add Result Alias" );
-    CAF_PDM_InitScriptableFieldNoDefault( &m_resultName, "ResultName", "" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_aliasName, "AliasName", "" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_resultName, "ResultName", "" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -326,7 +326,7 @@ std::expected<caf::PdmObjectHandle*, QString> RimcEclipseCase_addResultAlias::ex
     {
         return std::unexpected( "Unable to get Eclipse case." );
     }
-    eclipseCase->addResultAlias( m_resultName(), m_aliasName() );
+    eclipseCase->addResultAlias( m_aliasName(), m_resultName() );
     return nullptr;
 }
 

@@ -417,13 +417,13 @@ void RimEclipseCase::syncResultAliases()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimEclipseCase::addResultAlias( const QString& resultName, const QString& aliasName )
+void RimEclipseCase::addResultAlias( const QString& aliasName, const QString& resultName )
 {
-    if ( resultName.trimmed().isEmpty() ) return;
     if ( aliasName.trimmed().isEmpty() ) return;
+    if ( resultName.trimmed().isEmpty() ) return;
 
     auto resultAlias = new RimResultNameAlias();
-    resultAlias->setResultNameAndAlias( resultName, aliasName );
+    resultAlias->setAliasAndResultName( aliasName, resultName );
     m_resultAliasList.push_back( resultAlias );
     syncResultAliases();
 }

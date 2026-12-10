@@ -156,7 +156,7 @@ public:
 
     void setReservoirData( RigEclipseCaseData* eclipseCase );
 
-    void addResultAlias( const QString& resultName, const QString& aliasName );
+    void addResultAlias( const QString& aliasName, const QString& resultName );
     void clearResultAliases();
 
     void updateFormationNamesData() override;
