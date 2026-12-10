@@ -149,7 +149,7 @@ private:
 
     // The transform of the fracture, positioned along the given well path geometry for a well path fracture. The
     // geometry of a well path ensemble depends on the realization, while the fracture is positioned along the default
-    // geometry.
+    // geometry. The stored transform of the fracture is used for the default geometry.
     static cvf::Mat4d fractureTransform( const RimFracture* fracture, const RigWellPath* wellPathGeometry );
 
     static bool loadResultsByName( RigCaseCellResultsData* cellResultsData, const std::vector<QString>& resultNames );
