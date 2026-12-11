@@ -63,6 +63,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <array>
 #include <cmath> // Needed for HUGE_VAL on Linux
 #include <iostream>
 #include <map>
@@ -321,7 +322,28 @@ bool RifReaderEclipseOutput::transferGeometry( const ecl_grid_type* mainEclGrid,
     activeCellInfo->computeDerivedData();
     fractureActiveCellInfo->computeDerivedData();
 
+    transferMapAxes( mainEclGrid, mainGrid );
+
     return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// resdata applies MAPAXES to the cell corners when the grid is loaded. Store the map axes on the main grid, so the
+/// transformation can be inverted when the grid is exported with the original MAPAXES.
+//--------------------------------------------------------------------------------------------------
+void RifReaderEclipseOutput::transferMapAxes( const ecl_grid_type* mainEclGrid, RigMainGrid* mainGrid )
+{
+    CAF_ASSERT( mainEclGrid && mainGrid );
+
+    const bool useMapAxes = ecl_grid_use_mapaxes( mainEclGrid );
+    mainGrid->setUseMapAxes( useMapAxes );
+
+    if ( useMapAxes )
+    {
+        std::array<double, 6> mapAxesValues;
+        ecl_grid_init_mapaxes_data_double( mainEclGrid, mapAxesValues.data() );
+        mainGrid->setMapAxes( mapAxesValues );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

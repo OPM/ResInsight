@@ -32,6 +32,7 @@
 
 #include "RiaStringEncodingTools.h"
 #include "RiaTestDataDirectory.h"
+#include "RifEclipseInputFileTools.h"
 #include "RifEclipseOutputFileTools.h"
 #include "RifEclipseUnifiedRestartFileAccess.h"
 #include "RifReaderEclipseOutput.h"
@@ -44,6 +45,7 @@
 #include "RigMainGrid.h"
 #include "RigNNCData.h"
 #include "RigNncConnection.h"
+#include "RigResdataGridConverter.h"
 #include "RimEclipseResultCase.h"
 
 #include <QDebug>
@@ -355,6 +357,98 @@ TEST( RigReservoirTest, DualPorosityDifferentMatrixAndFractureActiveCells )
     }
 }
 
+//--------------------------------------------------------------------------------------------------
+/// The resdata reader applies MAPAXES to the cell corners. The map axes must be stored on the main grid, so that an
+/// exported grid gets the original MAPAXES and grid coordinates that are consistent with them (#11970)
+//--------------------------------------------------------------------------------------------------
+TEST( RigReservoirTest, ResdataReaderPreservesMapAxes )
+{
+    // MAPAXES in this file: Y axis pointing south, X axis pointing east, origin (0, 10242.2)
+    const QString filePath = QDir( TEST_MODEL_DIR ).absoluteFilePath( "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID" );
+    ASSERT_TRUE( QFile::exists( filePath ) );
+
+    cvf::ref<RifReaderInterface>          readers[2] = { new RifReaderEclipseOutput, new RifReaderOpmCommon };
+    std::unique_ptr<RimEclipseResultCase> resultCases[2];
+    cvf::ref<RigEclipseCaseData>          caseData[2];
+    for ( int i = 0; i < 2; i++ )
+    {
+        resultCases[i] = std::make_unique<RimEclipseResultCase>();
+        caseData[i]    = new RigEclipseCaseData( resultCases[i].get() );
+        ASSERT_TRUE( readers[i]->open( filePath, caseData[i].p() ) );
+    }
+
+    const RigMainGrid* resdataGrid = caseData[0]->mainGrid();
+    const RigMainGrid* opmGrid     = caseData[1]->mainGrid();
+
+    ASSERT_TRUE( resdataGrid->useMapAxes() );
+    ASSERT_TRUE( opmGrid->useMapAxes() );
+
+    for ( size_t i = 0; i < 6; i++ )
+    {
+        EXPECT_NEAR( opmGrid->mapAxes()[i], resdataGrid->mapAxes()[i], 1e-3 ) << "MAPAXES value " << i;
+    }
+
+    // Both readers must give the same cell corners in domain coordinates
+    const size_t mainGridCellCount = resdataGrid->cellCount();
+    ASSERT_EQ( opmGrid->cellCount(), mainGridCellCount );
+    for ( size_t cellIdx = 0; cellIdx < mainGridCellCount; cellIdx++ )
+    {
+        const auto resdataCorners = resdataGrid->cellCornerVertices( cellIdx );
+        const auto opmCorners     = opmGrid->cellCornerVertices( cellIdx );
+        for ( size_t c = 0; c < 8; c++ )
+        {
+            ASSERT_NEAR( opmCorners[c].x(), resdataCorners[c].x(), 1e-2 ) << "cell " << cellIdx;
+            ASSERT_NEAR( opmCorners[c].y(), resdataCorners[c].y(), 1e-2 ) << "cell " << cellIdx;
+            ASSERT_NEAR( opmCorners[c].z(), resdataCorners[c].z(), 1e-2 ) << "cell " << cellIdx;
+        }
+    }
+
+    // Export the grid read by resdata. The exported file must contain MAPAXES, and the grid must be located at the
+    // same position when the file is read back
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const QString exportPath = tempDir.filePath( "exported.grdecl" );
+
+    const bool exportInLocalCoordinates = false;
+    ASSERT_TRUE( RigResdataGridConverter::exportGrid( exportPath, caseData[0].p(), exportInLocalCoordinates ) );
+
+    {
+        QFile exportedFile( exportPath );
+        ASSERT_TRUE( exportedFile.open( QIODevice::ReadOnly | QIODevice::Text ) );
+        EXPECT_TRUE( QString( exportedFile.readAll() ).contains( "MAPAXES" ) );
+    }
+
+    auto                         exportedResultCase = std::make_unique<RimEclipseResultCase>();
+    cvf::ref<RigEclipseCaseData> exportedCaseData   = new RigEclipseCaseData( exportedResultCase.get() );
+    QString                      errorMessages;
+    ASSERT_TRUE( RifEclipseInputFileTools::openGridFile( exportPath, exportedCaseData.p(), false, &errorMessages ) )
+        << errorMessages.toStdString();
+
+    const RigMainGrid* exportedGrid = exportedCaseData->mainGrid();
+    ASSERT_TRUE( exportedGrid->useMapAxes() );
+    ASSERT_EQ( mainGridCellCount, exportedGrid->cellCount() );
+
+    for ( size_t i = 0; i < 6; i++ )
+    {
+        EXPECT_NEAR( resdataGrid->mapAxes()[i], exportedGrid->mapAxes()[i], 1e-2 ) << "MAPAXES value " << i;
+    }
+
+    for ( size_t cellIdx = 0; cellIdx < mainGridCellCount; cellIdx++ )
+    {
+        const auto originalCorners = resdataGrid->cellCornerVertices( cellIdx );
+        const auto exportedCorners = exportedGrid->cellCornerVertices( cellIdx );
+        for ( size_t c = 0; c < 8; c++ )
+        {
+            ASSERT_NEAR( originalCorners[c].x(), exportedCorners[c].x(), 1e-2 ) << "cell " << cellIdx;
+            ASSERT_NEAR( originalCorners[c].y(), exportedCorners[c].y(), 1e-2 ) << "cell " << cellIdx;
+            ASSERT_NEAR( originalCorners[c].z(), exportedCorners[c].z(), 1e-2 ) << "cell " << cellIdx;
+        }
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 TEST( RigReservoirTest, OpenGridFileWithoutDimensKeyword )
 {
     // Importing a GRID file without the DIMENS keyword threw an uncaught std::out_of_range from the

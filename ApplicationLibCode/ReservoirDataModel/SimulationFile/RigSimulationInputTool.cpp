@@ -189,8 +189,12 @@ std::expected<void, QString> RigSimulationInputTool::exportSimulationInput( RimE
     // Remove SKIP keywords that were used as placeholders for filtered-out keywords
     deckFile.removeKeywords( "SKIP" );
 
-    // TODO: fix this..
-    deckFile.removeKeywords( "MAPAXES" );
+    // COORD is exported in the coordinate system given by MAPAXES when the grid uses map axes (see RigGridExportAdapter),
+    // so the MAPAXES keyword of the input deck must be kept to place the grid correctly
+    if ( !eclipseCase.eclipseCaseData()->mainGrid()->useMapAxes() )
+    {
+        deckFile.removeKeywords( "MAPAXES" );
+    }
 
     // Save the modified deck file to the export directory
     if ( !deckFile.saveDeck( outputFolder.toStdString(), outputFile.toStdString() ) )
