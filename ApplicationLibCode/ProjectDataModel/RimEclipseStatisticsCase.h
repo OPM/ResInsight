@@ -140,6 +140,7 @@ private:
     caf::PdmPtrField<RimEclipseCase*> m_wellDataSourceCase;
 
     caf::PdmField<bool> m_useZeroAsInactiveCellValue;
+    caf::PdmField<bool> m_onlyCreateSelectedTimeSteps;
 
     // Obsolete
     caf::PdmField<QString> obsoleteField_wellDataSourceCase;

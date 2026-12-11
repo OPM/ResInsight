@@ -82,6 +82,7 @@ public:
     };
 
     void useZeroAsValueForInActiveCellsBasedOnUnionOfActiveCells();
+    void setOnlyCreateSelectedTimeSteps( bool onlySelected );
 
     void evaluateForResults( const QList<ResSpec>& resultSpecification, RimEclipseView* filterView );
 
@@ -117,4 +118,5 @@ private:
     RigActiveCellInfo*  m_unionOfFractureActiveCells;
     bool                m_useZeroAsInactiveCellValue;
     bool                m_clearGridCalculationMemory;
+    bool                m_onlyCreateSelectedTimeSteps;
 };
