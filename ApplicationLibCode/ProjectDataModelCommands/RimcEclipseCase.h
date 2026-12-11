@@ -110,8 +110,8 @@ public:
     std::expected<caf::PdmObjectHandle*, QString> execute() override;
 
 private:
-    caf::PdmField<QString> m_resultName;
     caf::PdmField<QString> m_aliasName;
+    caf::PdmField<QString> m_resultName;
 };
 
 //==================================================================================================

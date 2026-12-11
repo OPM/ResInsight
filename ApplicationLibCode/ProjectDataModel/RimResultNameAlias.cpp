@@ -32,8 +32,8 @@ RimResultNameAlias::RimResultNameAlias()
 {
     CAF_PDM_InitObject( "ResultNameAlias" );
 
-    CAF_PDM_InitField( &m_resultName, "ResultName", QString(), "Result Name" );
     CAF_PDM_InitField( &m_aliasName, "AliasName", QString(), "Alias Name" );
+    CAF_PDM_InitField( &m_resultName, "ResultName", QString(), "Result Name" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -48,17 +48,17 @@ RimResultNameAlias::~RimResultNameAlias()
 //--------------------------------------------------------------------------------------------------
 void RimResultNameAlias::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
-    uiOrdering.add( &m_resultName );
     uiOrdering.add( &m_aliasName );
+    uiOrdering.add( &m_resultName );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimResultNameAlias::setResultNameAndAlias( const QString& resultName, const QString& aliasName )
+void RimResultNameAlias::setAliasAndResultName( const QString& aliasName, const QString& resultName )
 {
-    m_resultName = resultName;
     m_aliasName  = aliasName;
+    m_resultName = resultName;
 }
 
 //--------------------------------------------------------------------------------------------------

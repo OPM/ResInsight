@@ -483,8 +483,8 @@ def test_10k_result_alias(rips_instance, initialize_test):
     result_permx = case.grid_property(rips.PropertyType.STATIC_NATIVE, "PERMX", 0)
     result_soil = case.grid_property(rips.PropertyType.DYNAMIC_NATIVE, "SOIL", 3)
 
-    case.add_result_alias("PERMX", "PERMW")
-    case.add_result_alias("SOIL", "SPOIL")
+    case.add_result_alias("PERMW", "PERMX")
+    case.add_result_alias("SPOIL", "SOIL")
 
     result_permw = case.grid_property(rips.PropertyType.STATIC_NATIVE, "PERMW", 0)
     assert len(result_permw) == len(result_permx)
