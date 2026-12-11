@@ -56,6 +56,20 @@ void RimEclipseStatisticsCaseEvaluator::addNamedResult( RigCaseCellResultsData* 
     sourceCellResults->maxTimeStepCount( &resultAddressWithMostTimeSteps );
     std::vector<RigEclipseTimeStepInfo> sourceTimeStepInfos = sourceCellResults->timeStepInfos( resultAddressWithMostTimeSteps );
 
+    // Only keep the selected time steps, the destination time step index is the position in the selected time steps
+    if ( m_onlyCreateSelectedTimeSteps )
+    {
+        std::vector<RigEclipseTimeStepInfo> selectedTimeStepInfos;
+        for ( int timeStepIdx : m_timeStepIndices )
+        {
+            if ( timeStepIdx >= 0 && static_cast<size_t>( timeStepIdx ) < sourceTimeStepInfos.size() )
+            {
+                selectedTimeStepInfos.push_back( sourceTimeStepInfos[timeStepIdx] );
+            }
+        }
+        sourceTimeStepInfos = selectedTimeStepInfos;
+    }
+
     RigEclipseResultAddress resAddr( resultType, resultName );
     destinationCellResults->createResultEntry( resAddr, true );
 
@@ -142,14 +156,16 @@ void RimEclipseStatisticsCaseEvaluator::evaluateForResults( const QList<ResSpec>
 
                 if ( activeCellCount == 0 ) continue;
 
-                auto dataAccessTimeStepIndex = static_cast<size_t>( timeStepIdx );
+                auto dataAccessTimeStepIndex  = static_cast<size_t>( timeStepIdx );
+                auto destinationTimeStepIndex = m_onlyCreateSelectedTimeSteps ? timeIndicesIdx : dataAccessTimeStepIndex;
 
                 // Always evaluate statistics once, and always use time step index zero
                 if ( resultType == RiaDefines::ResultCatType::STATIC_NATIVE )
                 {
                     if ( timeIndicesIdx > 0 ) continue;
 
-                    dataAccessTimeStepIndex = 0;
+                    dataAccessTimeStepIndex  = 0;
+                    destinationTimeStepIndex = 0;
                 }
 
                 // Build data access objects for source scalar results
@@ -198,7 +214,7 @@ void RimEclipseStatisticsCaseEvaluator::evaluateForResults( const QList<ResSpec>
                         RigResultModifierFactory::createResultModifier( m_destinationCase,
                                                                         grid->gridIndex(),
                                                                         poroModel,
-                                                                        dataAccessTimeStepIndex,
+                                                                        destinationTimeStepIndex,
                                                                         RigEclipseResultAddress( resultType, statisticalResultName ) );
                     destinationDataAccessList.push_back( resultModifier.p() );
                 }
@@ -425,6 +441,7 @@ RimEclipseStatisticsCaseEvaluator::RimEclipseStatisticsCaseEvaluator( const std:
     , m_unionOfFractureActiveCells( unionOfFractureActiveCells )
     , m_useZeroAsInactiveCellValue( false )
     , m_clearGridCalculationMemory( clearGridCalculationMemory )
+    , m_onlyCreateSelectedTimeSteps( false )
 {
     if ( !sourceCases.empty() )
     {
@@ -440,4 +457,18 @@ RimEclipseStatisticsCaseEvaluator::RimEclipseStatisticsCaseEvaluator( const std:
 void RimEclipseStatisticsCaseEvaluator::useZeroAsValueForInActiveCellsBasedOnUnionOfActiveCells()
 {
     m_useZeroAsInactiveCellValue = true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEclipseStatisticsCaseEvaluator::setOnlyCreateSelectedTimeSteps( bool onlySelected )
+{
+    m_onlyCreateSelectedTimeSteps = onlySelected;
+
+    if ( onlySelected )
+    {
+        std::sort( m_timeStepIndices.begin(), m_timeStepIndices.end() );
+        m_timeStepIndices.erase( std::unique( m_timeStepIndices.begin(), m_timeStepIndices.end() ), m_timeStepIndices.end() );
+    }
 }

@@ -133,6 +133,13 @@ RimEclipseStatisticsCase::RimEclipseStatisticsCase()
     obsoleteField_wellDataSourceCase.xmlCapability()->setIOWritable( false );
 
     CAF_PDM_InitScriptableField( &m_useZeroAsInactiveCellValue, "UseZeroAsInactiveCellValue", false, "Use Zero as Inactive Cell Value" );
+    CAF_PDM_InitScriptableField( &m_onlyCreateSelectedTimeSteps,
+                                 "OnlyCreateSelectedTimeSteps",
+                                 true,
+                                 "Only Create Selected Time Steps",
+                                 "",
+                                 "Create time steps in the statistics case only for the selected time steps. "
+                                 "If off, all time steps from the source cases are created." );
 
     m_populateSelectionAfterLoadingGrid = false;
 
@@ -469,6 +476,8 @@ void RimEclipseStatisticsCase::computeStatistics()
         stat.useZeroAsValueForInActiveCellsBasedOnUnionOfActiveCells();
     }
 
+    stat.setOnlyCreateSelectedTimeSteps( m_onlyCreateSelectedTimeSteps );
+
     stat.evaluateForResults( resultSpecification, m_gridCalculationFilterView() );
 }
 //--------------------------------------------------------------------------------------------------
@@ -567,6 +576,8 @@ void RimEclipseStatisticsCase::defineUiOrdering( QString uiConfigName, caf::PdmU
         auto group = uiOrdering.addNewGroup( "Time Step Selection" );
         group->setCollapsedByDefault();
         group->add( &m_selectedTimeSteps );
+        group->add( &m_onlyCreateSelectedTimeSteps );
+        m_onlyCreateSelectedTimeSteps.uiCapability()->setUiReadOnly( hasComputedStatistics() );
     }
 
     {
