@@ -25,6 +25,7 @@
 
 #include "RiaDefines.h"
 #include "RiaPlotDefines.h"
+#include "Summary/RiaSummaryDefines.h"
 
 // Include to make Pdm work for cvf::Color
 #include "cafPdmFieldCvfColor.h"
@@ -96,7 +97,10 @@ public:
     void                   removeFromDefaultPlotTemplates( QString filename );
 
     void appendRestartFileGroup( caf::PdmUiOrdering& uiOrdering ) const;
+    void appendEnsembleImportGroup( caf::PdmUiOrdering& uiOrdering ) const;
     void appendItemsToPlottingGroup( caf::PdmUiOrdering& uiOrdering );
+
+    RiaDefines::EnsembleGroupingMode defaultEnsembleGroupingMode() const;
 
     bool showSummaryTimeAsLongString() const;
     bool useMultipleThreadsWhenLoadingSummaryData() const;
@@ -137,6 +141,8 @@ private:
     caf::PdmField<bool>                              m_summaryRestartFilesShowImportDialog;
     caf::PdmField<SummaryRestartFilesImportModeType> m_summaryImportMode;
     caf::PdmField<SummaryRestartFilesImportModeType> m_gridImportMode;
+
+    caf::PdmField<caf::AppEnum<RiaDefines::EnsembleGroupingMode>> m_defaultEnsembleGroupingMode;
 
     caf::PdmField<QString>                          m_defaultSummaryCurvesTextFilter;
     caf::PdmField<QString>                          m_crossPlotAddressCombinations;

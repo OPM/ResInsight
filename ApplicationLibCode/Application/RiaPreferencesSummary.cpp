@@ -95,6 +95,13 @@ RiaPreferencesSummary::RiaPreferencesSummary()
                        SummaryRestartFilesImportModeType( RiaPreferencesSummary::SummaryRestartFilesImportMode::NOT_IMPORT ),
                        "Grid Origin Import Option" );
 
+    CAF_PDM_InitField( &m_defaultEnsembleGroupingMode,
+                       "defaultEnsembleGroupingMode",
+                       caf::AppEnum<RiaDefines::EnsembleGroupingMode>( RiaDefines::EnsembleGroupingMode::FMU_FOLDER_STRUCTURE ),
+                       "Default Ensemble Grouping",
+                       "",
+                       "Initial grouping selection in the ensemble import dialogs" );
+
     CAF_PDM_InitField( &m_defaultSummaryHistoryCurveStyle,
                        "defaultSummaryHistoryCurveStyle",
                        SummaryHistoryCurveStyleModeType( RiaPreferencesSummary::SummaryHistoryCurveStyleMode::SYMBOLS ),
@@ -269,6 +276,23 @@ void RiaPreferencesSummary::appendRestartFileGroup( caf::PdmUiOrdering& uiOrderi
     caf::PdmUiGroup* restartBehaviourGroup = uiOrdering.addNewGroup( "Origin Files" );
     restartBehaviourGroup->add( &m_summaryRestartFilesShowImportDialog );
     restartBehaviourGroup->add( &m_summaryImportMode );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiaPreferencesSummary::appendEnsembleImportGroup( caf::PdmUiOrdering& uiOrdering ) const
+{
+    caf::PdmUiGroup* ensembleGroup = uiOrdering.addNewGroup( "Ensemble Import" );
+    ensembleGroup->add( &m_defaultEnsembleGroupingMode );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiaDefines::EnsembleGroupingMode RiaPreferencesSummary::defaultEnsembleGroupingMode() const
+{
+    return m_defaultEnsembleGroupingMode();
 }
 
 //--------------------------------------------------------------------------------------------------

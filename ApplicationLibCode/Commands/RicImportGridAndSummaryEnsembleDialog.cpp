@@ -25,6 +25,7 @@
 #include "RiaFilePathTools.h"
 #include "RiaFileSearchTools.h"
 #include "RiaPreferences.h"
+#include "RiaPreferencesSummary.h"
 #include "RiaStdStringTools.h"
 #include "RiaStringListSerializer.h"
 
@@ -110,6 +111,9 @@ RicImportGridAndSummaryEnsembleDialogResult RicImportGridAndSummaryEnsembleDialo
         {
             dialog.m_ensembleGroupingMode->addItem( s );
         }
+
+        dialog.m_ensembleGroupingMode->setCurrentIndex( static_cast<int>(
+            caf::AppEnum<RiaDefines::EnsembleGroupingMode>::index( RiaPreferencesSummary::current()->defaultEnsembleGroupingMode() ) ) );
 
         dialog.m_createGridEnsembleCheckBox->setChecked( defaultGridChecked );
         dialog.m_createSummaryEnsembleCheckBox->setChecked( defaultSummaryChecked );
