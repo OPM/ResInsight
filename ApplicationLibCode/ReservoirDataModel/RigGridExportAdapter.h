@@ -79,7 +79,9 @@ public:
     std::array<cvf::Vec3d, 4> getFaceCorners( size_t i, size_t j, size_t k, cvf::StructGridInterface::FaceType face ) const;
     bool                      isCellActive( size_t i, size_t j, size_t k ) const;
 
-    // Coordinate transformation info
+    // Coordinate transformation info. When MAPAXES transformation is disabled, coordinates are exported in the domain
+    // (world) coordinate system, and useMapAxes() returns false
+    void                 setApplyMapAxesTransformation( bool apply );
     bool                 useMapAxes() const;
     cvf::Mat4d           mapAxisTransform() const;
     std::array<float, 6> mapAxes() const;
@@ -130,6 +132,8 @@ private:
     cvf::Vec3st m_max;
 
     std::unique_ptr<const RigRefinement> m_refinement;
+
+    bool m_applyMapAxesTransformation;
 
     // Cached refined grid dimensions
     size_t m_refinedNI;
