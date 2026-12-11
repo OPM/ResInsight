@@ -37,7 +37,8 @@ public:
     RicExportGridQCReportUi();
     ~RicExportGridQCReportUi() override;
 
-    void setExportFileName( QString fileName );
+    void    setExportFileName( QString fileName );
+    QString exportFileName() const;
 
     bool includeFaultedCells() const;
     bool includeCellsWithGap() const;
@@ -45,6 +46,12 @@ public:
     bool includeCellsWithNegativeThickness() const;
     bool includeCollapsedCells() const;
     bool includeConcaveCells() const;
+
+    std::pair<bool, double> includeCellsMaxSideAngleAbove() const;
+    std::pair<bool, double> includeCellsMinSideAngleBelow() const;
+    std::pair<bool, double> includeCellsMaxTopAngleAbove() const;
+    std::pair<bool, double> includeCellsMinTopAngleBelow() const;
+    std::pair<bool, double> includeCellsPillarDeviationAbove() const;
 
 protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;

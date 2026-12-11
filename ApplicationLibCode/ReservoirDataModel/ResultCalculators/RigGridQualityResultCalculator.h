@@ -22,9 +22,12 @@
 
 #include "RigEclipseResultCalculator.h"
 
+#include "cvfVector3.h"
+
 #include <QString>
 
-#include <vector>
+#include <map>
+#include <set>
 
 class RigCell;
 class RigActiveCellInfo;
@@ -41,6 +44,15 @@ public:
     std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
 
     static std::vector<RigEclipseResultAddress> createQcResultAddresses();
+
+    using ResultEntry = std::set<std::tuple<size_t, size_t, size_t>>;
+
+    static std::map<QString, ResultEntry> cellStatistics( RigCaseCellResultsData* data,
+                                                          double                  sideAngleMax,
+                                                          double                  sideAngleMin,
+                                                          double                  topAngleMax,
+                                                          double                  topAngleMin,
+                                                          double                  maxPillarDeviation );
 
 private:
     static int faulted( const RigCell& cell );
