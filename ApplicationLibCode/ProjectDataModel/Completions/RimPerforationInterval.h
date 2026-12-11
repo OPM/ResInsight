@@ -33,6 +33,7 @@
 #include <QDate>
 
 class RimCellFilter;
+class RimDataFilterCollection;
 class RimWellPathValve;
 
 //==================================================================================================
@@ -85,6 +86,15 @@ public:
     // completions and redraw of the views. Call after deleting filters, also when deleting the case owning them.
     // Returns true if any perforation was reset.
     static bool resetAllWithDeletedCellFilter();
+
+    // Updates the perforations after a change to the data filters of a case or a grid ensemble: filters added, removed,
+    // combined or deleted. Perforations with a deleted filter are reset, and the views are redrawn if a perforation
+    // shows only the parts filtered by the collection.
+    static void updateAfterDataFiltersChanged( const RimDataFilterCollection* collection );
+
+    // Recomputes the completion type results and virtual perforation transmissibilities if a perforation uses the
+    // changed data filter
+    static void updateAfterDataFilterChanged( const RimCellFilter* filter );
 
     // RimWellPathCompletionInterface overrides
     bool                              isEnabled() const override;

@@ -36,6 +36,7 @@
 class RigActiveCellInfo;
 class RigMainGrid;
 class RimCaseCollection;
+class RimCellFilter;
 class RimDataFilterCollection;
 class RimEclipseCase;
 class RimEclipseStatisticsCase;
@@ -163,6 +164,8 @@ protected:
 
 private:
     void onFileSetChanged( const caf::SignalEmitter* emitter );
+    void onDataFiltersChanged( const caf::SignalEmitter* emitter );
+    void onDataFilterChanged( const caf::SignalEmitter* emitter, const RimCellFilter* filter );
     void clearActiveCellUnions();
     void clearStatisticsResults();
     void updateMainGridAndActiveCellsForStatisticsCases();

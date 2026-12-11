@@ -49,6 +49,7 @@
 #include "RimEclipseView.h"
 #include "RimEclipseViewCollection.h"
 #include "RimOilField.h"
+#include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimWellTargetMapping.h"
 
@@ -118,6 +119,9 @@ RimReservoirGridEnsemble::RimReservoirGridEnsemble()
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_dataFilterCollection, "DataFilterCollection", "Data Filters" );
     m_dataFilterCollection = new RimDataFilterCollection;
+    // Perforations, also outside a well path ensemble, can use the data filters of the grid ensemble
+    m_dataFilterCollection->filtersChanged.connect( this, &RimReservoirGridEnsemble::onDataFiltersChanged );
+    m_dataFilterCollection->filterChanged.connect( this, &RimReservoirGridEnsemble::onDataFilterChanged );
 
     CAF_PDM_InitFieldNoDefault( &m_viewCollection, "ViewCollection", "Views" );
     m_viewCollection = new RimEclipseViewCollection;
@@ -778,6 +782,22 @@ RimFormationNames* RimReservoirGridEnsemble::activeFormationNames() const
 {
     if ( !hasSharedGrid() ) return nullptr;
     return m_activeFormationNames();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimReservoirGridEnsemble::onDataFiltersChanged( const caf::SignalEmitter* /*emitter*/ )
+{
+    RimPerforationInterval::updateAfterDataFiltersChanged( m_dataFilterCollection() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimReservoirGridEnsemble::onDataFilterChanged( const caf::SignalEmitter* /*emitter*/, const RimCellFilter* filter )
+{
+    RimPerforationInterval::updateAfterDataFilterChanged( filter );
 }
 
 //--------------------------------------------------------------------------------------------------
