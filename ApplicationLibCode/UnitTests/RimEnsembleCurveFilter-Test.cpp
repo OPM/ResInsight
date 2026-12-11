@@ -1,5 +1,7 @@
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
+
 #include "Summary/RiaSummaryTools.h"
 
 #include "RifEclipseSummaryAddress.h"
@@ -90,7 +92,7 @@ protected:
 /// The same filter can be launched from Visual Studio using the
 /// "resinsight-tests.exe - RimEnsembleCurveFilterPerformanceTest" entry in .vs/launch.vs.json.
 //--------------------------------------------------------------------------------------------------
-TEST_P( RimEnsembleCurveFilterPerformanceTest, DISABLED_ApplyFilterBySummaryValue )
+TEST_P( RimEnsembleCurveFilterPerformanceTest, DISABLED_Perf_ApplyFilterBySummaryValue )
 {
     const int    caseCount      = GetParam();
     const size_t timeStepCount  = 15000;
@@ -129,17 +131,11 @@ TEST_P( RimEnsembleCurveFilterPerformanceTest, DISABLED_ApplyFilterBySummaryValu
 
     std::vector<RimSummaryCase*> filteredCases;
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for ( int iteration = 0; iteration < iterationCount; iteration++ )
-    {
-        filteredCases = filter->applyFilter( allCases );
-    }
-    auto                          end  = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> diff = end - start;
+    const double seconds = RiaPerformanceTestTools::bestOfSeconds( iterationCount, [&]() { filteredCases = filter->applyFilter( allCases ); } );
 
-    std::cout << "RimEnsembleCurveFilter::applyFilter (SUMMARY_VALUE) : " << caseCount << " cases x " << timeStepCount << " time steps, "
-              << iterationCount << " iterations : total " << std::setw( 9 ) << diff.count() << " s, avg " << std::setw( 9 )
-              << ( diff.count() / iterationCount ) << " s/iteration\n";
+    std::cout << "RimEnsembleCurveFilter::applyFilter (SUMMARY_VALUE) : " << caseCount << " cases x " << timeStepCount
+              << " time steps, best of " << iterationCount << " iterations\n";
+    RiaPerformanceTestTools::recordSeconds( "apply_filter", seconds );
 
     EXPECT_GT( filteredCases.size(), size_t( 0 ) );
     EXPECT_LT( filteredCases.size(), allCases.size() );
@@ -147,7 +143,7 @@ TEST_P( RimEnsembleCurveFilterPerformanceTest, DISABLED_ApplyFilterBySummaryValu
 
 //--------------------------------------------------------------------------------------------------
 /// ::testing::Values( ... ) lists the case counts to instantiate the test with. gtest creates one test
-/// instance per value, named CaseCounts/RimEnsembleCurveFilterPerformanceTest.DISABLED_ApplyFilterBySummaryValue/<index>,
+/// instance per value, named CaseCounts/RimEnsembleCurveFilterPerformanceTest.DISABLED_Perf_ApplyFilterBySummaryValue/<index>,
 /// where <index> is the 0-based position of the value in the list (0 -> 10, 1 -> 30, 2 -> 60). Inside
 /// the test body, GetParam() returns the value for that instance. Add, remove, or change entries here
 /// to test other case counts, e.g. ::testing::Values( 10, 30, 60, 120 ) adds a fourth instance (/3).
@@ -158,7 +154,7 @@ INSTANTIATE_TEST_SUITE_P( CaseCounts, RimEnsembleCurveFilterPerformanceTest, ::t
 /// Not run as part of the normal test suite, run manually (e.g. attached to a profiler) using
 /// --gtest_filter=*RimEnsembleCurveFilterPerformanceTest* --gtest_also_run_disabled_tests
 //--------------------------------------------------------------------------------------------------
-TEST_F( RimEnsembleCurveFilterPerformanceTest, DISABLED_ApplyFilterByEnsembleParameter )
+TEST_F( RimEnsembleCurveFilterPerformanceTest, DISABLED_Perf_ApplyFilterByEnsembleParameter )
 {
     const int caseCount      = 500;
     const int iterationCount = 20;
@@ -191,17 +187,17 @@ TEST_F( RimEnsembleCurveFilterPerformanceTest, DISABLED_ApplyFilterByEnsemblePar
 
     std::vector<RimSummaryCase*> filteredCases;
 
-    auto start = std::chrono::high_resolution_clock::now();
-    for ( int iteration = 0; iteration < iterationCount; iteration++ )
-    {
-        filteredCases = filter->applyFilter( allCases );
-    }
-    auto                          end  = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> diff = end - start;
+    const double seconds = RiaPerformanceTestTools::measureSeconds(
+        [&]()
+        {
+            for ( int iteration = 0; iteration < iterationCount; iteration++ )
+            {
+                filteredCases = filter->applyFilter( allCases );
+            }
+        } );
 
-    std::cout << "RimEnsembleCurveFilter::applyFilter (ENSEMBLE_PARAMETER) : " << caseCount << " cases, " << iterationCount
-              << " iterations : total " << std::setw( 9 ) << diff.count() << " s, avg " << std::setw( 9 )
-              << ( diff.count() / iterationCount ) << " s/iteration\n";
+    std::cout << "RimEnsembleCurveFilter::applyFilter (ENSEMBLE_PARAMETER) : " << caseCount << " cases, " << iterationCount << " iterations\n";
+    RiaPerformanceTestTools::recordSeconds( "apply_filter_all_iterations", seconds );
 
     EXPECT_GT( filteredCases.size(), size_t( 0 ) );
     EXPECT_LT( filteredCases.size(), allCases.size() );

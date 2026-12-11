@@ -1,0 +1,153 @@
+name: Performance Tests
+
+# Runs the performance tests on a dedicated machine, compares the result with the history of earlier
+# results, and reports regressions in an issue. See docs/performance-testing.md
+
+on:
+  schedule:
+    # Every day at 3am UTC
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      accept-baseline:
+        description: "Accept the current performance level as the new baseline. The tests are not run."
+        type: boolean
+        default: false
+
+# The results are only comparable when nothing else is running on the machine
+concurrency:
+  group: performance-tests
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  performance-tests:
+    # The job runs on a self-hosted runner. It must only be started by a schedule or by a person with
+    # write access, and never by pull_request or push, as it would then run code from forks on the machine.
+    if: github.repository == 'OPM/ResInsight'
+    runs-on: [self-hosted, resinsight-perf]
+    timeout-minutes: 360
+    env:
+      BUILD_DIR: cmakebuild-perf
+      HISTORY_DIR: perf-history
+      RESULT_DIR: perf-result
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          # Keep the build folder from the previous run, to only build what has changed
+          clean: false
+
+      - name: Checkout history
+        uses: actions/checkout@v7
+        with:
+          ref: perf-history
+          path: ${{ env.HISTORY_DIR }}
+
+      - name: Remove result of previous run
+        run: python -c "import shutil; shutil.rmtree('${{ env.RESULT_DIR }}', ignore_errors=True)"
+
+      - name: Accept baseline
+        if: inputs.accept-baseline
+        run: python scripts/performance/compare_perf_results.py --history-root ${{ env.HISTORY_DIR }}/results --accept
+
+      - name: Use MSVC (Windows)
+        if: ${{ !inputs.accept-baseline && runner.os == 'Windows' }}
+        uses: TheMrMilchmann/setup-msvc-dev@v4
+        with:
+          arch: x64
+
+      - name: vcpkg bootstrap (Windows)
+        if: ${{ !inputs.accept-baseline && runner.os == 'Windows' }}
+        run: ThirdParty/vcpkg/bootstrap-vcpkg.bat
+
+      - name: vcpkg bootstrap (Linux)
+        if: ${{ !inputs.accept-baseline && runner.os != 'Windows' }}
+        run: ThirdParty/vcpkg/bootstrap-vcpkg.sh
+
+      - name: Configure
+        if: ${{ !inputs.accept-baseline }}
+        # Qt is found with the environment variable CMAKE_PREFIX_PATH, set on the machine
+        run: >
+          cmake -S . -B ${{ env.BUILD_DIR }}
+          -DCMAKE_BUILD_TYPE=Release
+          -DRESINSIGHT_INCLUDE_APPLICATION_UNIT_TESTS=true
+          -DRESINSIGHT_ENABLE_PRECOMPILED_HEADERS=false
+          -DRESINSIGHT_ENABLE_UNITY_BUILD=false
+          -DRESINSIGHT_ENABLE_GRPC=false
+          -DRESINSIGHT_ENABLE_HDF5=false
+          -DCMAKE_TOOLCHAIN_FILE=ThirdParty/vcpkg/scripts/buildsystems/vcpkg.cmake
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -G Ninja
+
+      - name: Build
+        if: ${{ !inputs.accept-baseline }}
+        run: cmake --build ${{ env.BUILD_DIR }} --target ResInsight-tests
+
+      - name: Run performance tests
+        if: ${{ !inputs.accept-baseline }}
+        run: >
+          python scripts/performance/run_perf_tests.py
+          --exe ${{ env.BUILD_DIR }}/ApplicationLibCode/UnitTests/ResInsight-tests
+          --out ${{ env.RESULT_DIR }}/result.json
+          --commit ${{ github.sha }}
+
+      - name: Compare with history
+        if: ${{ !inputs.accept-baseline }}
+        run: >
+          python scripts/performance/compare_perf_results.py
+          --current ${{ env.RESULT_DIR }}/result.json
+          --history-root ${{ env.HISTORY_DIR }}/results
+          --verdict ${{ env.RESULT_DIR }}/first-verdict.json
+
+      - name: Run tests with regressions again
+        if: ${{ !inputs.accept-baseline }}
+        # Does nothing when there are no regressions
+        run: >
+          python scripts/performance/run_perf_tests.py
+          --exe ${{ env.BUILD_DIR }}/ApplicationLibCode/UnitTests/ResInsight-tests
+          --out ${{ env.RESULT_DIR }}/second-run.json
+          --commit ${{ github.sha }}
+          --tests-from-verdict ${{ env.RESULT_DIR }}/first-verdict.json
+
+      - name: Confirm regressions and store result
+        if: ${{ !inputs.accept-baseline }}
+        # The report is also written to the job summary
+        run: >
+          python scripts/performance/compare_perf_results.py
+          --current ${{ env.RESULT_DIR }}/result.json
+          --history-root ${{ env.HISTORY_DIR }}/results
+          --confirm ${{ env.RESULT_DIR }}/second-run.json
+          --verdict ${{ env.RESULT_DIR }}/verdict.json
+          --report ${{ env.RESULT_DIR }}/report.md
+          --add-to-history
+
+      - name: Push history
+        run: |
+          git -C ${{ env.HISTORY_DIR }} config user.name "github-actions[bot]"
+          git -C ${{ env.HISTORY_DIR }} config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C ${{ env.HISTORY_DIR }} add --all
+          git -C ${{ env.HISTORY_DIR }} commit -m "Performance tests ${{ github.sha }}"
+          git -C ${{ env.HISTORY_DIR }} push
+
+      - name: Report regressions in issue
+        if: ${{ !inputs.accept-baseline }}
+        run: >
+          python scripts/performance/report_perf_regression.py
+          --verdict ${{ env.RESULT_DIR }}/verdict.json
+          --report ${{ env.RESULT_DIR }}/report.md
+
+      - name: Upload result
+        if: ${{ always() && !inputs.accept-baseline }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: performance-result
+          path: ${{ env.RESULT_DIR }}
+          if-no-files-found: ignore
+          retention-days: 30

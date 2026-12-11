@@ -20,6 +20,8 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
+
 #include "RigStatisticsDataCache.h"
 #include "RigStatisticsMath.h"
 
@@ -708,33 +710,36 @@ TEST( RigStatisticsMath, StatisticsDataCacheComputeHistogramPassThrough )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RigStatisticsMath, DISABLED_performanceTesting )
+TEST( RigStatisticsMath, DISABLED_Perf_CalculateStatisticsCurves )
 {
-    RigStatisticsMath::PercentileStyle percentileStyle = RigStatisticsMath::PercentileStyle::REGULAR;
-    {
-        size_t timerCount = 10;
-        for ( size_t t = 0; t < timerCount; t++ )
-        {
-            QElapsedTimer timer;
-            timer.start();
+    const RigStatisticsMath::PercentileStyle percentileStyle = RigStatisticsMath::PercentileStyle::REGULAR;
 
-            size_t iterationCount = 10000;
-            for ( size_t i = 0; i < iterationCount; i++ )
-            {
-                size_t              numberOfValues = 200;
-                std::vector<double> values( numberOfValues );
-                std::iota( values.begin(), values.end(), numberOfValues );
+    double p50 = HUGE_VAL;
 
-                double mean = HUGE_VAL;
-                double p10  = HUGE_VAL;
-                double p50  = HUGE_VAL;
-                double p90  = HUGE_VAL;
+    const double seconds = RiaPerformanceTestTools::bestOfSeconds( 10,
+                                                                   [&]()
+                                                                   {
+                                                                       size_t iterationCount = 10000;
+                                                                       for ( size_t i = 0; i < iterationCount; i++ )
+                                                                       {
+                                                                           size_t              numberOfValues = 200;
+                                                                           std::vector<double> values( numberOfValues );
+                                                                           std::iota( values.begin(), values.end(), numberOfValues );
 
-                RigStatisticsMath::calculateStatisticsCurves( values, &p10, &p50, &p90, &mean, percentileStyle );
-            }
+                                                                           double mean = HUGE_VAL;
+                                                                           double p10  = HUGE_VAL;
+                                                                           double p90  = HUGE_VAL;
 
-            auto testDuration = timer.elapsed();
-            std::cout << testDuration << "\n";
-        }
-    }
+                                                                           RigStatisticsMath::calculateStatisticsCurves( values,
+                                                                                                                         &p10,
+                                                                                                                         &p50,
+                                                                                                                         &p90,
+                                                                                                                         &mean,
+                                                                                                                         percentileStyle );
+                                                                       }
+                                                                   } );
+
+    EXPECT_NE( HUGE_VAL, p50 );
+
+    RiaPerformanceTestTools::recordSeconds( "calculate_statistics_curves", seconds );
 }
