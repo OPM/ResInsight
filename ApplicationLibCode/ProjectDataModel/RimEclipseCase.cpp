@@ -345,55 +345,19 @@ void RimEclipseCase::initAfterRead()
 
 //--------------------------------------------------------------------------------------------------
 /// Any change to the data filters of this case. Views using the filters directly are updated through
-/// their view filter wrappers. Here, the perforations using the filters are updated. A filter may be
-/// applied in views of any case, so all views are updated.
+/// their view filter wrappers. Here, the perforations using the filters are updated.
 //--------------------------------------------------------------------------------------------------
 void RimEclipseCase::onDataFiltersChanged( const caf::SignalEmitter* /*emitter*/ )
 {
-    auto* project = RimProject::current();
-    if ( !project ) return;
-
-    // A deleted filter clears the reference to it, but marks the perforation. The completions computed
-    // using the filter are recomputed, and "Show Only Filtered Parts" is reset.
-    RimPerforationInterval::resetAllWithDeletedCellFilter();
-
-    bool needsRedraw = false;
-    for ( auto* wellPath : project->allWellPaths() )
-    {
-        for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
-        {
-            auto* filter = perforation->cellFilter();
-            if ( filter && perforation->showOnlyFilteredParts() &&
-                 filter->firstAncestorOfType<RimDataFilterCollection>() == m_dataFilterCollection() )
-            {
-                needsRedraw = true;
-            }
-        }
-    }
-
-    if ( needsRedraw ) project->scheduleCreateDisplayModelAndRedrawAllViews();
+    RimPerforationInterval::updateAfterDataFiltersChanged( m_dataFilterCollection() );
 }
 
 //--------------------------------------------------------------------------------------------------
-/// A data filter of this case has changed. The completion type results and virtual perforation
-/// transmissibilities, computed using the perforation filters, are recomputed if a perforation uses the filter.
+/// A data filter of this case has changed. The completions computed using the filter are recomputed.
 //--------------------------------------------------------------------------------------------------
 void RimEclipseCase::onDataFilterChanged( const caf::SignalEmitter* /*emitter*/, const RimCellFilter* filter )
 {
-    auto* project = RimProject::current();
-    if ( !project || !filter ) return;
-
-    for ( auto* wellPath : project->allWellPaths() )
-    {
-        for ( auto* perforation : wellPath->descendantsIncludingThisOfType<RimPerforationInterval>() )
-        {
-            if ( perforation->isChecked() && perforation->cellFilter() == filter )
-            {
-                project->reloadCompletionTypeResultsInAllViews();
-                return;
-            }
-        }
-    }
+    RimPerforationInterval::updateAfterDataFilterChanged( filter );
 }
 
 //--------------------------------------------------------------------------------------------------
