@@ -282,6 +282,10 @@ std::expected<caf::PdmObjectHandle*, QString> RimcEclipseCase_exportCornerPointG
     cvf::Vec3st          fullMax( mainGrid->cellCountI() - 1, mainGrid->cellCountJ() - 1, mainGrid->cellCountK() - 1 );
     RigGridExportAdapter gridAdapter( eclipseCaseData, cvf::Vec3st::ZERO, fullMax, RigNoRefinement( fullSize ), nullptr );
 
+    // MAPAXES is not part of the exported data, so export the coordinates in the domain coordinate system. This makes the
+    // exported arrays consistent with create_corner_point_grid(), which does not apply MAPAXES
+    gridAdapter.setApplyMapAxesTransformation( false );
+
     // Use the existing conversion utility to get the arrays in the correct format
     std::vector<double> coordArray;
     std::vector<double> zcornArray;

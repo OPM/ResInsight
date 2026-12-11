@@ -76,6 +76,7 @@ RigGridExportAdapter::RigGridExportAdapter( RigEclipseCaseData*    eclipseCase,
     , m_min( min )
     , m_max( max )
     , m_refinement( refinement.clone() )
+    , m_applyMapAxesTransformation( true )
     , m_refinedNI( 0 )
     , m_refinedNJ( 0 )
     , m_refinedNK( 0 )
@@ -256,9 +257,17 @@ bool RigGridExportAdapter::isCellActive( size_t i, size_t j, size_t k ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RigGridExportAdapter::setApplyMapAxesTransformation( bool apply )
+{
+    m_applyMapAxesTransformation = apply;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 bool RigGridExportAdapter::useMapAxes() const
 {
-    return m_mainGrid->useMapAxes();
+    return m_applyMapAxesTransformation && m_mainGrid->useMapAxes();
 }
 
 //--------------------------------------------------------------------------------------------------
