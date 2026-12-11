@@ -41,6 +41,7 @@
 #include <list>
 #include <map>
 #include <type_traits>
+#include <unordered_set>
 
 namespace caf
 {
@@ -88,7 +89,7 @@ private:
     void disconnectAllSignals();
 
 private:
-    mutable std::list<AbstractSignal*> m_signals;
+    mutable std::unordered_set<AbstractSignal*> m_signals;
 };
 
 //==================================================================================================

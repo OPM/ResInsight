@@ -87,7 +87,7 @@ SignalObserver::~SignalObserver()
 //--------------------------------------------------------------------------------------------------
 std::list<AbstractSignal*> SignalObserver::observedSignals() const
 {
-    return m_signals;
+    return std::list<AbstractSignal*>( m_signals.begin(), m_signals.end() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -95,7 +95,7 @@ std::list<AbstractSignal*> SignalObserver::observedSignals() const
 //--------------------------------------------------------------------------------------------------
 void SignalObserver::addObservedSignal( AbstractSignal* signalToObserve ) const
 {
-    m_signals.push_back( signalToObserve );
+    m_signals.insert( signalToObserve );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ void SignalObserver::addObservedSignal( AbstractSignal* signalToObserve ) const
 //--------------------------------------------------------------------------------------------------
 void SignalObserver::removeObservedSignal( AbstractSignal* signalToRemove ) const
 {
-    m_signals.remove( signalToRemove );
+    m_signals.erase( signalToRemove );
 }
 
 //--------------------------------------------------------------------------------------------------
