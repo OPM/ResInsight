@@ -319,3 +319,129 @@ int RigGridQualityResultCalculator::hasGapBelow( const RigCell& cell )
     }
     return 0; // no gap below found
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::map<QString, RigGridQualityResultCalculator::ResultEntry> RigGridQualityResultCalculator::cellStatistics( RigCaseCellResultsData* data,
+                                                                                                               double sideAngleMax,
+                                                                                                               double sideAngleMin,
+                                                                                                               double topAngleMax,
+                                                                                                               double topAngleMin,
+                                                                                                               double maxPillarDeviation )
+{
+    if ( data == nullptr ) return {};
+    auto mainGrid = data->mainGrid();
+    if ( !mainGrid ) return {};
+
+    // make sure results exist
+    calculateResults( data );
+
+    auto activeCellInfo = data->activeCellInfo();
+    if ( !activeCellInfo ) return {};
+
+    size_t minangleIdx      = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbase() ), false );
+    size_t maxangleIdx      = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbase() ), false );
+    size_t minangleSidesIdx = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleSides() ), false );
+    size_t maxangleSidesIdx = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleSides() ), false );
+    size_t minangleProjIdx  = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbaseProj() ), false );
+    size_t maxangleProjIdx  = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbaseProj() ), false );
+    size_t collapsedIdx     = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcCollapsed() ), false );
+    size_t faultedIdx       = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcFaulted() ), false );
+    size_t negThicknessIdx  = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcNegativeThickness() ), false );
+    size_t concaveProjIdx   = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcConcaveProj() ), false );
+    size_t isolatedIdx      = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcIsolated() ), false );
+    size_t gapBelowIdx      = data->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcGapBelow() ), false );
+    size_t maxPillarDeviationIdx = data->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxPillarDeviation() ), false );
+
+    std::vector<double>& outputMinAngle           = data->m_cellScalarResults[minangleIdx][0];
+    std::vector<double>& outputMaxAngle           = data->m_cellScalarResults[maxangleIdx][0];
+    std::vector<double>& outputMinAngleSides      = data->m_cellScalarResults[minangleSidesIdx][0];
+    std::vector<double>& outputMaxAngleSides      = data->m_cellScalarResults[maxangleSidesIdx][0];
+    std::vector<double>& outputMinAngleProj       = data->m_cellScalarResults[minangleProjIdx][0];
+    std::vector<double>& outputMaxAngleProj       = data->m_cellScalarResults[maxangleProjIdx][0];
+    std::vector<double>& outputCollapsed          = data->m_cellScalarResults[collapsedIdx][0];
+    std::vector<double>& outputFaulted            = data->m_cellScalarResults[faultedIdx][0];
+    std::vector<double>& outputNegThickness       = data->m_cellScalarResults[negThicknessIdx][0];
+    std::vector<double>& outputConcaveProj        = data->m_cellScalarResults[concaveProjIdx][0];
+    std::vector<double>& outputIsolated           = data->m_cellScalarResults[isolatedIdx][0];
+    std::vector<double>& outputGapBelow           = data->m_cellScalarResults[gapBelowIdx][0];
+    std::vector<double>& outputMaxPillarDeviation = data->m_cellScalarResults[maxPillarDeviationIdx][0];
+
+    // initialize results map
+    std::map<QString, RigGridQualityResultCalculator::ResultEntry> results;
+    for ( auto& resName : RiaResultNames::qcResultNames() )
+    {
+        results[resName] = RigGridQualityResultCalculator::ResultEntry();
+    }
+
+    // loop over all cells and get cells that match the criteria
+    for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( mainGrid->totalCellCount() ); nativeResvCellIndex++ )
+    {
+        size_t resultIndex = activeCellInfo->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+        if ( resultIndex == cvf::UNDEFINED_SIZE_T ) continue;
+
+        size_t i, j, k;
+        if ( !mainGrid->ijkFromCellIndex( nativeResvCellIndex, &i, &j, &k ) ) continue;
+
+        // use eclipse cell index for reporting
+        i++;
+        j++;
+        k++;
+
+        if ( outputMaxAngleSides[resultIndex] > sideAngleMax )
+        {
+            results[RiaResultNames::qcMaxangleSides()].insert( { i, j, k } );
+        }
+        if ( outputMinAngleSides[resultIndex] < sideAngleMin )
+        {
+            results[RiaResultNames::qcMinangleSides()].insert( { i, j, k } );
+        }
+        if ( outputMaxAngle[resultIndex] > topAngleMax )
+        {
+            results[RiaResultNames::qcMaxangleTopbase()].insert( { i, j, k } );
+        }
+        if ( outputMinAngle[resultIndex] < topAngleMin )
+        {
+            results[RiaResultNames::qcMinangleTopbase()].insert( { i, j, k } );
+        }
+        if ( outputMaxPillarDeviation[resultIndex] > maxPillarDeviation )
+        {
+            results[RiaResultNames::qcMaxPillarDeviation()].insert( { i, j, 0 } );
+        }
+        if ( outputCollapsed[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcCollapsed()].insert( { i, j, k } );
+        }
+        if ( outputFaulted[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcFaulted()].insert( { i, j, k } );
+        }
+        if ( outputNegThickness[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcNegativeThickness()].insert( { i, j, k } );
+        }
+        if ( outputConcaveProj[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcConcaveProj()].insert( { i, j, k } );
+        }
+        if ( outputIsolated[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcIsolated()].insert( { i, j, k } );
+        }
+        if ( outputGapBelow[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcGapBelow()].insert( { i, j, k } );
+        }
+        if ( outputMaxAngleProj[resultIndex] > topAngleMax )
+        {
+            results[RiaResultNames::qcMaxangleTopbaseProj()].insert( { i, j, k } );
+        }
+        if ( outputMinAngleProj[resultIndex] < topAngleMin )
+        {
+            results[RiaResultNames::qcMinangleTopbaseProj()].insert( { i, j, k } );
+        }
+    }
+
+    return results;
+}

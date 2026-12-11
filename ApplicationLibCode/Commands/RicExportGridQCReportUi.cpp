@@ -89,6 +89,14 @@ void RicExportGridQCReportUi::setExportFileName( QString fileName )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RicExportGridQCReportUi::exportFileName() const
+{
+    return m_exportFileName().path();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
     auto genGrp = uiOrdering.addNewGroup( "Grid Quality Report Options" );
@@ -156,4 +164,44 @@ bool RicExportGridQCReportUi::includeCollapsedCells() const
 bool RicExportGridQCReportUi::includeConcaveCells() const
 {
     return m_includeConcaveCells;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<bool, double> RicExportGridQCReportUi::includeCellsMaxSideAngleAbove() const
+{
+    return m_includeCellsMaxSideAngleAbove;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<bool, double> RicExportGridQCReportUi::includeCellsMinSideAngleBelow() const
+{
+    return m_includeCellsMinSideAngleBelow;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<bool, double> RicExportGridQCReportUi::includeCellsMaxTopAngleAbove() const
+{
+    return m_includeCellsMaxTopAngleAbove;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<bool, double> RicExportGridQCReportUi::includeCellsMinTopAngleBelow() const
+{
+    return m_includeCellsMinTopAngleBelow;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<bool, double> RicExportGridQCReportUi::includeCellsPillarDeviationAbove() const
+{
+    return m_includeCellsPillarDeviationAbove;
 }
