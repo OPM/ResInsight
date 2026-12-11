@@ -27,14 +27,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigSgasResultCalculator::RigSgasResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigSgasResultCalculator::~RigSgasResultCalculator()
 {
 }
@@ -42,34 +34,34 @@ RigSgasResultCalculator::~RigSgasResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSgasResultCalculator::checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr )
+void RigSgasResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
 {
-    if ( !isMatching( resVarAddr ) ) return;
+    if ( !isMatching( resultsData, resVarAddr ) ) return;
 
     // Only compute SGAS for two-phase gas/water models, see issue #14565
-    if ( !isTwoPhaseGasWater() ) return;
+    if ( !isTwoPhaseGasWater( resultsData ) ) return;
 
-    if ( m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) ) )
+    if ( resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) ) )
     {
         return;
     }
 
-    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
     {
         return;
     }
 
     bool   needsToBeStored = false;
-    size_t sgasIndex = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                              RiaResultNames::sgas() ),
-                                                                     needsToBeStored );
-    m_resultsData->setMustBeCalculated( sgasIndex );
+    size_t sgasIndex       = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                           RiaResultNames::sgas() ),
+                                                                  needsToBeStored );
+    resultsData.setMustBeCalculated( sgasIndex );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigSgasResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigSgasResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::sgas() && resVarAddr.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE;
 }
@@ -77,37 +69,37 @@ bool RigSgasResultCalculator::isMatching( const RigEclipseResultAddress& resVarA
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSgasResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    if ( !isTwoPhaseGasWater() ) return;
+    if ( !isTwoPhaseGasWater( resultsData ) ) return;
 
     RigEclipseResultAddress swatAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
 
-    size_t scalarIndexSWAT = m_resultsData->findOrLoadKnownScalarResultForTimeStep( swatAddr, timeStepIndex );
+    size_t scalarIndexSWAT = resultsData.findOrLoadKnownScalarResultForTimeStep( swatAddr, timeStepIndex );
     if ( scalarIndexSWAT == cvf::UNDEFINED_SIZE_T ) return;
 
-    size_t swatTimeStepCount = m_resultsData->infoForEachResultIndex()[scalarIndexSWAT].timeStepInfos().size();
+    size_t swatTimeStepCount = resultsData.infoForEachResultIndex()[scalarIndexSWAT].timeStepInfos().size();
     if ( timeStepIndex >= swatTimeStepCount ) return;
 
-    size_t swatResultValueCount = m_resultsData->cellScalarResults( swatAddr, timeStepIndex ).size();
+    size_t swatResultValueCount = resultsData.cellScalarResults( swatAddr, timeStepIndex ).size();
     if ( swatResultValueCount == 0 ) return;
 
     // Make sure memory is allocated for the new SGAS results
-    size_t sgasResultScalarIndex = m_resultsData->findScalarResultIndexFromAddress( resVarAddr );
+    size_t sgasResultScalarIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
     if ( sgasResultScalarIndex == cvf::UNDEFINED_SIZE_T ) return;
 
-    m_resultsData->m_cellScalarResults[sgasResultScalarIndex].resize( swatTimeStepCount );
+    resultsData.m_cellScalarResults[sgasResultScalarIndex].resize( swatTimeStepCount );
 
-    if ( !m_resultsData->cellScalarResults( resVarAddr, timeStepIndex ).empty() )
+    if ( !resultsData.cellScalarResults( resVarAddr, timeStepIndex ).empty() )
     {
         // Data is computed and allocated, nothing more to do
         return;
     }
 
-    m_resultsData->m_cellScalarResults[sgasResultScalarIndex][timeStepIndex].resize( swatResultValueCount );
+    resultsData.m_cellScalarResults[sgasResultScalarIndex][timeStepIndex].resize( swatResultValueCount );
 
-    const std::vector<double>& swatForTimeStep = m_resultsData->cellScalarResults( swatAddr, timeStepIndex );
-    std::vector<double>*       sgasForTimeStep = m_resultsData->modifiableCellScalarResult( resVarAddr, timeStepIndex );
+    const std::vector<double>& swatForTimeStep = resultsData.cellScalarResults( swatAddr, timeStepIndex );
+    std::vector<double>*       sgasForTimeStep = resultsData.modifiableCellScalarResult( resVarAddr, timeStepIndex );
     if ( !sgasForTimeStep ) return;
 
 #pragma omp parallel for
@@ -120,9 +112,9 @@ void RigSgasResultCalculator::calculate( const RigEclipseResultAddress& resVarAd
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigSgasResultCalculator::isTwoPhaseGasWater() const
+bool RigSgasResultCalculator::isTwoPhaseGasWater( const RigCaseCellResultsData& resultsData )
 {
-    const RigEclipseCaseData* eclipseCaseData = m_resultsData->m_ownerCaseData;
+    const RigEclipseCaseData* eclipseCaseData = resultsData.m_ownerCaseData;
     if ( !eclipseCaseData ) return false;
 
     return RiaPhaseTools::isTwoPhaseGasWater( eclipseCaseData->availablePhases() );

@@ -20,7 +20,6 @@
 
 #include "RigEclipseResultAddress.h"
 
-#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -37,23 +36,26 @@ class RigEclipseResultCalculator;
 class RigEclipseResultCalculatorRegistry
 {
 public:
-    using Factory = std::function<std::unique_ptr<RigEclipseResultCalculator>( RigCaseCellResultsData& )>;
-
     static RigEclipseResultCalculatorRegistry& instance();
 
-    void registerCalculator( const std::string& name, Factory factory );
+    ~RigEclipseResultCalculatorRegistry();
+
+    // Names must be unique. Returns false and keeps the existing calculator if the name is already registered.
+    bool registerCalculator( const std::string& name, std::unique_ptr<RigEclipseResultCalculator> calculator );
     void unregisterCalculator( const std::string& name );
 
-    // One calculator per registration, ordered by name to get a deterministic order
-    std::vector<std::unique_ptr<RigEclipseResultCalculator>> createAll( RigCaseCellResultsData& resultsData ) const;
+    // One calculator per registration, ordered by name to get a deterministic order. Calculators are
+    // stateless, so the same instances are returned on every call. They are owned by the registry.
+    std::vector<RigEclipseResultCalculator*> calculators() const;
 
-    // The calculator for the address, or nullptr if the address is not computed by a registered calculator
-    std::unique_ptr<RigEclipseResultCalculator> createFor( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address ) const;
+    // The calculator for the address, or nullptr if the address is not computed by a registered calculator.
+    // If several calculators match the address, the one with the name sorted first is returned.
+    RigEclipseResultCalculator* findCalculator( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address ) const;
 
 private:
-    RigEclipseResultCalculatorRegistry() = default;
+    RigEclipseResultCalculatorRegistry();
 
-    std::map<std::string, Factory> m_factories;
+    std::map<std::string, std::unique_ptr<RigEclipseResultCalculator>> m_calculators;
 };
 
 //==================================================================================================
@@ -63,7 +65,7 @@ private:
 class RigEclipseResultCalculatorRegistration
 {
 public:
-    RigEclipseResultCalculatorRegistration( const std::string& name, RigEclipseResultCalculatorRegistry::Factory factory );
+    RigEclipseResultCalculatorRegistration( const std::string& name, std::unique_ptr<RigEclipseResultCalculator> calculator );
     ~RigEclipseResultCalculatorRegistration();
 
     RigEclipseResultCalculatorRegistration( const RigEclipseResultCalculatorRegistration& )            = delete;
@@ -71,6 +73,7 @@ public:
 
 private:
     std::string m_name;
+    bool        m_isRegistered;
 };
 
 //==================================================================================================
@@ -82,7 +85,7 @@ class RigEclipseResultCalculatorRegistrar : public RigEclipseResultCalculatorReg
 {
 public:
     explicit RigEclipseResultCalculatorRegistrar( const std::string& name )
-        : RigEclipseResultCalculatorRegistration( name, []( RigCaseCellResultsData& data ) { return std::make_unique<T>( data ); } )
+        : RigEclipseResultCalculatorRegistration( name, std::make_unique<T>() )
     {
     }
 };

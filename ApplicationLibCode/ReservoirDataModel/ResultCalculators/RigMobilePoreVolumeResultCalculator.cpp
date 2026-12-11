@@ -31,14 +31,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigMobilePoreVolumeResultCalculator::RigMobilePoreVolumeResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigMobilePoreVolumeResultCalculator::~RigMobilePoreVolumeResultCalculator()
 {
 }
@@ -46,9 +38,9 @@ RigMobilePoreVolumeResultCalculator::~RigMobilePoreVolumeResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigMobilePoreVolumeResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigMobilePoreVolumeResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
-    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ) ) )
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ) ) )
     {
         return {};
     }
@@ -60,19 +52,20 @@ std::vector<RigEclipseResultAddress> RigMobilePoreVolumeResultCalculator::provid
 ///
 //--------------------------------------------------------------------------------------------------
 std::vector<RigEclipseResultCalculator::Dependency>
-    RigMobilePoreVolumeResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+    RigMobilePoreVolumeResultCalculator::dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return { { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() ), true },
              { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "SWCR" ), false },
              { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "MULTPV" ), false } };
 }
 
-static RigEclipseResultCalculatorRegistrar<RigMobilePoreVolumeResultCalculator> s_registrar( "RigMobilePoreVolumeResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigMobilePoreVolumeResultCalculator>
+    s_mobilePoreVolumeRegistrar( "RigMobilePoreVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigMobilePoreVolumeResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigMobilePoreVolumeResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::mobilePoreVolumeName() &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE;
@@ -81,7 +74,9 @@ bool RigMobilePoreVolumeResultCalculator::isMatching( const RigEclipseResultAddr
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigMobilePoreVolumeResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigMobilePoreVolumeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                                     const RigEclipseResultAddress& resVarAddr,
+                                                     size_t                         timeStepIndex )
 {
     std::vector<double> porvDataTemp;
     std::vector<double> swcrDataTemp;
@@ -91,18 +86,15 @@ void RigMobilePoreVolumeResultCalculator::calculate( const RigEclipseResultAddre
     const std::vector<double>* swcrResults   = nullptr;
     const std::vector<double>* multpvResults = nullptr;
 
-    porvResults = RigCaseCellResultsData::getResultIndexableStaticResult( m_resultsData->activeCellInfo(),
-                                                                          m_resultsData,
-                                                                          RiaResultNames::porv(),
-                                                                          porvDataTemp );
+    porvResults =
+        RigCaseCellResultsData::getResultIndexableStaticResult( resultsData.activeCellInfo(), &resultsData, RiaResultNames::porv(), porvDataTemp );
     if ( !porvResults || porvResults->empty() )
     {
         RiaLogging::error( "Assumed PORV, but not data was found." );
         return;
     }
 
-    swcrResults =
-        RigCaseCellResultsData::getResultIndexableStaticResult( m_resultsData->activeCellInfo(), m_resultsData, "SWCR", swcrDataTemp );
+    swcrResults = RigCaseCellResultsData::getResultIndexableStaticResult( resultsData.activeCellInfo(), &resultsData, "SWCR", swcrDataTemp );
     if ( swcrResults && swcrResults->size() != porvResults->size() )
     {
         RiaLogging::warning( "SWCR size mismatch with PORV. Ignoring SWCR in mobile pore volume calculation." );
@@ -110,18 +102,18 @@ void RigMobilePoreVolumeResultCalculator::calculate( const RigEclipseResultAddre
     }
 
     multpvResults =
-        RigCaseCellResultsData::getResultIndexableStaticResult( m_resultsData->activeCellInfo(), m_resultsData, "MULTPV", multpvDataTemp );
+        RigCaseCellResultsData::getResultIndexableStaticResult( resultsData.activeCellInfo(), &resultsData, "MULTPV", multpvDataTemp );
     if ( multpvResults && multpvResults->size() != porvResults->size() )
     {
         RiaLogging::warning( "MULTPV size mismatch with PORV. Ignoring MULTPV in mobile pore volume calculation." );
         multpvResults = nullptr;
     }
 
-    size_t mobPVIdx = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                             RiaResultNames::mobilePoreVolumeName() ),
-                                                                    false );
+    size_t mobPVIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
+                                                                                          RiaResultNames::mobilePoreVolumeName() ),
+                                                                 false );
 
-    std::vector<double>& mobPVResults = m_resultsData->m_cellScalarResults[mobPVIdx][0];
+    std::vector<double>& mobPVResults = resultsData.m_cellScalarResults[mobPVIdx][0];
 
     // Set up output container to correct number of results
     mobPVResults.resize( porvResults->size() );

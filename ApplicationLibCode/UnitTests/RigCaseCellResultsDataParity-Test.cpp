@@ -19,6 +19,7 @@
 #include "gtest/gtest.h"
 
 #include "RiaDefines.h"
+#include "RiaResultNames.h"
 #include "RiaTestDataDirectory.h"
 
 #include "RifReaderMockModel.h"
@@ -36,6 +37,7 @@
 
 #include <QDir>
 
+#include <algorithm>
 #include <iostream>
 #include <memory>
 #include <set>
@@ -73,7 +75,8 @@ Lines describeResults( const RigCaseCellResultsData* results )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Lines are compared as a set. The index order is logged to make differences easy to inspect.
+/// Lines are compared in index order, as resultNames() returns the results in this order. The actual
+/// order is logged to make differences easy to inspect.
 //--------------------------------------------------------------------------------------------------
 void expectSameResults( const RigCaseCellResultsData* results, const Lines& expected )
 {
@@ -83,17 +86,19 @@ void expectSameResults( const RigCaseCellResultsData* results, const Lines& expe
 
     EXPECT_EQ( actualSet.size(), actual.size() ) << "Duplicate result entries";
 
-    if ( actualSet != expectedSet )
-    {
-        std::cout << "Results in index order:\n";
-        for ( const auto& line : actual )
-            std::cout << "    \"" << line << "\",\n";
-    }
+    if ( actual == expected ) return;
+
+    std::cout << "Results in index order:\n";
+    for ( const auto& line : actual )
+        std::cout << "    \"" << line << "\",\n";
 
     for ( const auto& line : expectedSet )
         EXPECT_TRUE( actualSet.count( line ) ) << "Missing: " << line;
     for ( const auto& line : actualSet )
         EXPECT_TRUE( expectedSet.count( line ) ) << "Unexpected: " << line;
+
+    EXPECT_EQ( actualSet, expectedSet );
+    if ( actualSet == expectedSet ) ADD_FAILURE() << "The index order of the result entries has changed";
 }
 
 std::unique_ptr<RimEclipseResultCase> openModel( const QString& relativeGridFile )
@@ -169,13 +174,8 @@ const Lines s_brugge = {
     "1|riTRANYbyArea|0|0",
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
-    "1|MOBPORV|0|1",
-    "1|INDEX_I|3|1",
-    "1|INDEX_J|3|1",
-    "1|INDEX_K|3|1",
-    "0|riPORV*SOIL|0|1",
-    "1|FAULTDIST|0|1",
     "1|riNncCells|3|1",
+    "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
     "10|MINANGLE_SIDES|2|1",
@@ -186,6 +186,11 @@ const Lines s_brugge = {
     "10|FAULTED_FLAG|3|1",
     "10|NEGATIVE_THICKNESS_FLAG|3|1",
     "10|CONCAVE_PROJ_FLAG|3|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "1|MOBPORV|0|1",
+    "0|riPORV*SOIL|0|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
 };
@@ -294,11 +299,8 @@ const Lines s_mock = {
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|riCELLVOLUME|0|1",
-    "1|INDEX_I|3|1",
-    "1|INDEX_J|3|1",
-    "1|INDEX_K|3|1",
-    "1|FAULTDIST|0|1",
     "1|riNncCells|3|1",
+    "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
     "10|MINANGLE_SIDES|2|1",
@@ -309,6 +311,9 @@ const Lines s_mock = {
     "10|FAULTED_FLAG|3|1",
     "10|NEGATIVE_THICKNESS_FLAG|3|1",
     "10|CONCAVE_PROJ_FLAG|3|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
     "default=1|riCELLVOLUME",
     "timeStepsOfFirstEntry=0",
 };
@@ -322,11 +327,8 @@ const Lines s_input = {
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|riCELLVOLUME|0|1",
-    "1|INDEX_I|3|1",
-    "1|INDEX_J|3|1",
-    "1|INDEX_K|3|1",
-    "1|FAULTDIST|0|1",
     "1|riNncCells|3|1",
+    "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
     "10|MINANGLE_SIDES|2|1",
@@ -337,6 +339,9 @@ const Lines s_input = {
     "10|FAULTED_FLAG|3|1",
     "10|NEGATIVE_THICKNESS_FLAG|3|1",
     "10|CONCAVE_PROJ_FLAG|3|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
     "default=4|ACTNUM",
     "timeStepsOfFirstEntry=0",
 };
@@ -387,13 +392,8 @@ const Lines s_gridCaseGroupMember = {
     "1|riTRANYbyArea|0|0",
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
-    "1|MOBPORV|0|1",
-    "1|INDEX_I|3|1",
-    "1|INDEX_J|3|1",
-    "1|INDEX_K|3|1",
-    "0|riPORV*SOIL|0|1",
-    "1|FAULTDIST|0|1",
     "1|riNncCells|3|1",
+    "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
     "10|MINANGLE_SIDES|2|1",
@@ -404,6 +404,11 @@ const Lines s_gridCaseGroupMember = {
     "10|FAULTED_FLAG|3|1",
     "10|NEGATIVE_THICKNESS_FLAG|3|1",
     "10|CONCAVE_PROJ_FLAG|3|1",
+    "1|INDEX_I|3|1",
+    "1|INDEX_J|3|1",
+    "1|INDEX_K|3|1",
+    "1|MOBPORV|0|1",
+    "0|riPORV*SOIL|0|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
 };
@@ -481,25 +486,23 @@ const RigEclipseResultAddress s_testAddress( RiaDefines::ResultCatType::STATIC_N
 class TestRegisteredCalculator : public RigEclipseResultCalculator
 {
 public:
-    using RigEclipseResultCalculator::RigEclipseResultCalculator;
+    TestRegisteredCalculator() = default;
 
-    bool isMatching( const RigEclipseResultAddress& addr ) const override { return addr == s_testAddress; }
+    bool isMatching( const RigCaseCellResultsData&, const RigEclipseResultAddress& addr ) const override { return addr == s_testAddress; }
 
-    void calculate( const RigEclipseResultAddress& addr, size_t ) override
+    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) override
     {
-        m_resultsData->addStaticScalarResult( addr.resultCatType(), addr.resultName(), false, 1 );
-        m_resultsData->modifiableCellScalarResult( addr, 0 )->assign( 3, 42.0 );
+        data.addStaticScalarResult( addr.resultCatType(), addr.resultName(), false, 1 );
+        data.modifiableCellScalarResult( addr, 0 )->assign( 3, 42.0 );
     }
 
-    std::vector<RigEclipseResultAddress> providedResults() const override { return { s_testAddress }; }
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& ) const override { return { s_testAddress }; }
 };
 } // namespace
 
 TEST( RigCaseCellResultsDataParity, TestRegisteredCalculatorIsComputed )
 {
-    RigEclipseResultCalculatorRegistration registration( "TestRegisteredCalculator",
-                                                         []( RigCaseCellResultsData& data )
-                                                         { return std::make_unique<TestRegisteredCalculator>( data ); } );
+    RigEclipseResultCalculatorRegistration registration( "TestRegisteredCalculator", std::make_unique<TestRegisteredCalculator>() );
 
     auto resultCase = createMockModel();
     auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
@@ -510,4 +513,188 @@ TEST( RigCaseCellResultsDataParity, TestRegisteredCalculatorIsComputed )
     results->ensureKnownResultLoaded( s_testAddress );
     ASSERT_EQ( 3u, results->cellScalarResults( s_testAddress, 0 ).size() );
     EXPECT_EQ( 42.0, results->cellScalarResults( s_testAddress, 0 )[0] );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// An existing entry without values is not a usable input, so the calculation is skipped
+//--------------------------------------------------------------------------------------------------
+namespace
+{
+const RigEclipseResultAddress s_emptyInputAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "TEST_EMPTY_INPUT" );
+const RigEclipseResultAddress s_dependentAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "TEST_DEPENDENT" );
+bool                          s_dependentCalculated = false;
+
+class TestDependentCalculator : public RigEclipseResultCalculator
+{
+public:
+    bool isMatching( const RigCaseCellResultsData&, const RigEclipseResultAddress& addr ) const override
+    {
+        return addr == s_dependentAddress;
+    }
+
+    void calculate( RigCaseCellResultsData&, const RigEclipseResultAddress&, size_t ) override { s_dependentCalculated = true; }
+
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& ) const override { return { s_dependentAddress }; }
+
+    std::vector<Dependency> dependencies( const RigCaseCellResultsData&, const RigEclipseResultAddress& ) const override
+    {
+        return { { s_emptyInputAddress, true } };
+    }
+};
+} // namespace
+
+TEST( RigCaseCellResultsDataParity, CalculationIsSkippedWhenRequiredInputHasNoValues )
+{
+    RigEclipseResultCalculatorRegistration registration( "TestDependentCalculator", std::make_unique<TestDependentCalculator>() );
+
+    auto resultCase = createMockModel();
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createResultEntry( s_emptyInputAddress, false );
+    results->createPlaceholderResultEntries();
+
+    s_dependentCalculated = false;
+    results->ensureKnownResultLoaded( s_dependentAddress );
+
+    EXPECT_FALSE( s_dependentCalculated );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The oil volume result is behind a feature flag, so a test calculator is used as the result computed
+/// from the cell volumes
+//--------------------------------------------------------------------------------------------------
+namespace
+{
+const RigEclipseResultAddress s_volumeDependentAddress( RiaDefines::ResultCatType::STATIC_NATIVE, "TEST_VOLUME_DEPENDENT" );
+
+class TestVolumeDependentCalculator : public RigEclipseResultCalculator
+{
+public:
+    bool isMatching( const RigCaseCellResultsData&, const RigEclipseResultAddress& addr ) const override
+    {
+        return addr == s_volumeDependentAddress;
+    }
+
+    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) override
+    {
+        data.modifiableCellScalarResult( addr, 0 )->assign( 3, 1.0 );
+    }
+
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& ) const override
+    {
+        return { s_volumeDependentAddress };
+    }
+
+    std::vector<Dependency> dependencies( const RigCaseCellResultsData&, const RigEclipseResultAddress& ) const override
+    {
+        return { { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ), true } };
+    }
+};
+} // namespace
+
+TEST( RigCaseCellResultsDataParity, RecomputingCellVolumesClearsDependentResults )
+{
+    RigEclipseResultCalculatorRegistration registration( "TestVolumeDependentCalculator", std::make_unique<TestVolumeDependentCalculator>() );
+
+    const RigEclipseResultAddress cellVolumeAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
+
+    auto resultCase = createMockModel();
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    results->ensureKnownResultLoaded( s_volumeDependentAddress );
+    ASSERT_TRUE( results->isResultLoaded( cellVolumeAddress ) );
+    ASSERT_TRUE( results->isResultLoaded( s_volumeDependentAddress ) );
+
+    // Simulate a change of the grid geometry by modifying the computed values
+    results->modifiableCellScalarResult( cellVolumeAddress, 0 )->at( 0 ) = -1.0;
+
+    results->computeCellVolumes();
+
+    EXPECT_GT( results->cellScalarResults( cellVolumeAddress, 0 )[0], 0.0 );
+    EXPECT_FALSE( results->isResultLoaded( s_volumeDependentAddress ) );
+
+    results->ensureKnownResultLoaded( s_volumeDependentAddress );
+    EXPECT_TRUE( results->isResultLoaded( s_volumeDependentAddress ) );
+}
+
+TEST( RigCaseCellResultsDataParity, RecomputingPorvSoilClearsPorvSoilSgas )
+{
+    const RigEclipseResultAddress porvSoilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() );
+    const RigEclipseResultAddress porvSoilSgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoilSgas() );
+
+    auto resultCase = openModel( "dualporo-testcase/DUALPORO-WELL-COMPLETION-DEFAULT.EGRID" );
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    ASSERT_TRUE( results->hasResultEntry( porvSoilSgasAddress ) );
+
+    results->ensureKnownResultLoaded( porvSoilSgasAddress );
+    ASSERT_TRUE( results->isResultLoaded( porvSoilAddress ) );
+    ASSERT_TRUE( results->isResultLoaded( porvSoilSgasAddress ) );
+
+    results->clearScalarResult( porvSoilAddress );
+    results->ensureKnownResultLoaded( porvSoilAddress );
+
+    EXPECT_TRUE( results->isResultLoaded( porvSoilAddress ) );
+    EXPECT_FALSE( results->isResultLoaded( porvSoilSgasAddress ) );
+
+    results->ensureKnownResultLoaded( porvSoilSgasAddress );
+    EXPECT_TRUE( results->isResultLoaded( porvSoilSgasAddress ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Data for one time step can be released to reduce memory usage. A result computed for all time steps
+/// can not be reloaded from file, and is recomputed.
+//--------------------------------------------------------------------------------------------------
+TEST( RigCaseCellResultsDataParity, AllTimeStepsResultIsRecomputedAfterTimeStepIsReleased )
+{
+    const RigEclipseResultAddress porvSoilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() );
+    const size_t                  releasedTimeStep = 1;
+
+    auto resultCase = openModel( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    results->ensureKnownResultLoaded( porvSoilAddress );
+    const std::vector<double> expectedValues = results->cellScalarResults( porvSoilAddress, releasedTimeStep );
+    ASSERT_FALSE( expectedValues.empty() );
+
+    results->freeAllocatedResultsData( {}, releasedTimeStep );
+    ASSERT_TRUE( results->cellScalarResults( porvSoilAddress, releasedTimeStep ).empty() );
+
+    results->ensureKnownResultLoaded( porvSoilAddress );
+
+    for ( const auto& values : results->cellScalarResults( porvSoilAddress ) )
+        EXPECT_FALSE( values.empty() );
+    EXPECT_EQ( expectedValues, results->cellScalarResults( porvSoilAddress, releasedTimeStep ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A member of a grid case group gets the entry and the mustBeCalculated flag from the main case, and
+/// computes a static result when it is requested for a single time step
+//--------------------------------------------------------------------------------------------------
+TEST( RigCaseCellResultsDataParity, GridCaseGroupMemberComputesStaticResult )
+{
+    const RigEclipseResultAddress mobilePoreVolumeAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() );
+
+    auto mainCase = openModel( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
+    mainCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->createPlaceholderResultEntries();
+
+    auto member = std::make_unique<RimEclipseResultCase>();
+    member->setCaseInfo( "member", QDir( TEST_MODEL_DIR ).absoluteFilePath( "Case_with_10_timesteps/Real10/BRUGGE_0010.EGRID" ) );
+    ASSERT_TRUE( member->openAndReadActiveCellData( mainCase->eclipseCaseData() ) );
+
+    RigCaseCellResultsData::copyResultsMetaDataFromMainCase( mainCase->eclipseCaseData(),
+                                                             RiaDefines::PorosityModelType::MATRIX_MODEL,
+                                                             { member.get() } );
+
+    auto memberResults = member->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_TRUE( memberResults->mustBeCalculated( mobilePoreVolumeAddress ) );
+
+    const size_t resultIndex = memberResults->findOrLoadKnownScalarResultForTimeStep( mobilePoreVolumeAddress, 0 );
+    ASSERT_NE( cvf::UNDEFINED_SIZE_T, resultIndex );
+
+    const auto& values = memberResults->cellScalarResults( mobilePoreVolumeAddress, 0 );
+    ASSERT_FALSE( values.empty() );
+    EXPECT_GT( *std::max_element( values.begin(), values.end() ), 0.0 );
 }

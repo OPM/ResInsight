@@ -31,13 +31,12 @@ class RigEclipseResultAddress;
 class RigSoilResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    RigSoilResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigSoilResultCalculator() override;
 
-    void checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr ) override;
-    bool isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) override;
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
 
 private:
-    bool hasOilPhase() const;
+    static bool hasOilPhase( const RigCaseCellResultsData& resultsData );
 };

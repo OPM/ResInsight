@@ -32,14 +32,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigFaultDistanceResultCalculator::RigFaultDistanceResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigFaultDistanceResultCalculator::~RigFaultDistanceResultCalculator()
 {
 }
@@ -47,17 +39,17 @@ RigFaultDistanceResultCalculator::~RigFaultDistanceResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigFaultDistanceResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigFaultDistanceResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ) };
 }
 
-static RigEclipseResultCalculatorRegistrar<RigFaultDistanceResultCalculator> s_registrar( "RigFaultDistanceResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigFaultDistanceResultCalculator> s_faultDistanceRegistrar( "RigFaultDistanceResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigFaultDistanceResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigFaultDistanceResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::faultDistanceName() &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE;
@@ -66,17 +58,19 @@ bool RigFaultDistanceResultCalculator::isMatching( const RigEclipseResultAddress
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigFaultDistanceResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigFaultDistanceResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                                  const RigEclipseResultAddress& resVarAddr,
+                                                  size_t                         timeStepIndex )
 {
-    size_t activeCellCount = m_resultsData->activeCellInfo()->reservoirActiveCellCount();
+    size_t activeCellCount = resultsData.activeCellInfo()->reservoirActiveCellCount();
     if ( activeCellCount == 0 ) return;
 
-    size_t resultIndex = m_resultsData->findScalarResultIndexFromAddress(
+    size_t resultIndex = resultsData.findScalarResultIndexFromAddress(
         RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ) );
 
     if ( resultIndex == cvf::UNDEFINED_SIZE_T ) return;
 
-    std::vector<std::vector<double>>& result = m_resultsData->m_cellScalarResults[resultIndex];
+    std::vector<std::vector<double>>& result = resultsData.m_cellScalarResults[resultIndex];
 
     if ( result.empty() ) result.resize( 1 );
 
@@ -89,13 +83,13 @@ void RigFaultDistanceResultCalculator::calculate( const RigEclipseResultAddress&
 
     if ( !shouldCompute ) return;
 
-    const auto mainGrid = m_resultsData->m_ownerMainGrid;
+    const auto mainGrid = resultsData.m_ownerMainGrid;
 
     // The faults are not computed when the grid is opened without fault import, as for the realizations of a well
     // target mapping. Compute them here, as the distances would otherwise be infinite for all cells. The faults are only
     // computed once for a grid, and always use the matrix active cells, as when the case is opened.
-    const RigActiveCellInfo* faultActiveCellInfo = m_resultsData->activeCellInfo();
-    if ( auto caseData = m_resultsData->m_ownerCaseData )
+    const RigActiveCellInfo* faultActiveCellInfo = resultsData.activeCellInfo();
+    if ( auto caseData = resultsData.m_ownerCaseData )
     {
         if ( auto matrixActiveCellInfo = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL ) )
         {
@@ -110,5 +104,5 @@ void RigFaultDistanceResultCalculator::calculate( const RigEclipseResultAddress&
         allFaults.push_back( mainGrid->faults().at( i ) );
     }
 
-    RigFaultDistanceCalculator::computeFaultDistances( mainGrid, m_resultsData->activeCellInfo(), allFaults, result[0] );
+    RigFaultDistanceCalculator::computeFaultDistances( mainGrid, resultsData.activeCellInfo(), allFaults, result[0] );
 }

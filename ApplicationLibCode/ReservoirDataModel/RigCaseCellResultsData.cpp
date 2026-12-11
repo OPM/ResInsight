@@ -37,6 +37,7 @@
 #include "RigEclipseCaseData.h"
 #include "RigEclipseMultiPropertyStatCalc.h"
 #include "RigEclipseNativeStatCalc.h"
+#include "RigEclipseResultCalculator.h"
 #include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 #include "RigFormationNames.h"
@@ -1045,41 +1046,26 @@ void RigCaseCellResultsData::createPlaceholderResultEntries()
     bool needsToBeStored = false;
     // SOIL
     {
-        RigSoilResultCalculator soilCalculator( *this );
-        soilCalculator.checkAndCreatePlaceholderEntry(
-            RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
+        RigSoilResultCalculator soilCalculator;
+        soilCalculator.checkAndCreatePlaceholderEntry( *this,
+                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                RiaResultNames::soil() ) );
     }
 
     // SWAT
     {
-        RigSwatResultCalculator swatCalculator( *this );
-        swatCalculator.checkAndCreatePlaceholderEntry(
-            RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) );
+        RigSwatResultCalculator swatCalculator;
+        swatCalculator.checkAndCreatePlaceholderEntry( *this,
+                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                RiaResultNames::swat() ) );
     }
 
     // SGAS
     {
-        RigSgasResultCalculator sgasCalculator( *this );
-        sgasCalculator.checkAndCreatePlaceholderEntry(
-            RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
-    }
-
-    // Results computed by registered calculators. A calculator can depend on entries created by another
-    // calculator, so repeat until no new entries are created.
-    for ( bool entryCreated = true; entryCreated; )
-    {
-        entryCreated = false;
-
-        for ( const auto& calculator : RigEclipseResultCalculatorRegistry::instance().createAll( *this ) )
-        {
-            for ( const auto& addr : calculator->providedResults() )
-            {
-                if ( hasResultEntry( addr ) ) continue;
-
-                createComputedEntry( addr, calculator->scope() );
-                entryCreated = true;
-            }
-        }
+        RigSgasResultCalculator sgasCalculator;
+        sgasCalculator.checkAndCreatePlaceholderEntry( *this,
+                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                RiaResultNames::sgas() ) );
     }
 
     // Completion type
@@ -1211,6 +1197,30 @@ void RigCaseCellResultsData::createPlaceholderResultEntries()
                                    RiaResultNames::combinedRiAreaNormTranResultName(),
                                    needsToBeStored,
                                    0 );
+        }
+    }
+
+    // Results computed by registered calculators, created after the entries above to keep the entries read
+    // from file and the transmissibility entries first in the index order. A calculator can depend on
+    // entries created by another calculator, so repeat until no new entries are created.
+    const auto calculators = RigEclipseResultCalculatorRegistry::instance().calculators();
+    for ( bool entryCreated = true; entryCreated; )
+    {
+        entryCreated = false;
+
+        for ( auto calculator : calculators )
+        {
+            for ( const auto& addr : calculator->providedResults( *this ) )
+            {
+                if ( hasResultEntry( addr ) ) continue;
+
+                createComputedEntry( addr, calculator->scope() );
+
+                // Stop if the entry is not found using the address it was created from, to avoid an endless loop
+                const bool isEntryFound = hasResultEntry( addr );
+                CAF_ASSERT( isEntryFound && "A result calculator provides an address not found after creating the entry" );
+                if ( isEntryFound ) entryCreated = true;
+            }
         }
     }
 }
@@ -1372,7 +1382,7 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
 
     if ( mustBeCalculated( scalarResultIndex ) )
     {
-        if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().createFor( *this, resVarAddr ) )
+        if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().findCalculator( *this, resVarAddr ) )
         {
             if ( !hasDataFor( scalarResultIndex, calculator->scope() ) )
             {
@@ -1509,11 +1519,11 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
     {
         if ( mustBeCalculated( scalarResultIndex ) )
         {
-            RigSwatResultCalculator swatCalculator( *this );
+            RigSwatResultCalculator swatCalculator;
 
             for ( size_t timeStepIdx = 0; timeStepIdx < maxTimeStepCount(); timeStepIdx++ )
             {
-                swatCalculator.calculate( resVarAddr, timeStepIdx );
+                swatCalculator.calculate( *this, resVarAddr, timeStepIdx );
             }
 
             return scalarResultIndex;
@@ -1861,8 +1871,8 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResultForTimeStep( const Rig
 void RigCaseCellResultsData::computeSOILForTimeStep( size_t timeStepIndex )
 {
     RigEclipseResultAddress SOILAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
-    RigSoilResultCalculator calculator( *this );
-    calculator.calculate( SOILAddr, timeStepIndex );
+    RigSoilResultCalculator calculator;
+    calculator.calculate( *this, SOILAddr, timeStepIndex );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1871,8 +1881,8 @@ void RigCaseCellResultsData::computeSOILForTimeStep( size_t timeStepIndex )
 void RigCaseCellResultsData::computeSgasForTimeStep( size_t timeStepIndex )
 {
     RigEclipseResultAddress SGASAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
-    RigSgasResultCalculator calculator( *this );
-    calculator.calculate( SGASAddr, timeStepIndex );
+    RigSgasResultCalculator calculator;
+    calculator.calculate( *this, SGASAddr, timeStepIndex );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -2893,16 +2903,15 @@ double RigCaseCellResultsData::darchysValue()
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Always recomputes, as the grid geometry can have changed. The results computed from the cell volumes
+/// are cleared, and are recomputed on next use.
 //--------------------------------------------------------------------------------------------------
 void RigCaseCellResultsData::computeCellVolumes()
 {
     RigEclipseResultAddress addr( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
-    const size_t            resultIndex = createComputedEntry( addr, RigEclipseResultCalculator::Scope::STATIC );
+    createComputedEntry( addr, RigEclipseResultScope::STATIC );
 
-    if ( hasDataFor( resultIndex, RigEclipseResultCalculator::Scope::STATIC ) ) return;
-
-    if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().createFor( *this, addr ) )
+    if ( auto calculator = RigEclipseResultCalculatorRegistry::instance().findCalculator( *this, addr ) )
     {
         computeWithCalculator( *calculator, addr );
     }
@@ -2912,14 +2921,14 @@ void RigCaseCellResultsData::computeCellVolumes()
 /// Finds or creates the entry, and flags it as computed by ResInsight. Data for a static result is
 /// allocated as one set of values, like addStaticScalarResult().
 //--------------------------------------------------------------------------------------------------
-size_t RigCaseCellResultsData::createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultCalculator::Scope scope )
+size_t RigCaseCellResultsData::createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultScope scope )
 {
     const bool needsToBeStored = false;
 
     size_t scalarResultIndex = findOrCreateScalarResultIndex( resVarAddr, needsToBeStored );
     setMustBeCalculated( scalarResultIndex );
 
-    if ( scope == RigEclipseResultCalculator::Scope::STATIC && m_cellScalarResults[scalarResultIndex].empty() )
+    if ( scope == RigEclipseResultScope::STATIC && m_cellScalarResults[scalarResultIndex].empty() )
     {
         m_cellScalarResults[scalarResultIndex].resize( 1 );
     }
@@ -2932,11 +2941,11 @@ size_t RigCaseCellResultsData::createComputedEntry( const RigEclipseResultAddres
 /// RimGridCalculation::getActiveCellValues(). Results computed by ResInsight can not be reloaded from
 /// file, so they have to be recomputed when values are missing for any time step.
 //--------------------------------------------------------------------------------------------------
-bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseResultCalculator::Scope scope ) const
+bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseResultScope scope ) const
 {
     if ( scalarResultIndex >= resultCount() ) return false;
 
-    if ( scope == RigEclipseResultCalculator::Scope::STATIC )
+    if ( scope == RigEclipseResultScope::STATIC )
     {
         const auto& valuesAllTimeSteps = m_cellScalarResults[scalarResultIndex];
         return !valuesAllTimeSteps.empty() && !valuesAllTimeSteps[0].empty();
@@ -2950,15 +2959,38 @@ bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseRes
 //--------------------------------------------------------------------------------------------------
 void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr )
 {
-    for ( const auto& dependency : calculator.dependencies( resVarAddr ) )
+    // Loading a dependency can end up here again. Calculators depending on each other would recurse without limit.
+    const bool isStarted = m_calculationsInProgress.insert( resVarAddr ).second;
+    CAF_ASSERT( isStarted && "Cyclic dependency between result calculators" );
+    if ( !isStarted ) return;
+
+    bool hasRequiredInputs = true;
+    for ( const auto& dependency : calculator.dependencies( *this, resVarAddr ) )
     {
         const size_t dependencyIndex = findOrLoadKnownScalarResult( dependency.address );
-        if ( dependencyIndex == cvf::UNDEFINED_SIZE_T && dependency.isRequired ) return;
+        if ( !dependency.isRequired ) continue;
+
+        // A valid index does not mean that values exist, as loading can fail
+        if ( dependencyIndex == cvf::UNDEFINED_SIZE_T || !isDataPresent( dependencyIndex ) )
+        {
+            hasRequiredInputs = false;
+            break;
+        }
     }
 
-    // Calculators computing all time steps ignore the time step index
-    calculator.calculate( resVarAddr, 0 );
-    invalidateDependentResults( resVarAddr );
+    if ( hasRequiredInputs )
+    {
+        // Calculators computing all time steps ignore the time step index
+        calculator.calculate( *this, resVarAddr, 0 );
+    }
+
+    m_calculationsInProgress.erase( resVarAddr );
+
+    // Results computed from this result are unchanged if no values were produced
+    if ( hasRequiredInputs && hasDataFor( findScalarResultIndexFromAddress( resVarAddr ), calculator.scope() ) )
+    {
+        invalidateDependentResults( resVarAddr );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -2966,19 +2998,33 @@ void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& 
 //--------------------------------------------------------------------------------------------------
 void RigCaseCellResultsData::invalidateDependentResults( const RigEclipseResultAddress& resVarAddr )
 {
-    for ( const auto& calculator : RigEclipseResultCalculatorRegistry::instance().createAll( *this ) )
-    {
-        for ( const auto& providedAddress : calculator->providedResults() )
-        {
-            if ( providedAddress == resVarAddr || findScalarResultIndexFromAddress( providedAddress ) == cvf::UNDEFINED_SIZE_T ) continue;
+    const auto calculators = RigEclipseResultCalculatorRegistry::instance().calculators();
 
-            for ( const auto& dependency : calculator->dependencies( providedAddress ) )
+    // Each result is handled once, which also terminates the traversal for calculators depending on each other
+    std::set<RigEclipseResultAddress>    handledAddresses = { resVarAddr };
+    std::vector<RigEclipseResultAddress> changedAddresses = { resVarAddr };
+
+    while ( !changedAddresses.empty() )
+    {
+        const RigEclipseResultAddress changedAddress = changedAddresses.back();
+        changedAddresses.pop_back();
+
+        for ( auto calculator : calculators )
+        {
+            for ( const auto& providedAddress : calculator->providedResults( *this ) )
             {
-                if ( dependency.address == resVarAddr )
+                if ( handledAddresses.contains( providedAddress ) ) continue;
+                if ( findScalarResultIndexFromAddress( providedAddress ) == cvf::UNDEFINED_SIZE_T ) continue;
+
+                for ( const auto& dependency : calculator->dependencies( *this, providedAddress ) )
                 {
-                    clearScalarResult( providedAddress );
-                    invalidateDependentResults( providedAddress );
-                    break;
+                    if ( dependency.address == changedAddress )
+                    {
+                        clearScalarResult( providedAddress );
+                        handledAddresses.insert( providedAddress );
+                        changedAddresses.push_back( providedAddress );
+                        break;
+                    }
                 }
             }
         }
