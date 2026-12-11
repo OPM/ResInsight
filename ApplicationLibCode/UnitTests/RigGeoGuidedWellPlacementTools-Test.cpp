@@ -117,3 +117,54 @@ TEST( RigGeoGuidedWellPlacementTools, NoHit )
     EXPECT_TRUE( intervals.empty() );
     EXPECT_FALSE( RigGeoGuidedWellPlacementTools::closestInterval( intervals, -10.0 ).has_value() );
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGeoGuidedWellPlacementTools, ThinExcludedLayerSplitsZone )
+{
+    // Layer 3 is excluded and only 0.05 m thick, thinner than the gap tolerance
+    std::vector<WellPathCellIntersectionInfo> intersections;
+    double                                    z = 0.0;
+    for ( size_t k = 0; k < 5; ++k )
+    {
+        const double thickness = k == 3 ? 0.05 : 10.0;
+
+        WellPathCellIntersectionInfo info{};
+        info.globCellIndex = k;
+        info.startPoint    = { 0.0, 0.0, z };
+        info.endPoint      = { 0.0, 0.0, z - thickness };
+        info.startMD       = -z;
+        info.endMD         = -z + thickness;
+        intersections.push_back( info );
+        z -= thickness;
+    }
+
+    auto intervals = RigGeoGuidedWellPlacementTools::filterIntervals( intersections, includeCells( { 1, 2, 4 } ) );
+    ASSERT_EQ( 2u, intervals.size() );
+    EXPECT_DOUBLE_EQ( -10.0, intervals[0].top );
+    EXPECT_DOUBLE_EQ( -30.0, intervals[0].bottom );
+    EXPECT_DOUBLE_EQ( -30.05, intervals[1].top );
+    EXPECT_DOUBLE_EQ( -40.05, intervals[1].bottom );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGeoGuidedWellPlacementTools, ZeroLengthExcludedIntersectionDoesNotSplitZone )
+{
+    // A pinched out cell between layer 2 and 3, excluded by the filter, gives a zero length intersection
+    auto                         intersections = layeredRay();
+    WellPathCellIntersectionInfo pinched{};
+    pinched.globCellIndex = 100;
+    pinched.startPoint    = { 0.0, 0.0, -30.0 };
+    pinched.endPoint      = { 0.0, 0.0, -30.0 };
+    pinched.startMD       = 30.0;
+    pinched.endMD         = 30.0;
+    intersections.insert( intersections.begin() + 3, pinched );
+
+    auto intervals = RigGeoGuidedWellPlacementTools::filterIntervals( intersections, includeCells( { 2, 3 } ) );
+    ASSERT_EQ( 1u, intervals.size() );
+    EXPECT_DOUBLE_EQ( -20.0, intervals[0].top );
+    EXPECT_DOUBLE_EQ( -40.0, intervals[0].bottom );
+}

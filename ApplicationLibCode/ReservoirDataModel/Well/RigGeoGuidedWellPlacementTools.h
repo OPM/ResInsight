@@ -47,7 +47,8 @@ public:
     };
 
     // Merge consecutive included intersections along a downward ray into zones. Intersections must be
-    // ordered by measured depth along the ray.
+    // ordered by measured depth along the ray. A gap up to gapTolerance without any intersection does not end a
+    // zone, while an excluded intersection does, unless it has zero length.
     static std::vector<ZInterval> filterIntervals( const std::vector<WellPathCellIntersectionInfo>& intersections,
                                                    const std::function<bool( size_t )>&             isCellIncluded,
                                                    double                                           gapTolerance = 0.1 );

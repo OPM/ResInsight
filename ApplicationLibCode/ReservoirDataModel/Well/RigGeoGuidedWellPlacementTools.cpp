@@ -28,6 +28,12 @@
 #include <cmath>
 #include <limits>
 
+namespace
+{
+// Intersections shorter than this are treated as zero length
+constexpr double zeroLengthTolerance = 1.0e-6;
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -41,7 +47,13 @@ std::vector<RigGeoGuidedWellPlacementTools::ZInterval>
     std::optional<double> lastEndMd;
     for ( const auto& intersection : intersections )
     {
-        if ( !isCellIncluded( intersection.globCellIndex ) ) continue;
+        if ( !isCellIncluded( intersection.globCellIndex ) )
+        {
+            // An excluded cell ends the zone, also if it is thinner than the gap tolerance. A zero length intersection,
+            // as for a pinched out cell, does not separate the cells above and below.
+            if ( intersection.endMD - intersection.startMD > zeroLengthTolerance ) lastEndMd.reset();
+            continue;
+        }
 
         const double top    = std::max( intersection.startPoint.z(), intersection.endPoint.z() );
         const double bottom = std::min( intersection.startPoint.z(), intersection.endPoint.z() );
