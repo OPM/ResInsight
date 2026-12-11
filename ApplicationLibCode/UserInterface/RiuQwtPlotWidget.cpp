@@ -1096,7 +1096,7 @@ void RiuQwtPlotWidget::selectClosestPlotItem( const QPoint& pos, bool toggleItem
     RiuPlotMainWindowTools::showPlotMainWindow();
     // Inside a report a click far from any curve is handled as a plot click, so the report selection policy applies
     const bool isInReport = m_plotDefinition && m_plotDefinition->selectionRootOnClick();
-    if ( closestItem && !( isInReport && distanceFromClick >= 100 ) )
+    if ( closestItem && ( !isInReport || distanceFromClick < 100 ) )
     {
         RimPlotCurve* clickedCurve = nullptr;
         if ( auto curve = dynamic_cast<RiuPlotCurve*>( closestItem ) )
