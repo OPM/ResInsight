@@ -32,13 +32,12 @@ class RigEclipseResultAddress;
 class RigSgasResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    RigSgasResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigSgasResultCalculator() override;
 
-    void checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr ) override;
-    bool isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) override;
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
 
 private:
-    bool isTwoPhaseGasWater() const;
+    static bool isTwoPhaseGasWater( const RigCaseCellResultsData& resultsData );
 };

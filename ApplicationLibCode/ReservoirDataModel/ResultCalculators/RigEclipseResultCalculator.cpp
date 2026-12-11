@@ -21,14 +21,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigEclipseResultCalculator::RigEclipseResultCalculator( RigCaseCellResultsData& resultsData )
-    : m_resultsData( &resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigEclipseResultCalculator::~RigEclipseResultCalculator()
 {
 }
@@ -36,14 +28,14 @@ RigEclipseResultCalculator::~RigEclipseResultCalculator()
 //==================================================================================================
 ///
 //==================================================================================================
-void RigEclipseResultCalculator::checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr )
+void RigEclipseResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigEclipseResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigEclipseResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     return {};
 }
@@ -51,7 +43,8 @@ std::vector<RigEclipseResultAddress> RigEclipseResultCalculator::providedResults
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultCalculator::Dependency> RigEclipseResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+std::vector<RigEclipseResultCalculator::Dependency>
+    RigEclipseResultCalculator::dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return {};
 }

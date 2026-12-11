@@ -29,14 +29,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigCellVolumeResultCalculator::RigCellVolumeResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigCellVolumeResultCalculator::~RigCellVolumeResultCalculator()
 {
 }
@@ -44,17 +36,17 @@ RigCellVolumeResultCalculator::~RigCellVolumeResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigCellVolumeResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigCellVolumeResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     return { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) };
 }
 
-static RigEclipseResultCalculatorRegistrar<RigCellVolumeResultCalculator> s_registrar( "RigCellVolumeResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigCellVolumeResultCalculator> s_cellVolumeRegistrar( "RigCellVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigCellVolumeResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigCellVolumeResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::riCellVolumeResultName() &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE;
@@ -63,34 +55,34 @@ bool RigCellVolumeResultCalculator::isMatching( const RigEclipseResultAddress& r
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCellVolumeResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigCellVolumeResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    if ( m_resultsData->activeCellInfo()->reservoirActiveCellCount() == 0 )
+    if ( resultsData.activeCellInfo()->reservoirActiveCellCount() == 0 )
     {
         return;
     }
 
-    size_t cellVolIdx = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                               RiaResultNames::riCellVolumeResultName() ),
-                                                                      false );
+    size_t cellVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
+                                                                                            RiaResultNames::riCellVolumeResultName() ),
+                                                                   false );
 
-    if ( m_resultsData->m_cellScalarResults[cellVolIdx].empty() )
+    if ( resultsData.m_cellScalarResults[cellVolIdx].empty() )
     {
-        m_resultsData->m_cellScalarResults[cellVolIdx].resize( 1 );
+        resultsData.m_cellScalarResults[cellVolIdx].resize( 1 );
     }
-    std::vector<double>& cellVolumeResults = m_resultsData->m_cellScalarResults[cellVolIdx][0];
+    std::vector<double>& cellVolumeResults = resultsData.m_cellScalarResults[cellVolIdx][0];
 
-    size_t cellResultCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
+    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
     cellVolumeResults.resize( cellResultCount, std::numeric_limits<double>::infinity() );
 
 #pragma omp parallel for
-    for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( m_resultsData->m_ownerMainGrid->totalCellCount() );
+    for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( resultsData.m_ownerMainGrid->totalCellCount() );
           nativeResvCellIndex++ )
     {
-        size_t resultIndex = m_resultsData->activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+        size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
         if ( ( resultIndex != cvf::UNDEFINED_SIZE_T ) && ( resultIndex < cellResultCount ) )
         {
-            const RigCell& cell = m_resultsData->m_ownerMainGrid->cell( nativeResvCellIndex );
+            const RigCell& cell = resultsData.m_ownerMainGrid->cell( nativeResvCellIndex );
             if ( !cell.subGrid() )
             {
                 cellVolumeResults[resultIndex] = cell.volume();

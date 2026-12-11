@@ -29,14 +29,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigIndexIjkResultCalculator::RigIndexIjkResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigIndexIjkResultCalculator::~RigIndexIjkResultCalculator()
 {
 }
@@ -44,22 +36,22 @@ RigIndexIjkResultCalculator::~RigIndexIjkResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigIndexIjkResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigIndexIjkResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
-    return { RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( m_resultsData->isRadialModel() ) ),
-             RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( m_resultsData->isRadialModel() ) ),
+    return { RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( resultsData.isRadialModel() ) ),
+             RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( resultsData.isRadialModel() ) ),
              RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) };
 }
 
-static RigEclipseResultCalculatorRegistrar<RigIndexIjkResultCalculator> s_registrar( "RigIndexIjkResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigIndexIjkResultCalculator> s_indexIjkRegistrar( "RigIndexIjkResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigIndexIjkResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigIndexIjkResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
-    return ( resVarAddr.resultName() == RiaResultNames::indexIResultName( m_resultsData->isRadialModel() ) ||
-             resVarAddr.resultName() == RiaResultNames::indexJResultName( m_resultsData->isRadialModel() ) ||
+    return ( resVarAddr.resultName() == RiaResultNames::indexIResultName( resultsData.isRadialModel() ) ||
+             resVarAddr.resultName() == RiaResultNames::indexJResultName( resultsData.isRadialModel() ) ||
              resVarAddr.resultName() == RiaResultNames::indexKResultName() ) &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE;
 }
@@ -67,18 +59,18 @@ bool RigIndexIjkResultCalculator::isMatching( const RigEclipseResultAddress& res
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigIndexIjkResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigIndexIjkResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    const auto   activeReservoirCellIndices = m_resultsData->activeCellInfo()->activeReservoirCellIndices();
+    const auto   activeReservoirCellIndices = resultsData.activeCellInfo()->activeReservoirCellIndices();
     const size_t activeCellCount            = activeReservoirCellIndices.size();
     if ( activeCellCount == 0 ) return;
 
-    size_t iResultIndex = m_resultsData->findScalarResultIndexFromAddress(
-        RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( m_resultsData->isRadialModel() ) ) );
-    size_t jResultIndex = m_resultsData->findScalarResultIndexFromAddress(
-        RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( m_resultsData->isRadialModel() ) ) );
+    size_t iResultIndex = resultsData.findScalarResultIndexFromAddress(
+        RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( resultsData.isRadialModel() ) ) );
+    size_t jResultIndex = resultsData.findScalarResultIndexFromAddress(
+        RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( resultsData.isRadialModel() ) ) );
     size_t kResultIndex =
-        m_resultsData->findScalarResultIndexFromAddress( RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) );
+        resultsData.findScalarResultIndexFromAddress( RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) );
 
     if ( iResultIndex == cvf::UNDEFINED_SIZE_T || jResultIndex == cvf::UNDEFINED_SIZE_T || kResultIndex == cvf::UNDEFINED_SIZE_T ) return;
 
@@ -86,9 +78,9 @@ void RigIndexIjkResultCalculator::calculate( const RigEclipseResultAddress& resV
     bool computeIndexJ = false;
     bool computeIndexK = false;
 
-    std::vector<std::vector<double>>& indexI = m_resultsData->m_cellScalarResults[iResultIndex];
-    std::vector<std::vector<double>>& indexJ = m_resultsData->m_cellScalarResults[jResultIndex];
-    std::vector<std::vector<double>>& indexK = m_resultsData->m_cellScalarResults[kResultIndex];
+    std::vector<std::vector<double>>& indexI = resultsData.m_cellScalarResults[iResultIndex];
+    std::vector<std::vector<double>>& indexJ = resultsData.m_cellScalarResults[jResultIndex];
+    std::vector<std::vector<double>>& indexK = resultsData.m_cellScalarResults[kResultIndex];
 
     if ( indexI.empty() ) indexI.resize( 1 );
     if ( indexI[0].size() < activeCellCount )
@@ -113,7 +105,7 @@ void RigIndexIjkResultCalculator::calculate( const RigEclipseResultAddress& resV
 
     if ( !( computeIndexI || computeIndexJ || computeIndexK ) ) return;
 
-    const auto mainGrid = m_resultsData->m_ownerMainGrid;
+    const auto mainGrid = resultsData.m_ownerMainGrid;
 
 #pragma omp parallel for
     for ( int activeIndex = 0; activeIndex < static_cast<int>( activeReservoirCellIndices.size() ); activeIndex++ )

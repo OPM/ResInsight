@@ -31,11 +31,10 @@ class RigEclipseResultAddress;
 class RigOilVolumeResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    RigOilVolumeResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigOilVolumeResultCalculator() override;
-    bool                                 isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void                                 calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
-    std::vector<RigEclipseResultAddress> providedResults() const override;
-    std::vector<Dependency>              dependencies( const RigEclipseResultAddress& resVarAddr ) const override;
-    Scope                                scope() const override;
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
+    std::vector<Dependency> dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    Scope scope() const override;
 };

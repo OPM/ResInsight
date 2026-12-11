@@ -31,13 +31,12 @@ class RigEclipseResultAddress;
 class RigSwatResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    RigSwatResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigSwatResultCalculator() override;
 
-    void checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr ) override;
-    bool isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) override;
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
 
 private:
-    bool hasOnlyWaterPhase() const;
+    static bool hasOnlyWaterPhase( const RigCaseCellResultsData& resultsData );
 };

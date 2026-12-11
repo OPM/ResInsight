@@ -19,6 +19,7 @@
 #pragma once
 
 #include "RigEclipseResultAddress.h"
+#include "RigEclipseResultScope.h"
 
 #include <cstddef>
 #include <vector>
@@ -31,13 +32,7 @@ class RigCaseCellResultsData;
 class RigEclipseResultCalculator
 {
 public:
-    // How the values of a result are organized, and thereby when they have to be (re)computed
-    enum class Scope
-    {
-        STATIC, // One set of values
-        ALL_TIME_STEPS, // One set of values per time step, all computed in one go
-        SINGLE_TIME_STEP // One set of values per time step, computed on request for one time step
-    };
+    using Scope = RigEclipseResultScope;
 
     struct Dependency
     {
@@ -45,23 +40,20 @@ public:
         bool                    isRequired = true;
     };
 
-    RigEclipseResultCalculator( RigCaseCellResultsData& resultsData );
     virtual ~RigEclipseResultCalculator();
 
-    virtual void checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr );
-    virtual bool isMatching( const RigEclipseResultAddress& resVarAddr ) const                = 0;
-    virtual void calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) = 0;
+    // Calculators are stateless. The results data they operate on is passed to each call.
+    virtual void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr );
+    virtual bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const          = 0;
+    virtual void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) = 0;
 
     // Results this calculator wants a placeholder entry for in the current case. Entries are created
     // only if missing, and are flagged as computed by ResInsight.
-    virtual std::vector<RigEclipseResultAddress> providedResults() const;
+    virtual std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const;
 
     // Results that are loaded before calculate() is called for resVarAddr. A missing required
     // dependency skips the calculation.
-    virtual std::vector<Dependency> dependencies( const RigEclipseResultAddress& resVarAddr ) const;
+    virtual std::vector<Dependency> dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const;
 
     virtual Scope scope() const;
-
-protected:
-    RigCaseCellResultsData* m_resultsData;
 };

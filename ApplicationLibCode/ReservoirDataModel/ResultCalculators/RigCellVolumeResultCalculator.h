@@ -31,9 +31,8 @@ class RigEclipseResultAddress;
 class RigCellVolumeResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    RigCellVolumeResultCalculator( RigCaseCellResultsData& resultsData );
     ~RigCellVolumeResultCalculator() override;
-    bool                                 isMatching( const RigEclipseResultAddress& resVarAddr ) const override;
-    void                                 calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
-    std::vector<RigEclipseResultAddress> providedResults() const override;
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
 };

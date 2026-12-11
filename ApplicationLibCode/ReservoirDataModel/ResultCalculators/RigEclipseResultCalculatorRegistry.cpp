@@ -20,6 +20,8 @@
 
 #include "RigEclipseResultCalculator.h"
 
+#include "cafAssert.h"
+
 //--------------------------------------------------------------------------------------------------
 /// Function-local static to avoid problems with the order of static initialization, as calculators
 /// register themselves from static objects in other translation units
@@ -33,9 +35,25 @@ RigEclipseResultCalculatorRegistry& RigEclipseResultCalculatorRegistry::instance
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigEclipseResultCalculatorRegistry::registerCalculator( const std::string& name, Factory factory )
+RigEclipseResultCalculatorRegistry::RigEclipseResultCalculatorRegistry() = default;
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseResultCalculatorRegistry::~RigEclipseResultCalculatorRegistry() = default;
+
+//--------------------------------------------------------------------------------------------------
+/// Replacing an existing calculator would remove it for good when the second registration is destroyed
+//--------------------------------------------------------------------------------------------------
+bool RigEclipseResultCalculatorRegistry::registerCalculator( const std::string& name, std::unique_ptr<RigEclipseResultCalculator> calculator )
 {
-    m_factories[name] = std::move( factory );
+    const bool isNameAvailable = !m_calculators.contains( name );
+    CAF_ASSERT( isNameAvailable && "A result calculator is already registered with this name" );
+    if ( !isNameAvailable ) return false;
+
+    m_calculators[name] = std::move( calculator );
+
+    return true;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -43,18 +61,20 @@ void RigEclipseResultCalculatorRegistry::registerCalculator( const std::string& 
 //--------------------------------------------------------------------------------------------------
 void RigEclipseResultCalculatorRegistry::unregisterCalculator( const std::string& name )
 {
-    m_factories.erase( name );
+    m_calculators.erase( name );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::unique_ptr<RigEclipseResultCalculator>> RigEclipseResultCalculatorRegistry::createAll( RigCaseCellResultsData& resultsData ) const
+std::vector<RigEclipseResultCalculator*> RigEclipseResultCalculatorRegistry::calculators() const
 {
-    std::vector<std::unique_ptr<RigEclipseResultCalculator>> calculators;
-    for ( const auto& [name, factory] : m_factories )
+    std::vector<RigEclipseResultCalculator*> calculators;
+    calculators.reserve( m_calculators.size() );
+
+    for ( const auto& [name, calculator] : m_calculators )
     {
-        calculators.push_back( factory( resultsData ) );
+        calculators.push_back( calculator.get() );
     }
 
     return calculators;
@@ -63,13 +83,12 @@ std::vector<std::unique_ptr<RigEclipseResultCalculator>> RigEclipseResultCalcula
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::unique_ptr<RigEclipseResultCalculator> RigEclipseResultCalculatorRegistry::createFor( RigCaseCellResultsData&        resultsData,
-                                                                                           const RigEclipseResultAddress& address ) const
+RigEclipseResultCalculator* RigEclipseResultCalculatorRegistry::findCalculator( const RigCaseCellResultsData&  resultsData,
+                                                                                const RigEclipseResultAddress& address ) const
 {
-    for ( const auto& [name, factory] : m_factories )
+    for ( const auto& [name, calculator] : m_calculators )
     {
-        auto calculator = factory( resultsData );
-        if ( calculator->isMatching( address ) ) return calculator;
+        if ( calculator->isMatching( resultsData, address ) ) return calculator.get();
     }
 
     return nullptr;
@@ -79,10 +98,10 @@ std::unique_ptr<RigEclipseResultCalculator> RigEclipseResultCalculatorRegistry::
 ///
 //--------------------------------------------------------------------------------------------------
 RigEclipseResultCalculatorRegistration::RigEclipseResultCalculatorRegistration( const std::string&                          name,
-                                                                                RigEclipseResultCalculatorRegistry::Factory factory )
+                                                                                std::unique_ptr<RigEclipseResultCalculator> calculator )
     : m_name( name )
+    , m_isRegistered( RigEclipseResultCalculatorRegistry::instance().registerCalculator( name, std::move( calculator ) ) )
 {
-    RigEclipseResultCalculatorRegistry::instance().registerCalculator( m_name, std::move( factory ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -90,5 +109,5 @@ RigEclipseResultCalculatorRegistration::RigEclipseResultCalculatorRegistration( 
 //--------------------------------------------------------------------------------------------------
 RigEclipseResultCalculatorRegistration::~RigEclipseResultCalculatorRegistration()
 {
-    RigEclipseResultCalculatorRegistry::instance().unregisterCalculator( m_name );
+    if ( m_isRegistered ) RigEclipseResultCalculatorRegistry::instance().unregisterCalculator( m_name );
 }

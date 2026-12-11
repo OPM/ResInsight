@@ -30,14 +30,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigCellsWithNncsCalculator::RigCellsWithNncsCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigCellsWithNncsCalculator::~RigCellsWithNncsCalculator()
 {
 }
@@ -45,19 +37,19 @@ RigCellsWithNncsCalculator::~RigCellsWithNncsCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigCellsWithNncsCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigCellsWithNncsCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     // 1 for cells with NNC and 0 for other cells
     return {
         RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaDefines::ResultDataType::INTEGER, RiaResultNames::riNncCells() ) };
 }
 
-static RigEclipseResultCalculatorRegistrar<RigCellsWithNncsCalculator> s_registrar( "RigCellsWithNncsCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigCellsWithNncsCalculator> s_cellsWithNncsRegistrar( "RigCellsWithNncsCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigCellsWithNncsCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigCellsWithNncsCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return ( resVarAddr.resultName() == RiaResultNames::riNncCells() && resVarAddr.resultCatType() == RiaDefines::ResultCatType::STATIC_NATIVE );
 }
@@ -65,13 +57,12 @@ bool RigCellsWithNncsCalculator::isMatching( const RigEclipseResultAddress& resV
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCellsWithNncsCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigCellsWithNncsCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    if ( !m_resultsData ) return;
-    if ( !m_resultsData->m_ownerCaseData ) return;
-    if ( m_resultsData->activeCellInfo()->reservoirActiveCellCount() == 0 ) return;
+    if ( !resultsData.m_ownerCaseData ) return;
+    if ( resultsData.activeCellInfo()->reservoirActiveCellCount() == 0 ) return;
 
-    auto nncData     = m_resultsData->m_ownerMainGrid->nncData();
+    auto nncData     = resultsData.m_ownerMainGrid->nncData();
     auto connections = nncData->allConnections();
 
     std::set<size_t> uniqueReservoirIndices;
@@ -81,22 +72,26 @@ void RigCellsWithNncsCalculator::calculate( const RigEclipseResultAddress& resVa
         uniqueReservoirIndices.insert( connections[i].c2GlobIdx() );
     }
 
-    size_t scalarResultIndex = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                                      RiaResultNames::riNncCells() ),
-                                                                             false );
+    size_t scalarResultIndex = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
+                                                                                                   RiaResultNames::riNncCells() ),
+                                                                          false );
 
-    if ( m_resultsData->m_cellScalarResults[scalarResultIndex].empty() )
+    if ( resultsData.m_cellScalarResults[scalarResultIndex].empty() )
     {
-        m_resultsData->m_cellScalarResults[scalarResultIndex].resize( 1 );
+        resultsData.m_cellScalarResults[scalarResultIndex].resize( 1 );
     }
-    std::vector<double>& resultValues = m_resultsData->m_cellScalarResults[scalarResultIndex][0];
+    std::vector<double>& resultValues = resultsData.m_cellScalarResults[scalarResultIndex][0];
 
-    size_t cellResultCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
+    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
     resultValues.resize( cellResultCount, 0 );
 
     for ( auto reservoirCellIndex : uniqueReservoirIndices )
     {
-        size_t resultIndex        = m_resultsData->activeCellInfo()->cellResultIndex( ReservoirCellIndex( reservoirCellIndex ) ).value();
+        size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( reservoirCellIndex ) ).value();
+
+        // A connection can refer to an inactive cell, which has no result index
+        if ( resultIndex == cvf::UNDEFINED_SIZE_T || resultIndex >= cellResultCount ) continue;
+
         resultValues[resultIndex] = 1.0;
     }
 }

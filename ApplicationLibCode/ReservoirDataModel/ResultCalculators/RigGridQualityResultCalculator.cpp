@@ -33,14 +33,6 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RigGridQualityResultCalculator::RigGridQualityResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 RigGridQualityResultCalculator::~RigGridQualityResultCalculator()
 {
 }
@@ -48,12 +40,12 @@ RigGridQualityResultCalculator::~RigGridQualityResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-static RigEclipseResultCalculatorRegistrar<RigGridQualityResultCalculator> s_registrar( "RigGridQualityResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigGridQualityResultCalculator> s_gridQualityRegistrar( "RigGridQualityResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigGridQualityResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigGridQualityResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return RiaResultNames::qcResultNames().contains( resVarAddr.resultName() ) &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::QUALITY_CONTROL;
@@ -62,49 +54,46 @@ bool RigGridQualityResultCalculator::isMatching( const RigEclipseResultAddress& 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, size_t timeStepIndex )
+void RigGridQualityResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress&, size_t timeStepIndex )
 {
-    auto mainGrid = m_resultsData->mainGrid();
+    auto mainGrid = resultsData.mainGrid();
     if ( !mainGrid ) return;
 
-    size_t minangleIdx = m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbase() ), false );
-    size_t maxangleIdx = m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbase() ), false );
-    size_t minangleSidesIdx = m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleSides() ), false );
-    size_t maxangleSidesIdx = m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleSides() ), false );
-    size_t minangleProjIdx =
-        m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbaseProj() ), false );
-    size_t maxangleProjIdx =
-        m_resultsData->findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbaseProj() ), false );
-    size_t collapsedIdx = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcCollapsed() ), false );
-    size_t faultedIdx   = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcFaulted() ), false );
-    size_t negThicknessIdx =
-        m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcNegativeThickness() ), false );
-    size_t concaveProjIdx = m_resultsData->findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcConcaveProj() ), false );
+    size_t minangleIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbase() ), false );
+    size_t maxangleIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbase() ), false );
+    size_t minangleSidesIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleSides() ), false );
+    size_t maxangleSidesIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleSides() ), false );
+    size_t minangleProjIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMinangleTopbaseProj() ), false );
+    size_t maxangleProjIdx = resultsData.findOrCreateScalarResultIndex( createDoubleAddress( RiaResultNames::qcMaxangleTopbaseProj() ), false );
+    size_t collapsedIdx = resultsData.findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcCollapsed() ), false );
+    size_t faultedIdx   = resultsData.findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcFaulted() ), false );
+    size_t negThicknessIdx = resultsData.findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcNegativeThickness() ), false );
+    size_t concaveProjIdx = resultsData.findOrCreateScalarResultIndex( createIntegerAddress( RiaResultNames::qcConcaveProj() ), false );
 
-    m_resultsData->m_cellScalarResults[minangleIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[maxangleIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[minangleSidesIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[maxangleSidesIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[minangleProjIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[maxangleProjIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[collapsedIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[faultedIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[negThicknessIdx].resize( 1 );
-    m_resultsData->m_cellScalarResults[concaveProjIdx].resize( 1 );
+    resultsData.m_cellScalarResults[minangleIdx].resize( 1 );
+    resultsData.m_cellScalarResults[maxangleIdx].resize( 1 );
+    resultsData.m_cellScalarResults[minangleSidesIdx].resize( 1 );
+    resultsData.m_cellScalarResults[maxangleSidesIdx].resize( 1 );
+    resultsData.m_cellScalarResults[minangleProjIdx].resize( 1 );
+    resultsData.m_cellScalarResults[maxangleProjIdx].resize( 1 );
+    resultsData.m_cellScalarResults[collapsedIdx].resize( 1 );
+    resultsData.m_cellScalarResults[faultedIdx].resize( 1 );
+    resultsData.m_cellScalarResults[negThicknessIdx].resize( 1 );
+    resultsData.m_cellScalarResults[concaveProjIdx].resize( 1 );
 
-    std::vector<double>& outputMinAngle      = m_resultsData->m_cellScalarResults[minangleIdx][0];
-    std::vector<double>& outputMaxAngle      = m_resultsData->m_cellScalarResults[maxangleIdx][0];
-    std::vector<double>& outputMinAngleSides = m_resultsData->m_cellScalarResults[minangleSidesIdx][0];
-    std::vector<double>& outputMaxAngleSides = m_resultsData->m_cellScalarResults[maxangleSidesIdx][0];
-    std::vector<double>& outputMinAngleProj  = m_resultsData->m_cellScalarResults[minangleProjIdx][0];
-    std::vector<double>& outputMaxAngleProj  = m_resultsData->m_cellScalarResults[maxangleProjIdx][0];
-    std::vector<double>& outputCollapsed     = m_resultsData->m_cellScalarResults[collapsedIdx][0];
-    std::vector<double>& outputFaulted       = m_resultsData->m_cellScalarResults[faultedIdx][0];
-    std::vector<double>& outputNegThickness  = m_resultsData->m_cellScalarResults[negThicknessIdx][0];
-    std::vector<double>& outputConcaveProj   = m_resultsData->m_cellScalarResults[concaveProjIdx][0];
+    std::vector<double>& outputMinAngle      = resultsData.m_cellScalarResults[minangleIdx][0];
+    std::vector<double>& outputMaxAngle      = resultsData.m_cellScalarResults[maxangleIdx][0];
+    std::vector<double>& outputMinAngleSides = resultsData.m_cellScalarResults[minangleSidesIdx][0];
+    std::vector<double>& outputMaxAngleSides = resultsData.m_cellScalarResults[maxangleSidesIdx][0];
+    std::vector<double>& outputMinAngleProj  = resultsData.m_cellScalarResults[minangleProjIdx][0];
+    std::vector<double>& outputMaxAngleProj  = resultsData.m_cellScalarResults[maxangleProjIdx][0];
+    std::vector<double>& outputCollapsed     = resultsData.m_cellScalarResults[collapsedIdx][0];
+    std::vector<double>& outputFaulted       = resultsData.m_cellScalarResults[faultedIdx][0];
+    std::vector<double>& outputNegThickness  = resultsData.m_cellScalarResults[negThicknessIdx][0];
+    std::vector<double>& outputConcaveProj   = resultsData.m_cellScalarResults[concaveProjIdx][0];
 
-    size_t cellResultCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
-    auto   activeCellInfo  = m_resultsData->activeCellInfo();
+    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
+    auto   activeCellInfo  = resultsData.activeCellInfo();
 
     outputMinAngle.resize( cellResultCount, 0 );
     outputMaxAngle.resize( cellResultCount, 0 );
@@ -152,7 +141,7 @@ void RigGridQualityResultCalculator::calculate( const RigEclipseResultAddress&, 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigGridQualityResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigGridQualityResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     return createQcResultAddresses();
 }

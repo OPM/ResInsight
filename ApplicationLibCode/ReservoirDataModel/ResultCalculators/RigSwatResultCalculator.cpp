@@ -28,14 +28,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigSwatResultCalculator::RigSwatResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigSwatResultCalculator::~RigSwatResultCalculator()
 {
 }
@@ -43,20 +35,20 @@ RigSwatResultCalculator::~RigSwatResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSwatResultCalculator::checkAndCreatePlaceholderEntry( const RigEclipseResultAddress& resVarAddr )
+void RigSwatResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
 {
-    if ( !isMatching( resVarAddr ) ) return;
+    if ( !isMatching( resultsData, resVarAddr ) ) return;
 
-    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
     {
-        if ( hasOnlyWaterPhase() )
+        if ( hasOnlyWaterPhase( resultsData ) )
         {
             bool needsToBeStored = false;
 
-            size_t swatIndex = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                                      RiaResultNames::swat() ),
-                                                                             needsToBeStored );
-            m_resultsData->setMustBeCalculated( swatIndex );
+            size_t swatIndex = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                                   RiaResultNames::swat() ),
+                                                                          needsToBeStored );
+            resultsData.setMustBeCalculated( swatIndex );
         }
     }
 }
@@ -64,7 +56,7 @@ void RigSwatResultCalculator::checkAndCreatePlaceholderEntry( const RigEclipseRe
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigSwatResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigSwatResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::swat() && resVarAddr.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE;
 }
@@ -72,33 +64,33 @@ bool RigSwatResultCalculator::isMatching( const RigEclipseResultAddress& resVarA
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSwatResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    if ( !hasOnlyWaterPhase() ) return;
+    if ( !hasOnlyWaterPhase( resultsData ) ) return;
 
     // Get the number of cells from active cell info
-    const RigActiveCellInfo* activeCellInfo = m_resultsData->activeCellInfo();
+    const RigActiveCellInfo* activeCellInfo = resultsData.activeCellInfo();
     if ( !activeCellInfo ) return;
 
     size_t cellCount = activeCellInfo->reservoirActiveCellCount();
     if ( cellCount == 0 ) return;
 
     // Make sure memory is allocated for the SWAT results
-    size_t swatResultScalarIndex = m_resultsData->findScalarResultIndexFromAddress( resVarAddr );
+    size_t swatResultScalarIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
 
-    size_t timeStepCount = m_resultsData->maxTimeStepCount();
-    m_resultsData->m_cellScalarResults[swatResultScalarIndex].resize( timeStepCount );
+    size_t timeStepCount = resultsData.maxTimeStepCount();
+    resultsData.m_cellScalarResults[swatResultScalarIndex].resize( timeStepCount );
 
-    if ( !m_resultsData->cellScalarResults( resVarAddr, timeStepIndex ).empty() )
+    if ( !resultsData.cellScalarResults( resVarAddr, timeStepIndex ).empty() )
     {
         // Data is already computed and allocated, nothing more to do
         return;
     }
 
-    m_resultsData->m_cellScalarResults[swatResultScalarIndex][timeStepIndex].resize( cellCount );
+    resultsData.m_cellScalarResults[swatResultScalarIndex][timeStepIndex].resize( cellCount );
 
     // Fill all cells with 1.0 (100% water saturation)
-    if ( std::vector<double>* swatForTimeStep = m_resultsData->modifiableCellScalarResult( resVarAddr, timeStepIndex ) )
+    if ( std::vector<double>* swatForTimeStep = resultsData.modifiableCellScalarResult( resVarAddr, timeStepIndex ) )
     {
         std::fill( swatForTimeStep->begin(), swatForTimeStep->end(), 1.0 );
     }
@@ -107,10 +99,10 @@ void RigSwatResultCalculator::calculate( const RigEclipseResultAddress& resVarAd
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigSwatResultCalculator::hasOnlyWaterPhase() const
+bool RigSwatResultCalculator::hasOnlyWaterPhase( const RigCaseCellResultsData& resultsData )
 {
     // Get the available phases from the eclipse case data
-    const RigEclipseCaseData* eclipseCaseData = m_resultsData->m_ownerCaseData;
+    const RigEclipseCaseData* eclipseCaseData = resultsData.m_ownerCaseData;
     if ( !eclipseCaseData ) return false;
 
     std::set<RiaDefines::PhaseType> availablePhases = eclipseCaseData->availablePhases();

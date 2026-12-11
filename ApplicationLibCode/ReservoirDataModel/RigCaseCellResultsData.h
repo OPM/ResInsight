@@ -23,7 +23,7 @@
 #include "RiaDefines.h"
 #include "RiaPorosityModel.h"
 
-#include "RigEclipseResultCalculator.h"
+#include "RigEclipseResultScope.h"
 #include "RigFormationNames.h"
 #include "RigStatisticsDataCache.h"
 
@@ -32,11 +32,13 @@
 #include <cmath>
 #include <map>
 #include <optional>
+#include <set>
 #include <vector>
 
 class RifReaderInterface;
 class RigActiveCellInfo;
 class RigMainGrid;
+class RigEclipseResultCalculator;
 class RigEclipseResultInfo;
 class RigEclipseTimeStepInfo;
 class RigEclipseCaseData;
@@ -153,6 +155,7 @@ public:
     // geometry, so a cell active in both models is computed only once and written to both.
     static void computeDepthRelatedResults( RigCaseCellResultsData* matrixResults, RigCaseCellResultsData* fractureResults );
 
+    // Always recomputes the cell volumes, and clears the results computed from them
     void computeCellVolumes();
     bool hasFlowDiagUsableFluxes() const;
 
@@ -230,8 +233,8 @@ private:
     bool hasEmptyDataForAnyTimeStep( size_t scalarResultIndex ) const;
 
     // Creates an entry for a result computed by ResInsight, and flags it as such
-    size_t createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultCalculator::Scope scope );
-    bool   hasDataFor( size_t scalarResultIndex, RigEclipseResultCalculator::Scope scope ) const;
+    size_t createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultScope scope );
+    bool   hasDataFor( size_t scalarResultIndex, RigEclipseResultScope scope ) const;
     void   computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr );
     void   invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
@@ -270,6 +273,9 @@ private:
     cvf::Collection<RigStatisticsDataCache>   m_statisticsDataCache;
     std::vector<RigEclipseResultInfo>         m_resultInfos;
     std::map<RigEclipseResultAddress, size_t> m_addressToResultIndexMap;
+
+    // Results being computed by a calculator, used to detect calculators depending on each other
+    std::set<RigEclipseResultAddress> m_calculationsInProgress;
 
     std::map<QString, QString> m_resultAliasMap;
 

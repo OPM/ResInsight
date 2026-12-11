@@ -32,14 +32,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigOilVolumeResultCalculator::RigOilVolumeResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigOilVolumeResultCalculator::~RigOilVolumeResultCalculator()
 {
 }
@@ -47,10 +39,10 @@ RigOilVolumeResultCalculator::~RigOilVolumeResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigOilVolumeResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigOilVolumeResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     if ( !RiaPreferencesSystem::current()->isFeatureEnabled( "oil-volume-result" ) ) return {};
-    if ( !m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) ) )
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) ) )
         return {};
 
     return { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() ) };
@@ -59,7 +51,8 @@ std::vector<RigEclipseResultAddress> RigOilVolumeResultCalculator::providedResul
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultCalculator::Dependency> RigOilVolumeResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+std::vector<RigEclipseResultCalculator::Dependency>
+    RigOilVolumeResultCalculator::dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return { { RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ), true },
              { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ), true } };
@@ -73,12 +66,12 @@ RigEclipseResultCalculator::Scope RigOilVolumeResultCalculator::scope() const
     return Scope::ALL_TIME_STEPS;
 }
 
-static RigEclipseResultCalculatorRegistrar<RigOilVolumeResultCalculator> s_registrar( "RigOilVolumeResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigOilVolumeResultCalculator> s_oilVolumeRegistrar( "RigOilVolumeResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigOilVolumeResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigOilVolumeResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return resVarAddr.resultName() == RiaResultNames::riOilVolumeResultName() &&
            resVarAddr.resultCatType() == RiaDefines::ResultCatType::DYNAMIC_NATIVE;
@@ -87,32 +80,32 @@ bool RigOilVolumeResultCalculator::isMatching( const RigEclipseResultAddress& re
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigOilVolumeResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigOilVolumeResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
 {
-    size_t cellVolIdx = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                               RiaResultNames::riCellVolumeResultName() ),
-                                                                      false );
-    const std::vector<double>& cellVolumeResults = m_resultsData->m_cellScalarResults[cellVolIdx][0];
+    size_t cellVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
+                                                                                            RiaResultNames::riCellVolumeResultName() ),
+                                                                   false );
+    const std::vector<double>& cellVolumeResults = resultsData.m_cellScalarResults[cellVolIdx][0];
 
-    size_t soilIdx = m_resultsData->findOrLoadKnownScalarResult(
+    size_t soilIdx = resultsData.findOrLoadKnownScalarResult(
         RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
-    size_t oilVolIdx = m_resultsData->findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                              RiaResultNames::riOilVolumeResultName() ),
-                                                                     false );
-    m_resultsData->m_cellScalarResults[oilVolIdx].resize( m_resultsData->maxTimeStepCount() );
+    size_t oilVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
+                                                                                           RiaResultNames::riOilVolumeResultName() ),
+                                                                  false );
+    resultsData.m_cellScalarResults[oilVolIdx].resize( resultsData.maxTimeStepCount() );
 
-    size_t cellResultCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
-    for ( size_t timeStepIdx = 0; timeStepIdx < m_resultsData->maxTimeStepCount(); timeStepIdx++ )
+    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
+    for ( size_t timeStepIdx = 0; timeStepIdx < resultsData.maxTimeStepCount(); timeStepIdx++ )
     {
-        const std::vector<double>& soilResults      = m_resultsData->m_cellScalarResults[soilIdx][timeStepIdx];
-        std::vector<double>&       oilVolumeResults = m_resultsData->m_cellScalarResults[oilVolIdx][timeStepIdx];
+        const std::vector<double>& soilResults      = resultsData.m_cellScalarResults[soilIdx][timeStepIdx];
+        std::vector<double>&       oilVolumeResults = resultsData.m_cellScalarResults[oilVolIdx][timeStepIdx];
         oilVolumeResults.resize( cellResultCount, 0u );
 
 #pragma omp parallel for
-        for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( m_resultsData->m_ownerMainGrid->totalCellCount() );
+        for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( resultsData.m_ownerMainGrid->totalCellCount() );
               nativeResvCellIndex++ )
         {
-            size_t resultIndex = m_resultsData->activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+            size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
             if ( resultIndex != cvf::UNDEFINED_SIZE_T )
             {
                 if ( resultIndex < soilResults.size() && resultIndex < cellVolumeResults.size() )

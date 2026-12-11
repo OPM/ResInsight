@@ -28,14 +28,6 @@
 //==================================================================================================
 ///
 //==================================================================================================
-RigPorvSoilSgasResultCalculator::RigPorvSoilSgasResultCalculator( RigCaseCellResultsData& resultsData )
-    : RigEclipseResultCalculator( resultsData )
-{
-}
-
-//==================================================================================================
-///
-//==================================================================================================
 RigPorvSoilSgasResultCalculator::~RigPorvSoilSgasResultCalculator()
 {
 }
@@ -43,15 +35,15 @@ RigPorvSoilSgasResultCalculator::~RigPorvSoilSgasResultCalculator()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultAddress> RigPorvSoilSgasResultCalculator::providedResults() const
+std::vector<RigEclipseResultAddress> RigPorvSoilSgasResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
 {
     const RigEclipseResultAddress porvAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::porv() );
-    if ( !m_resultsData->hasResultEntry( porvAddress ) ) return {};
+    if ( !resultsData.hasResultEntry( porvAddress ) ) return {};
 
     const bool hasSoil =
-        m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
+        resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
     const bool hasSgas =
-        m_resultsData->hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
+        resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
 
     std::vector<RigEclipseResultAddress> addresses;
     if ( hasSoil ) addresses.emplace_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() );
@@ -64,7 +56,8 @@ std::vector<RigEclipseResultAddress> RigPorvSoilSgasResultCalculator::providedRe
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultCalculator::Dependency> RigPorvSoilSgasResultCalculator::dependencies( const RigEclipseResultAddress& resVarAddr ) const
+std::vector<RigEclipseResultCalculator::Dependency>
+    RigPorvSoilSgasResultCalculator::dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     using RiaDefines::ResultCatType;
 
@@ -92,12 +85,12 @@ RigEclipseResultCalculator::Scope RigPorvSoilSgasResultCalculator::scope() const
     return Scope::ALL_TIME_STEPS;
 }
 
-static RigEclipseResultCalculatorRegistrar<RigPorvSoilSgasResultCalculator> s_registrar( "RigPorvSoilSgasResultCalculator" );
+static RigEclipseResultCalculatorRegistrar<RigPorvSoilSgasResultCalculator> s_porvSoilSgasRegistrar( "RigPorvSoilSgasResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RigPorvSoilSgasResultCalculator::isMatching( const RigEclipseResultAddress& resVarAddr ) const
+bool RigPorvSoilSgasResultCalculator::isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const
 {
     return ( ( resVarAddr.resultName() == RiaResultNames::riPorvSoil() || resVarAddr.resultName() == RiaResultNames::riPorvSgas() ||
                resVarAddr.resultName() == RiaResultNames::riPorvSoilSgas() ) &&
@@ -107,7 +100,9 @@ bool RigPorvSoilSgasResultCalculator::isMatching( const RigEclipseResultAddress&
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigPorvSoilSgasResultCalculator::calculate( const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigPorvSoilSgasResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                                 const RigEclipseResultAddress& resVarAddr,
+                                                 size_t                         timeStepIndex )
 {
     RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
     RigEclipseResultAddress sgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
@@ -115,71 +110,74 @@ void RigPorvSoilSgasResultCalculator::calculate( const RigEclipseResultAddress& 
 
     if ( resVarAddr.resultName() == RiaResultNames::riPorvSoil() )
     {
-        if ( !m_resultsData->hasResultEntry( porvAddress ) || !m_resultsData->hasResultEntry( soilAddress ) ) return;
+        if ( !resultsData.hasResultEntry( porvAddress ) || !resultsData.hasResultEntry( soilAddress ) ) return;
 
-        calculateProduct( porvAddress, soilAddress, resVarAddr );
+        calculateProduct( resultsData, porvAddress, soilAddress, resVarAddr );
     }
     else if ( resVarAddr.resultName() == RiaResultNames::riPorvSgas() )
     {
-        if ( !m_resultsData->hasResultEntry( porvAddress ) || !m_resultsData->hasResultEntry( sgasAddress ) ) return;
+        if ( !resultsData.hasResultEntry( porvAddress ) || !resultsData.hasResultEntry( sgasAddress ) ) return;
 
-        calculateProduct( porvAddress, sgasAddress, resVarAddr );
+        calculateProduct( resultsData, porvAddress, sgasAddress, resVarAddr );
     }
     else if ( resVarAddr.resultName() == RiaResultNames::riPorvSoilSgas() )
     {
         RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSoil() );
         RigEclipseResultAddress sgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riPorvSgas() );
-        if ( !m_resultsData->hasResultEntry( soilAddress ) || !m_resultsData->hasResultEntry( sgasAddress ) ) return;
+        if ( !resultsData.hasResultEntry( soilAddress ) || !resultsData.hasResultEntry( sgasAddress ) ) return;
 
-        calculateSum( soilAddress, sgasAddress, resVarAddr );
+        calculateSum( resultsData, soilAddress, sgasAddress, resVarAddr );
     }
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigPorvSoilSgasResultCalculator::calculateProduct( const RigEclipseResultAddress& in1Addr,
+void RigPorvSoilSgasResultCalculator::calculateProduct( RigCaseCellResultsData&        resultsData,
+                                                        const RigEclipseResultAddress& in1Addr,
                                                         const RigEclipseResultAddress& in2Addr,
                                                         const RigEclipseResultAddress& outAddr )
 {
-    calculate( in1Addr, in2Addr, outAddr, std::multiplies<double>{} );
+    calculate( resultsData, in1Addr, in2Addr, outAddr, std::multiplies<double>{} );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigPorvSoilSgasResultCalculator::calculateSum( const RigEclipseResultAddress& in1Addr,
+void RigPorvSoilSgasResultCalculator::calculateSum( RigCaseCellResultsData&        resultsData,
+                                                    const RigEclipseResultAddress& in1Addr,
                                                     const RigEclipseResultAddress& in2Addr,
                                                     const RigEclipseResultAddress& outAddr )
 {
-    calculate( in1Addr, in2Addr, outAddr, std::plus<double>{} );
+    calculate( resultsData, in1Addr, in2Addr, outAddr, std::plus<double>{} );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigPorvSoilSgasResultCalculator::calculate( const RigEclipseResultAddress&          in1Addr,
+void RigPorvSoilSgasResultCalculator::calculate( RigCaseCellResultsData&                 resultsData,
+                                                 const RigEclipseResultAddress&          in1Addr,
                                                  const RigEclipseResultAddress&          in2Addr,
                                                  const RigEclipseResultAddress&          outAddr,
                                                  std::function<double( double, double )> operation )
 {
-    size_t in1Idx = m_resultsData->findOrLoadKnownScalarResult( in1Addr );
-    size_t in2Idx = m_resultsData->findOrLoadKnownScalarResult( in2Addr );
+    size_t in1Idx = resultsData.findOrLoadKnownScalarResult( in1Addr );
+    size_t in2Idx = resultsData.findOrLoadKnownScalarResult( in2Addr );
 
-    size_t outIdx = m_resultsData->findOrCreateScalarResultIndex( outAddr, false );
-    m_resultsData->m_cellScalarResults[outIdx].resize( m_resultsData->maxTimeStepCount() );
+    size_t outIdx = resultsData.findOrCreateScalarResultIndex( outAddr, false );
+    resultsData.m_cellScalarResults[outIdx].resize( resultsData.maxTimeStepCount() );
 
-    const auto totalCellCount  = m_resultsData->m_ownerMainGrid->totalCellCount();
-    const auto activeCellCount = m_resultsData->m_activeCellInfo->reservoirActiveCellCount();
+    const auto totalCellCount  = resultsData.m_ownerMainGrid->totalCellCount();
+    const auto activeCellCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
 
-    for ( size_t timeStepIdx = 0; timeStepIdx < m_resultsData->maxTimeStepCount(); timeStepIdx++ )
+    for ( size_t timeStepIdx = 0; timeStepIdx < resultsData.maxTimeStepCount(); timeStepIdx++ )
     {
         size_t                     timeStep1Idx = in1Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
-        const std::vector<double>& in1Results   = m_resultsData->m_cellScalarResults[in1Idx][timeStep1Idx];
+        const std::vector<double>& in1Results   = resultsData.m_cellScalarResults[in1Idx][timeStep1Idx];
         size_t                     timeStep2Idx = in2Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
-        const std::vector<double>& in2Results   = m_resultsData->m_cellScalarResults[in2Idx][timeStep2Idx];
+        const std::vector<double>& in2Results   = resultsData.m_cellScalarResults[in2Idx][timeStep2Idx];
 
-        std::vector<double>& outResults = m_resultsData->m_cellScalarResults[outIdx][timeStepIdx];
+        std::vector<double>& outResults = resultsData.m_cellScalarResults[outIdx][timeStepIdx];
         outResults.resize( activeCellCount, 0.0 );
 
         bool res1ActiveOnly = in1Results.size() == activeCellCount;
@@ -191,7 +189,7 @@ void RigPorvSoilSgasResultCalculator::calculate( const RigEclipseResultAddress& 
 #pragma omp parallel for
         for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( totalCellCount ); nativeResvCellIndex++ )
         {
-            size_t resultIndex = m_resultsData->activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+            size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
             if ( resultIndex != cvf::UNDEFINED_SIZE_T )
             {
                 size_t idx1             = res1ActiveOnly ? resultIndex : nativeResvCellIndex;
