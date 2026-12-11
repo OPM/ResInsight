@@ -107,7 +107,7 @@ size_t RiaPerformanceTestTools::currentResidentBytes()
 //--------------------------------------------------------------------------------------------------
 size_t RiaPerformanceTestTools::increase( size_t bytes, size_t referenceBytes )
 {
-    return bytes - std::min( bytes, referenceBytes );
+    return bytes - ( std::min )( bytes, referenceBytes );
 }
 
 //--------------------------------------------------------------------------------------------------
