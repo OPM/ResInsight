@@ -71,6 +71,7 @@ public:
 
     static bool transferGeometry( const ecl_grid_type* mainEclGrid, RigEclipseCaseData* eclipseCase, bool invalidateLongThinCells );
     static void transferCoarseningInfo( const ecl_grid_type* eclGrid, RigGridBase* grid );
+    static void transferMapAxes( const ecl_grid_type* mainEclGrid, RigMainGrid* mainGrid );
     static void
         importEquilData( const QString& deckFileName, const QString& includeStatementAbsolutePathPrefix, RigEclipseCaseData* eclipseCase );
 

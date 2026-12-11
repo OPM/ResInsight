@@ -209,16 +209,6 @@ bool RifEclipseInputFileTools::openGridFile( const QString& fileName, RigEclipse
             }
         }
 
-        bool useMapAxes = ecl_grid_use_mapaxes( inputGrid );
-        eclipseCase->mainGrid()->setUseMapAxes( useMapAxes );
-
-        if ( useMapAxes )
-        {
-            std::array<double, 6> mapAxesValues;
-            ecl_grid_init_mapaxes_data_double( inputGrid, mapAxesValues.data() );
-            eclipseCase->mainGrid()->setMapAxes( mapAxesValues );
-        }
-
         freeKeywords();
 
         ecl_grid_free( inputGrid );

@@ -2762,3 +2762,88 @@ TEST( RigSimulationInputTool, ExportModel5WithBcconBcpropAndPadding )
     EXPECT_EQ( 1, minKForNegZ ) << "\"Z-\" exterior face must remain at K=1 (top of padded grid)";
     EXPECT_EQ( 1, maxKForNegZ ) << "\"Z-\" exterior face must remain at K=1 (top of padded grid)";
 }
+
+//--------------------------------------------------------------------------------------------------
+/// When the grid uses MAPAXES, COORD is exported in the coordinate system given by MAPAXES. The MAPAXES keyword of
+/// the input deck must then be kept, otherwise the exported model is moved (#11970)
+//--------------------------------------------------------------------------------------------------
+TEST( RigSimulationInputTool, ExportModel5_KeepsMapAxes )
+{
+    QDir baseFolder( TEST_DATA_DIR );
+    ASSERT_TRUE( baseFolder.cd( "RigSimulationInputTool/model5" ) );
+
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    // Copy the input deck and its include files, and add MAPAXES to the GRID section. The map axes translate the
+    // grid 1000 m north: Y axis point (0, 1100), origin (0, 1000), X axis point (1, 1000)
+    QDir inputFolder( tempDir.filePath( "input" ) );
+    ASSERT_TRUE( inputFolder.mkpath( "include" ) );
+    for ( const QString& fileName : QDir( baseFolder.filePath( "include" ) ).entryList( QDir::Files ) )
+    {
+        ASSERT_TRUE( QFile::copy( baseFolder.filePath( "include/" + fileName ), inputFolder.filePath( "include/" + fileName ) ) );
+    }
+
+    QString deckContent;
+    {
+        QFile file( baseFolder.absoluteFilePath( "0_BASE_MODEL5.DATA" ) );
+        ASSERT_TRUE( file.open( QIODevice::ReadOnly | QIODevice::Text ) );
+        deckContent = file.readAll();
+    }
+    const QString gridUnit = "GRIDUNIT\nMETRES  /\n";
+    ASSERT_TRUE( deckContent.contains( gridUnit ) );
+    deckContent.replace( gridUnit, gridUnit + "\nMAPAXES\n 0.0 1100.0  0.0 1000.0  1.0 1000.0 /\n" );
+
+    const QString dataFilePath = inputFolder.filePath( "0_BASE_MODEL5.DATA" );
+    {
+        QFile file( dataFilePath );
+        ASSERT_TRUE( file.open( QIODevice::WriteOnly | QIODevice::Text ) );
+        file.write( deckContent.toUtf8() );
+    }
+
+    std::unique_ptr<RimEclipseResultCase> resultCase( new RimEclipseResultCase );
+    cvf::ref<RigEclipseCaseData>          caseData = new RigEclipseCaseData( resultCase.get() );
+
+    cvf::ref<RifReaderEclipseOutput> reader = new RifReaderEclipseOutput;
+    ASSERT_TRUE( reader->open( baseFolder.absoluteFilePath( "0_BASE_MODEL5.EGRID" ), caseData.p() ) );
+
+    // The EGRID file has no MAPAXES. Apply the map axes like the grid readers do: the nodes are moved into the map
+    // coordinate system, and the map axes are stored on the main grid
+    RigMainGrid*     mainGrid          = caseData->mainGrid();
+    const cvf::Vec3d originalTopCorner = mainGrid->cellCornerVertices( 0 )[0];
+    for ( cvf::Vec3d& node : mainGrid->modifiableNodes() )
+    {
+        node.y() += 1000.0;
+    }
+    mainGrid->setMapAxes( { 0.0, 1100.0, 0.0, 1000.0, 1.0, 1000.0 } );
+    mainGrid->setUseMapAxes( true );
+
+    const QString exportFilePath = tempDir.filePath( "output/exported_model.DATA" );
+
+    RigSimulationInputSettings settings;
+    settings.setMin( caf::VecIjk0( 0, 0, 0 ) );
+    settings.setMax( caf::VecIjk0( 19, 14, 9 ) );
+    setSettingsRefinement( settings, cvf::Vec3st( 1, 1, 1 ) );
+    settings.setInputDeckFileName( dataFilePath );
+    settings.setOutputDeckFileName( exportFilePath );
+
+    cvf::ref<cvf::UByteArray> visibility =
+        RigEclipseCaseDataTools::createVisibilityFromIjkBounds( caseData.p(), settings.min(), settings.max() );
+
+    resultCase->setReservoirData( caseData.p() );
+    auto exportResult = RigSimulationInputTool::exportSimulationInput( *resultCase, settings, visibility.p() );
+    ASSERT_TRUE( exportResult.has_value() ) << "Export failed: " << exportResult.error().toStdString();
+
+    RifOpmFlowDeckFile deckFile;
+    ASSERT_TRUE( deckFile.loadDeck( exportFilePath.toStdString() ).has_value() ) << "Failed to load exported deck file";
+
+    EXPECT_EQ( 1u, deckFile.findAllKeywords( "MAPAXES" ).size() ) << "MAPAXES must be kept in the exported deck";
+
+    // COORD is in the coordinate system given by MAPAXES, i.e. the coordinates of the EGRID file
+    auto coordKw = deckFile.findKeyword( "COORD" );
+    ASSERT_TRUE( coordKw.has_value() );
+    const auto& coord = coordKw->getRawDoubleData();
+    ASSERT_GE( coord.size(), 6u );
+    EXPECT_NEAR( originalTopCorner.x(), coord[0], 1e-3 );
+    EXPECT_NEAR( originalTopCorner.y(), coord[1], 1e-3 );
+}
