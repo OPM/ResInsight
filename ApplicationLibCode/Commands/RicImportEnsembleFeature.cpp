@@ -202,6 +202,12 @@ RimSummaryEnsemble* RicImportEnsembleFeature::groupSummaryCases( std::vector<Rim
     {
         auto newGroup = summaryCaseMainCollection->addEnsemble( cases, groupName, isEnsemble );
         newGroup->setGroupingMode( groupingMode );
+        if ( groupingMode == RiaDefines::EnsembleGroupingMode::NONE && !groupName.isEmpty() )
+        {
+            // Keep the name suggested or entered by the user instead of generating a name from the folder structure
+            newGroup->setAutoName( false );
+            RiaSummaryTools::updateSummaryEnsembleNames();
+        }
         summaryCaseMainCollection->updateConnectedEditors();
 
         RiuPlotMainWindowTools::showPlotMainWindow();

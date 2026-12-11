@@ -1275,6 +1275,14 @@ std::pair<std::string, std::string> RimSummaryEnsemble::nameKeys() const
             }
         }
     }
+    else if ( m_groupingMode() == RiaDefines::EnsembleGroupingMode::NONE )
+    {
+        if ( !m_cases.empty() )
+        {
+            auto name = RiaEnsembleNameTools::ensembleNameFromFilePath( m_cases[0]->summaryHeaderFilename() );
+            if ( !name.isEmpty() ) key2 = name.toStdString();
+        }
+    }
 
     return { key1, key2 };
 }

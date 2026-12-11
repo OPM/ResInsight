@@ -39,6 +39,7 @@ class RiaEnsembleNameTools
 public:
     static QString findSuitableEnsembleName( const QStringList& fileNames, RiaDefines::EnsembleGroupingMode groupingMode );
     static QString findCommonBaseName( const QStringList& fileNames );
+    static QString ensembleNameFromFilePath( const QString& filePath );
 
     static QString
         uniqueShortName( const QString& sourceFileName, const QStringList& allFileNames, const QString& ensembleCaseName = QString() );

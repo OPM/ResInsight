@@ -409,6 +409,16 @@ std::pair<std::string, std::string> RimEnsembleFileSet::nameKeys() const
             }
         }
     }
+    else if ( m_groupingMode() == RiaDefines::EnsembleGroupingMode::NONE )
+    {
+        auto pathPattern = m_pathPattern + ".SMSPEC";
+        auto paths       = RiaEnsembleImportTools::createPathsFromPattern( pathPattern, "0", internal::placeholderString() );
+        if ( !paths.empty() )
+        {
+            auto name = RiaEnsembleNameTools::ensembleNameFromFilePath( paths.front() );
+            if ( !name.isEmpty() ) key2 = name.toStdString();
+        }
+    }
 
     return { key1, key2 };
 }

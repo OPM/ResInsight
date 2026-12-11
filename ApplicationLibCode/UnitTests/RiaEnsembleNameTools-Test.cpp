@@ -133,6 +133,16 @@ TEST( RiaFilePathTools, EnsembleGroupingNoneFlatRealizationStructure )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RiaFilePathTools, EnsembleNameFromFileNameWhenGroupingNone )
+{
+    QStringList fileNames = { "N:/my_folder/RUN/realizations_ff_histandpred/realization-1/my_case_name-1.SMSPEC",
+                              "N:/my_folder/RUN/realizations_ff_histandpred/realization-2/my_case_name-2.SMSPEC" };
+
+    EXPECT_EQ( QString( "my_case_name" ), RiaEnsembleNameTools::findSuitableEnsembleName( fileNames, RiaDefines::EnsembleGroupingMode::NONE ) );
+    EXPECT_EQ( QString( "my_case_name" ), RiaEnsembleNameTools::ensembleNameFromFilePath( fileNames.front() ) );
+}
+
+//--------------------------------------------------------------------------------------------------
 // groupFilesByEnsembleName with an empty input list must not create a bogus ensemble entry.
 //--------------------------------------------------------------------------------------------------
 TEST( RiaFilePathTools, EnsembleGroupingNoneEmptyInput )

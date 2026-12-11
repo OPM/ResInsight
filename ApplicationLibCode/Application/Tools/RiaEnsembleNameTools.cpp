@@ -35,6 +35,7 @@
 #include <QRegularExpression>
 #include <QStandardItemModel>
 
+#include <algorithm>
 #include <regex>
 
 namespace internal
@@ -176,8 +177,28 @@ std::map<std::pair<std::string, std::string>, std::vector<std::string>>
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RiaEnsembleNameTools::ensembleNameFromFilePath( const QString& filePath )
+{
+    const QString baseName = QFileInfo( filePath ).completeBaseName();
+    return stripTrailingRealizationNumber( baseName, filePath );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RiaEnsembleNameTools::findSuitableEnsembleName( const QStringList& fileNames, RiaDefines::EnsembleGroupingMode folderLevel )
 {
+    if ( folderLevel == RiaDefines::EnsembleGroupingMode::NONE && !fileNames.isEmpty() )
+    {
+        // Use the file name without realization number when all files share it, e.g. my_case_name-1.SMSPEC -> my_case_name
+        const QString candidate = ensembleNameFromFilePath( fileNames.front() );
+        const bool    allEqual  = std::all_of( fileNames.begin(),
+                                           fileNames.end(),
+                                           [&candidate]( const QString& fileName )
+                                           { return ensembleNameFromFilePath( fileName ) == candidate; } );
+        if ( allEqual && !candidate.isEmpty() ) return candidate;
+    }
+
     if ( folderLevel == RiaDefines::EnsembleGroupingMode::EVEREST_FOLDER_STRUCTURE )
     {
         QString commonRoot         = RiaTextStringTools::commonRoot( fileNames );
