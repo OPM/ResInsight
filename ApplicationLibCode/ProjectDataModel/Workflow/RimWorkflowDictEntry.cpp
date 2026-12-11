@@ -21,6 +21,11 @@
 #include "RiaLogging.h"
 #include "RiaQStringFormatter.h"
 
+#include "RimEclipseCase.h"
+#include "RimEclipseCaseTools.h"
+#include "RimEclipseView.h"
+#include "RimProject.h"
+#include "RimWellPath.h"
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowSchemaTools.h"
 
@@ -31,6 +36,7 @@
 #include "cafPdmUiTableViewEditor.h"
 
 #include <QColor>
+#include <QJsonObject>
 #include <QTimer>
 
 #include <cmath>
@@ -110,6 +116,73 @@ bool boolFromJson( const QJsonValue& value )
     warnInvalidValue( value, "a boolean", "false" );
     return false;
 }
+
+//--------------------------------------------------------------------------------------------------
+/// A ResInsight object reference `{__resinsight_ref__: <resinsightType>, ...}`, or an empty object
+/// for a value of any other shape (including null, which is not a reference)
+//--------------------------------------------------------------------------------------------------
+QJsonObject referenceFromJson( const QJsonValue& value, const QString& resinsightType )
+{
+    if ( !value.isObject() ) return {};
+    const QJsonObject object = value.toObject();
+    if ( object.value( "__resinsight_ref__" ).toString() != resinsightType ) return {};
+    return object;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimEclipseCase* eclipseCaseFromJson( const QJsonValue& value )
+{
+    const QJsonObject reference = referenceFromJson( value, "EclipseCase" );
+    if ( !reference.contains( "case_id" ) ) return nullptr;
+
+    const int caseId = reference.value( "case_id" ).toInt( -1 );
+    for ( RimEclipseCase* eclipseCase : RimEclipseCaseTools::eclipseCases() )
+    {
+        if ( eclipseCase && eclipseCase->caseId() == caseId ) return eclipseCase;
+    }
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWellPath* wellPathFromJson( const QJsonValue& value )
+{
+    const QJsonObject reference = referenceFromJson( value, "WellPath" );
+    if ( !reference.contains( "well_path_name" ) ) return nullptr;
+
+    auto* project = RimProject::current();
+    if ( !project ) return nullptr;
+
+    const QString name = reference.value( "well_path_name" ).toString();
+    for ( RimWellPath* wellPath : project->allWellPaths() )
+    {
+        if ( wellPath && wellPath->name() == name ) return wellPath;
+    }
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimEclipseView* viewFromJson( const QJsonValue& value )
+{
+    const QJsonObject reference = referenceFromJson( value, "View" );
+    if ( !reference.contains( "view_id" ) ) return nullptr;
+
+    const int viewId = reference.value( "view_id" ).toInt( -1 );
+    for ( RimEclipseCase* eclipseCase : RimEclipseCaseTools::eclipseCases() )
+    {
+        if ( !eclipseCase ) continue;
+        for ( RimEclipseView* view : eclipseCase->reservoirViews() )
+        {
+            if ( view && view->id() == viewId ) return view;
+        }
+    }
+    return nullptr;
+}
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -133,6 +206,15 @@ RimWorkflowDictEntry::RimWorkflowDictEntry()
     CAF_PDM_InitField( &m_intValue, "IntValue", qint64( 0 ), "Value" );
     CAF_PDM_InitField( &m_doubleValue, "DoubleValue", 0.0, "Value" );
     CAF_PDM_InitField( &m_boolValue, "BoolValue", false, "Value" );
+    CAF_PDM_InitFieldNoDefault( &m_caseValue, "CaseValue", "Value" );
+    CAF_PDM_InitFieldNoDefault( &m_wellPathValue, "WellPathValue", "Value" );
+    CAF_PDM_InitFieldNoDefault( &m_viewValue, "ViewValue", "Value" );
+
+    CAF_PDM_InitFieldNoDefault( &m_missingReference, "MissingReference", "Missing Reference" );
+    CAF_PDM_InitFieldNoDefault( &m_objectSelection, "ObjectSelection", "Value" );
+    m_objectSelection.registerGetMethod( this, &RimWorkflowDictEntry::objectSelection );
+    m_objectSelection.registerSetMethod( this, &RimWorkflowDictEntry::setObjectSelection );
+    m_objectSelection.xmlCapability()->disableIO();
 
     CAF_PDM_InitField( &m_remove, "Remove", false, "" );
     m_remove.xmlCapability()->disableIO();
@@ -199,6 +281,13 @@ QJsonValue RimWorkflowDictEntry::value() const
     if ( type == "integer" ) return m_intValue();
     if ( type == "number" ) return m_doubleValue();
     if ( type == "boolean" ) return m_boolValue();
+    if ( type == "EclipseCase" && m_caseValue() )
+        return QJsonObject{ { "__resinsight_ref__", type }, { "case_id", m_caseValue()->caseId() } };
+    if ( type == "WellPath" && m_wellPathValue() )
+        return QJsonObject{ { "__resinsight_ref__", type }, { "well_path_name", m_wellPathValue()->name() } };
+    if ( type == "View" && m_viewValue() ) return QJsonObject{ { "__resinsight_ref__", type }, { "view_id", m_viewValue()->id() } };
+    if ( type == "EclipseCase" || type == "WellPath" || type == "View" )
+        return RimWorkflowSchemaTools::literalFromText( m_missingReference() );
     return m_stringValue();
 }
 
@@ -226,6 +315,20 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
         m_doubleValue = doubleFromJson( value );
     else if ( type == "boolean" )
         m_boolValue = boolFromJson( value );
+    else if ( type == "EclipseCase" || type == "WellPath" || type == "View" )
+    {
+        m_missingReference      = QString();
+        const QJsonObject ref   = referenceFromJson( value, type );
+        const bool        valid = type == "WellPath" ? ref.value( "well_path_name" ).isString()
+                                                     : ref.value( type == "View" ? "view_id" : "case_id" ).toInt( -1 ) >= 0;
+        m_caseValue             = valid && type == "EclipseCase" ? eclipseCaseFromJson( value ) : nullptr;
+        m_wellPathValue         = valid && type == "WellPath" ? wellPathFromJson( value ) : nullptr;
+        m_viewValue             = valid && type == "View" ? viewFromJson( value ) : nullptr;
+        if ( valid && !m_caseValue() && !m_wellPathValue() && !m_viewValue() )
+            m_missingReference = RimWorkflowSchemaTools::textFromLiteral( value );
+        else if ( !valid && !value.isNull() && !value.isUndefined() )
+            warnInvalidValue( value, "an object reference", "no selection" );
+    }
     else if ( value.isString() )
         m_stringValue = value.toString();
     else if ( value.isNull() || value.isUndefined() )
@@ -276,7 +379,74 @@ caf::PdmFieldHandle* RimWorkflowDictEntry::valueField()
     if ( type == "integer" ) return &m_intValue;
     if ( type == "number" ) return &m_doubleValue;
     if ( type == "boolean" ) return &m_boolValue;
+    if ( type == "EclipseCase" || type == "WellPath" || type == "View" ) return &m_objectSelection;
     return &m_stringValue;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowDictEntry::objectSelection() const
+{
+    if ( !m_missingReference().isEmpty() ) return "missing";
+    if ( m_caseValue() ) return QString::number( m_caseValue()->caseId() );
+    if ( m_viewValue() ) return QString::number( m_viewValue()->id() );
+    if ( m_wellPathValue() ) return ":" + m_wellPathValue()->name();
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::setObjectSelection( const QString& selection )
+{
+    if ( selection == "missing" ) return;
+    if ( selection.isEmpty() )
+        setValue( QJsonValue::Null );
+    else if ( m_valueType() == "WellPath" )
+        setValue( QJsonObject{ { "__resinsight_ref__", m_valueType() }, { "well_path_name", selection.mid( 1 ) } } );
+    else
+        setValue( QJsonObject{ { "__resinsight_ref__", m_valueType() },
+                               { m_valueType() == "View" ? "view_id" : "case_id", selection.toInt() } } );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Option lists for the value fields of the ResInsight object types, like the matching single-value
+/// binding (RimWorkflowCaseBinding, RimWorkflowWellPathBinding, RimWorkflowViewBinding)
+//--------------------------------------------------------------------------------------------------
+QList<caf::PdmOptionItemInfo> RimWorkflowDictEntry::calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions )
+{
+    QList<caf::PdmOptionItemInfo> options;
+    if ( fieldNeedingOptions != &m_objectSelection ) return options;
+    options.emplaceBack( "None", QString() );
+    const QString type = m_valueType();
+    if ( type == "WellPath" )
+    {
+        if ( auto* project = RimProject::current() )
+            for ( auto* well : project->allWellPaths() )
+                if ( well ) options.emplaceBack( well->name(), ":" + well->name() );
+    }
+    else
+    {
+        for ( auto* eclipseCase : RimEclipseCaseTools::eclipseCases() )
+        {
+            if ( !eclipseCase ) continue;
+            if ( type == "EclipseCase" )
+                options.emplaceBack( eclipseCase->caseUserDescription(), QString::number( eclipseCase->caseId() ) );
+            else
+                for ( auto* view : eclipseCase->reservoirViews() )
+                    if ( view )
+                        options.emplaceBack( QString( "%1 / %2" ).arg( eclipseCase->caseUserDescription(), view->name() ),
+                                             QString::number( view->id() ) );
+        }
+    }
+    if ( !m_missingReference().isEmpty() )
+    {
+        const auto ref = value().toObject();
+        const auto id  = ref.value( type == "WellPath" ? "well_path_name" : type == "View" ? "view_id" : "case_id" );
+        options.emplaceBack( QString( "Unresolved: %1" ).arg( id.toVariant().toString() ), QString( "missing" ) );
+    }
+    return options;
 }
 
 //--------------------------------------------------------------------------------------------------

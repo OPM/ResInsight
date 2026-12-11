@@ -131,6 +131,14 @@ bool RimWorkflowDictBinding::isExplicitNull() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimWorkflowDictBinding::isObjectReference() const
+{
+    return m_valueType() == "EclipseCase" || m_valueType() == "WellPath" || m_valueType() == "View";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RimWorkflowDictBinding::displayValue() const
 {
     if ( isExplicitNull() ) return "None";
