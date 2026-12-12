@@ -20,6 +20,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 
 #include "RiaPhaseTools.h"
@@ -33,25 +34,24 @@ RigSwatResultCalculator::~RigSwatResultCalculator()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// SWAT is not reported by the simulator for single-phase water models, where it is 1.0 in all cells
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigSwatResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
+{
+    if ( !hasOnlyWaterPhase( resultsData ) ) return {};
+
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) };
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSwatResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
+RigEclipseResultCalculator::Scope RigSwatResultCalculator::scope() const
 {
-    if ( !isMatching( resultsData, resVarAddr ) ) return;
-
-    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
-    {
-        if ( hasOnlyWaterPhase( resultsData ) )
-        {
-            bool needsToBeStored = false;
-
-            size_t swatIndex = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                                   RiaResultNames::swat() ),
-                                                                          needsToBeStored );
-            resultsData.setMustBeCalculated( swatIndex );
-        }
-    }
+    return Scope::SINGLE_TIME_STEP;
 }
+
+static RigEclipseResultCalculatorRegistrar<RigSwatResultCalculator> s_swatRegistrar( "RigSwatResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

@@ -25,13 +25,6 @@ RigEclipseResultCalculator::~RigEclipseResultCalculator()
 {
 }
 
-//==================================================================================================
-///
-//==================================================================================================
-void RigEclipseResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
-{
-}
-
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -55,4 +48,12 @@ std::vector<RigEclipseResultCalculator::Dependency>
 RigEclipseResultCalculator::Scope RigEclipseResultCalculator::scope() const
 {
     return Scope::STATIC;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RigEclipseResultCalculator::progressTitle() const
+{
+    return {};
 }
