@@ -1,0 +1,335 @@
+/////////////////////////////////////////////////////////////////////////////////
+//
+//  Copyright (C) 2026-     Equinor ASA
+//
+//  ResInsight is free software: you can redistribute it and/or modify
+//  it under the terms of the GNU General Public License as published by
+//  the Free Software Foundation, either version 3 of the License, or
+//  (at your option) any later version.
+//
+//  ResInsight is distributed in the hope that it will be useful, but WITHOUT ANY
+//  WARRANTY; without even the implied warranty of MERCHANTABILITY or
+//  FITNESS FOR A PARTICULAR PURPOSE.
+//
+//  See the GNU General Public License at <http://www.gnu.org/licenses/gpl.html>
+//  for more details.
+//
+/////////////////////////////////////////////////////////////////////////////////
+
+#include "gtest/gtest.h"
+
+#include "RiaDefines.h"
+#include "RiaPreferencesGrid.h"
+#include "RiaResultNames.h"
+#include "RiaTestDataDirectory.h"
+
+#include "RifReaderMockModel.h"
+#include "RifReaderSettings.h"
+
+#include "RigCaseCellResultsData.h"
+#include "RigEclipseCaseData.h"
+#include "RigEclipseResultAddress.h"
+#include "RigFormationNames.h"
+#include "RigMainGrid.h"
+#include "RigNNCData.h"
+
+#include "RimEclipseResultCase.h"
+
+#include <QDir>
+
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <memory>
+#include <vector>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Number of values, number of finite values and the sum of the finite values. Undefined values are
+/// stored as HUGE_VAL.
+//--------------------------------------------------------------------------------------------------
+struct ValueSummary
+{
+    size_t valueCount  = 0;
+    size_t finiteCount = 0;
+    double sum         = 0.0;
+};
+
+ValueSummary summarize( const std::vector<double>& values )
+{
+    ValueSummary summary;
+    summary.valueCount = values.size();
+
+    for ( double value : values )
+    {
+        if ( !std::isfinite( value ) ) continue;
+
+        summary.finiteCount++;
+        summary.sum += value;
+    }
+
+    return summary;
+}
+
+void expectSummary( const QString& name, const std::vector<double>& values, const ValueSummary& expected )
+{
+    const ValueSummary actual = summarize( values );
+
+    EXPECT_EQ( expected.valueCount, actual.valueCount ) << name.toStdString();
+    EXPECT_EQ( expected.finiteCount, actual.finiteCount ) << name.toStdString();
+    EXPECT_NEAR( expected.sum, actual.sum, 1.0e-8 * std::abs( expected.sum ) ) << name.toStdString();
+
+    if ( ::testing::Test::HasNonfatalFailure() )
+    {
+        std::cout << std::setprecision( 17 ) << "    " << name.toStdString() << ": { " << actual.valueCount << ", " << actual.finiteCount
+                  << ", " << actual.sum << " }\n";
+    }
+}
+
+RigEclipseResultAddress staticAddress( const QString& name )
+{
+    return RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, name );
+}
+
+RigEclipseResultAddress allanAddress( const QString& name )
+{
+    return RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, name );
+}
+
+// A model with faults, non-neighbor connections and a local grid. openReservoirCase() creates the placeholder
+// entries, and associates the transmissibilities of the non-neighbor connections with the combined result.
+// The reader and the reader settings are set explicitly, as the default values are taken from the preferences of
+// the user.
+std::unique_ptr<RimEclipseResultCase> openModelWithFaults()
+{
+    RifReaderSettings readerSettings;
+    readerSettings.importFaults                        = true;
+    readerSettings.importNNCs                          = true;
+    readerSettings.includeInactiveCellsInFaultGeometry = false;
+    readerSettings.skipWellData                        = true;
+
+    auto resultCase = std::make_unique<RimEclipseResultCase>();
+    resultCase->setReaderSettings( readerSettings );
+    resultCase->setCaseInfo( "faults", QDir( TEST_MODEL_DIR ).absoluteFilePath( "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID" ) );
+
+    // The reader is selected from the preferences when the case is opened
+    auto onlyLoadActiveCells = dynamic_cast<caf::PdmField<bool>*>( RiaPreferencesGrid::current()->findField( "onlyLoadActiveCells" ) );
+    EXPECT_NE( nullptr, onlyLoadActiveCells );
+    if ( !onlyLoadActiveCells ) return nullptr;
+
+    const bool previousOnlyLoadActiveCells = onlyLoadActiveCells->value();
+    const auto previousReaderOverride      = RiaPreferencesGrid::current()->gridModelReaderOverride();
+
+    onlyLoadActiveCells->setValue( false );
+    RiaPreferencesGrid::current()->setGridModelReaderOverride( RiaDefines::GridModelReader::OPM_COMMON );
+
+    EXPECT_TRUE( resultCase->openReservoirCase() );
+
+    onlyLoadActiveCells->setValue( previousOnlyLoadActiveCells );
+    RiaPreferencesGrid::current()->setGridModelReaderOverride( previousReaderOverride );
+
+    return resultCase;
+}
+
+void expectCellSummary( RigCaseCellResultsData* results, const QString& name, const ValueSummary& expected )
+{
+    const auto address = staticAddress( name );
+    ASSERT_TRUE( results->hasResultEntry( address ) ) << name.toStdString();
+    ASSERT_TRUE( results->ensureKnownResultLoaded( address ) ) << name.toStdString();
+
+    expectSummary( name, results->cellScalarResults( address, 0 ), expected );
+}
+
+void expectNncSummary( RimEclipseResultCase* resultCase, const RigEclipseResultAddress& address, const ValueSummary& expected )
+{
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_TRUE( results->hasResultEntry( address ) ) << address.resultName().toStdString();
+    ASSERT_TRUE( results->ensureKnownResultLoaded( address ) ) << address.resultName().toStdString();
+
+    const std::vector<double>* nncValues = resultCase->eclipseCaseData()->mainGrid()->nncData()->staticConnectionScalarResult( address );
+    ASSERT_NE( nullptr, nncValues ) << address.resultName().toStdString();
+
+    expectSummary( "NNC " + address.resultName(), *nncValues, expected );
+}
+
+RigFormationNames createFormationNames( int firstFormationLayerCount )
+{
+    RigFormationNames formationNames;
+    formationNames.appendFormationRangeHeight( "Upper", firstFormationLayerCount );
+    formationNames.appendFormationRangeHeight( "Middle", 10 );
+    formationNames.appendFormationRangeHeight( "Lower", 100 );
+
+    return formationNames;
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// The values are recorded from the implementation in RigCaseCellResultsData, before the results were
+/// moved to calculators
+//--------------------------------------------------------------------------------------------------
+TEST( RigFaceResultCalculators, TransmissibilityValuesForCells )
+{
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+
+    expectCellSummary( results, RiaResultNames::riTranXResultName(), { 11125, 11125, 5122.9112588501112 } );
+    expectCellSummary( results, RiaResultNames::riTranYResultName(), { 11125, 11125, 82.99697674167254 } );
+    expectCellSummary( results, RiaResultNames::riTranZResultName(), { 11125, 11125, 25769.000424726168 } );
+
+    expectCellSummary( results, RiaResultNames::riMultXResultName(), { 11125, 11125, 9538.8547713032003 } );
+    expectCellSummary( results, RiaResultNames::riMultYResultName(), { 11125, 11125, 9564.5997099965844 } );
+    expectCellSummary( results, RiaResultNames::riMultZResultName(), { 11125, 11125, 9739.0221921702141 } );
+
+    expectCellSummary( results, RiaResultNames::riAreaNormTranXResultName(), { 11125, 10931, 78.209063256293589 } );
+    expectCellSummary( results, RiaResultNames::riAreaNormTranYResultName(), { 11125, 10731, 0.54488948293214434 } );
+    expectCellSummary( results, RiaResultNames::riAreaNormTranZResultName(), { 11125, 11125, 3.4377489468360278 } );
+}
+
+TEST( RigFaceResultCalculators, TransmissibilityValuesForNncs )
+{
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+
+    expectNncSummary( resultCase.get(), staticAddress( RiaResultNames::combinedRiTranResultName() ), { 3345, 2493, 5.2008085396262667 } );
+    expectNncSummary( resultCase.get(), staticAddress( RiaResultNames::combinedRiMultResultName() ), { 3345, 2493, 1541.4273646578647 } );
+    expectNncSummary( resultCase.get(),
+                      staticAddress( RiaResultNames::combinedRiAreaNormTranResultName() ),
+                      { 3345, 3345, 0.034797233787808517 } );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A result with values is not recomputed when it is requested again. When it is recomputed, the results
+/// computed from it are cleared.
+//--------------------------------------------------------------------------------------------------
+TEST( RigFaceResultCalculators, TransmissibilityIsComputedOnce )
+{
+    const auto riTranAddress = staticAddress( RiaResultNames::riTranXResultName() );
+    const auto riMultAddress = staticAddress( RiaResultNames::riMultXResultName() );
+
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+
+    ASSERT_TRUE( results->ensureKnownResultLoaded( riMultAddress ) );
+    ASSERT_TRUE( results->isResultLoaded( riTranAddress ) );
+    const double computedValue = results->cellScalarResults( riTranAddress, 0 )[0];
+
+    // Mark the result, to see that it is not recomputed
+    results->modifiableCellScalarResult( riTranAddress, 0 )->at( 0 ) = -1.0;
+    ASSERT_TRUE( results->ensureKnownResultLoaded( riTranAddress ) );
+    EXPECT_EQ( -1.0, results->cellScalarResults( riTranAddress, 0 )[0] );
+    EXPECT_TRUE( results->isResultLoaded( riMultAddress ) );
+
+    results->clearScalarResult( riTranAddress );
+    ASSERT_TRUE( results->ensureKnownResultLoaded( riTranAddress ) );
+    EXPECT_EQ( computedValue, results->cellScalarResults( riTranAddress, 0 )[0] );
+    EXPECT_FALSE( results->isResultLoaded( riMultAddress ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The combined results have no values of their own, the values of the components are loaded
+//--------------------------------------------------------------------------------------------------
+TEST( RigFaceResultCalculators, CombinedResultLoadsComponents )
+{
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->freeAllocatedResultsData( {}, std::nullopt );
+
+    const auto combinedAddress = staticAddress( RiaResultNames::combinedTransmissibilityResultName() );
+    ASSERT_TRUE( results->hasResultEntry( combinedAddress ) );
+    ASSERT_TRUE( results->ensureKnownResultLoaded( combinedAddress ) );
+
+    EXPECT_FALSE( results->isResultLoaded( combinedAddress ) );
+    EXPECT_TRUE( results->isResultLoaded( staticAddress( "TRANX" ) ) );
+    EXPECT_TRUE( results->isResultLoaded( staticAddress( "TRANY" ) ) );
+    EXPECT_TRUE( results->isResultLoaded( staticAddress( "TRANZ" ) ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A combined result gets an entry when all the components have an entry
+//--------------------------------------------------------------------------------------------------
+TEST( RigFaceResultCalculators, CombinedResultRequiresAllComponents )
+{
+    auto resultCase = std::make_unique<RimEclipseResultCase>();
+    auto caseData   = new RigEclipseCaseData( resultCase.get() );
+
+    cvf::ref<RifReaderMockModel> mockReader = new RifReaderMockModel;
+    mockReader->setWorldCoordinates( cvf::Vec3d( 0, 0, 0 ), cvf::Vec3d( 100, 100, 100 ) );
+    mockReader->setCellCounts( cvf::Vec3st( 2, 2, 2 ) );
+    mockReader->setResultInfo( 0, 0 );
+    mockReader->enableWellData( false );
+    mockReader->open( "", caseData );
+    caseData->mainGrid()->computeCachedData();
+    resultCase->setReservoirData( caseData );
+
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+
+    const RigEclipseResultAddress waterFluxAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::combinedWaterFluxResultName() );
+    const RigEclipseResultAddress oilFluxAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::combinedOilFluxResultName() );
+    const auto                    multAddress = staticAddress( RiaResultNames::combinedMultResultName() );
+
+    for ( const QString name : { "FLRWATI+", "FLRWATJ+", "FLRWATK+", "FLROILI+", "FLROILJ+" } )
+    {
+        results->createResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, name ), false );
+    }
+
+    for ( const QString name : { "MULTX", "MULTX-", "MULTY", "MULTY-", "MULTZ", "MULTZ-" } )
+    {
+        results->createResultEntry( staticAddress( name ), false );
+    }
+
+    results->createPlaceholderResultEntries();
+
+    EXPECT_TRUE( results->hasResultEntry( waterFluxAddress ) );
+    EXPECT_FALSE( results->hasResultEntry( oilFluxAddress ) );
+    EXPECT_TRUE( results->hasResultEntry( multAddress ) );
+
+    EXPECT_TRUE( results->ensureKnownResultLoaded( waterFluxAddress ) );
+    EXPECT_TRUE( results->ensureKnownResultLoaded( multAddress ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The Allan results are computed from the active formation names, and are recomputed when the
+/// formation names change
+//--------------------------------------------------------------------------------------------------
+TEST( RigFaceResultCalculators, AllanValues )
+{
+    const auto allanResultAddress  = allanAddress( RiaResultNames::formationAllanResultName() );
+    const auto binaryResultAddress = allanAddress( RiaResultNames::formationBinaryAllanResultName() );
+
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+    auto results = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+
+    // No values without formation names
+    EXPECT_TRUE( results->ensureKnownResultLoaded( binaryResultAddress ) );
+    EXPECT_FALSE( results->isResultLoaded( binaryResultAddress ) );
+
+    {
+        const RigFormationNames formationNames = createFormationNames( 5 );
+        results->setActiveFormationNames( &formationNames );
+
+        ASSERT_TRUE( results->ensureKnownResultLoaded( binaryResultAddress ) );
+        expectSummary( "Binary Allan", results->cellScalarResults( binaryResultAddress, 0 ), { 316224, 316224, 0.0 } );
+        expectSummary( "Allan", results->cellScalarResults( allanResultAddress, 0 ), { 316224, 316224, 430416.0 } );
+
+        expectNncSummary( resultCase.get(), binaryResultAddress, { 3345, 3345, 293.0 } );
+        expectNncSummary( resultCase.get(), allanResultAddress, { 3345, 3345, 6604.0 } );
+    }
+
+    {
+        const RigFormationNames formationNames = createFormationNames( 15 );
+        results->setActiveFormationNames( &formationNames );
+
+        // Both results are recomputed when one of them is requested
+        ASSERT_TRUE( results->ensureKnownResultLoaded( binaryResultAddress ) );
+
+        const RigNNCData* nncData = resultCase->eclipseCaseData()->mainGrid()->nncData();
+        ASSERT_NE( nullptr, nncData->staticConnectionScalarResult( allanResultAddress ) );
+        expectSummary( "NNC Allan", *nncData->staticConnectionScalarResult( allanResultAddress ), { 3345, 3345, 5428.0 } );
+        expectSummary( "Allan", results->cellScalarResults( allanResultAddress, 0 ), { 316224, 316224, 254736.0 } );
+    }
+}

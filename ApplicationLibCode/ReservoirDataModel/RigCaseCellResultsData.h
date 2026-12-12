@@ -220,6 +220,9 @@ private:
     friend class RigPorvSoilSgasResultCalculator;
     friend class RigGridQualityResultCalculator;
     friend class RigCompletionTypeResultCalculator;
+    friend class RigRiTransResultCalculator;
+    friend class RigRiMultResultCalculator;
+    friend class RigRiTransByAreaResultCalculator;
 
     size_t findOrCreateScalarResultIndex( const RigEclipseResultAddress& resVarAddr, bool needsToBeStored );
 
@@ -246,18 +249,6 @@ private:
                            const RigEclipseResultAddress& resVarAddr,
                            std::optional<size_t>          timeStepIndex );
     void invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
-
-    bool hasCompleteTransmissibilityResults() const;
-
-    void computeRiTransComponent( const QString& riTransComponentResultName );
-    void computeNncCombRiTrans();
-
-    void computeRiMULTComponent( const QString& riMultCompName );
-    void computeNncCombRiMULT();
-    void computeRiTRANSbyAreaComponent( const QString& riTransByAreaCompResultName );
-    void computeNncCombRiTRANSbyArea();
-
-    double darchysValue();
 
     bool   isDataPresent( size_t scalarResultIndex ) const;
     size_t allocatedValueCount( size_t scalarResultIndex ) const;
