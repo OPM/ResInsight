@@ -399,6 +399,7 @@ void RiaPreferences::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
     else if ( uiConfigName == RiaPreferences::tabNameSummary() )
     {
         m_summaryPreferences->appendRestartFileGroup( uiOrdering );
+        m_summaryPreferences->appendEnsembleImportGroup( uiOrdering );
 
         {
             caf::PdmUiGroup* group = uiOrdering.addNewGroup( "Summary Data Import" );

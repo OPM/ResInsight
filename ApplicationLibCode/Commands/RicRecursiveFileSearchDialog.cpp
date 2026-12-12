@@ -23,6 +23,7 @@
 #include "RiaFileSearchTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaPreferences.h"
+#include "RiaPreferencesSummary.h"
 #include "RiaStdStringTools.h"
 #include "RiaStringListSerializer.h"
 
@@ -197,6 +198,9 @@ RicRecursiveFileSearchDialogResult RicRecursiveFileSearchDialog::runRecursiveSea
         {
             dialog.m_ensembleGroupingMode->addItem( s );
         }
+
+        dialog.m_ensembleGroupingMode->setCurrentIndex( static_cast<int>(
+            caf::AppEnum<RiaDefines::EnsembleGroupingMode>::index( RiaPreferencesSummary::current()->defaultEnsembleGroupingMode() ) ) );
 
         dialog.updateEffectiveFilter();
         dialog.clearFileList();
