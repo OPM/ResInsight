@@ -76,14 +76,16 @@ jobs:
         # Qt is found with the environment variable CMAKE_PREFIX_PATH, set on the machine
         run: >
           cmake -S . -B ${{ env.BUILD_DIR }}
-          -DCMAKE_BUILD_TYPE=Release
-          -DRESINSIGHT_INCLUDE_APPLICATION_UNIT_TESTS=true
-          -DRESINSIGHT_ENABLE_PRECOMPILED_HEADERS=false
-          -DRESINSIGHT_ENABLE_UNITY_BUILD=false
-          -DRESINSIGHT_ENABLE_GRPC=false
-          -DRESINSIGHT_ENABLE_HDF5=false
-          -DCMAKE_TOOLCHAIN_FILE=ThirdParty/vcpkg/scripts/buildsystems/vcpkg.cmake
-          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          "-DCMAKE_BUILD_TYPE=Release"
+          "-DRESINSIGHT_INCLUDE_APPLICATION_UNIT_TESTS=true"
+          "-DRESINSIGHT_ENABLE_PRECOMPILED_HEADERS=false"
+          "-DRESINSIGHT_ENABLE_UNITY_BUILD=false"
+          "-DRESINSIGHT_ENABLE_GRPC=false"
+          "-DRESINSIGHT_ENABLE_HDF5=false"
+          "-DCMAKE_TOOLCHAIN_FILE=ThirdParty/vcpkg/scripts/buildsystems/vcpkg.cmake"
+          "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+          "-DVCPKG_TARGET_TRIPLET=${{ runner.os == 'Windows' && 'x64-windows-release' || 'x64-linux-release' }}"
+          "-DVCPKG_HOST_TRIPLET=${{ runner.os == 'Windows' && 'x64-windows-release' || 'x64-linux-release' }}"
           -G Ninja
 
       - name: Build
