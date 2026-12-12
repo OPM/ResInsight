@@ -46,7 +46,12 @@ public:
 
     // Calculators are stateless. The results data they operate on is passed to each call.
     // The time step index is used by calculators with scope SINGLE_TIME_STEP, and is 0 for the other scopes.
-    virtual bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const          = 0;
+    virtual bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const = 0;
+    //
+    // TODO: Some calculators also write values for the non-neighbor connections directly to RigNNCData (riTRANXYZ,
+    // riMULTXYZ, riTRANXYZbyArea and the Allan results). These values are not known to RigCaseCellResultsData, so
+    // they are not covered by the data-present check or by the invalidation of dependent results. Refactor
+    // RigNNCData so the results for the non-neighbor connections can be handled as outputs of a calculator.
     virtual void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) = 0;
 
     // Results this calculator wants a placeholder entry for in the current case. Entries are created

@@ -1,6 +1,6 @@
 /////////////////////////////////////////////////////////////////////////////////
 //
-//  Copyright (C) 2023-     Equinor ASA
+//  Copyright (C) 2026-     Equinor ASA
 //
 //  ResInsight is free software: you can redistribute it and/or modify
 //  it under the terms of the GNU General Public License as published by
@@ -18,14 +18,18 @@
 
 #pragma once
 
-class RigCaseCellResultsData;
-class RigMainGrid;
+#include "RigEclipseResultCalculator.h"
 
 //==================================================================================================
-///
+/// Allan diagram results, showing which formations are connected across the faults. Computed from
+/// the active formation names for the cells and for the non-neighbor connections. Both the Allan result and
+/// the binary Allan result are computed when one of them is requested.
 //==================================================================================================
-class RigAllanUtil
+class RigAllanResultCalculator : public RigEclipseResultCalculator
 {
 public:
-    static void computeAllanResults( RigCaseCellResultsData* cellResultsData, RigMainGrid* mainGrid, bool includeInactiveCells );
+    bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
 };
