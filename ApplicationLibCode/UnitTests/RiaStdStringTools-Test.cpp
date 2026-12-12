@@ -1,5 +1,6 @@
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
 #include "RiaStdStringTools.h"
 
 #include <QLocale>
@@ -178,57 +179,51 @@ TEST( RiaStdStringToolsTest, StringInTwoTokens )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RiaStdStringToolsTest, DISABLED_PerformanceConversion )
+TEST( RiaStdStringToolsTest, DISABLED_Perf_Conversion )
 {
     size_t      itemCount     = 1000000;
     std::string valueAsString = "1234567";
 
     int intValue = 0;
 
-    {
-        auto start = std::chrono::high_resolution_clock::now();
-
-        for ( size_t i = 0; i < itemCount; i++ )
+    const double stoiSeconds = RiaPerformanceTestTools::measureSeconds(
+        [&]()
         {
-            intValue = std::stoi( valueAsString );
-        }
-
-        auto                          end  = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> diff = end - start;
-        std::cout << "std::stoi (no try/catch) " << std::setw( 9 ) << diff.count() << " s\n";
-    }
-
-    {
-        auto start = std::chrono::high_resolution_clock::now();
-
-        for ( size_t i = 0; i < itemCount; i++ )
-        {
-            try
+            for ( size_t i = 0; i < itemCount; i++ )
             {
                 intValue = std::stoi( valueAsString );
             }
-            catch ( ... )
-            {
-            }
-        }
+        } );
+    EXPECT_EQ( 1234567, intValue );
 
-        auto                          end  = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> diff = end - start;
-        std::cout << "std::stoi incl try/catch" << std::setw( 9 ) << diff.count() << " s\n";
-    }
-
-    {
-        auto start = std::chrono::high_resolution_clock::now();
-
-        for ( size_t i = 0; i < itemCount; i++ )
+    const double stoiTryCatchSeconds = RiaPerformanceTestTools::measureSeconds(
+        [&]()
         {
-            std::from_chars( valueAsString.data(), valueAsString.data() + valueAsString.size(), intValue );
-        }
+            for ( size_t i = 0; i < itemCount; i++ )
+            {
+                try
+                {
+                    intValue = std::stoi( valueAsString );
+                }
+                catch ( ... )
+                {
+                }
+            }
+        } );
 
-        auto                          end  = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> diff = end - start;
-        std::cout << "std::from_chars " << std::setw( 9 ) << diff.count() << " s\n";
-    }
+    const double fromCharsSeconds = RiaPerformanceTestTools::measureSeconds(
+        [&]()
+        {
+            for ( size_t i = 0; i < itemCount; i++ )
+            {
+                std::from_chars( valueAsString.data(), valueAsString.data() + valueAsString.size(), intValue );
+            }
+        } );
+    EXPECT_EQ( 1234567, intValue );
+
+    RiaPerformanceTestTools::recordSeconds( "stoi", stoiSeconds );
+    RiaPerformanceTestTools::recordSeconds( "stoi_with_try_catch", stoiTryCatchSeconds );
+    RiaPerformanceTestTools::recordSeconds( "from_chars", fromCharsSeconds );
 }
 
 //--------------------------------------------------------------------------------------------------

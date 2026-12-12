@@ -1,5 +1,7 @@
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
+
 #include "RiuSummaryQuantityNameInfoProvider.h"
 #include <chrono>
 #include <iomanip>
@@ -90,7 +92,7 @@ TEST( RiuSummaryQuantityNameInfoProvider, Test6x )
     }
 }
 
-TEST( DISABLED_RiuSummaryQuantityNameInfoProvider, PerformanceLookup )
+TEST( RiuSummaryQuantityNameInfoProvider, DISABLED_Perf_Lookup )
 {
     std::vector<std::string> values;
 
@@ -101,19 +103,24 @@ TEST( DISABLED_RiuSummaryQuantityNameInfoProvider, PerformanceLookup )
     values.emplace_back( "BHP" );
     values.emplace_back( "nothing" );
 
-    auto start = std::chrono::high_resolution_clock::now();
-
     const size_t iterationCount = 10000000;
+    size_t       wellCount      = 0;
 
-    for ( size_t i = 0; i < iterationCount; i++ )
-    {
-        for ( const auto& s : values )
+    const double seconds = RiaPerformanceTestTools::measureSeconds(
+        [&]()
         {
-            RiuSummaryQuantityNameInfoProvider::instance()->identifyCategory( s );
-        }
-    }
+            for ( size_t i = 0; i < iterationCount; i++ )
+            {
+                for ( const auto& s : values )
+                {
+                    auto category = RiuSummaryQuantityNameInfoProvider::instance()->identifyCategory( s );
+                    if ( category == RifEclipseSummaryAddressDefines::SummaryCategory::SUMMARY_WELL ) wellCount++;
+                }
+            }
+        } );
 
-    auto                          end  = std::chrono::high_resolution_clock::now();
-    std::chrono::duration<double> diff = end - start;
-    std::cout << "RiuSummaryQuantityNameInfoProvider : Duration " << std::setw( 9 ) << diff.count() << " s\n";
+    // WOPT and WOPR
+    EXPECT_EQ( 2 * iterationCount, wellCount );
+
+    RiaPerformanceTestTools::recordSeconds( "identify_category", seconds );
 }

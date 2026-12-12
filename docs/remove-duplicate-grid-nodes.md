@@ -61,7 +61,7 @@ flowchart LR
 
 ## Cost
 
-Measured with `RigMainGridImportPerformance.DISABLED_SyntheticGridRemoveDuplicateNodes` on a 350 x 350 x 80 synthetic
+Measured with `RigMainGridImportPerformance.DISABLED_Perf_SyntheticGridRemoveDuplicateNodes` on a 350 x 350 x 80 synthetic
 grid (9.8M cells, 78.4M → 10.0M nodes) with 32 threads:
 
 - **Time:** 0.43–0.52 s, down from 1.82 s for the sequential version.

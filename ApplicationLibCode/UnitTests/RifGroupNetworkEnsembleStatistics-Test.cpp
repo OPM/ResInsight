@@ -18,6 +18,8 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
+
 #include "RifGroupNetworkEnsembleStatistics.h"
 #include "RifGroupNetworkSummaryData.h"
 #include "RifSummaryReaderInterface.h"
@@ -251,7 +253,7 @@ TEST( RifGroupNetworkEnsembleStatistics, summaryDataForStatistic )
 //--------------------------------------------------------------------------------------------------
 /// The statistics of a large ensemble are computed once for all nodes, and changing the time step only reads cached values
 //--------------------------------------------------------------------------------------------------
-TEST( RifGroupNetworkEnsembleStatistics, DISABLED_performanceOfLargeEnsemble )
+TEST( RifGroupNetworkEnsembleStatistics, DISABLED_Perf_LargeEnsemble )
 {
     constexpr int    realizationCount = 400;
     constexpr int    nodeCount        = 300;
@@ -296,8 +298,9 @@ TEST( RifGroupNetworkEnsembleStatistics, DISABLED_performanceOfLargeEnsemble )
     const auto prefetchMs  = std::chrono::duration_cast<std::chrono::milliseconds>( prefetched - start ).count();
     const auto timeStepsMs = std::chrono::duration_cast<std::chrono::milliseconds>( end - prefetched ).count();
     std::cout << "Statistics of " << realizationCount << " realizations, " << addresses.size() << " vectors and " << timeStepCount
-              << " time steps: " << prefetchMs << " ms. Values of all nodes at all " << timeStepCount << " time steps: " << timeStepsMs
-              << " ms\n";
+              << " time steps\n";
+    RiaPerformanceTestTools::recordSeconds( "prefetch_statistics", std::chrono::duration<double>( prefetched - start ).count() );
+    RiaPerformanceTestTools::recordSeconds( "values_at_all_time_steps", std::chrono::duration<double>( end - prefetched ).count() );
 
     EXPECT_GT( sum, 0.0 );
 
