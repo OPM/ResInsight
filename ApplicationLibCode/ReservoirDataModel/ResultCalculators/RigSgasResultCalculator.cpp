@@ -19,6 +19,7 @@
 #include "RigSgasResultCalculator.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 
 #include "RiaPhaseTools.h"
@@ -32,31 +33,35 @@ RigSgasResultCalculator::~RigSgasResultCalculator()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Only compute SGAS for two-phase gas/water models, see issue #14565
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigSgasResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
+{
+    if ( !isTwoPhaseGasWater( resultsData ) ) return {};
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
+        return {};
+
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) };
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSgasResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
+std::vector<RigEclipseResultCalculator::Dependency> RigSgasResultCalculator::dependencies( const RigCaseCellResultsData&  resultsData,
+                                                                                           const RigEclipseResultAddress& resVarAddr ) const
 {
-    if ( !isMatching( resultsData, resVarAddr ) ) return;
-
-    // Only compute SGAS for two-phase gas/water models, see issue #14565
-    if ( !isTwoPhaseGasWater( resultsData ) ) return;
-
-    if ( resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) ) )
-    {
-        return;
-    }
-
-    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) )
-    {
-        return;
-    }
-
-    bool   needsToBeStored = false;
-    size_t sgasIndex       = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                           RiaResultNames::sgas() ),
-                                                                  needsToBeStored );
-    resultsData.setMustBeCalculated( sgasIndex );
+    return { { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ), true } };
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseResultCalculator::Scope RigSgasResultCalculator::scope() const
+{
+    return Scope::SINGLE_TIME_STEP;
+}
+
+static RigEclipseResultCalculatorRegistrar<RigSgasResultCalculator> s_sgasRegistrar( "RigSgasResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

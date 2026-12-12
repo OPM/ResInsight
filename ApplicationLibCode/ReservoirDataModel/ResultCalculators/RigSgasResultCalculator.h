@@ -34,9 +34,12 @@ class RigSgasResultCalculator : public RigEclipseResultCalculator
 public:
     ~RigSgasResultCalculator() override;
 
-    void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) override;
     bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
     void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
+    std::vector<Dependency> dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
+    Scope scope() const override;
 
 private:
     static bool isTwoPhaseGasWater( const RigCaseCellResultsData& resultsData );

@@ -21,6 +21,8 @@
 #include "RigEclipseResultAddress.h"
 #include "RigEclipseResultScope.h"
 
+#include <QString>
+
 #include <cstddef>
 #include <vector>
 
@@ -43,7 +45,7 @@ public:
     virtual ~RigEclipseResultCalculator();
 
     // Calculators are stateless. The results data they operate on is passed to each call.
-    virtual void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr );
+    // The time step index is used by calculators with scope SINGLE_TIME_STEP, and is 0 for the other scopes.
     virtual bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const          = 0;
     virtual void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) = 0;
 
@@ -56,4 +58,7 @@ public:
     virtual std::vector<Dependency> dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const;
 
     virtual Scope scope() const;
+
+    // Title of the progress shown when the result is computed for all time steps. No progress is shown if empty.
+    virtual QString progressTitle() const;
 };
