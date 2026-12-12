@@ -25,5 +25,6 @@
 enum class RigEclipseResultScope
 {
     STATIC, // One set of values
-    ALL_TIME_STEPS // One set of values per time step, all computed in one go
+    ALL_TIME_STEPS, // One set of values per time step, all computed in one go
+    SINGLE_TIME_STEP // One set of values per time step, computed one time step at a time
 };

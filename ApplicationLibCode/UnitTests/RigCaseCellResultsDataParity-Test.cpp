@@ -156,9 +156,6 @@ const Lines s_brugge = {
     "1|ACTNUM|3|0",
     "1|BOTTOM|0|0",
     "1|riCELLVOLUME|0|1",
-    "0|SOIL|0|1",
-    "0|Completion Type|0|0",
-    "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|TRANXYZ|0|0",
@@ -175,6 +172,7 @@ const Lines s_brugge = {
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
     "1|riNncCells|3|1",
+    "0|Completion Type|0|1",
     "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
@@ -190,6 +188,8 @@ const Lines s_brugge = {
     "1|INDEX_J|3|1",
     "1|INDEX_K|3|1",
     "1|MOBPORV|0|1",
+    "0|SOIL|0|1",
+    "1|Completion Type|0|1",
     "0|riPORV*SOIL|0|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
@@ -294,12 +294,11 @@ const Lines s_dualPorosityFracture = {
     "timeStepsOfFirstEntry=8",
 };
 const Lines s_mock = {
-    "0|Completion Type|0|0",
-    "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|riCELLVOLUME|0|1",
     "1|riNncCells|3|1",
+    "0|Completion Type|0|1",
     "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
@@ -314,6 +313,7 @@ const Lines s_mock = {
     "1|INDEX_I|3|1",
     "1|INDEX_J|3|1",
     "1|INDEX_K|3|1",
+    "1|Completion Type|0|1",
     "default=1|riCELLVOLUME",
     "timeStepsOfFirstEntry=0",
 };
@@ -322,12 +322,11 @@ const Lines s_input = {
     "4|PORO|1|0",
     "4|EQLNUM|3|0",
     "4|FIPNUM|3|0",
-    "0|Completion Type|0|0",
-    "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|riCELLVOLUME|0|1",
     "1|riNncCells|3|1",
+    "0|Completion Type|0|1",
     "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
@@ -342,6 +341,7 @@ const Lines s_input = {
     "1|INDEX_I|3|1",
     "1|INDEX_J|3|1",
     "1|INDEX_K|3|1",
+    "1|Completion Type|0|1",
     "default=4|ACTNUM",
     "timeStepsOfFirstEntry=0",
 };
@@ -374,9 +374,6 @@ const Lines s_gridCaseGroupMember = {
     "1|ACTNUM|3|0",
     "1|BOTTOM|0|0",
     "1|riCELLVOLUME|0|1",
-    "0|SOIL|0|1",
-    "0|Completion Type|0|0",
-    "1|Completion Type|0|0",
     "6|Binary Formation Allan|0|0",
     "6|Formation Allan|0|0",
     "1|TRANXYZ|0|0",
@@ -393,6 +390,7 @@ const Lines s_gridCaseGroupMember = {
     "1|riTRANZbyArea|0|0",
     "1|riTRANXYZbyArea|0|0",
     "1|riNncCells|3|1",
+    "0|Completion Type|0|1",
     "1|FAULTDIST|0|1",
     "10|MINANGLE_TOPBASE|2|1",
     "10|MAXANGLE_TOPBASE|2|1",
@@ -408,6 +406,8 @@ const Lines s_gridCaseGroupMember = {
     "1|INDEX_J|3|1",
     "1|INDEX_K|3|1",
     "1|MOBPORV|0|1",
+    "0|SOIL|0|1",
+    "1|Completion Type|0|1",
     "0|riPORV*SOIL|0|1",
     "default=0|SOIL",
     "timeStepsOfFirstEntry=11",
@@ -697,4 +697,103 @@ TEST( RigCaseCellResultsDataParity, GridCaseGroupMemberComputesStaticResult )
     const auto& values = memberResults->cellScalarResults( mobilePoreVolumeAddress, 0 );
     ASSERT_FALSE( values.empty() );
     EXPECT_GT( *std::max_element( values.begin(), values.end() ), 0.0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A result computed one time step at a time loads its inputs for the requested time step only, to
+/// limit the memory usage when processing one time step at a time
+//--------------------------------------------------------------------------------------------------
+TEST( RigCaseCellResultsDataParity, SingleTimeStepResultLoadsInputsForOneTimeStep )
+{
+    const RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
+    const RigEclipseResultAddress swatAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
+    const size_t                  requestedTimeStep = 2;
+
+    auto resultCase = openModel( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+    results->freeAllocatedResultsData( {}, std::nullopt );
+
+    ASSERT_TRUE( results->mustBeCalculated( soilAddress ) );
+    ASSERT_FALSE( results->mustBeCalculated( swatAddress ) );
+
+    ASSERT_NE( cvf::UNDEFINED_SIZE_T, results->findOrLoadKnownScalarResultForTimeStep( soilAddress, requestedTimeStep ) );
+
+    for ( const auto& address : { soilAddress, swatAddress } )
+    {
+        const auto& valuesAllTimeSteps = results->cellScalarResults( address );
+        ASSERT_GT( valuesAllTimeSteps.size(), requestedTimeStep );
+
+        for ( size_t timeStep = 0; timeStep < valuesAllTimeSteps.size(); timeStep++ )
+        {
+            EXPECT_EQ( timeStep != requestedTimeStep, valuesAllTimeSteps[timeStep].empty() )
+                << address.resultName().toStdString() << " time step " << timeStep;
+        }
+    }
+
+    // The model has no gas phase, SOIL = 1 - SWAT
+    const auto& soilValues = results->cellScalarResults( soilAddress, requestedTimeStep );
+    const auto& swatValues = results->cellScalarResults( swatAddress, requestedTimeStep );
+    ASSERT_EQ( swatValues.size(), soilValues.size() );
+    for ( size_t i = 0; i < soilValues.size(); i += 1000 )
+    {
+        EXPECT_DOUBLE_EQ( 1.0 - swatValues[i], soilValues[i] );
+    }
+
+    // A case in an ensemble can have fewer time steps than the case defining the time step axis
+    const size_t timeStepCount = results->maxTimeStepCount();
+    EXPECT_EQ( cvf::UNDEFINED_SIZE_T, results->findOrLoadKnownScalarResultForTimeStep( soilAddress, timeStepCount ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The time steps without values are computed when all time steps are requested, and the time steps
+/// with values are kept
+//--------------------------------------------------------------------------------------------------
+TEST( RigCaseCellResultsDataParity, SingleTimeStepResultIsRecomputedAfterTimeStepIsReleased )
+{
+    const RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
+    const size_t                  releasedTimeStep = 1;
+
+    auto resultCase = openModel( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    ASSERT_TRUE( results->ensureKnownResultLoaded( soilAddress ) );
+    const std::vector<std::vector<double>> expectedValues = results->cellScalarResults( soilAddress );
+    ASSERT_EQ( results->maxTimeStepCount(), expectedValues.size() );
+    for ( const auto& values : expectedValues )
+        ASSERT_FALSE( values.empty() );
+
+    results->freeAllocatedResultsData( {}, releasedTimeStep );
+    ASSERT_TRUE( results->cellScalarResults( soilAddress, releasedTimeStep ).empty() );
+
+    // Mark a time step with values, to see that it is not recomputed
+    results->modifiableCellScalarResult( soilAddress, 0 )->at( 0 ) = -1.0;
+
+    ASSERT_TRUE( results->ensureKnownResultLoaded( soilAddress ) );
+
+    EXPECT_EQ( expectedValues[releasedTimeStep], results->cellScalarResults( soilAddress, releasedTimeStep ) );
+    EXPECT_EQ( -1.0, results->cellScalarResults( soilAddress, 0 )[0] );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The completion type entries are flagged as computed by ResInsight. The completion type for each
+/// time step has no values when the case has no time steps, see issue #14127 for the static variant.
+//--------------------------------------------------------------------------------------------------
+TEST( RigCaseCellResultsDataParity, CompletionTypeForEachTimeStepHasNoValuesWithoutTimeSteps )
+{
+    const RigEclipseResultAddress staticAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::completionTypeResultName() );
+    const RigEclipseResultAddress dynamicAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::completionTypeResultName() );
+
+    auto resultCase = createMockModel();
+    auto results    = resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    results->createPlaceholderResultEntries();
+
+    ASSERT_TRUE( results->mustBeCalculated( staticAddress ) );
+    ASSERT_TRUE( results->mustBeCalculated( dynamicAddress ) );
+
+    ASSERT_EQ( 0u, results->maxTimeStepCount() );
+    results->ensureKnownResultLoaded( dynamicAddress );
+    EXPECT_TRUE( results->cellScalarResults( dynamicAddress ).empty() );
+    EXPECT_EQ( cvf::UNDEFINED_SIZE_T, results->findOrLoadKnownScalarResultForTimeStep( dynamicAddress, 0 ) );
 }

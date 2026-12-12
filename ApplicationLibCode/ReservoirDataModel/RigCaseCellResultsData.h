@@ -219,6 +219,7 @@ private:
     friend class RigCellsWithNncsCalculator;
     friend class RigPorvSoilSgasResultCalculator;
     friend class RigGridQualityResultCalculator;
+    friend class RigCompletionTypeResultCalculator;
 
     size_t findOrCreateScalarResultIndex( const RigEclipseResultAddress& resVarAddr, bool needsToBeStored );
 
@@ -235,11 +236,16 @@ private:
     // Creates an entry for a result computed by ResInsight, and flags it as such
     size_t createComputedEntry( const RigEclipseResultAddress& resVarAddr, RigEclipseResultScope scope );
     bool   hasDataFor( size_t scalarResultIndex, RigEclipseResultScope scope ) const;
-    void   computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr );
-    void   invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
-    void computeSOILForTimeStep( size_t timeStepIndex );
-    void computeSgasForTimeStep( size_t timeStepIndex );
+    // Computes all time steps if no time step index is given. A time step index is used by calculators with
+    // scope SINGLE_TIME_STEP, and loads the inputs for this time step only.
+    void computeWithCalculator( RigEclipseResultCalculator&    calculator,
+                                const RigEclipseResultAddress& resVarAddr,
+                                std::optional<size_t>          timeStepIndex = std::nullopt );
+    void computeTimeSteps( RigEclipseResultCalculator&    calculator,
+                           const RigEclipseResultAddress& resVarAddr,
+                           std::optional<size_t>          timeStepIndex );
+    void invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
     bool hasCompleteTransmissibilityResults() const;
 
@@ -251,10 +257,6 @@ private:
     void computeRiTRANSbyAreaComponent( const QString& riTransByAreaCompResultName );
     void computeNncCombRiTRANSbyArea();
 
-    void   computeCompletionTypeForTimeStep( size_t timeStep );
-    void   computeStaticCompletionType();
-    void   computeCompletionTypeForFrame( std::vector<double>& frameValues, size_t calcTimeStep );
-    void   triggerGeneratedPermeabilityCalculations( RimEclipseCase* eclipseCase );
     double darchysValue();
 
     bool   isDataPresent( size_t scalarResultIndex ) const;

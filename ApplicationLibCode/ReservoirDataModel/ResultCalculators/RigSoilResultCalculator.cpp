@@ -19,6 +19,7 @@
 #include "RigSoilResultCalculator.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
+#include "RigEclipseResultCalculatorRegistry.h"
 #include "RigEclipseResultInfo.h"
 
 #include "RiaPhaseTools.h"
@@ -32,29 +33,41 @@ RigSoilResultCalculator::~RigSoilResultCalculator()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// SOIL is computed from SWAT and SGAS when the oil phase is present, and at least one of them exists
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultAddress> RigSoilResultCalculator::providedResults( const RigCaseCellResultsData& resultsData ) const
+{
+    if ( !hasOilPhase( resultsData ) ) return {};
+
+    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) &&
+         !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) ) )
+    {
+        return {};
+    }
+
+    return { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) };
+}
+
+//--------------------------------------------------------------------------------------------------
+/// All inputs are optional, as SOIL can be computed from SWAT only or from SGAS only
+//--------------------------------------------------------------------------------------------------
+std::vector<RigEclipseResultCalculator::Dependency> RigSoilResultCalculator::dependencies( const RigCaseCellResultsData&  resultsData,
+                                                                                           const RigEclipseResultAddress& resVarAddr ) const
+{
+    return { { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ), false },
+             { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ), false },
+             { RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, "SSOL" ), false } };
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSoilResultCalculator::checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr )
+RigEclipseResultCalculator::Scope RigSoilResultCalculator::scope() const
 {
-    if ( !isMatching( resultsData, resVarAddr ) ) return;
-
-    // Only create SOIL if oil phase is present
-    if ( !hasOilPhase( resultsData ) ) return;
-
-    bool needsToBeStored = false;
-
-    if ( !resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) ) )
-    {
-        if ( resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) ) ||
-             resultsData.hasResultEntry( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) ) )
-        {
-            size_t soilIndex = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                                   RiaResultNames::soil() ),
-                                                                          needsToBeStored );
-            resultsData.setMustBeCalculated( soilIndex );
-        }
-    }
+    return Scope::SINGLE_TIME_STEP;
 }
+
+static RigEclipseResultCalculatorRegistrar<RigSoilResultCalculator> s_soilRegistrar( "RigSoilResultCalculator" );
 
 //--------------------------------------------------------------------------------------------------
 ///

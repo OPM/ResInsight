@@ -33,9 +33,11 @@ class RigSwatResultCalculator : public RigEclipseResultCalculator
 public:
     ~RigSwatResultCalculator() override;
 
-    void checkAndCreatePlaceholderEntry( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) override;
     bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
     void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+
+    std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
+    Scope                                scope() const override;
 
 private:
     static bool hasOnlyWaterPhase( const RigCaseCellResultsData& resultsData );

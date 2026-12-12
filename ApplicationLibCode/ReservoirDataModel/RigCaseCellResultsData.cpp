@@ -45,18 +45,11 @@
 #include "RigLocalGrid.h"
 #include "RigMainGrid.h"
 #include "RigNestedHybridGridResultTools.h"
-#include "RigSgasResultCalculator.h"
-#include "RigSoilResultCalculator.h"
 #include "RigStatisticsDataCache.h"
 #include "RigStatisticsMath.h"
-#include "RigSwatResultCalculator.h"
 #include "RigTypeSafeIndex.h"
 
-#include "RimCompletionCellIntersectionCalc.h"
 #include "RimEclipseCase.h"
-#include "RimGridCalculation.h"
-#include "RimGridCalculationCollection.h"
-#include "RimProject.h"
 
 #include "cafAssert.h"
 #include "cafProgressInfo.h"
@@ -66,6 +59,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -1044,43 +1038,6 @@ void RigCaseCellResultsData::setRemovedTagOnGeneratedResult( const RigEclipseRes
 void RigCaseCellResultsData::createPlaceholderResultEntries()
 {
     bool needsToBeStored = false;
-    // SOIL
-    {
-        RigSoilResultCalculator soilCalculator;
-        soilCalculator.checkAndCreatePlaceholderEntry( *this,
-                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                RiaResultNames::soil() ) );
-    }
-
-    // SWAT
-    {
-        RigSwatResultCalculator swatCalculator;
-        swatCalculator.checkAndCreatePlaceholderEntry( *this,
-                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                RiaResultNames::swat() ) );
-    }
-
-    // SGAS
-    {
-        RigSgasResultCalculator sgasCalculator;
-        sgasCalculator.checkAndCreatePlaceholderEntry( *this,
-                                                       RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                RiaResultNames::sgas() ) );
-    }
-
-    // Completion type
-    {
-        findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                RiaResultNames::completionTypeResultName() ),
-                                       needsToBeStored );
-
-        // Also register a static variant so completion type can be computed/viewed when only grid
-        // geometry is loaded (no restart / no simulation time steps). See issue #14127.
-        findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                RiaResultNames::completionTypeResultName() ),
-                                       needsToBeStored );
-    }
-
     // Fault results
     {
         findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS,
@@ -1483,89 +1440,7 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResult( const RigEclipseResu
 
     if ( isDataPresent( scalarResultIndex ) )
     {
-        // Data for some time steps can have been released to reduce memory usage, see
-        // RimGridCalculation::getActiveCellValues(). Results computed by ResInsight can not be reloaded from
-        // file, so continue to recompute them if data is missing for any time step.
-        const bool mustRecompute = mustBeCalculated( scalarResultIndex ) && hasEmptyDataForAnyTimeStep( scalarResultIndex );
-        if ( !mustRecompute )
-        {
-            return scalarResultIndex;
-        }
-    }
-
-    if ( resultName == RiaResultNames::soil() )
-    {
-        if ( mustBeCalculated( scalarResultIndex ) )
-        {
-            // Trigger loading of SWAT, SGAS to establish time step count if no data has been loaded from file at
-            // this point
-            findOrLoadKnownScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) );
-            findOrLoadKnownScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() ) );
-
-            m_cellScalarResults[scalarResultIndex].resize( maxTimeStepCount() );
-            for ( size_t timeStepIdx = 0; timeStepIdx < maxTimeStepCount(); timeStepIdx++ )
-            {
-                std::vector<double>& values = m_cellScalarResults[scalarResultIndex][timeStepIdx];
-                if ( values.empty() )
-                {
-                    computeSOILForTimeStep( timeStepIdx );
-                }
-            }
-
-            return scalarResultIndex;
-        }
-    }
-    else if ( resultName == RiaResultNames::swat() )
-    {
-        if ( mustBeCalculated( scalarResultIndex ) )
-        {
-            RigSwatResultCalculator swatCalculator;
-
-            for ( size_t timeStepIdx = 0; timeStepIdx < maxTimeStepCount(); timeStepIdx++ )
-            {
-                swatCalculator.calculate( *this, resVarAddr, timeStepIdx );
-            }
-
-            return scalarResultIndex;
-        }
-    }
-    else if ( resultName == RiaResultNames::sgas() )
-    {
-        if ( mustBeCalculated( scalarResultIndex ) )
-        {
-            // Trigger loading of SWAT to establish time step count if no data has been loaded from file at this point
-            findOrLoadKnownScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() ) );
-
-            m_cellScalarResults[scalarResultIndex].resize( maxTimeStepCount() );
-            for ( size_t timeStepIdx = 0; timeStepIdx < maxTimeStepCount(); timeStepIdx++ )
-            {
-                if ( m_cellScalarResults[scalarResultIndex][timeStepIdx].empty() )
-                {
-                    computeSgasForTimeStep( timeStepIdx );
-                }
-            }
-
-            return scalarResultIndex;
-        }
-    }
-    else if ( resultName == RiaResultNames::completionTypeResultName() )
-    {
-        if ( type == RiaDefines::ResultCatType::STATIC_NATIVE )
-        {
-            // Single time-step-independent frame, computed even when no restart data is loaded.
-            caf::ProgressInfo progressInfo( 1, "Calculate Completion Type Results" );
-            computeStaticCompletionType();
-            progressInfo.incrementProgress();
-            return scalarResultIndex;
-        }
-
-        caf::ProgressInfo progressInfo( maxTimeStepCount(), "Calculate Completion Type Results" );
-        m_cellScalarResults[scalarResultIndex].resize( maxTimeStepCount() );
-        for ( size_t timeStepIdx = 0; timeStepIdx < maxTimeStepCount(); ++timeStepIdx )
-        {
-            computeCompletionTypeForTimeStep( timeStepIdx );
-            progressInfo.incrementProgress();
-        }
+        return scalarResultIndex;
     }
 
     if ( type == RiaDefines::ResultCatType::GENERATED )
@@ -1713,69 +1588,13 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResultForTimeStep( const Rig
     RiaDefines::ResultCatType type       = resVarAddr.resultCatType();
     QString                   resultName = resVarAddr.resultName();
 
-    // Special handling for SOIL
-    if ( type == RiaDefines::ResultCatType::DYNAMIC_NATIVE && resultName.toUpper() == RiaResultNames::soil() )
-    {
-        size_t soilScalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
-
-        if ( mustBeCalculated( soilScalarResultIndex ) )
-        {
-            // A case in an ensemble can have fewer time steps than the case defining the time step axis
-            const size_t timeStepCount = maxTimeStepCount();
-            if ( timeStepIndex >= timeStepCount ) return cvf::UNDEFINED_SIZE_T;
-
-            m_cellScalarResults[soilScalarResultIndex].resize( timeStepCount );
-
-            std::vector<double>& values = m_cellScalarResults[soilScalarResultIndex][timeStepIndex];
-            if ( values.empty() )
-            {
-                computeSOILForTimeStep( timeStepIndex );
-            }
-
-            return soilScalarResultIndex;
-        }
-    }
-    else if ( type == RiaDefines::ResultCatType::DYNAMIC_NATIVE && resultName.toUpper() == RiaResultNames::sgas() )
-    {
-        size_t sgasScalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
-
-        if ( mustBeCalculated( sgasScalarResultIndex ) )
-        {
-            // A case in an ensemble can have fewer time steps than the case defining the time step axis
-            const size_t timeStepCount = maxTimeStepCount();
-            if ( timeStepIndex >= timeStepCount ) return cvf::UNDEFINED_SIZE_T;
-
-            m_cellScalarResults[sgasScalarResultIndex].resize( timeStepCount );
-
-            if ( m_cellScalarResults[sgasScalarResultIndex][timeStepIndex].empty() )
-            {
-                computeSgasForTimeStep( timeStepIndex );
-            }
-
-            return sgasScalarResultIndex;
-        }
-    }
-    else if ( type == RiaDefines::ResultCatType::DYNAMIC_NATIVE && resultName == RiaResultNames::completionTypeResultName() )
-    {
-        size_t completionTypeScalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
-        computeCompletionTypeForTimeStep( timeStepIndex );
-        return completionTypeScalarResultIndex;
-    }
-    else if ( type == RiaDefines::ResultCatType::STATIC_NATIVE && resultName == RiaResultNames::completionTypeResultName() )
-    {
-        size_t completionTypeScalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
-        computeStaticCompletionType();
-        return completionTypeScalarResultIndex;
-    }
-
     size_t scalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
     if ( scalarResultIndex == cvf::UNDEFINED_SIZE_T ) return cvf::UNDEFINED_SIZE_T;
     if ( type == RiaDefines::ResultCatType::GENERATED ) return scalarResultIndex;
 
-    // Results computed by ResInsight (e.g. riOILVOLUME) can not be read from file for a single time step.
-    // Delegate to findOrLoadKnownScalarResult(), which computes all time steps using the result
-    // calculators. Skip the delegation if data is already present for the requested time step, to avoid
-    // repeated recomputation when data for other time steps is released during a calculation.
+    // Results computed by ResInsight can not be read from file. Skip the computation if data is already present
+    // for the requested time step, to avoid repeated recomputation when data for other time steps is released
+    // during a calculation.
     if ( mustBeCalculated( scalarResultIndex ) )
     {
         const auto& valuesAllTimeSteps = m_cellScalarResults[scalarResultIndex];
@@ -1784,6 +1603,18 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResultForTimeStep( const Rig
             return scalarResultIndex;
         }
 
+        auto calculator = RigEclipseResultCalculatorRegistry::instance().findCalculator( *this, resVarAddr );
+        if ( calculator && calculator->scope() == RigEclipseResultScope::SINGLE_TIME_STEP )
+        {
+            // A case in an ensemble can have fewer time steps than the case defining the time step axis
+            if ( timeStepIndex >= maxTimeStepCount() ) return cvf::UNDEFINED_SIZE_T;
+
+            computeWithCalculator( *calculator, resVarAddr, timeStepIndex );
+
+            return scalarResultIndex;
+        }
+
+        // Other results (e.g. riOILVOLUME) are computed for all time steps by findOrLoadKnownScalarResult()
         return findOrLoadKnownScalarResult( resVarAddr );
     }
 
@@ -1863,26 +1694,6 @@ size_t RigCaseCellResultsData::findOrLoadKnownScalarResultForTimeStep( const Rig
     }
 
     return scalarResultIndex;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeSOILForTimeStep( size_t timeStepIndex )
-{
-    RigEclipseResultAddress SOILAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
-    RigSoilResultCalculator calculator;
-    calculator.calculate( *this, SOILAddr, timeStepIndex );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeSgasForTimeStep( size_t timeStepIndex )
-{
-    RigEclipseResultAddress SGASAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
-    RigSgasResultCalculator calculator;
-    calculator.calculate( *this, SGASAddr, timeStepIndex );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -2809,94 +2620,6 @@ void RigCaseCellResultsData::computeNncCombRiTRANSbyArea()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeCompletionTypeForTimeStep( size_t timeStep )
-{
-    size_t completionTypeResultIndex = findScalarResultIndexFromAddress(
-        RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::completionTypeResultName() ) );
-
-    if ( m_cellScalarResults[completionTypeResultIndex].size() < maxTimeStepCount() )
-    {
-        m_cellScalarResults[completionTypeResultIndex].resize( maxTimeStepCount() );
-    }
-
-    computeCompletionTypeForFrame( m_cellScalarResults[completionTypeResultIndex][timeStep], timeStep );
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Static completion type: a single frame, computed independent of simulation time steps. Used when
-/// only grid geometry is loaded (no restart). See issue #14127.
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeStaticCompletionType()
-{
-    size_t completionTypeResultIndex = findScalarResultIndexFromAddress(
-        RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::completionTypeResultName() ) );
-
-    if ( completionTypeResultIndex == cvf::UNDEFINED_SIZE_T ) return;
-
-    if ( m_cellScalarResults[completionTypeResultIndex].empty() )
-    {
-        m_cellScalarResults[completionTypeResultIndex].resize( 1 );
-    }
-
-    // calcTimeStep 0: RigVirtualPerforationTransmissibilities::multipleCompletionsPerEclipseCell clamps to the single
-    // available frame, and RimEclipseCase::computeAndGetVirtualPerforationTransmissibilities builds exactly one frame
-    // when timeStepDates() is empty.
-    computeCompletionTypeForFrame( m_cellScalarResults[completionTypeResultIndex][0], 0 );
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Core computation populating a single completion-type frame. calcTimeStep is the time step passed to
-/// calculateCompletionTypeResult; it is clamped to a valid virtual-perforation frame downstream.
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeCompletionTypeForFrame( std::vector<double>& frameValues, size_t calcTimeStep )
-{
-    size_t resultValues = m_ownerMainGrid->totalCellCount();
-
-    if ( frameValues.size() == resultValues )
-    {
-        return;
-    }
-
-    frameValues.resize( resultValues );
-    std::fill( frameValues.begin(), frameValues.end(), HUGE_VAL );
-
-    RimEclipseCase* eclipseCase = m_ownerCaseData->ownerCase();
-
-    if ( !eclipseCase ) return;
-
-    triggerGeneratedPermeabilityCalculations( eclipseCase );
-
-    RimCompletionCellIntersectionCalc::calculateCompletionTypeResult( eclipseCase, frameValues, calcTimeStep );
-}
-
-//--------------------------------------------------------------------------------------------------
-/// If permeabilities are generated by calculations, make sure that generated data is calculated.
-/// See RicExportFractureCompletionsImpl::generateCompdatValues()
-//--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::triggerGeneratedPermeabilityCalculations( RimEclipseCase* eclipseCase )
-{
-    for ( const QString propertyName : { "PERMX", "PERMY", "PERMZ" } )
-    {
-        for ( auto userCalculation : RimProject::current()->gridCalculationCollection()->calculations() )
-        {
-            if ( auto gridCalculation = dynamic_cast<RimGridCalculation*>( userCalculation ) )
-            {
-                auto outputCases = gridCalculation->outputEclipseCases();
-                if ( std::find( outputCases.begin(), outputCases.end(), eclipseCase ) == outputCases.end() ) continue;
-            }
-
-            QString generatedPropertyName = RimUserDefinedCalculation::findLeftHandSide( userCalculation->expression() );
-            if ( generatedPropertyName == propertyName )
-            {
-                userCalculation->calculate();
-            }
-        }
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 double RigCaseCellResultsData::darchysValue()
 {
     return RiaEclipseUnitTools::darcysConstant( m_ownerCaseData->unitsType() );
@@ -2957,17 +2680,26 @@ bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseRes
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& calculator, const RigEclipseResultAddress& resVarAddr )
+void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator&    calculator,
+                                                    const RigEclipseResultAddress& resVarAddr,
+                                                    std::optional<size_t>          timeStepIndex )
 {
     // Loading a dependency can end up here again. Calculators depending on each other would recurse without limit.
     const bool isStarted = m_calculationsInProgress.insert( resVarAddr ).second;
     CAF_ASSERT( isStarted && "Cyclic dependency between result calculators" );
     if ( !isStarted ) return;
 
+    const bool isSingleTimeStepScope = calculator.scope() == RigEclipseResultScope::SINGLE_TIME_STEP;
+
+    // Load the inputs for one time step only when one time step is computed, to limit the memory usage when
+    // processing one time step at a time
+    const bool loadInputsForTimeStep = isSingleTimeStepScope && timeStepIndex.has_value();
+
     bool hasRequiredInputs = true;
     for ( const auto& dependency : calculator.dependencies( *this, resVarAddr ) )
     {
-        const size_t dependencyIndex = findOrLoadKnownScalarResult( dependency.address );
+        const size_t dependencyIndex = loadInputsForTimeStep ? findOrLoadKnownScalarResultForTimeStep( dependency.address, *timeStepIndex )
+                                                             : findOrLoadKnownScalarResult( dependency.address );
         if ( !dependency.isRequired ) continue;
 
         // A valid index does not mean that values exist, as loading can fail
@@ -2980,16 +2712,64 @@ void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& 
 
     if ( hasRequiredInputs )
     {
-        // Calculators computing all time steps ignore the time step index
-        calculator.calculate( *this, resVarAddr, 0 );
+        if ( isSingleTimeStepScope )
+        {
+            computeTimeSteps( calculator, resVarAddr, timeStepIndex );
+        }
+        else
+        {
+            const QString                      progressTitle = calculator.progressTitle();
+            std::unique_ptr<caf::ProgressInfo> progressInfo;
+            if ( !progressTitle.isEmpty() ) progressInfo = std::make_unique<caf::ProgressInfo>( 1, progressTitle );
+
+            // Calculators computing all time steps ignore the time step index
+            calculator.calculate( *this, resVarAddr, 0 );
+        }
     }
 
     m_calculationsInProgress.erase( resVarAddr );
 
-    // Results computed from this result are unchanged if no values were produced
-    if ( hasRequiredInputs && hasDataFor( findScalarResultIndexFromAddress( resVarAddr ), calculator.scope() ) )
+    // Results computed from this result are unchanged if no values were produced. Time steps computed one at a
+    // time are recomputed from unchanged inputs when their data has been released, which gives the same values.
+    if ( hasRequiredInputs && !isSingleTimeStepScope && hasDataFor( findScalarResultIndexFromAddress( resVarAddr ), calculator.scope() ) )
     {
         invalidateDependentResults( resVarAddr );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Computes the time steps without values, for one time step or for all time steps
+//--------------------------------------------------------------------------------------------------
+void RigCaseCellResultsData::computeTimeSteps( RigEclipseResultCalculator&    calculator,
+                                               const RigEclipseResultAddress& resVarAddr,
+                                               std::optional<size_t>          timeStepIndex )
+{
+    const size_t scalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
+    if ( scalarResultIndex == cvf::UNDEFINED_SIZE_T ) return;
+
+    const size_t timeStepCount = maxTimeStepCount();
+    m_cellScalarResults[scalarResultIndex].resize( timeStepCount );
+
+    const size_t firstTimeStep = timeStepIndex.value_or( 0 );
+    const size_t endTimeStep   = timeStepIndex.has_value() ? std::min( firstTimeStep + 1, timeStepCount ) : timeStepCount;
+
+    const QString                      progressTitle = calculator.progressTitle();
+    std::unique_ptr<caf::ProgressInfo> progressInfo;
+    if ( !timeStepIndex.has_value() && timeStepCount > 0 && !progressTitle.isEmpty() )
+    {
+        progressInfo = std::make_unique<caf::ProgressInfo>( timeStepCount, progressTitle );
+    }
+
+    for ( size_t timeStep = firstTimeStep; timeStep < endTimeStep; timeStep++ )
+    {
+        // A calculator can change the number of time steps to the number of time steps of its inputs
+        const auto& valuesAllTimeSteps = m_cellScalarResults[scalarResultIndex];
+        if ( timeStep < valuesAllTimeSteps.size() && valuesAllTimeSteps[timeStep].empty() )
+        {
+            calculator.calculate( *this, resVarAddr, timeStep );
+        }
+
+        if ( progressInfo ) progressInfo->incrementProgress();
     }
 }
 

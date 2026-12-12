@@ -15,6 +15,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigAllanUtil.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCellsWithNncsCalculator.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigPorvSoilSgasResultCalculator.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigCompletionTypeResultCalculator.cpp
 )
 
 list(APPEND CODE_SOURCE_FILES ${SOURCE_GROUP_SOURCE_FILES})
