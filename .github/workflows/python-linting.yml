@@ -46,3 +46,20 @@ jobs:
           branch-suffix: random
           base: ${{ github.ref_name }}
 
+  performance-scripts:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install ruff and pytest
+        run: pip install "ruff==0.15.*" pytest
+
+      - name: (Python) Check performance test scripts
+        run: |
+          ruff check scripts/performance
+          ruff format --check --diff scripts/performance
+          python -m pytest scripts/performance/tests
+

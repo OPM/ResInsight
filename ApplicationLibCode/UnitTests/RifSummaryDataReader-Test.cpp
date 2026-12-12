@@ -1,108 +1,119 @@
 #include "gtest/gtest.h"
 
-// #include "RiaTestDataDirectory.h"
+#include "RiaPerformanceTestTools.h"
+#include "RiaTestDataDirectory.h"
 
 #include "RifOpmCommonSummary.h"
 #include "RifReaderEclipseSummary.h"
-#include <chrono>
-#include <iomanip>
 
-size_t iterationCount = 5;
-size_t maxCount       = 500;
+#include <QFile>
+#include <QString>
+#include <QTemporaryDir>
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-TEST( DISABLED_RifSummaryDataTest, OpmCommonAllData )
+#include <algorithm>
+#include <limits>
+
+namespace
 {
-    QString filename = "e:/models/reek_history_match_large/realization-1/iter-0/eclipse/model/R001_REEK-1.SMSPEC";
+const int    iterationCount = 3;
+const size_t maxVectorCount = 500;
 
-    for ( size_t iteration = 0; iteration < iterationCount; iteration++ )
+//--------------------------------------------------------------------------------------------------
+/// The summary case is copied to a temporary folder, to read SMSPEC and UNSMRY without the ESMRY file in the test data folder
+//--------------------------------------------------------------------------------------------------
+QString copySummaryCase( const QTemporaryDir& tempDir )
+{
+    const QString sourceFolder = QString( "%1/h5-file/" ).arg( TEST_DATA_DIR );
+    const QString baseName     = "NORNE_ATW2013_RFTPLT_V2";
+
+    for ( const QString extension : { ".SMSPEC", ".UNSMRY" } )
     {
-        RifOpmCommonEclipseSummary reader;
-
-        {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            reader.open( filename, true, nullptr );
-
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "OPM : Open " << std::setw( 9 ) << diff.count() << " s\n";
-        }
-
-        //     for ( auto adr : reader.allResultAddresses() )
-        //     {
-        //         std::cout << adr.uiText();
-        //         std::cout << std::endl;
-        //     }
-
-        {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            size_t totalValuesRead = 0;
-
-            // do some work
-            size_t i = 0;
-            for ( auto adr : reader.allResultAddresses() )
-            {
-                auto [isOk, values] = reader.values( adr );
-                totalValuesRead += values.size();
-                i++;
-                if ( i > maxCount ) break;
-            }
-
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "OPM Read data " << std::setw( 9 ) << totalValuesRead << "totalValueCount" << diff.count() << " s\n";
-        }
+        if ( !QFile::copy( sourceFolder + baseName + extension, tempDir.filePath( baseName + extension ) ) ) return {};
     }
+
+    return tempDir.filePath( baseName + ".SMSPEC" );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( DISABLED_RifSummaryDataTest, LibEclAllData )
+size_t readVectors( RifSummaryReaderInterface& reader )
 {
-    QString filename = "e:/models/reek_history_match_large/realization-1/iter-0/eclipse/model/R001_REEK-1.SMSPEC";
+    reader.createAddressesIfRequired();
 
-    for ( size_t iteration = 0; iteration < iterationCount; iteration++ )
+    size_t totalValuesRead = 0;
+    size_t vectorCount     = 0;
+    for ( const auto& address : reader.allResultAddresses() )
+    {
+        auto [isOk, values] = reader.values( address );
+        totalValuesRead += values.size();
+
+        if ( ++vectorCount >= maxVectorCount ) break;
+    }
+
+    return totalValuesRead;
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RifSummaryDataTest, DISABLED_Perf_OpmCommonAllData )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const QString filename = copySummaryCase( tempDir );
+    ASSERT_FALSE( filename.isEmpty() );
+
+    double openSeconds = std::numeric_limits<double>::infinity();
+    double readSeconds = std::numeric_limits<double>::infinity();
+
+    for ( int iteration = 0; iteration < iterationCount; iteration++ )
+    {
+        RifOpmCommonEclipseSummary reader;
+        reader.useEnhancedSummaryFiles( false );
+        reader.createEnhancedSummaryFiles( false );
+
+        bool isOpen = false;
+        openSeconds =
+            std::min( openSeconds, RiaPerformanceTestTools::measureSeconds( [&]() { isOpen = reader.open( filename, true, nullptr ); } ) );
+        ASSERT_TRUE( isOpen );
+
+        size_t totalValuesRead = 0;
+        readSeconds = std::min( readSeconds, RiaPerformanceTestTools::measureSeconds( [&]() { totalValuesRead = readVectors( reader ); } ) );
+        ASSERT_GT( totalValuesRead, maxVectorCount );
+    }
+
+    RiaPerformanceTestTools::recordSeconds( "open", openSeconds );
+    RiaPerformanceTestTools::recordSeconds( "read_vectors", readSeconds );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RifSummaryDataTest, DISABLED_Perf_ResdataAllData )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const QString filename = copySummaryCase( tempDir );
+    ASSERT_FALSE( filename.isEmpty() );
+
+    double openSeconds = std::numeric_limits<double>::infinity();
+    double readSeconds = std::numeric_limits<double>::infinity();
+
+    for ( int iteration = 0; iteration < iterationCount; iteration++ )
     {
         RifReaderEclipseSummary reader;
-        {
-            auto start = std::chrono::high_resolution_clock::now();
 
-            reader.open( filename, nullptr );
+        bool isOpen = false;
+        openSeconds = std::min( openSeconds, RiaPerformanceTestTools::measureSeconds( [&]() { isOpen = reader.open( filename, nullptr ); } ) );
+        ASSERT_TRUE( isOpen );
 
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "resdata : Open " << std::setw( 9 ) << diff.count() << " s\n";
-        }
-
-        //     for ( auto adr : reader.allResultAddresses() )
-        //     {
-        //         std::cout << adr.uiText();
-        //         std::cout << std::endl;
-        //     }
-
-        {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            size_t totalValuesRead = 0;
-
-            size_t i = 0;
-            for ( auto adr : reader.allResultAddresses() )
-            {
-                auto [isOk, values] = reader.values( adr );
-                totalValuesRead += values.size();
-
-                i++;
-                if ( i > maxCount ) break;
-            }
-
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "resdata read data" << std::setw( 9 ) << totalValuesRead << "totalValueCount" << diff.count() << " s\n";
-        }
+        size_t totalValuesRead = 0;
+        readSeconds = std::min( readSeconds, RiaPerformanceTestTools::measureSeconds( [&]() { totalValuesRead = readVectors( reader ); } ) );
+        ASSERT_GT( totalValuesRead, maxVectorCount );
     }
+
+    RiaPerformanceTestTools::recordSeconds( "open", openSeconds );
+    RiaPerformanceTestTools::recordSeconds( "read_vectors", readSeconds );
 }

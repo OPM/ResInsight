@@ -147,6 +147,12 @@ ctest -R "roffcpp-tests" -C RelWithDebInfo
 ctest -R "regression-analysis-tests" -C RelWithDebInfo
 ```
 
+## Performance Tests
+
+The performance tests are gtest tests named `DISABLED_Perf_<Name>` in `ResInsight-tests`. They are not part of a
+normal test run. See [performance-testing.md](../performance-testing.md) for how to run them, compare two builds and
+write a new test.
+
 ## Python Tests
 
 ### Linux
