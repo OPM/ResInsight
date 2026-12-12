@@ -148,17 +148,16 @@ RigEclipseCrossPlotResult RigEclipseCrossPlotDataExtractor::extract( RigEclipseC
                 }
                 else if ( groupingType == GROUP_BY_FORMATION )
                 {
+                    // Always add a group value to keep it aligned with the x/y values, also when the formation names are missing
                     const RigFormationNames* activeFormationNames = xResultData->activeFormationNames();
-                    if ( activeFormationNames )
+
+                    int    category = 0;
+                    size_t i( cvf::UNDEFINED_SIZE_T ), j( cvf::UNDEFINED_SIZE_T ), k( cvf::UNDEFINED_SIZE_T );
+                    if ( activeFormationNames && mainGrid->ijkFromCellIndex( globalCellIdx, &i, &j, &k ) )
                     {
-                        int    category = 0;
-                        size_t i( cvf::UNDEFINED_SIZE_T ), j( cvf::UNDEFINED_SIZE_T ), k( cvf::UNDEFINED_SIZE_T );
-                        if ( mainGrid->ijkFromCellIndex( globalCellIdx, &i, &j, &k ) )
-                        {
-                            category = activeFormationNames->formationIndexFromKLayerIdx( k );
-                        }
-                        result.groupValuesDiscrete.push_back( category );
+                        category = activeFormationNames->formationIndexFromKLayerIdx( k );
                     }
+                    result.groupValuesDiscrete.push_back( category );
                 }
                 else if ( groupingType == GROUP_BY_RESULT )
                 {
