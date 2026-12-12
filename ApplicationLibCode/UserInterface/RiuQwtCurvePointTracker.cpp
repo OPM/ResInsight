@@ -34,6 +34,33 @@
 
 #include <QEvent>
 
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// An attached marker is deleted by QwtPlot when the plot is destroyed. This happens before the
+/// tracker, a child of the plot canvas, is destroyed. The marker clears the tracker's pointer when it
+/// is deleted to avoid use of a dangling pointer in the tracker destructor.
+//--------------------------------------------------------------------------------------------------
+class RiuTrackerPlotMarker : public QwtPlotMarker
+{
+public:
+    explicit RiuTrackerPlotMarker( QwtPlotMarker** ownerPointer )
+        : m_ownerPointer( ownerPointer )
+    {
+    }
+
+    ~RiuTrackerPlotMarker() override
+    {
+        if ( m_ownerPointer ) *m_ownerPointer = nullptr;
+    }
+
+    void clearOwnerPointer() { m_ownerPointer = nullptr; }
+
+private:
+    QwtPlotMarker** m_ownerPointer;
+};
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -44,7 +71,7 @@ RiuQwtCurvePointTracker::RiuQwtCurvePointTracker( QwtPlot* plot, bool isMainAxis
     , m_curveInfoTextProvider( curveInfoTextProvider )
 {
     setTrackerMode( QwtPicker::AlwaysOn );
-    m_plotMarker = new QwtPlotMarker;
+    m_plotMarker = new RiuTrackerPlotMarker( &m_plotMarker );
 
     m_plotMarker->setZ( RiuQwtPlotCurveDefines::zDepthForIndex( RiuQwtPlotCurveDefines::ZIndex::Z_ANNOTATION ) );
 
@@ -60,8 +87,12 @@ RiuQwtCurvePointTracker::RiuQwtCurvePointTracker( QwtPlot* plot, bool isMainAxis
 //--------------------------------------------------------------------------------------------------
 RiuQwtCurvePointTracker::~RiuQwtCurvePointTracker()
 {
-    m_plotMarker->detach();
-    delete m_plotMarker;
+    if ( m_plotMarker )
+    {
+        static_cast<RiuTrackerPlotMarker*>( m_plotMarker )->clearOwnerPointer();
+        m_plotMarker->detach();
+        delete m_plotMarker;
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
