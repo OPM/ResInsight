@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include "RiaLogging.h"
+#include "RiaPerformanceTestTools.h"
 #include "RiaRftDefines.h"
 #include "RiaTestDataDirectory.h"
 
@@ -31,42 +32,34 @@ static const QString H5_TEST_DATA_DIRECTORY = QString( "%1/h5-file/" ).arg( TEST
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( OpmSummaryTests, DISABLED_PerformanceReadOfRestartFilename )
+TEST( OpmSummaryTests, DISABLED_Perf_ReadOfRestartFilename )
 {
-    // 2024-11-14
-    // This test is intended to measure the performance of reading restart filenames from a summary file
-    // Both resdata and opm-common are used, and for some cases resdata is much slower than opm-common
-    //
-    // Performance comparison
-    // BRENT-PRED_IAM_NSA_F - 100 iterations
-    // opm-common:   10 ms
-    // resdata:   10000 ms
+    // Measure the performance of reading the restart file name from a summary file. Both opm-common and resdata are used, and
+    // for some cases resdata is much slower than opm-common.
 
-    QString filePath = H5_TEST_DATA_DIRECTORY + "NORNE_ATW2013_RFTPLT_V2.SMSPEC";
-    filePath         = "C:/gitroot/ResInsight-regression-test/ModelData/ensemble_reek_with_params/realization-7/iter-0/eclipse/model/"
-                       "3_R001_REEK-7.SMSPEC";
-
-    filePath = "c:/gitroot/ResInsight-regression-test/ModelData/TestCase_MultiCaseStatistics/SIMPLE_R1.SMSPEC";
-    filePath = "f:/Models/equinor_azure/Sum_File/BRENT-PRED_IAM_NSA_F.SMSPEC";
+    const QString filePath =
+        QString( "%1/summary-header-search/only-smspec/realization-18/pred_ref/eclipse/model/DROGON-18.SMSPEC" ).arg( TEST_DATA_DIR );
 
     const int N = 100;
 
-    auto startTime = RiaLogging::currentTime();
-    for ( int i = 0; i < N; i++ )
+    for ( const bool useOpmReader : { true, false } )
     {
-        std::vector<QString> warnings;
-        auto                 restartFileInfos = RifEclipseSummaryTools::getRestartFileNames( filePath, warnings );
-    }
-    RiaLogging::logElapsedTime( "Completed opm-common", startTime );
+        size_t restartFileCount = 0;
 
-    auto startTime2 = RiaLogging::currentTime();
-    for ( int i = 0; i < N; i++ )
-    {
-        std::vector<QString> warnings;
-        auto                 restartFileInfos = RifEclipseSummaryTools::getRestartFileNames( filePath, warnings );
-    }
+        const double seconds = RiaPerformanceTestTools::measureSeconds(
+            [&]()
+            {
+                for ( int i = 0; i < N; i++ )
+                {
+                    std::vector<QString> warnings;
+                    restartFileCount = RifEclipseSummaryTools::getRestartFileNames( filePath, useOpmReader, warnings ).size();
+                }
+            } );
 
-    RiaLogging::logElapsedTime( "Completed resdata", startTime2 );
+        EXPECT_EQ( size_t( 1 ), restartFileCount );
+
+        RiaPerformanceTestTools::recordSeconds( useOpmReader ? "opm_common" : "resdata", seconds );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

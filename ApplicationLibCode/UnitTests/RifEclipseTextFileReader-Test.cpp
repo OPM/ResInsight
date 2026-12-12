@@ -18,12 +18,14 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaPerformanceTestTools.h"
 #include "RiaTestDataDirectory.h"
 
 #include "RifEclipseKeywordContent.h"
 #include "RifEclipseTextFileReader.h"
 
 #include <QString>
+#include <QTemporaryDir>
 #include <chrono>
 #include <fstream>
 #include <iomanip>
@@ -34,50 +36,48 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RifEclipseTextFileReader, DISABLED_ReadKeywordsAndValuesPerformanceTest )
+TEST( RifEclipseTextFileReader, DISABLED_Perf_ReadKeywordsAndValues )
 {
-    // Remove DISABLED_ from the name of the test to run this performance test
-    // Intended to be executed locally
+    // 500 000 cells give a file of about 20 MB
+    const size_t ni = 100;
+    const size_t nj = 100;
+    const size_t nk = 50;
 
-    std::string filename       = "c:/temp/GRID.GRDECL";
-    size_t      iterationCount = 10;
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const std::string filename = tempDir.filePath( "synthetic_grid.grdecl" ).toStdString();
+    RiaPerformanceTestTools::writeSyntheticGrdecl( filename, ni, nj, nk );
+
+    const int iterationCount = 5;
+
+    // SPECGRID, COORD, ZCORN and ACTNUM
+    const size_t expectedKeywordCount = 4;
 
     {
-        auto aggregatedStart = std::chrono::high_resolution_clock::now();
-
-        for ( size_t i = 0; i < iterationCount; i++ )
-        {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            auto objects = RifEclipseTextFileReader::readKeywordAndValuesMemoryMappedFile( filename );
-
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "RifEclipseTextFileReader MM : " << std::setw( 9 ) << diff.count() << " s\n";
-        }
-
-        auto                          end  = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> diff = end - aggregatedStart;
-        std::cout << "RifEclipseTextFileReader MM [" << iterationCount << " runs] : " << std::setw( 9 ) << diff.count() << " s\n";
+        size_t       keywordCount = 0;
+        const double seconds =
+            RiaPerformanceTestTools::bestOfSeconds( iterationCount,
+                                                    [&]()
+                                                    {
+                                                        auto objects =
+                                                            RifEclipseTextFileReader::readKeywordAndValuesMemoryMappedFile( filename );
+                                                        keywordCount = objects.size();
+                                                    } );
+        EXPECT_EQ( expectedKeywordCount, keywordCount );
+        RiaPerformanceTestTools::recordSeconds( "read_memory_mapped_file", seconds );
     }
 
     {
-        auto aggregatedStart = std::chrono::high_resolution_clock::now();
-
-        for ( size_t i = 0; i < iterationCount; i++ )
-        {
-            auto start = std::chrono::high_resolution_clock::now();
-
-            auto objects = RifEclipseTextFileReader::readKeywordAndValuesFile( filename );
-
-            auto                          end  = std::chrono::high_resolution_clock::now();
-            std::chrono::duration<double> diff = end - start;
-            std::cout << "RifEclipseTextFileReader File : " << std::setw( 9 ) << diff.count() << " s\n";
-        }
-
-        auto                          end  = std::chrono::high_resolution_clock::now();
-        std::chrono::duration<double> diff = end - aggregatedStart;
-        std::cout << "RifEclipseTextFileReader File [" << iterationCount << " runs] : " << std::setw( 9 ) << diff.count() << " s\n";
+        size_t       keywordCount = 0;
+        const double seconds =
+            RiaPerformanceTestTools::bestOfSeconds( iterationCount,
+                                                    [&]()
+                                                    {
+                                                        auto objects = RifEclipseTextFileReader::readKeywordAndValuesFile( filename );
+                                                        keywordCount = objects.size();
+                                                    } );
+        EXPECT_EQ( expectedKeywordCount, keywordCount );
+        RiaPerformanceTestTools::recordSeconds( "read_file", seconds );
     }
 }
 

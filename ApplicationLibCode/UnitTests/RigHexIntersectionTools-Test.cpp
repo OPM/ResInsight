@@ -22,6 +22,8 @@
 #include <QDebug>
 #include <QElapsedTimer>
 
+#include "RiaPerformanceTestTools.h"
+
 #include "RigGeometryTools.h"
 #include "RigHexIntersectionTools.h"
 #include "Well/RigWellLogExtractionTools.h"
@@ -65,7 +67,7 @@ TEST( RigHexIntersectionTools, planeHexCellIntersectionTest )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( RigHexIntersectionTools, DISABLED_planeHexCellIntersectionPerformanceTest )
+TEST( RigHexIntersectionTools, DISABLED_Perf_PlaneHexCellIntersection )
 {
     std::array<cvf::Vec3d, 8> hexCorners;
     hexCorners[0] = cvf::Vec3d( 0, 0, 0 );
@@ -77,33 +79,38 @@ TEST( RigHexIntersectionTools, DISABLED_planeHexCellIntersectionPerformanceTest 
     hexCorners[6] = cvf::Vec3d( 1, 0, 1 );
     hexCorners[7] = cvf::Vec3d( 1, 1, 1 );
 
-    bool       isCellIntersected = false;
     cvf::Plane planeIntersecting;
     cvf::Plane planeNotIntersecting;
 
     planeNotIntersecting.setFromPointAndNormal( cvf::Vec3d( 1.5, 1.5, 1.5 ), cvf::Vec3d( 1, 0, 0 ) );
     planeIntersecting.setFromPointAndNormal( cvf::Vec3d( 0.5, 0.5, 0.5 ), cvf::Vec3d( 1, 0, 0 ) );
 
-    QElapsedTimer timeTotal;
-    timeTotal.start();
+    const int cellCount        = 2000000;
+    int       intersectedCount = 0;
 
-    for ( int run = 0; run < 5; run++ )
-    {
-        QElapsedTimer timeLocal;
-        timeLocal.start();
+    const double seconds =
+        RiaPerformanceTestTools::bestOfSeconds( 5,
+                                                [&]()
+                                                {
+                                                    intersectedCount = 0;
+                                                    for ( int i = 0; i < cellCount; i++ )
+                                                    {
+                                                        std::list<std::pair<cvf::Vec3d, cvf::Vec3d>> intersectionLineSegments;
 
-        for ( int i = 0; i < 2000000; i++ )
-        {
-            std::list<std::pair<cvf::Vec3d, cvf::Vec3d>> intersectionLineSegments;
+                                                        if ( RigHexIntersectionTools::planeHexCellIntersection( hexCorners,
+                                                                                                                planeIntersecting,
+                                                                                                                intersectionLineSegments ) )
+                                                            intersectedCount++;
+                                                        if ( RigHexIntersectionTools::planeHexCellIntersection( hexCorners,
+                                                                                                                planeNotIntersecting,
+                                                                                                                intersectionLineSegments ) )
+                                                            intersectedCount++;
+                                                    }
+                                                } );
 
-            isCellIntersected = RigHexIntersectionTools::planeHexCellIntersection( hexCorners, planeIntersecting, intersectionLineSegments );
-            isCellIntersected = RigHexIntersectionTools::planeHexCellIntersection( hexCorners, planeNotIntersecting, intersectionLineSegments );
-        }
+    EXPECT_EQ( cellCount, intersectedCount );
 
-        qDebug() << "Time rim elapsed: " << timeLocal.elapsed();
-    }
-
-    qDebug() << "Time total elapsed: " << timeTotal.elapsed() << " intersected: " << static_cast<int>( isCellIntersected );
+    RiaPerformanceTestTools::recordSeconds( "plane_hex_cell_intersection", seconds );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -599,9 +606,9 @@ TEST( RigHexIntersectionTools, lineQueriesMatchTestOfAllTriangles )
 
 //--------------------------------------------------------------------------------------------------
 /// Timing of the line and point vs cell queries on distorted cells at UTM coordinates. Disabled by default, run with
-/// --gtest_also_run_disabled_tests --gtest_filter=*IntersectionPerformance*
+/// --gtest_also_run_disabled_tests --gtest_filter=*Perf_LineAndPointCellIntersection*
 //--------------------------------------------------------------------------------------------------
-TEST( RigHexIntersectionTools, DISABLED_lineAndPointCellIntersectionPerformance )
+TEST( RigHexIntersectionTools, DISABLED_Perf_LineAndPointCellIntersection )
 {
     const int    hexCount      = 2000;
     const int    queriesPerHex = 50;
@@ -747,6 +754,11 @@ TEST( RigHexIntersectionTools, DISABLED_lineAndPointCellIntersectionPerformance 
               << lineIntersectsCount << std::endl;
     std::cout << "isPointInCell:           " << pointInCellMs << " ms (" << nsPerQuery( pointInCellMs ) << " ns/query), inside "
               << pointInCellCount << std::endl;
+
+    RiaPerformanceTestTools::recordSeconds( "line_hex_cell_intersection", lineHexMs / 1000.0 );
+    RiaPerformanceTestTools::recordSeconds( "line_hex_cell_intersection_long_segments", longLineHexMs / 1000.0 );
+    RiaPerformanceTestTools::recordSeconds( "line_intersects_hex_cell", lineIntersectsMs / 1000.0 );
+    RiaPerformanceTestTools::recordSeconds( "is_point_in_cell", pointInCellMs / 1000.0 );
 }
 
 //--------------------------------------------------------------------------------------------------

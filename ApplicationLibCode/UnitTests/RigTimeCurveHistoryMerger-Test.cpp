@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include "RiaCurveMerger.h"
+#include "RiaPerformanceTestTools.h"
 
 #include <algorithm>
 #include <chrono>
@@ -463,7 +464,7 @@ TEST( RiaTimeHistoryCurveMergerTest, MergedValuesMatchSingleInterpolation )
 /// Curves with different time steps are merged, which requires interpolation of all curves at all time steps. Disabled by
 /// default, as timing depends on the machine. Run with --gtest_also_run_disabled_tests and OMP_NUM_THREADS=1 for stable CPU time.
 //--------------------------------------------------------------------------------------------------
-TEST( RiaTimeHistoryCurveMergerTest, DISABLED_performanceOfCurvesWithDifferentTimeSteps )
+TEST( RiaTimeHistoryCurveMergerTest, DISABLED_Perf_CurvesWithDifferentTimeSteps )
 {
     constexpr size_t curveCount          = 100;
     constexpr size_t timeStepCount       = 5000;
@@ -496,10 +497,11 @@ TEST( RiaTimeHistoryCurveMergerTest, DISABLED_performanceOfCurvesWithDifferentTi
     merger.computeInterpolatedValues( false );
     const auto computed = std::chrono::steady_clock::now();
 
-    const auto addMs     = std::chrono::duration_cast<std::chrono::milliseconds>( added - start ).count();
     const auto computeMs = std::chrono::duration_cast<std::chrono::milliseconds>( computed - added ).count();
-    std::cout << "Merge of " << curveCount << " curves with " << timeStepCount << " time steps. Add curves: " << addMs
-              << " ms, compute interpolated values: " << computeMs << " ms, merged time steps: " << merger.allXValues().size() << "\n";
+    std::cout << "Merge of " << curveCount << " curves with " << timeStepCount
+              << " time steps, merged time steps: " << merger.allXValues().size() << "\n";
+    RiaPerformanceTestTools::recordSeconds( "add_curves", std::chrono::duration<double>( added - start ).count() );
+    RiaPerformanceTestTools::recordSeconds( "compute_interpolated_values", std::chrono::duration<double>( computed - added ).count() );
 
     ASSERT_EQ( curveCount, merger.curveCount() );
     ASSERT_FALSE( merger.allXValues().empty() );
