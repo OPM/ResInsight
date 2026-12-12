@@ -302,14 +302,22 @@ std::vector<RimWellPath*> RicWellPathExportMswTableData::wellPathsWithTieIn( con
 //--------------------------------------------------------------------------------------------------
 /// The depth a lateral is connected to its parent at. The tie-in MD of an imported lateral, e.g. from
 /// a RMSWELL file, is the end of the geometry shared with the parent. The lateral geometry includes
-/// the shared part, so the lateral can have segments starting above the tie-in MD. The connection is
-/// then moved up to the first segment interval start of the lateral that is inside the shared part
-/// and not above the start of the parent branch. A modeled lateral also copies the parent geometry
-/// up to the tie-in, but is always connected at the tie-in MD. Only segment intervals active on the
-/// export date are considered, if given.
+/// the shared part, so the lateral can have segments starting above the tie-in MD. The start of the
+/// first segment interval of the lateral, not above the start of the parent branch, defines the
+/// connection instead of the geometry, also if it is below the tie-in MD. A modeled lateral also
+/// copies the parent geometry up to the tie-in, but is always connected at the tie-in MD. Only
+/// segment intervals active on the export date are considered, if given.
+///
+/// The parent has no segments below the end of its geometry, so an interval starting below it is
+/// connected at the end of the parent geometry, and isLimitedToParentEnd is set.
 //--------------------------------------------------------------------------------------------------
-double RicWellPathExportMswTableData::lateralTieInMD( const RimWellPath* lateral, double parentStartMD, const std::optional<QDateTime>& exportDate )
+double RicWellPathExportMswTableData::lateralTieInMD( const RimWellPath*              lateral,
+                                                      double                          parentStartMD,
+                                                      const std::optional<QDateTime>& exportDate,
+                                                      bool*                           isLimitedToParentEnd )
 {
+    if ( isLimitedToParentEnd ) *isLimitedToParentEnd = false;
+
     if ( !lateral || !lateral->wellPathTieIn() ) return 0.0;
 
     const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
@@ -323,11 +331,28 @@ double RicWellPathExportMswTableData::lateralTieInMD( const RimWellPath* lateral
     const double tolerance  = 1.0e-3;
     const double lowerLimit = std::max( parentStartMD, geometry->measuredDepths().front() );
 
-    double result = tieInMD;
+    std::optional<double> firstIntervalStartMD;
     for ( const auto& interval : segmentCollection->getSegmentIntervals( exportDate ) )
     {
         const double intervalStartMD = interval.first;
-        if ( intervalStartMD >= lowerLimit - tolerance && intervalStartMD < result - tolerance ) result = intervalStartMD;
+        if ( intervalStartMD >= lowerLimit - tolerance && ( !firstIntervalStartMD || intervalStartMD < *firstIntervalStartMD ) )
+        {
+            firstIntervalStartMD = intervalStartMD;
+        }
     }
-    return result;
+    if ( !firstIntervalStartMD ) return tieInMD;
+
+    const auto* parentWell     = lateral->wellPathTieIn()->parentWell();
+    const auto* parentGeometry = parentWell ? parentWell->wellPathGeometry() : nullptr;
+    if ( parentGeometry && !parentGeometry->measuredDepths().empty() )
+    {
+        const double parentEndMD = std::max( parentGeometry->measuredDepths().back(), tieInMD );
+        if ( *firstIntervalStartMD > parentEndMD + tolerance )
+        {
+            if ( isLimitedToParentEnd ) *isLimitedToParentEnd = true;
+            return parentEndMD;
+        }
+    }
+
+    return *firstIntervalStartMD;
 }

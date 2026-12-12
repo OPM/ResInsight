@@ -136,8 +136,17 @@ std::vector<RigMswBranch> buildLateralBranches( RimEclipseCase*                 
 
     const std::string                            infoType         = lengthAndDepthText( segmentSpec );
     const std::vector<std::pair<double, double>> segmentIntervals = mswParameters->getSegmentIntervals();
-    const double      tieInMD           = RicWellPathExportMswTableData::lateralTieInMD( wellPath, parentStartMD, exportDate );
-    const double      tieInTVD          = RicMswTableDataTools::tvdFromMeasuredDepth( *wellPathGeometry, tieInMD );
+    bool                                         isTieInLimited   = false;
+    const double tieInMD  = RicWellPathExportMswTableData::lateralTieInMD( wellPath, parentStartMD, exportDate, &isTieInLimited );
+    const double tieInTVD = RicMswTableDataTools::tvdFromMeasuredDepth( *wellPathGeometry, tieInMD );
+    if ( isTieInLimited )
+    {
+        RiaLogging::warning( QString( "Export Well Segments: The first segment interval of lateral '%1' starts below the end of the parent "
+                                      "well path. The lateral is connected at the end of the parent well path, MD %2" )
+                                 .arg( wellPath->name() )
+                                 .arg( tieInMD, 0, 'f', 2 )
+                                 .toStdString() );
+    }
     const std::string wellNameForExport = wellPath->completionSettings()->wellNameForExport().toStdString();
 
     const int lateralBranchNum = ++lateralBranchNumber;

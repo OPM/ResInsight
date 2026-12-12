@@ -1375,10 +1375,10 @@ TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtSegmentInterva
 }
 
 //--------------------------------------------------------------------------------------------------
-/// The connection is the shallowest segment interval start in the shared part, not above the start of
-/// the parent branch. Intervals starting below the tie-in, or not active on the export date, are ignored.
+/// The connection is the shallowest segment interval start, not above the start of the parent branch.
+/// Intervals not active on the export date are ignored.
 //--------------------------------------------------------------------------------------------------
-TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIntervalInSharedPart )
+TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIntervalStart )
 {
     ProjectCloser projectCloser;
 
@@ -1415,6 +1415,157 @@ TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIn
     EXPECT_NEAR( tieInMD - 40.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, startDate ), 1.0e-6 );
 
     EXPECT_EQ( 0.0, RicWellPathExportMswTableData::lateralTieInMD( nullptr, 0.0 ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Without segment intervals, the lateral is connected at the tie-in MD of the imported geometry.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralWithoutSegmentIntervalsConnectedAtTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    EXPECT_TRUE( lateral->segmentCollection()->getSegmentIntervals().empty() );
+    EXPECT_EQ( tieInMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ) );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( tieInMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The start of the first segment interval defines the connection, also if it is below the tie-in MD
+/// of the imported geometry. The parent gets a segment boundary there and the lateral is connected to it.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtSegmentIntervalStartBelowTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD    = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    const double intervalMD = tieInMD + 10.0;
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, tieInMD + 60.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    EXPECT_NEAR( intervalMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ), 1.0e-6 );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( intervalMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A segment interval starting below the last cell intersected by the parent, but above the end of
+/// the parent well path, gives the parent a segment boundary at the interval start.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedBelowLastParentCell )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    // Extend the parent well path out of the grid
+    const double extensionLength = 5000.0;
+    auto         points          = input.wellPath->wellPathGeometry()->wellPathPoints();
+    auto         measuredDepths  = input.wellPath->wellPathGeometry()->measuredDepths();
+    points.push_back( points.back() - cvf::Vec3d( 0.0, 0.0, extensionLength ) );
+    measuredDepths.push_back( measuredDepths.back() + extensionLength );
+    input.wellPath->setWellPathGeometry( new RigWellPath( points, measuredDepths ) );
+
+    const auto cells =
+        RicWellPathExportMswTableData::generateCellSegments( input.eclipseCase, input.wellPath, *input.wellPath->wellPathGeometry() );
+    ASSERT_FALSE( cells.empty() );
+
+    const double intervalMD = cells.back().endMD + 5.0;
+    ASSERT_LT( intervalMD, measuredDepths.back() );
+    ASSERT_LT( intervalMD + 20.0, lateral->wellPathGeometry()->measuredDepths().back() );
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, intervalMD + 20.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    bool isLimitedToParentEnd = true;
+    EXPECT_NEAR( intervalMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, std::nullopt, &isLimitedToParentEnd ), 1.0e-6 );
+    EXPECT_FALSE( isLimitedToParentEnd );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( intervalMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The parent has no segments below the end of its well path. A segment interval starting below it
+/// is connected at the end of the parent well path, and the lateral starts at the same depth.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtParentEndWhenIntervalStartsBelowIt )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double parentEndMD = input.wellPath->wellPathGeometry()->measuredDepths().back();
+    const double intervalMD  = parentEndMD + 5.0;
+    ASSERT_LT( intervalMD + 20.0, lateral->wellPathGeometry()->measuredDepths().back() );
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, intervalMD + 20.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    bool isLimitedToParentEnd = false;
+    EXPECT_NEAR( parentEndMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, std::nullopt, &isLimitedToParentEnd ), 1.0e-6 );
+    EXPECT_TRUE( isLimitedToParentEnd );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto& firstSegment = lateralBranch->segments.front();
+    const auto  mds          = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( firstSegment.outletSegmentNumber ) );
+    EXPECT_NEAR( parentEndMD, mds.at( firstSegment.outletSegmentNumber ), 1.0e-3 );
+    EXPECT_GT( mds.at( firstSegment.segmentNumber ), parentEndMD );
 }
 
 //--------------------------------------------------------------------------------------------------
