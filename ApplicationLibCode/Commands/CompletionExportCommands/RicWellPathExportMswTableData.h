@@ -83,7 +83,10 @@ public:
 
     static std::vector<RimWellPath*> wellPathsWithTieIn( const RimWellPath* wellPath );
 
-    static double lateralTieInMD( const RimWellPath* lateral, double parentStartMD, const std::optional<QDateTime>& exportDate = std::nullopt );
+    static double lateralTieInMD( const RimWellPath*              lateral,
+                                  double                          parentStartMD,
+                                  const std::optional<QDateTime>& exportDate           = std::nullopt,
+                                  bool*                           isLimitedToParentEnd = nullptr );
 
     static double computeIntitialMeasuredDepth( const RimEclipseCase*                            eclipseCase,
                                                 const RimWellPath*                               wellPath,

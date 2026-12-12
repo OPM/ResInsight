@@ -574,11 +574,15 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
             if ( segmentationSettings.singleSegmentAfterLastPerforation ) singleSegmentRegions.push_back( { lastPerforationMD, inf } );
         }
 
-        // Only the tie-in of a lateral gives a node above the start of the branch, when the heel is moved up to it
+        // Only the tie-in of a lateral gives a node above the start of the branch, when the heel is moved up to it,
+        // or below the last cell piece, down to the end of the well path
+        const double        lastPieceEndMD = cellPieces.back().second;
+        double              lastRequiredMD = lastPieceEndMD;
         std::vector<double> requiredMDs;
         const auto          addRequiredMD = [&]( double md )
         {
-            if ( md >= branchStartMD - segmentLengthThreshold ) requiredMDs.push_back( md );
+            if ( md >= branchStartMD - segmentLengthThreshold && md <= lastPieceEndMD + segmentLengthThreshold )
+                requiredMDs.push_back( md );
         };
 
         for ( const auto* perf : perforationIntervals )
@@ -594,7 +598,12 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         }
         for ( const auto* childWellPath : RicWellPathExportMswTableData::wellPathsWithTieIn( wellPath ) )
         {
-            requiredMDs.push_back( RicWellPathExportMswTableData::lateralTieInMD( childWellPath, branchStartMD, exportDate ) );
+            const double childTieInMD = RicWellPathExportMswTableData::lateralTieInMD( childWellPath, branchStartMD, exportDate );
+            requiredMDs.push_back( childTieInMD );
+            if ( !wellPathGeometry.measuredDepths().empty() && childTieInMD <= wellPathGeometry.measuredDepths().back() + segmentLengthThreshold )
+            {
+                lastRequiredMD = std::max( lastRequiredMD, childTieInMD );
+            }
         }
 
         const std::vector<double> ruleNodes = nodes;
@@ -602,7 +611,7 @@ RigMswBranch buildMainBoreBranch( const RimWellPath*                            
         nodes = RicMswTableDataTools::insertRequiredNodes( ruleNodes,
                                                            requiredMDs,
                                                            heelMD,
-                                                           cellPieces.back().second,
+                                                           lastRequiredMD,
                                                            segmentationSettings.intervals,
                                                            singleSegmentRegions,
                                                            &ruleNodeToNode,
