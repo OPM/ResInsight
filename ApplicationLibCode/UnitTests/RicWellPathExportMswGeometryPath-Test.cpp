@@ -1375,10 +1375,10 @@ TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtSegmentInterva
 }
 
 //--------------------------------------------------------------------------------------------------
-/// The connection is the shallowest segment interval start in the shared part, not above the start of
-/// the parent branch. Intervals starting below the tie-in, or not active on the export date, are ignored.
+/// The connection is the shallowest segment interval start, not above the start of the parent branch.
+/// Intervals not active on the export date are ignored.
 //--------------------------------------------------------------------------------------------------
-TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIntervalInSharedPart )
+TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIntervalStart )
 {
     ProjectCloser projectCloser;
 
@@ -1415,6 +1415,69 @@ TEST( RicWellPathExportMswGeometryPath, LateralTieInMD_SelectsShallowestActiveIn
     EXPECT_NEAR( tieInMD - 40.0, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0, startDate ), 1.0e-6 );
 
     EXPECT_EQ( 0.0, RicWellPathExportMswTableData::lateralTieInMD( nullptr, 0.0 ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Without segment intervals, the lateral is connected at the tie-in MD of the imported geometry.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralWithoutSegmentIntervalsConnectedAtTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    EXPECT_TRUE( lateral->segmentCollection()->getSegmentIntervals().empty() );
+    EXPECT_EQ( tieInMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ) );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( tieInMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The start of the first segment interval defines the connection, also if it is below the tie-in MD
+/// of the imported geometry. The parent gets a segment boundary there and the lateral is connected to it.
+//--------------------------------------------------------------------------------------------------
+TEST( RicWellPathExportMswGeometryPath, ImportedLateralConnectedAtSegmentIntervalStartBelowTieIn )
+{
+    ProjectCloser projectCloser;
+
+    auto input = loadMultipleLateralsProject( "Well-A Y1" );
+    ASSERT_TRUE( input.eclipseCase != nullptr );
+    ASSERT_TRUE( input.wellPath != nullptr );
+
+    auto* lateral = createImportedLateral( input.wellPath );
+    ASSERT_TRUE( lateral != nullptr );
+
+    const double tieInMD    = lateral->wellPathTieIn()->tieInMeasuredDepth();
+    const double intervalMD = tieInMD + 10.0;
+
+    auto* segments = lateral->segmentCollection();
+    segments->createInterval( intervalMD, tieInMD + 60.0, segments->linerDiameter(), segments->roughnessFactor() );
+
+    EXPECT_NEAR( intervalMD, RicWellPathExportMswTableData::lateralTieInMD( lateral, 0.0 ), 1.0e-6 );
+
+    auto tableData = RicWellPathExportMswTableData::extractSingleWellMswData( input.eclipseCase, input.wellPath );
+    ASSERT_TRUE( tableData.has_value() );
+
+    const auto* lateralBranch = findLateralBranch( *tableData, lateral );
+    ASSERT_TRUE( lateralBranch != nullptr );
+
+    const auto mds = segmentMDs( *tableData );
+    ASSERT_TRUE( mds.contains( lateralBranch->segments.front().outletSegmentNumber ) );
+    EXPECT_NEAR( intervalMD, mds.at( lateralBranch->segments.front().outletSegmentNumber ), 1.0e-3 );
 }
 
 //--------------------------------------------------------------------------------------------------

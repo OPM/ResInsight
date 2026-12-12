@@ -546,6 +546,144 @@ class TestScheduleGeneration:
                 first_date_as_comment=False,
             )
 
+    @staticmethod
+    def _welsegs_rows(schedule_text):
+        """Parse the WELSEGS segment records into (segment, branch, outlet, length) tuples."""
+        welsegs = schedule_text.split("WELSEGS")[1].split("\n/")[0]
+        rows = []
+        for line in welsegs.splitlines():
+            fields = line.split()
+            if len(fields) >= 9 and fields[0].isdigit():
+                rows.append(
+                    (int(fields[0]), int(fields[2]), int(fields[3]), float(fields[4]))
+                )
+        return rows
+
+    @staticmethod
+    def _read_trajectory(file_path):
+        """Read the (x, y, z, md) points of a .dev well path file."""
+        with open(file_path) as f:
+            lines = f.read().splitlines()
+        return [[float(v) for v in line.split()] for line in lines[1:] if line.strip()]
+
+    @staticmethod
+    def _lateral_trajectory(parent, branch_md, turn):
+        """Trajectory following the parent down to branch_md, then diverging from it.
+
+        Like a lateral imported from a RMSWELL file, the geometry includes the part shared with
+        the parent, so the geometric tie-in is the MD where the lateral leaves the parent. After
+        the branch point the steps of the parent are reused with the sign of x and y given by turn,
+        and x and y swapped, to diverge from the parent.
+        """
+        shared = [p for p in parent if p[3] <= branch_md]
+        following = [p for p in parent if p[3] > branch_md][:15]
+
+        trajectory = list(shared)
+        previous, last_parent = shared[-1], shared[-1]
+        for point in following:
+            dx = turn[0] * (point[1] - last_parent[1])
+            dy = turn[1] * (point[0] - last_parent[0])
+            dz = point[2] - last_parent[2]
+            step = (dx * dx + dy * dy + dz * dz) ** 0.5
+            previous = [
+                previous[0] + dx,
+                previous[1] + dy,
+                previous[2] + dz,
+                previous[3] + step,
+            ]
+            trajectory.append(previous)
+            last_parent = point
+        return trajectory
+
+    @staticmethod
+    def _write_trajectory(file_path, name, trajectory):
+        with open(file_path, "w") as f:
+            f.write(f"name {name}\n")
+            f.writelines(f"{x} {y} {z} {md}\n" for x, y, z, md in trajectory)
+
+    def test_laterals_connected_at_first_segment_event_start(
+        self, project_with_case_and_well, tmp_path
+    ):
+        """The start of the first segment event of a lateral defines its tie-in, not the geometry (issue #15352).
+
+        Three well paths as in a tri-lateral multilateral well: Y1 is the main bore, Y2 is a lateral
+        of Y1 and Y3 is a lateral of Y2. The geometry of each lateral includes the part shared with
+        its parent, and the first segment of each lateral starts deeper than the geometric tie-in.
+        """
+        project, case, timeline = project_with_case_and_well
+        well_path_coll = project.descendants(rips.WellPathCollection)[0]
+
+        trajectory_y1 = self._read_trajectory(
+            dataroot.PATH + "/TEST10K_FLT_LGR_NNC/wellpath_a.dev"
+        )
+        trajectory_y2 = self._lateral_trajectory(trajectory_y1, 1723.0, (1.0, 1.0))
+        trajectory_y3 = self._lateral_trajectory(trajectory_y2, 2000.0, (-1.0, 1.0))
+
+        well_paths = []
+        for name, trajectory in [
+            ("MLW_Y1", trajectory_y1),
+            ("MLW_Y2", trajectory_y2),
+            ("MLW_Y3", trajectory_y3),
+        ]:
+            file_path = tmp_path / f"{name}.dev"
+            self._write_trajectory(file_path, name, trajectory)
+            well_paths.append(well_path_coll.import_well_path(file_name=str(file_path)))
+        y1, y2, y3 = well_paths
+
+        y1.append_lateral_from_geometry(well_path_lateral=y2)
+        y2.append_lateral_from_geometry(well_path_lateral=y3)
+
+        # The segment events are as in a SIMEVENTS file: the first segment of a lateral starts below
+        # the point where its geometry leaves the parent
+        segment_starts = {y1: 1500.0, y2: 1800.0, y3: 2100.0}
+        segment_ends = {y1: 2400.0, y2: 2300.0, y3: 2400.0}
+        for lateral in [y2, y3]:
+            geometric_tie_in = lateral.tie_in().tie_in_measured_depth
+            assert segment_starts[lateral] > geometric_tie_in + 10.0
+
+        for well_path in well_paths:
+            start_md = segment_starts[well_path]
+            timeline.add_segment_event(
+                event_date="2024-01-01",
+                well_path=well_path,
+                start_md=start_md,
+                end_md=segment_ends[well_path],
+                inner_diameter=0.15,
+                roughness=1.0e-5,
+            )
+            timeline.add_perf_event(
+                event_date="2024-01-01",
+                well_path=well_path,
+                start_md=start_md + 100.0,
+                end_md=start_md + 200.0,
+                diameter=0.1,
+                skin_factor=0.5,
+                state="OPEN",
+            )
+        timeline.set_timestamp(timestamp="2024-12-31")
+
+        schedule_text = timeline.generate_schedule_text(
+            eclipse_case=case,
+            export_msw_for_wells=[y1],
+            first_date_as_comment=False,
+        )
+
+        rows = self._welsegs_rows(schedule_text)
+        segment_branch_and_length = {
+            segment: (branch, length) for segment, branch, _, length in rows
+        }
+
+        # Each lateral is connected to a segment of its parent ending at the start of its first segment
+        for lateral_branch, parent_branch, lateral in [(2, 1, y2), (3, 2, y3)]:
+            lateral_rows = [row for row in rows if row[1] == lateral_branch]
+            assert lateral_rows, f"Branch {lateral_branch} is missing:\n{schedule_text}"
+
+            outlet_segment = lateral_rows[0][2]
+            assert outlet_segment in segment_branch_and_length
+            outlet_branch, outlet_length = segment_branch_and_length[outlet_segment]
+            assert outlet_branch == parent_branch
+            assert outlet_length == pytest.approx(segment_starts[lateral], abs=1.0e-3)
+
     def test_generate_schedule_preserves_time_of_day(self, project_with_case_and_well):
         """Event timestamps with a time-of-day must be preserved in the exported DATES keyword (issue #14111)."""
         project, case, timeline = project_with_case_and_well
