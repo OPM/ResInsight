@@ -60,7 +60,7 @@ std::vector<RigEclipseResultAddress> RigAllanResultCalculator::providedResults( 
 /// TODO: The values for the non-neighbor connections are stored in RigNNCData, see the TODO in
 /// RigEclipseResultCalculator.h
 //--------------------------------------------------------------------------------------------------
-void RigAllanResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigAllanResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const
 {
     const RigFormationNames* activeFormationNames = resultsData.activeFormationNames();
     if ( !activeFormationNames || activeFormationNames->formationNames().empty() ) return;

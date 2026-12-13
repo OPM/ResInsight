@@ -64,7 +64,7 @@ bool RigSwatResultCalculator::isMatching( const RigCaseCellResultsData& resultsD
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const
 {
     if ( !hasOnlyWaterPhase( resultsData ) ) return;
 
@@ -76,10 +76,12 @@ void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
     if ( cellCount == 0 ) return;
 
     // Make sure memory is allocated for the SWAT results
-    size_t swatResultScalarIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
+    if ( !resultsData.hasResultEntry( resVarAddr ) ) return;
 
     size_t timeStepCount = resultsData.maxTimeStepCount();
-    resultsData.m_cellScalarResults[swatResultScalarIndex].resize( timeStepCount );
+    if ( timeStepIndex >= timeStepCount ) return;
+
+    outputTimeSteps( resultsData, resVarAddr ).resize( timeStepCount );
 
     if ( !resultsData.cellScalarResults( resVarAddr, timeStepIndex ).empty() )
     {
@@ -87,7 +89,7 @@ void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
         return;
     }
 
-    resultsData.m_cellScalarResults[swatResultScalarIndex][timeStepIndex].resize( cellCount );
+    outputValues( resultsData, resVarAddr, timeStepIndex ).resize( cellCount );
 
     // Fill all cells with 1.0 (100% water saturation)
     if ( std::vector<double>* swatForTimeStep = resultsData.modifiableCellScalarResult( resVarAddr, timeStepIndex ) )
@@ -102,9 +104,9 @@ void RigSwatResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
 bool RigSwatResultCalculator::hasOnlyWaterPhase( const RigCaseCellResultsData& resultsData )
 {
     // Get the available phases from the eclipse case data
-    const RigEclipseCaseData* eclipseCaseData = resultsData.m_ownerCaseData;
-    if ( !eclipseCaseData ) return false;
+    const RigEclipseCaseData* caseData = eclipseCaseData( resultsData );
+    if ( !caseData ) return false;
 
-    std::set<RiaDefines::PhaseType> availablePhases = eclipseCaseData->availablePhases();
+    std::set<RiaDefines::PhaseType> availablePhases = caseData->availablePhases();
     return RiaPhaseTools::isSinglePhaseWater( availablePhases );
 }

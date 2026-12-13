@@ -60,17 +60,15 @@ bool RigFaultDistanceResultCalculator::isMatching( const RigCaseCellResultsData&
 //--------------------------------------------------------------------------------------------------
 void RigFaultDistanceResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                   const RigEclipseResultAddress& resVarAddr,
-                                                  size_t                         timeStepIndex )
+                                                  size_t                         timeStepIndex ) const
 {
     size_t activeCellCount = resultsData.activeCellInfo()->reservoirActiveCellCount();
     if ( activeCellCount == 0 ) return;
 
-    size_t resultIndex = resultsData.findScalarResultIndexFromAddress(
-        RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() ) );
+    const RigEclipseResultAddress faultDistanceAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::faultDistanceName() );
+    if ( !resultsData.hasResultEntry( faultDistanceAddress ) ) return;
 
-    if ( resultIndex == cvf::UNDEFINED_SIZE_T ) return;
-
-    std::vector<std::vector<double>>& result = resultsData.m_cellScalarResults[resultIndex];
+    std::vector<std::vector<double>>& result = outputTimeSteps( resultsData, faultDistanceAddress );
 
     if ( result.empty() ) result.resize( 1 );
 
@@ -83,13 +81,13 @@ void RigFaultDistanceResultCalculator::calculate( RigCaseCellResultsData&       
 
     if ( !shouldCompute ) return;
 
-    const auto mainGrid = resultsData.m_ownerMainGrid;
+    const auto mainGrid = resultsData.mainGrid();
 
     // The faults are not computed when the grid is opened without fault import, as for the realizations of a well
     // target mapping. Compute them here, as the distances would otherwise be infinite for all cells. The faults are only
     // computed once for a grid, and always use the matrix active cells, as when the case is opened.
     const RigActiveCellInfo* faultActiveCellInfo = resultsData.activeCellInfo();
-    if ( auto caseData = resultsData.m_ownerCaseData )
+    if ( auto caseData = eclipseCaseData( resultsData ) )
     {
         if ( auto matrixActiveCellInfo = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL ) )
         {

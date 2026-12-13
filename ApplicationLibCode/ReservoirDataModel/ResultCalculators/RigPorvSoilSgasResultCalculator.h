@@ -34,23 +34,23 @@ class RigPorvSoilSgasResultCalculator : public RigEclipseResultCalculator
 public:
     ~RigPorvSoilSgasResultCalculator() override;
     bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
-    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) override;
+    void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const override;
     std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
     std::vector<Dependency> dependencies( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const override;
     Scope scope() const override;
 
 private:
-    void calculateProduct( RigCaseCellResultsData&        resultsData,
-                           const RigEclipseResultAddress& in1Addr,
-                           const RigEclipseResultAddress& in2Addr,
-                           const RigEclipseResultAddress& outAddr );
-    void calculateSum( RigCaseCellResultsData&        resultsData,
-                       const RigEclipseResultAddress& in1Addr,
-                       const RigEclipseResultAddress& in2Addr,
-                       const RigEclipseResultAddress& outAddr );
-    void calculate( RigCaseCellResultsData&                 resultsData,
-                    const RigEclipseResultAddress&          in1Addr,
-                    const RigEclipseResultAddress&          in2Addr,
-                    const RigEclipseResultAddress&          outAddr,
-                    std::function<double( double, double )> operation );
+    static void calculateProduct( RigCaseCellResultsData&        resultsData,
+                                  const RigEclipseResultAddress& in1Addr,
+                                  const RigEclipseResultAddress& in2Addr,
+                                  const RigEclipseResultAddress& outAddr );
+    static void calculateSum( RigCaseCellResultsData&        resultsData,
+                              const RigEclipseResultAddress& in1Addr,
+                              const RigEclipseResultAddress& in2Addr,
+                              const RigEclipseResultAddress& outAddr );
+    static void calculate( RigCaseCellResultsData&                 resultsData,
+                           const RigEclipseResultAddress&          in1Addr,
+                           const RigEclipseResultAddress&          in2Addr,
+                           const RigEclipseResultAddress&          outAddr,
+                           std::function<double( double, double )> operation );
 };

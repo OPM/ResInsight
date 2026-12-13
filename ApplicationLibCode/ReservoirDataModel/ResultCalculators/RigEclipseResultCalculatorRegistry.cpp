@@ -67,9 +67,9 @@ void RigEclipseResultCalculatorRegistry::unregisterCalculator( const std::string
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RigEclipseResultCalculator*> RigEclipseResultCalculatorRegistry::calculators() const
+std::vector<const RigEclipseResultCalculator*> RigEclipseResultCalculatorRegistry::calculators() const
 {
-    std::vector<RigEclipseResultCalculator*> calculators;
+    std::vector<const RigEclipseResultCalculator*> calculators;
     calculators.reserve( m_calculators.size() );
 
     for ( const auto& [name, calculator] : m_calculators )
@@ -83,8 +83,8 @@ std::vector<RigEclipseResultCalculator*> RigEclipseResultCalculatorRegistry::cal
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RigEclipseResultCalculator* RigEclipseResultCalculatorRegistry::findCalculator( const RigCaseCellResultsData&  resultsData,
-                                                                                const RigEclipseResultAddress& address ) const
+const RigEclipseResultCalculator* RigEclipseResultCalculatorRegistry::findCalculator( const RigCaseCellResultsData&  resultsData,
+                                                                                      const RigEclipseResultAddress& address ) const
 {
     for ( const auto& [name, calculator] : m_calculators )
     {

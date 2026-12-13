@@ -59,28 +59,28 @@ bool RigIndexIjkResultCalculator::isMatching( const RigCaseCellResultsData& resu
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigIndexIjkResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigIndexIjkResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                             const RigEclipseResultAddress& resVarAddr,
+                                             size_t                         timeStepIndex ) const
 {
     const auto   activeReservoirCellIndices = resultsData.activeCellInfo()->activeReservoirCellIndices();
     const size_t activeCellCount            = activeReservoirCellIndices.size();
     if ( activeCellCount == 0 ) return;
 
-    size_t iResultIndex = resultsData.findScalarResultIndexFromAddress(
-        RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( resultsData.isRadialModel() ) ) );
-    size_t jResultIndex = resultsData.findScalarResultIndexFromAddress(
-        RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( resultsData.isRadialModel() ) ) );
-    size_t kResultIndex =
-        resultsData.findScalarResultIndexFromAddress( RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() ) );
+    const auto iAddress = RiaResultNames::staticIntegerAddress( RiaResultNames::indexIResultName( resultsData.isRadialModel() ) );
+    const auto jAddress = RiaResultNames::staticIntegerAddress( RiaResultNames::indexJResultName( resultsData.isRadialModel() ) );
+    const auto kAddress = RiaResultNames::staticIntegerAddress( RiaResultNames::indexKResultName() );
 
-    if ( iResultIndex == cvf::UNDEFINED_SIZE_T || jResultIndex == cvf::UNDEFINED_SIZE_T || kResultIndex == cvf::UNDEFINED_SIZE_T ) return;
+    if ( !resultsData.hasResultEntry( iAddress ) || !resultsData.hasResultEntry( jAddress ) || !resultsData.hasResultEntry( kAddress ) )
+        return;
 
     bool computeIndexI = false;
     bool computeIndexJ = false;
     bool computeIndexK = false;
 
-    std::vector<std::vector<double>>& indexI = resultsData.m_cellScalarResults[iResultIndex];
-    std::vector<std::vector<double>>& indexJ = resultsData.m_cellScalarResults[jResultIndex];
-    std::vector<std::vector<double>>& indexK = resultsData.m_cellScalarResults[kResultIndex];
+    std::vector<std::vector<double>>& indexI = outputTimeSteps( resultsData, iAddress );
+    std::vector<std::vector<double>>& indexJ = outputTimeSteps( resultsData, jAddress );
+    std::vector<std::vector<double>>& indexK = outputTimeSteps( resultsData, kAddress );
 
     if ( indexI.empty() ) indexI.resize( 1 );
     if ( indexI[0].size() < activeCellCount )
@@ -105,7 +105,7 @@ void RigIndexIjkResultCalculator::calculate( RigCaseCellResultsData& resultsData
 
     if ( !( computeIndexI || computeIndexJ || computeIndexK ) ) return;
 
-    const auto mainGrid = resultsData.m_ownerMainGrid;
+    const auto mainGrid = resultsData.mainGrid();
 
 #pragma omp parallel for
     for ( int activeIndex = 0; activeIndex < static_cast<int>( activeReservoirCellIndices.size() ); activeIndex++ )

@@ -56,7 +56,7 @@ bool RigCompletionTypeResultCalculator::isMatching( const RigCaseCellResultsData
 //--------------------------------------------------------------------------------------------------
 void RigCompletionTypeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                    const RigEclipseResultAddress& resVarAddr,
-                                                   size_t                         timeStepIndex )
+                                                   size_t                         timeStepIndex ) const
 {
     calculateFrame( resultsData, resVarAddr, timeStepIndex );
 }
@@ -93,28 +93,26 @@ void RigCompletionTypeResultCalculator::calculateFrame( RigCaseCellResultsData& 
                                                         const RigEclipseResultAddress& resVarAddr,
                                                         size_t                         frameIndex )
 {
-    const size_t scalarResultIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
-    if ( scalarResultIndex == cvf::UNDEFINED_SIZE_T ) return;
+    if ( !resultsData.hasResultEntry( resVarAddr ) ) return;
 
-    const size_t valueCount = resultsData.m_ownerMainGrid->totalCellCount();
+    const size_t valueCount = resultsData.mainGrid()->totalCellCount();
 
     {
-        auto& frames = resultsData.m_cellScalarResults[scalarResultIndex];
-        if ( frames.size() <= frameIndex ) frames.resize( frameIndex + 1 );
+        std::vector<double>& frameValues = outputValues( resultsData, resVarAddr, frameIndex );
+        if ( frameValues.size() == valueCount ) return;
 
-        if ( frames[frameIndex].size() == valueCount ) return;
-
-        frames[frameIndex].assign( valueCount, HUGE_VAL );
+        frameValues.assign( valueCount, HUGE_VAL );
     }
 
-    RimEclipseCase* eclipseCase = resultsData.m_ownerCaseData->ownerCase();
+    const RigEclipseCaseData* caseData    = eclipseCaseData( resultsData );
+    RimEclipseCase*           eclipseCase = caseData ? caseData->ownerCase() : nullptr;
     if ( !eclipseCase ) return;
 
     // Can create new results, which invalidates references to the values of existing results
     triggerGeneratedPermeabilityCalculations( eclipseCase );
 
     RimCompletionCellIntersectionCalc::calculateCompletionTypeResult( eclipseCase,
-                                                                      resultsData.m_cellScalarResults[scalarResultIndex][frameIndex],
+                                                                      outputValues( resultsData, resVarAddr, frameIndex ),
                                                                       frameIndex );
 }
 
@@ -158,7 +156,7 @@ bool RigStaticCompletionTypeResultCalculator::isMatching( const RigCaseCellResul
 //--------------------------------------------------------------------------------------------------
 void RigStaticCompletionTypeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                          const RigEclipseResultAddress& resVarAddr,
-                                                         size_t                         timeStepIndex )
+                                                         size_t                         timeStepIndex ) const
 {
     RigCompletionTypeResultCalculator::calculateFrame( resultsData, resVarAddr, 0 );
 }

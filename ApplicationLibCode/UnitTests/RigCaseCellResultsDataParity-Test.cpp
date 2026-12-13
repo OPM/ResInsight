@@ -490,7 +490,7 @@ public:
 
     bool isMatching( const RigCaseCellResultsData&, const RigEclipseResultAddress& addr ) const override { return addr == s_testAddress; }
 
-    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) override
+    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) const override
     {
         data.addStaticScalarResult( addr.resultCatType(), addr.resultName(), false, 1 );
         data.modifiableCellScalarResult( addr, 0 )->assign( 3, 42.0 );
@@ -532,7 +532,7 @@ public:
         return addr == s_dependentAddress;
     }
 
-    void calculate( RigCaseCellResultsData&, const RigEclipseResultAddress&, size_t ) override { s_dependentCalculated = true; }
+    void calculate( RigCaseCellResultsData&, const RigEclipseResultAddress&, size_t ) const override { s_dependentCalculated = true; }
 
     std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& ) const override { return { s_dependentAddress }; }
 
@@ -574,7 +574,7 @@ public:
         return addr == s_volumeDependentAddress;
     }
 
-    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) override
+    void calculate( RigCaseCellResultsData& data, const RigEclipseResultAddress& addr, size_t ) const override
     {
         data.modifiableCellScalarResult( addr, 0 )->assign( 3, 1.0 );
     }

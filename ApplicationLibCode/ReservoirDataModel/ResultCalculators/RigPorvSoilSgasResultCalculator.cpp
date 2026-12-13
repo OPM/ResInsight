@@ -102,7 +102,7 @@ bool RigPorvSoilSgasResultCalculator::isMatching( const RigCaseCellResultsData& 
 //--------------------------------------------------------------------------------------------------
 void RigPorvSoilSgasResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                  const RigEclipseResultAddress& resVarAddr,
-                                                 size_t                         timeStepIndex )
+                                                 size_t                         timeStepIndex ) const
 {
     RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
     RigEclipseResultAddress sgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
@@ -161,24 +161,31 @@ void RigPorvSoilSgasResultCalculator::calculate( RigCaseCellResultsData&        
                                                  const RigEclipseResultAddress&          outAddr,
                                                  std::function<double( double, double )> operation )
 {
-    size_t in1Idx = resultsData.findOrLoadKnownScalarResult( in1Addr );
-    size_t in2Idx = resultsData.findOrLoadKnownScalarResult( in2Addr );
+    ensureOutputEntries( resultsData, { outAddr } );
+    resultsData.ensureKnownResultLoaded( in1Addr );
+    resultsData.ensureKnownResultLoaded( in2Addr );
 
-    size_t outIdx = resultsData.findOrCreateScalarResultIndex( outAddr, false );
-    resultsData.m_cellScalarResults[outIdx].resize( resultsData.maxTimeStepCount() );
+    const size_t timeStepCount = resultsData.maxTimeStepCount();
+    outputTimeSteps( resultsData, outAddr ).resize( timeStepCount );
 
-    const auto totalCellCount  = resultsData.m_ownerMainGrid->totalCellCount();
-    const auto activeCellCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
+    const RigActiveCellInfo* activeCellInfo  = resultsData.activeCellInfo();
+    const auto               totalCellCount  = resultsData.mainGrid()->totalCellCount();
+    const auto               activeCellCount = activeCellInfo->reservoirActiveCellCount();
 
-    for ( size_t timeStepIdx = 0; timeStepIdx < resultsData.maxTimeStepCount(); timeStepIdx++ )
+    for ( size_t timeStepIdx = 0; timeStepIdx < timeStepCount; timeStepIdx++ )
     {
-        size_t                     timeStep1Idx = in1Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
-        const std::vector<double>& in1Results   = resultsData.m_cellScalarResults[in1Idx][timeStep1Idx];
-        size_t                     timeStep2Idx = in2Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
-        const std::vector<double>& in2Results   = resultsData.m_cellScalarResults[in2Idx][timeStep2Idx];
-
-        std::vector<double>& outResults = resultsData.m_cellScalarResults[outIdx][timeStepIdx];
+        std::vector<double>& outResults = outputValues( resultsData, outAddr, timeStepIdx );
         outResults.resize( activeCellCount, 0.0 );
+
+        size_t timeStep1Idx = in1Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
+        size_t timeStep2Idx = in2Addr.resultCatType() != RiaDefines::ResultCatType::STATIC_NATIVE ? timeStepIdx : 0;
+
+        const std::vector<double>* in1ResultsPtr = inputValues( resultsData, in1Addr, timeStep1Idx );
+        const std::vector<double>* in2ResultsPtr = inputValues( resultsData, in2Addr, timeStep2Idx );
+        if ( !in1ResultsPtr || !in2ResultsPtr ) continue;
+
+        const std::vector<double>& in1Results = *in1ResultsPtr;
+        const std::vector<double>& in2Results = *in2ResultsPtr;
 
         bool res1ActiveOnly = in1Results.size() == activeCellCount;
         bool res2ActiveOnly = in2Results.size() == activeCellCount;
@@ -189,7 +196,7 @@ void RigPorvSoilSgasResultCalculator::calculate( RigCaseCellResultsData&        
 #pragma omp parallel for
         for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( totalCellCount ); nativeResvCellIndex++ )
         {
-            size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+            size_t resultIndex = activeCellInfo->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
             if ( resultIndex != cvf::UNDEFINED_SIZE_T )
             {
                 size_t idx1             = res1ActiveOnly ? resultIndex : nativeResvCellIndex;

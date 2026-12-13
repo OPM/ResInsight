@@ -45,7 +45,9 @@ bool RigCombinedResultCalculator::isMatching( const RigCaseCellResultsData& resu
 //--------------------------------------------------------------------------------------------------
 /// Nothing to compute, the components are loaded as dependencies
 //--------------------------------------------------------------------------------------------------
-void RigCombinedResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigCombinedResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                             const RigEclipseResultAddress& resVarAddr,
+                                             size_t                         timeStepIndex ) const
 {
 }
 

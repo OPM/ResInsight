@@ -68,6 +68,7 @@ ResInsight includes Python integration via gRPC when `RESINSIGHT_ENABLE_GRPC=ON`
 - Version info: `ResInsightVersion.cmake`
 - Third-party dependencies: `ThirdParty/` with individual CMakeLists.txt files
 - Python API: `GrpcInterface/Python/`
+- Derived Eclipse results (computed by ResInsight): `ApplicationLibCode/ReservoirDataModel/ResultCalculators/`, see [derived-results.md](derived-results.md)
 
 ## Git
 

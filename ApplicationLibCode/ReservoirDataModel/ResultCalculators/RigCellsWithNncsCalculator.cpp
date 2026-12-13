@@ -57,12 +57,14 @@ bool RigCellsWithNncsCalculator::isMatching( const RigCaseCellResultsData& resul
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCellsWithNncsCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigCellsWithNncsCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                            const RigEclipseResultAddress& resVarAddr,
+                                            size_t                         timeStepIndex ) const
 {
-    if ( !resultsData.m_ownerCaseData ) return;
+    if ( !eclipseCaseData( resultsData ) ) return;
     if ( resultsData.activeCellInfo()->reservoirActiveCellCount() == 0 ) return;
 
-    auto nncData     = resultsData.m_ownerMainGrid->nncData();
+    auto nncData     = resultsData.mainGrid()->nncData();
     auto connections = nncData->allConnections();
 
     std::set<size_t> uniqueReservoirIndices;
@@ -72,17 +74,10 @@ void RigCellsWithNncsCalculator::calculate( RigCaseCellResultsData& resultsData,
         uniqueReservoirIndices.insert( connections[i].c2GlobIdx() );
     }
 
-    size_t scalarResultIndex = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                                   RiaResultNames::riNncCells() ),
-                                                                          false );
+    std::vector<double>& resultValues =
+        outputValues( resultsData, RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riNncCells() ) );
 
-    if ( resultsData.m_cellScalarResults[scalarResultIndex].empty() )
-    {
-        resultsData.m_cellScalarResults[scalarResultIndex].resize( 1 );
-    }
-    std::vector<double>& resultValues = resultsData.m_cellScalarResults[scalarResultIndex][0];
-
-    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
+    size_t cellResultCount = resultsData.activeCellInfo()->reservoirActiveCellCount();
     resultValues.resize( cellResultCount, 0 );
 
     for ( auto reservoirCellIndex : uniqueReservoirIndices )
