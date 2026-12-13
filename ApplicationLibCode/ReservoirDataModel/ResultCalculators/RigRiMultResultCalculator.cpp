@@ -53,7 +53,7 @@ bool RigRiMultResultCalculator::isMatching( const RigCaseCellResultsData& result
 /// The combined result has no values for the cells, as the values are taken from the components. The
 /// values for the non-neighbor connections are computed when the combined result is requested.
 //--------------------------------------------------------------------------------------------------
-void RigRiMultResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigRiMultResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const
 {
     if ( resVarAddr.resultName() == RiaResultNames::combinedRiMultResultName() )
     {
@@ -121,35 +121,30 @@ std::vector<RigEclipseResultCalculator::Dependency>
 //--------------------------------------------------------------------------------------------------
 void RigRiMultResultCalculator::calculateComponent( RigCaseCellResultsData& resultsData, size_t componentIndex )
 {
-    // Get the needed result indices we depend on
+    const RigEclipseResultAddress transAddress   = staticAddress( RigTransmissibilityCalcTools::transmissibilityNames()[componentIndex] );
+    const RigEclipseResultAddress riTransAddress = staticAddress( RigTransmissibilityCalcTools::riTransmissibilityNames()[componentIndex] );
+    const RigEclipseResultAddress riMultAddress  = staticAddress( RigTransmissibilityCalcTools::riMultiplierNames()[componentIndex] );
 
-    size_t transResultIdx =
-        resultsData.findOrLoadKnownScalarResult( staticAddress( RigTransmissibilityCalcTools::transmissibilityNames()[componentIndex] ) );
-    size_t riTransResultIdx =
-        resultsData.findOrLoadKnownScalarResult( staticAddress( RigTransmissibilityCalcTools::riTransmissibilityNames()[componentIndex] ) );
+    if ( !resultsData.hasResultEntry( riMultAddress ) ) return;
 
-    if ( transResultIdx == cvf::UNDEFINED_SIZE_T || resultsData.m_cellScalarResults[transResultIdx].empty() ) return;
-    if ( riTransResultIdx == cvf::UNDEFINED_SIZE_T || resultsData.m_cellScalarResults[riTransResultIdx].empty() ) return;
+    // Get the values we depend on
 
-    // Get the result index of the output
+    resultsData.ensureKnownResultLoaded( transAddress );
+    resultsData.ensureKnownResultLoaded( riTransAddress );
 
-    size_t riMultResultIdx =
-        resultsData.findScalarResultIndexFromAddress( staticAddress( RigTransmissibilityCalcTools::riMultiplierNames()[componentIndex] ) );
-    if ( riMultResultIdx == cvf::UNDEFINED_SIZE_T ) return;
+    const std::vector<double>* transResultsPtr   = inputValues( resultsData, transAddress );
+    const std::vector<double>* riTransResultsPtr = inputValues( resultsData, riTransAddress );
+    if ( !transResultsPtr || !riTransResultsPtr ) return;
 
-    if ( resultsData.m_cellScalarResults[riMultResultIdx].empty() ) resultsData.m_cellScalarResults[riMultResultIdx].resize( 1 );
-
-    // Get all the actual result values
-
-    const std::vector<double>& riTransResults = resultsData.m_cellScalarResults[riTransResultIdx][0];
-    const std::vector<double>& transResults   = resultsData.m_cellScalarResults[transResultIdx][0];
-    std::vector<double>&       riMultResults  = resultsData.m_cellScalarResults[riMultResultIdx][0];
+    const std::vector<double>& transResults   = *transResultsPtr;
+    const std::vector<double>& riTransResults = *riTransResultsPtr;
 
     CAF_ASSERT( riTransResults.size() == transResults.size() );
     if ( riTransResults.size() != transResults.size() ) return;
 
     // Set up output container to correct number of results
 
+    std::vector<double>& riMultResults = outputValues( resultsData, riMultAddress );
     riMultResults.resize( transResults.size() );
 
     for ( size_t vIdx = 0; vIdx < transResults.size(); ++vIdx )
@@ -164,7 +159,7 @@ void RigRiMultResultCalculator::calculateComponent( RigCaseCellResultsData& resu
 //--------------------------------------------------------------------------------------------------
 void RigRiMultResultCalculator::calculateNncs( RigCaseCellResultsData& resultsData )
 {
-    RigNNCData* nncData = resultsData.m_ownerMainGrid->nncData();
+    RigNNCData* nncData = resultsData.mainGrid()->nncData();
 
     const RigEclipseResultAddress riCombMultEclResAddr  = staticAddress( RiaResultNames::combinedRiMultResultName() );
     const RigEclipseResultAddress riCombTransEclResAddr = staticAddress( RiaResultNames::combinedRiTranResultName() );

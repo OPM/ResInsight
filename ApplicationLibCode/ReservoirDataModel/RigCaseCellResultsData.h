@@ -158,6 +158,7 @@ public:
     // Always recomputes the cell volumes, and clears the results computed from them
     void computeCellVolumes();
     bool hasFlowDiagUsableFluxes() const;
+    bool isRadialModel() const;
 
     static void copyResultsMetaDataFromMainCase( RigEclipseCaseData*           mainCaseResultsData,
                                                  RiaDefines::PorosityModelType poroModel,
@@ -205,24 +206,8 @@ private:
     size_t findOrLoadKnownScalarResultByResultTypeOrder( const RigEclipseResultAddress&                resVarAddr,
                                                          const std::vector<RiaDefines::ResultCatType>& resultCategorySearchOrder );
 
-    // Add a friend class, as this way of loading data requires careful management of state
-    // All other data access assumes all time steps are loaded at the same time
-    friend class RimEclipseStatisticsCaseEvaluator;
-    friend class RigSoilResultCalculator;
-    friend class RigSwatResultCalculator;
-    friend class RigSgasResultCalculator;
-    friend class RigFaultDistanceResultCalculator;
-    friend class RigMobilePoreVolumeResultCalculator;
-    friend class RigIndexIjkResultCalculator;
-    friend class RigOilVolumeResultCalculator;
-    friend class RigCellVolumeResultCalculator;
-    friend class RigCellsWithNncsCalculator;
-    friend class RigPorvSoilSgasResultCalculator;
-    friend class RigGridQualityResultCalculator;
-    friend class RigCompletionTypeResultCalculator;
-    friend class RigRiTransResultCalculator;
-    friend class RigRiMultResultCalculator;
-    friend class RigRiTransByAreaResultCalculator;
+    // The calculators of the results computed by ResInsight access the values through the calculator base class
+    friend class RigEclipseResultCalculator;
 
     size_t findOrCreateScalarResultIndex( const RigEclipseResultAddress& resVarAddr, bool needsToBeStored );
 
@@ -242,20 +227,18 @@ private:
 
     // Computes all time steps if no time step index is given. A time step index is used by calculators with
     // scope SINGLE_TIME_STEP, and loads the inputs for this time step only.
-    void computeWithCalculator( RigEclipseResultCalculator&    calculator,
-                                const RigEclipseResultAddress& resVarAddr,
-                                std::optional<size_t>          timeStepIndex = std::nullopt );
-    void computeTimeSteps( RigEclipseResultCalculator&    calculator,
-                           const RigEclipseResultAddress& resVarAddr,
-                           std::optional<size_t>          timeStepIndex );
+    void computeWithCalculator( const RigEclipseResultCalculator& calculator,
+                                const RigEclipseResultAddress&    resVarAddr,
+                                std::optional<size_t>             timeStepIndex = std::nullopt );
+    void computeTimeSteps( const RigEclipseResultCalculator& calculator,
+                           const RigEclipseResultAddress&    resVarAddr,
+                           std::optional<size_t>             timeStepIndex );
     void invalidateDependentResults( const RigEclipseResultAddress& resVarAddr );
 
     bool   isDataPresent( size_t scalarResultIndex ) const;
     size_t allocatedValueCount( size_t scalarResultIndex ) const;
 
     void assignValuesToTemporaryLgrs( const QString& resultName, std::vector<double>& values );
-
-    bool isRadialModel() const;
 
 private:
     cvf::ref<RifReaderInterface>  m_readerInterface;

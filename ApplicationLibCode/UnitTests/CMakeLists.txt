@@ -33,7 +33,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigActiveCellInfo-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsData-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigCaseCellResultsDataParity-Test.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/RigFaceResultCalculators-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RigResultCalculatorValues-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigEclipseCaseDataTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigEclipseCrossPlotDataExtractor-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigEclipseResultTools-Test.cpp

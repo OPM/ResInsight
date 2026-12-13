@@ -80,7 +80,7 @@ bool RigSoilResultCalculator::isMatching( const RigCaseCellResultsData& resultsD
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const
 {
     RigEclipseResultAddress SWATAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
     RigEclipseResultAddress SGASAddr( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
@@ -110,7 +110,7 @@ void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
         if ( !swatForTimeStep.empty() )
         {
             soilResultValueCount = swatForTimeStep.size();
-            soilTimeStepCount    = resultsData.infoForEachResultIndex()[scalarIndexSWAT].timeStepInfos().size();
+            soilTimeStepCount    = resultsData.timeStepInfos( SWATAddr ).size();
         }
     }
 
@@ -121,7 +121,7 @@ void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
         {
             soilResultValueCount = qMax( soilResultValueCount, sgasForTimeStep.size() );
 
-            size_t sgasTimeStepCount = resultsData.infoForEachResultIndex()[scalarIndexSGAS].timeStepInfos().size();
+            size_t sgasTimeStepCount = resultsData.timeStepInfos( SGASAddr ).size();
             soilTimeStepCount        = qMax( soilTimeStepCount, sgasTimeStepCount );
         }
     }
@@ -130,10 +130,10 @@ void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
     if ( soilResultValueCount == 0 ) return;
 
     // Make sure memory is allocated for the new SOIL results
-    size_t soilResultScalarIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
-    if ( soilResultScalarIndex == cvf::UNDEFINED_SIZE_T ) return;
+    if ( !resultsData.hasResultEntry( resVarAddr ) ) return;
+    if ( timeStepIndex >= soilTimeStepCount ) return;
 
-    resultsData.m_cellScalarResults[soilResultScalarIndex].resize( soilTimeStepCount );
+    outputTimeSteps( resultsData, resVarAddr ).resize( soilTimeStepCount );
 
     if ( !resultsData.cellScalarResults( resVarAddr, timeStepIndex ).empty() )
     {
@@ -141,7 +141,7 @@ void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
         return;
     }
 
-    resultsData.m_cellScalarResults[soilResultScalarIndex][timeStepIndex].resize( soilResultValueCount );
+    outputValues( resultsData, resVarAddr, timeStepIndex ).resize( soilResultValueCount );
 
     const std::vector<double>* swatForTimeStep = nullptr;
     const std::vector<double>* sgasForTimeStep = nullptr;
@@ -196,10 +196,10 @@ void RigSoilResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
 bool RigSoilResultCalculator::hasOilPhase( const RigCaseCellResultsData& resultsData )
 {
     // Get the available phases from the eclipse case data
-    const RigEclipseCaseData* eclipseCaseData = resultsData.m_ownerCaseData;
-    if ( !eclipseCaseData ) return false;
+    const RigEclipseCaseData* caseData = eclipseCaseData( resultsData );
+    if ( !caseData ) return false;
 
-    std::set<RiaDefines::PhaseType> availablePhases = eclipseCaseData->availablePhases();
+    std::set<RiaDefines::PhaseType> availablePhases = caseData->availablePhases();
 
     // Consider case with no phase information as having oil phase
     if ( availablePhases.empty() ) return true;
