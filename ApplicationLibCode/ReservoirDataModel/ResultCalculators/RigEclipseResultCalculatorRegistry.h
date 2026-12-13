@@ -46,11 +46,11 @@ public:
 
     // One calculator per registration, ordered by name to get a deterministic order. Calculators are
     // stateless, so the same instances are returned on every call. They are owned by the registry.
-    std::vector<RigEclipseResultCalculator*> calculators() const;
+    std::vector<const RigEclipseResultCalculator*> calculators() const;
 
     // The calculator for the address, or nullptr if the address is not computed by a registered calculator.
     // If several calculators match the address, the one with the name sorted first is returned.
-    RigEclipseResultCalculator* findCalculator( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address ) const;
+    const RigEclipseResultCalculator* findCalculator( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address ) const;
 
 private:
     RigEclipseResultCalculatorRegistry();

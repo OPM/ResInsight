@@ -37,10 +37,13 @@
 
 #include <QDir>
 
+#include <algorithm>
 #include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -97,11 +100,10 @@ RigEclipseResultAddress allanAddress( const QString& name )
     return RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, name );
 }
 
-// A model with faults, non-neighbor connections and a local grid. openReservoirCase() creates the placeholder
-// entries, and associates the transmissibilities of the non-neighbor connections with the combined result.
-// The reader and the reader settings are set explicitly, as the default values are taken from the preferences of
-// the user.
-std::unique_ptr<RimEclipseResultCase> openModelWithFaults()
+// openReservoirCase() creates the placeholder entries, and associates the transmissibilities of the non-neighbor
+// connections with the combined result. The reader and the reader settings are set explicitly, as the default
+// values are taken from the preferences of the user.
+std::unique_ptr<RimEclipseResultCase> openModelForValues( const QString& relativeGridFile )
 {
     RifReaderSettings readerSettings;
     readerSettings.importFaults                        = true;
@@ -111,7 +113,7 @@ std::unique_ptr<RimEclipseResultCase> openModelWithFaults()
 
     auto resultCase = std::make_unique<RimEclipseResultCase>();
     resultCase->setReaderSettings( readerSettings );
-    resultCase->setCaseInfo( "faults", QDir( TEST_MODEL_DIR ).absoluteFilePath( "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID" ) );
+    resultCase->setCaseInfo( "values", QDir( TEST_MODEL_DIR ).absoluteFilePath( relativeGridFile ) );
 
     // The reader is selected from the preferences when the case is opened
     auto onlyLoadActiveCells = dynamic_cast<caf::PdmField<bool>*>( RiaPreferencesGrid::current()->findField( "onlyLoadActiveCells" ) );
@@ -130,6 +132,69 @@ std::unique_ptr<RimEclipseResultCase> openModelWithFaults()
     RiaPreferencesGrid::current()->setGridModelReaderOverride( previousReaderOverride );
 
     return resultCase;
+}
+
+// A model with faults, non-neighbor connections and a local grid
+std::unique_ptr<RimEclipseResultCase> openModelWithFaults()
+{
+    return openModelForValues( "TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID" );
+}
+
+using ResultSummaries = std::vector<std::pair<std::string, ValueSummary>>;
+
+//--------------------------------------------------------------------------------------------------
+/// Loads all the results computed by ResInsight, and summarizes the values of all time steps. The
+/// completion type depends on the well paths of the project, and is not included.
+//--------------------------------------------------------------------------------------------------
+ResultSummaries summarizeComputedResults( RigCaseCellResultsData* results )
+{
+    ResultSummaries summaries;
+
+    for ( const auto& address : results->existingResults() )
+    {
+        if ( !results->mustBeCalculated( address ) ) continue;
+        if ( address.resultName() == RiaResultNames::completionTypeResultName() ) continue;
+
+        results->ensureKnownResultLoaded( address );
+
+        ValueSummary summary;
+        for ( const auto& values : results->cellScalarResults( address ) )
+        {
+            const ValueSummary timeStepSummary = summarize( values );
+            summary.valueCount += timeStepSummary.valueCount;
+            summary.finiteCount += timeStepSummary.finiteCount;
+            summary.sum += timeStepSummary.sum;
+        }
+
+        summaries.push_back(
+            { std::to_string( static_cast<int>( address.resultCatType() ) ) + "|" + address.resultName().toStdString(), summary } );
+    }
+
+    return summaries;
+}
+
+void expectComputedResults( RigCaseCellResultsData* results, const ResultSummaries& expected )
+{
+    const ResultSummaries actual = summarizeComputedResults( results );
+
+    EXPECT_EQ( expected.size(), actual.size() );
+    for ( size_t i = 0; i < std::min( expected.size(), actual.size() ); i++ )
+    {
+        EXPECT_EQ( expected[i].first, actual[i].first );
+        EXPECT_EQ( expected[i].second.valueCount, actual[i].second.valueCount ) << actual[i].first;
+        EXPECT_EQ( expected[i].second.finiteCount, actual[i].second.finiteCount ) << actual[i].first;
+        EXPECT_NEAR( expected[i].second.sum, actual[i].second.sum, 1.0e-8 * std::abs( expected[i].second.sum ) ) << actual[i].first;
+    }
+
+    if ( ::testing::Test::HasFailure() )
+    {
+        std::cout << std::setprecision( 17 );
+        for ( const auto& [name, summary] : actual )
+        {
+            std::cout << "        { \"" << name << "\", { " << summary.valueCount << ", " << summary.finiteCount << ", " << summary.sum
+                      << " } },\n";
+        }
+    }
 }
 
 void expectCellSummary( RigCaseCellResultsData* results, const QString& name, const ValueSummary& expected )
@@ -332,4 +397,97 @@ TEST( RigFaceResultCalculators, AllanValues )
         expectSummary( "NNC Allan", *nncData->staticConnectionScalarResult( allanResultAddress ), { 3345, 3345, 5428.0 } );
         expectSummary( "Allan", results->cellScalarResults( allanResultAddress, 0 ), { 316224, 316224, 254736.0 } );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The values of all the results computed by ResInsight, recorded before the calculators were changed
+/// to access the result values through the calculator base class
+//--------------------------------------------------------------------------------------------------
+TEST( RigResultCalculatorValues, ModelWithFaults )
+{
+    auto resultCase = openModelWithFaults();
+    ASSERT_NE( nullptr, resultCase );
+
+    expectComputedResults( resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL ),
+                           {
+                               { "1|riCELLVOLUME", { 11125, 10962, 218452415.52118686 } },
+                               { "6|Binary Formation Allan", { 0, 0, 0 } },
+                               { "6|Formation Allan", { 0, 0, 0 } },
+                               { "1|riNncCells", { 11125, 11125, 1715 } },
+                               { "1|TRANXYZ", { 0, 0, 0 } },
+                               { "1|FAULTDIST", { 11125, 11125, 3115730.8692506715 } },
+                               { "10|MINANGLE_TOPBASE", { 11125, 11125, 991113.75989932881 } },
+                               { "10|MAXANGLE_TOPBASE", { 11125, 11125, 1011334.6046728614 } },
+                               { "10|MINANGLE_SIDES", { 11125, 11125, 715320.84625121742 } },
+                               { "10|MAXANGLE_SIDES", { 11125, 11125, 1286993.2167373013 } },
+                               { "10|MINANGLE_TOPBASE_PROJ", { 11125, 11125, 991170.1989927945 } },
+                               { "10|MAXANGLE_TOPBASE_PROJ", { 11125, 11125, 1011376.5453687001 } },
+                               { "10|COLLAPSED_FLAG", { 11125, 11125, 1 } },
+                               { "10|FAULTED_FLAG", { 11125, 11125, 7958 } },
+                               { "10|NEGATIVE_THICKNESS_FLAG", { 11125, 11125, 0 } },
+                               { "10|CONCAVE_PROJ_FLAG", { 11125, 11125, 0 } },
+                               { "1|INDEX_I", { 11125, 11125, 284899 } },
+                               { "1|INDEX_J", { 11125, 11125, 473399 } },
+                               { "1|INDEX_K", { 11125, 11125, 271851 } },
+                               { "1|MOBPORV", { 11125, 11125, 16921751.696793146 } },
+                               { "0|riPORV*SOIL", { 100125, 100125, 22224738.084819011 } },
+                               { "0|riPORV*SGAS", { 100125, 100125, 74991874.839809805 } },
+                               { "0|riPORV*(SOIL+SGAS)", { 100125, 100125, 97216612.924628794 } },
+                               { "1|riTRANXbyArea", { 11125, 10931, 78.209063256293589 } },
+                               { "1|riTRANYbyArea", { 11125, 10731, 0.54488948293214434 } },
+                               { "1|riTRANZbyArea", { 11125, 11125, 3.4377489468360278 } },
+                               { "1|riTRANXYZbyArea", { 0, 0, 0 } },
+                               { "1|riTRANX", { 11125, 11125, 5122.9112588501112 } },
+                               { "1|riTRANY", { 11125, 11125, 82.99697674167254 } },
+                               { "1|riTRANZ", { 11125, 11125, 25769.000424726168 } },
+                               { "1|riTRANXYZ", { 0, 0, 0 } },
+                               { "1|riMULTX", { 11125, 11125, 9538.8547713032003 } },
+                               { "1|riMULTY", { 11125, 11125, 9564.5997099965844 } },
+                               { "1|riMULTZ", { 11125, 11125, 9739.0221921702141 } },
+                               { "1|riMULTXYZ", { 0, 0, 0 } },
+                           } );
+}
+
+TEST( RigResultCalculatorValues, ModelWithTimeSteps )
+{
+    auto resultCase = openModelForValues( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
+    ASSERT_NE( nullptr, resultCase );
+
+    expectComputedResults( resultCase->results( RiaDefines::PorosityModelType::MATRIX_MODEL ),
+                           {
+                               { "1|riCELLVOLUME", { 43374, 43374, 163130455031.23117 } },
+                               { "6|Binary Formation Allan", { 0, 0, 0 } },
+                               { "6|Formation Allan", { 0, 0, 0 } },
+                               { "1|riNncCells", { 43374, 43374, 156 } },
+                               { "1|TRANXYZ", { 0, 0, 0 } },
+                               { "1|FAULTDIST", { 43374, 43374, 331520043.13071644 } },
+                               { "10|MINANGLE_TOPBASE", { 43374, 43374, 3494660.4253870896 } },
+                               { "10|MAXANGLE_TOPBASE", { 43374, 43374, 4324257.1943849353 } },
+                               { "10|MINANGLE_SIDES", { 43374, 43374, 2242540.0548566189 } },
+                               { "10|MAXANGLE_SIDES", { 43374, 43374, 5564791.8160901731 } },
+                               { "10|MINANGLE_TOPBASE_PROJ", { 43374, 43374, 3492627.5671185264 } },
+                               { "10|MAXANGLE_TOPBASE_PROJ", { 43374, 43374, 4326605.5327241747 } },
+                               { "10|COLLAPSED_FLAG", { 43374, 43374, 0 } },
+                               { "10|FAULTED_FLAG", { 43374, 43374, 3188 } },
+                               { "10|NEGATIVE_THICKNESS_FLAG", { 43374, 43374, 0 } },
+                               { "10|CONCAVE_PROJ_FLAG", { 43374, 43374, 105 } },
+                               { "1|INDEX_I", { 43374, 43374, 2974208 } },
+                               { "1|INDEX_J", { 43374, 43374, 1271972 } },
+                               { "1|INDEX_K", { 43374, 43374, 219784 } },
+                               { "1|MOBPORV", { 43374, 43374, 5289840264.1707764 } },
+                               { "1|riTRANXbyArea", { 43374, 43259, 33.939343317861457 } },
+                               { "1|riTRANYbyArea", { 43374, 43112, 33.081811162127565 } },
+                               { "1|riTRANZbyArea", { 43374, 43374, 17.072755529121128 } },
+                               { "1|riTRANXYZbyArea", { 0, 0, 0 } },
+                               { "1|riTRANX", { 43374, 43374, 455352.80739710463 } },
+                               { "1|riTRANY", { 43374, 43374, 495087.08238819632 } },
+                               { "1|riTRANZ", { 43374, 43374, 2717441.5276017007 } },
+                               { "1|riTRANXYZ", { 0, 0, 0 } },
+                               { "0|SOIL", { 477114, 477114, 66464.457742869854 } },
+                               { "0|riPORV*SOIL", { 477114, 477114, 8309803497.0230436 } },
+                               { "1|riMULTX", { 43374, 43374, 42246.99853967267 } },
+                               { "1|riMULTY", { 43374, 43374, 41457.001568640779 } },
+                               { "1|riMULTZ", { 43374, 43374, 37929.996692161279 } },
+                               { "1|riMULTXYZ", { 0, 0, 0 } },
+                           } );
 }

@@ -74,7 +74,7 @@ bool RigSgasResultCalculator::isMatching( const RigCaseCellResultsData& resultsD
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const
 {
     if ( !isTwoPhaseGasWater( resultsData ) ) return;
 
@@ -83,17 +83,16 @@ void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
     size_t scalarIndexSWAT = resultsData.findOrLoadKnownScalarResultForTimeStep( swatAddr, timeStepIndex );
     if ( scalarIndexSWAT == cvf::UNDEFINED_SIZE_T ) return;
 
-    size_t swatTimeStepCount = resultsData.infoForEachResultIndex()[scalarIndexSWAT].timeStepInfos().size();
+    size_t swatTimeStepCount = resultsData.timeStepInfos( swatAddr ).size();
     if ( timeStepIndex >= swatTimeStepCount ) return;
 
     size_t swatResultValueCount = resultsData.cellScalarResults( swatAddr, timeStepIndex ).size();
     if ( swatResultValueCount == 0 ) return;
 
     // Make sure memory is allocated for the new SGAS results
-    size_t sgasResultScalarIndex = resultsData.findScalarResultIndexFromAddress( resVarAddr );
-    if ( sgasResultScalarIndex == cvf::UNDEFINED_SIZE_T ) return;
+    if ( !resultsData.hasResultEntry( resVarAddr ) ) return;
 
-    resultsData.m_cellScalarResults[sgasResultScalarIndex].resize( swatTimeStepCount );
+    outputTimeSteps( resultsData, resVarAddr ).resize( swatTimeStepCount );
 
     if ( !resultsData.cellScalarResults( resVarAddr, timeStepIndex ).empty() )
     {
@@ -101,7 +100,7 @@ void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
         return;
     }
 
-    resultsData.m_cellScalarResults[sgasResultScalarIndex][timeStepIndex].resize( swatResultValueCount );
+    outputValues( resultsData, resVarAddr, timeStepIndex ).resize( swatResultValueCount );
 
     const std::vector<double>& swatForTimeStep = resultsData.cellScalarResults( swatAddr, timeStepIndex );
     std::vector<double>*       sgasForTimeStep = resultsData.modifiableCellScalarResult( resVarAddr, timeStepIndex );
@@ -119,8 +118,8 @@ void RigSgasResultCalculator::calculate( RigCaseCellResultsData& resultsData, co
 //--------------------------------------------------------------------------------------------------
 bool RigSgasResultCalculator::isTwoPhaseGasWater( const RigCaseCellResultsData& resultsData )
 {
-    const RigEclipseCaseData* eclipseCaseData = resultsData.m_ownerCaseData;
-    if ( !eclipseCaseData ) return false;
+    const RigEclipseCaseData* caseData = eclipseCaseData( resultsData );
+    if ( !caseData ) return false;
 
-    return RiaPhaseTools::isTwoPhaseGasWater( eclipseCaseData->availablePhases() );
+    return RiaPhaseTools::isTwoPhaseGasWater( caseData->availablePhases() );
 }

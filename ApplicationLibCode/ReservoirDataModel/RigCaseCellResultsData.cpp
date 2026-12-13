@@ -1727,9 +1727,9 @@ bool RigCaseCellResultsData::hasDataFor( size_t scalarResultIndex, RigEclipseRes
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator&    calculator,
-                                                    const RigEclipseResultAddress& resVarAddr,
-                                                    std::optional<size_t>          timeStepIndex )
+void RigCaseCellResultsData::computeWithCalculator( const RigEclipseResultCalculator& calculator,
+                                                    const RigEclipseResultAddress&    resVarAddr,
+                                                    std::optional<size_t>             timeStepIndex )
 {
     // Loading a dependency can end up here again. Calculators depending on each other would recurse without limit.
     const bool isStarted = m_calculationsInProgress.insert( resVarAddr ).second;
@@ -1787,9 +1787,9 @@ void RigCaseCellResultsData::computeWithCalculator( RigEclipseResultCalculator& 
 //--------------------------------------------------------------------------------------------------
 /// Computes the time steps without values, for one time step or for all time steps
 //--------------------------------------------------------------------------------------------------
-void RigCaseCellResultsData::computeTimeSteps( RigEclipseResultCalculator&    calculator,
-                                               const RigEclipseResultAddress& resVarAddr,
-                                               std::optional<size_t>          timeStepIndex )
+void RigCaseCellResultsData::computeTimeSteps( const RigEclipseResultCalculator& calculator,
+                                               const RigEclipseResultAddress&    resVarAddr,
+                                               std::optional<size_t>             timeStepIndex )
 {
     const size_t scalarResultIndex = findScalarResultIndexFromAddress( resVarAddr );
     if ( scalarResultIndex == cvf::UNDEFINED_SIZE_T ) return;

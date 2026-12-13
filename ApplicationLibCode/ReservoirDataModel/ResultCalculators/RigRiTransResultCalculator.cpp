@@ -60,7 +60,9 @@ bool RigRiTransResultCalculator::isMatching( const RigCaseCellResultsData& resul
 /// The combined result has no values for the cells, as the values are taken from the components. The
 /// values for the non-neighbor connections are computed when the combined result is requested.
 //--------------------------------------------------------------------------------------------------
-void RigRiTransResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigRiTransResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                            const RigEclipseResultAddress& resVarAddr,
+                                            size_t                         timeStepIndex ) const
 {
     if ( resVarAddr.resultName() == RiaResultNames::combinedRiTranResultName() )
     {
@@ -139,46 +141,34 @@ void RigRiTransResultCalculator::calculateComponent( RigCaseCellResultsData& res
     const RigEclipseResultAddress            permAddress    = staticAddress( permeabilityNames()[componentIndex] );
     const RigEclipseResultAddress            ntgAddress     = staticAddress( "NTG" );
     const RigEclipseResultAddress            riTransAddress = staticAddress( riTransmissibilityNames()[componentIndex] );
-    RigMainGrid*                             mainGrid       = resultsData.m_ownerMainGrid;
+    RigMainGrid*                             mainGrid       = resultsData.mainGrid();
     const double                             cdarchy        = darcysConstant( resultsData );
 
-    // Get the needed result indices we depend on
+    if ( !resultsData.hasResultEntry( riTransAddress ) ) return;
 
-    size_t permResultIdx = resultsData.findOrLoadKnownScalarResult( permAddress );
-    size_t ntgResultIdx  = resultsData.findOrLoadKnownScalarResult( ntgAddress );
-    if ( permResultIdx == cvf::UNDEFINED_SIZE_T || resultsData.m_cellScalarResults[permResultIdx].empty() ) return;
+    // Get the values we depend on
 
-    bool hasNTGResults = ntgResultIdx != cvf::UNDEFINED_SIZE_T && !resultsData.m_cellScalarResults[ntgResultIdx].empty();
+    resultsData.ensureKnownResultLoaded( permAddress );
+    resultsData.ensureKnownResultLoaded( ntgAddress );
 
-    // Get the result index of the output
+    const std::vector<double>* permResultsPtr = inputValues( resultsData, permAddress );
+    if ( !permResultsPtr ) return;
 
-    size_t riTransResultIdx = resultsData.findScalarResultIndexFromAddress( riTransAddress );
-    if ( riTransResultIdx == cvf::UNDEFINED_SIZE_T ) return;
-
-    if ( resultsData.m_cellScalarResults[riTransResultIdx].empty() ) resultsData.m_cellScalarResults[riTransResultIdx].resize( 1 );
+    const std::vector<double>& permResults   = *permResultsPtr;
+    const std::vector<double>* ntgResults    = inputValues( resultsData, ntgAddress );
+    const bool                 hasNTGResults = ntgResults != nullptr;
 
     // Get the result count, to handle that one of them might be globally defined
 
-    size_t permxResultValueCount = resultsData.m_cellScalarResults[permResultIdx][0].size();
-    size_t resultValueCount      = permxResultValueCount;
+    size_t resultValueCount = permResults.size();
     if ( hasNTGResults )
     {
-        size_t ntgResultValueCount = resultsData.m_cellScalarResults[ntgResultIdx][0].size();
-        resultValueCount           = std::min( permxResultValueCount, ntgResultValueCount );
-    }
-
-    // Get all the actual result values
-
-    const std::vector<double>& permResults    = resultsData.m_cellScalarResults[permResultIdx][0];
-    std::vector<double>&       riTransResults = resultsData.m_cellScalarResults[riTransResultIdx][0];
-    std::vector<double>*       ntgResults     = nullptr;
-    if ( hasNTGResults )
-    {
-        ntgResults = &( resultsData.m_cellScalarResults[ntgResultIdx][0] );
+        resultValueCount = std::min( permResults.size(), ntgResults->size() );
     }
 
     // Set up output container to correct number of results
 
+    std::vector<double>& riTransResults = outputValues( resultsData, riTransAddress );
     riTransResults.resize( resultValueCount );
 
     // Prepare how to index the result values
@@ -291,7 +281,7 @@ void RigRiTransResultCalculator::calculateNncs( RigCaseCellResultsData& resultsD
 {
     using namespace RigTransmissibilityCalcTools;
 
-    RigMainGrid* mainGrid = resultsData.m_ownerMainGrid;
+    RigMainGrid* mainGrid = resultsData.mainGrid();
     RigNNCData*  nncData  = mainGrid->nncData();
 
     const RigEclipseResultAddress riCombTransEclResAddr = staticAddress( RiaResultNames::combinedRiTranResultName() );
@@ -299,43 +289,37 @@ void RigRiTransResultCalculator::calculateNncs( RigCaseCellResultsData& resultsD
 
     const double cdarchy = darcysConstant( resultsData );
 
-    // Get the needed result indices we depend on
+    // Get the values we depend on
 
-    const auto                                       permNames  = permeabilityNames();
-    const RigEclipseResultAddress                    ntgAddress = staticAddress( "NTG" );
-    std::array<size_t, COMPONENT_COUNT>              permResultIndices;
-    std::array<ResultIndexFunction, COMPONENT_COUNT> permIdxFuncs;
+    const auto                                              permNames  = permeabilityNames();
+    const RigEclipseResultAddress                           ntgAddress = staticAddress( "NTG" );
+    std::array<const std::vector<double>*, COMPONENT_COUNT> permResultsForComponent;
+    std::array<ResultIndexFunction, COMPONENT_COUNT>        permIdxFuncs;
 
     for ( size_t componentIdx = 0; componentIdx < COMPONENT_COUNT; componentIdx++ )
     {
         const RigEclipseResultAddress permAddress = staticAddress( permNames[componentIdx] );
 
-        permResultIndices[componentIdx] = resultsData.findOrLoadKnownScalarResult( permAddress );
-        if ( permResultIndices[componentIdx] == cvf::UNDEFINED_SIZE_T ||
-             resultsData.m_cellScalarResults[permResultIndices[componentIdx]].empty() )
-        {
-            return;
-        }
+        resultsData.ensureKnownResultLoaded( permAddress );
+
+        permResultsForComponent[componentIdx] = inputValues( resultsData, permAddress );
+        if ( !permResultsForComponent[componentIdx] ) return;
 
         permIdxFuncs[componentIdx] = resultIndexFunction( resultsData.isUsingGlobalActiveIndex( permAddress ) );
     }
 
-    size_t ntgResultIdx = resultsData.findOrLoadKnownScalarResult( ntgAddress );
+    resultsData.ensureKnownResultLoaded( ntgAddress );
 
-    bool hasNTGResults = ntgResultIdx != cvf::UNDEFINED_SIZE_T && !resultsData.m_cellScalarResults[ntgResultIdx].empty();
-
-    // Get all the actual result values
+    const std::vector<double>* ntgResults    = inputValues( resultsData, ntgAddress );
+    const bool                 hasNTGResults = ntgResults != nullptr;
+    ResultIndexFunction        ntgIdxFunc    = nullptr;
+    if ( hasNTGResults )
+    {
+        ntgIdxFunc = resultIndexFunction( resultsData.isUsingGlobalActiveIndex( ntgAddress ) );
+    }
 
     std::vector<double>& riCombTransResults = nncData->makeStaticConnectionScalarResult( RiaDefines::propertyNameRiCombTrans() );
     nncData->setEclResultAddress( RiaDefines::propertyNameRiCombTrans(), riCombTransEclResAddr );
-
-    std::vector<double>* ntgResults = nullptr;
-    ResultIndexFunction  ntgIdxFunc = nullptr;
-    if ( hasNTGResults )
-    {
-        ntgResults = &( resultsData.m_cellScalarResults[ntgResultIdx][0] );
-        ntgIdxFunc = resultIndexFunction( resultsData.isUsingGlobalActiveIndex( ntgAddress ) );
-    }
 
     const RigActiveCellInfo* activeCellInfo        = resultsData.activeCellInfo();
     bool                     isFaceNormalsOutwards = mainGrid->isFaceNormalsOutwards();
@@ -371,7 +355,7 @@ void RigRiTransResultCalculator::calculateNncs( RigCaseCellResultsData& resultsD
         if ( componentIdx >= COMPONENT_COUNT ) continue;
 
         ResultIndexFunction        permIdxFunc = permIdxFuncs[componentIdx];
-        const std::vector<double>& permResults = resultsData.m_cellScalarResults[permResultIndices[componentIdx]][0];
+        const std::vector<double>& permResults = *permResultsForComponent[componentIdx];
 
         // Do nothing if we are only dealing with active cells, and this cell is not active:
         size_t nativeCellPermResIdx = ( *permIdxFunc )( activeCellInfo, nativeResvCellIndex );
@@ -435,5 +419,5 @@ void RigRiTransResultCalculator::calculateNncs( RigCaseCellResultsData& resultsD
 //--------------------------------------------------------------------------------------------------
 double RigRiTransResultCalculator::darcysConstant( const RigCaseCellResultsData& resultsData )
 {
-    return RiaEclipseUnitTools::darcysConstant( resultsData.m_ownerCaseData->unitsType() );
+    return RiaEclipseUnitTools::darcysConstant( eclipseCaseData( resultsData )->unitsType() );
 }

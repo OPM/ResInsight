@@ -80,38 +80,45 @@ bool RigOilVolumeResultCalculator::isMatching( const RigCaseCellResultsData& res
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigOilVolumeResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigOilVolumeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                              const RigEclipseResultAddress& resVarAddr,
+                                              size_t                         timeStepIndex ) const
 {
-    size_t cellVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                            RiaResultNames::riCellVolumeResultName() ),
-                                                                   false );
-    const std::vector<double>& cellVolumeResults = resultsData.m_cellScalarResults[cellVolIdx][0];
+    const RigEclipseResultAddress cellVolumeAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() );
+    const RigEclipseResultAddress soilAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() );
+    const RigEclipseResultAddress oilVolumeAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::riOilVolumeResultName() );
 
-    size_t soilIdx = resultsData.findOrLoadKnownScalarResult(
-        RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::soil() ) );
-    size_t oilVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE,
-                                                                                           RiaResultNames::riOilVolumeResultName() ),
-                                                                  false );
-    resultsData.m_cellScalarResults[oilVolIdx].resize( resultsData.maxTimeStepCount() );
+    ensureOutputEntries( resultsData, { oilVolumeAddress } );
+    resultsData.ensureKnownResultLoaded( soilAddress );
 
-    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
-    for ( size_t timeStepIdx = 0; timeStepIdx < resultsData.maxTimeStepCount(); timeStepIdx++ )
+    const std::vector<double>* cellVolumeResults = inputValues( resultsData, cellVolumeAddress );
+    if ( !cellVolumeResults ) return;
+
+    const size_t timeStepCount = resultsData.maxTimeStepCount();
+    outputTimeSteps( resultsData, oilVolumeAddress ).resize( timeStepCount );
+
+    const RigMainGrid*       mainGrid        = resultsData.mainGrid();
+    const RigActiveCellInfo* activeCellInfo  = resultsData.activeCellInfo();
+    size_t                   cellResultCount = activeCellInfo->reservoirActiveCellCount();
+
+    for ( size_t timeStepIdx = 0; timeStepIdx < timeStepCount; timeStepIdx++ )
     {
-        const std::vector<double>& soilResults      = resultsData.m_cellScalarResults[soilIdx][timeStepIdx];
-        std::vector<double>&       oilVolumeResults = resultsData.m_cellScalarResults[oilVolIdx][timeStepIdx];
+        std::vector<double>& oilVolumeResults = outputValues( resultsData, oilVolumeAddress, timeStepIdx );
         oilVolumeResults.resize( cellResultCount, 0u );
 
+        const std::vector<double>* soilResults = inputValues( resultsData, soilAddress, timeStepIdx );
+        if ( !soilResults ) continue;
+
 #pragma omp parallel for
-        for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( resultsData.m_ownerMainGrid->totalCellCount() );
-              nativeResvCellIndex++ )
+        for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( mainGrid->totalCellCount() ); nativeResvCellIndex++ )
         {
-            size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
+            size_t resultIndex = activeCellInfo->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
             if ( resultIndex != cvf::UNDEFINED_SIZE_T )
             {
-                if ( resultIndex < soilResults.size() && resultIndex < cellVolumeResults.size() )
+                if ( resultIndex < soilResults->size() && resultIndex < cellVolumeResults->size() )
                 {
-                    CAF_ASSERT( soilResults.at( resultIndex ) <= 1.01 );
-                    oilVolumeResults[resultIndex] = std::max( 0.0, soilResults.at( resultIndex ) * cellVolumeResults.at( resultIndex ) );
+                    CAF_ASSERT( soilResults->at( resultIndex ) <= 1.01 );
+                    oilVolumeResults[resultIndex] = std::max( 0.0, soilResults->at( resultIndex ) * cellVolumeResults->at( resultIndex ) );
                 }
             }
         }

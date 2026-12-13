@@ -76,8 +76,11 @@ bool RigMobilePoreVolumeResultCalculator::isMatching( const RigCaseCellResultsDa
 //--------------------------------------------------------------------------------------------------
 void RigMobilePoreVolumeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                      const RigEclipseResultAddress& resVarAddr,
-                                                     size_t                         timeStepIndex )
+                                                     size_t                         timeStepIndex ) const
 {
+    const RigEclipseResultAddress mobilePoreVolumeAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::mobilePoreVolumeName() );
+    ensureOutputEntries( resultsData, { mobilePoreVolumeAddress } );
+
     std::vector<double> porvDataTemp;
     std::vector<double> swcrDataTemp;
     std::vector<double> multpvDataTemp;
@@ -109,11 +112,7 @@ void RigMobilePoreVolumeResultCalculator::calculate( RigCaseCellResultsData&    
         multpvResults = nullptr;
     }
 
-    size_t mobPVIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                          RiaResultNames::mobilePoreVolumeName() ),
-                                                                 false );
-
-    std::vector<double>& mobPVResults = resultsData.m_cellScalarResults[mobPVIdx][0];
+    std::vector<double>& mobPVResults = outputValues( resultsData, mobilePoreVolumeAddress );
 
     // Set up output container to correct number of results
     mobPVResults.resize( porvResults->size() );

@@ -59,7 +59,7 @@ bool RigRiTransByAreaResultCalculator::isMatching( const RigCaseCellResultsData&
 //--------------------------------------------------------------------------------------------------
 void RigRiTransByAreaResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
                                                   const RigEclipseResultAddress& resVarAddr,
-                                                  size_t                         timeStepIndex )
+                                                  size_t                         timeStepIndex ) const
 {
     if ( resVarAddr.resultName() == RiaResultNames::combinedRiAreaNormTranResultName() )
     {
@@ -133,28 +133,23 @@ void RigRiTransByAreaResultCalculator::calculateComponent( RigCaseCellResultsDat
 
     const cvf::StructGridInterface::FaceType faceId       = positiveFace( componentIndex );
     const RigEclipseResultAddress            transAddress = staticAddress( transmissibilityNames()[componentIndex] );
-    RigMainGrid*                             mainGrid     = resultsData.m_ownerMainGrid;
+    const RigEclipseResultAddress            outAddress   = staticAddress( riAreaNormalizedTransmissibilityNames()[componentIndex] );
+    RigMainGrid*                             mainGrid     = resultsData.mainGrid();
 
-    // Get the needed result indices we depend on
+    if ( !resultsData.hasResultEntry( outAddress ) ) return;
 
-    size_t tranCompScResIdx = resultsData.findOrLoadKnownScalarResult( transAddress );
-    if ( tranCompScResIdx == cvf::UNDEFINED_SIZE_T || resultsData.m_cellScalarResults[tranCompScResIdx].empty() ) return;
+    // Get the values we depend on
 
-    // Get the result index of the output
+    resultsData.ensureKnownResultLoaded( transAddress );
 
-    size_t riTranByAreaScResIdx =
-        resultsData.findScalarResultIndexFromAddress( staticAddress( riAreaNormalizedTransmissibilityNames()[componentIndex] ) );
-    if ( riTranByAreaScResIdx == cvf::UNDEFINED_SIZE_T ) return;
+    const std::vector<double>* transResultsPtr = inputValues( resultsData, transAddress );
+    if ( !transResultsPtr ) return;
 
-    if ( resultsData.m_cellScalarResults[riTranByAreaScResIdx].empty() ) resultsData.m_cellScalarResults[riTranByAreaScResIdx].resize( 1 );
-
-    // Get all the actual result values
-
-    const std::vector<double>& transResults         = resultsData.m_cellScalarResults[tranCompScResIdx][0];
-    std::vector<double>&       riTransByAreaResults = resultsData.m_cellScalarResults[riTranByAreaScResIdx][0];
+    const std::vector<double>& transResults = *transResultsPtr;
 
     // Set up output container to correct number of results
 
+    std::vector<double>& riTransByAreaResults = outputValues( resultsData, outAddress );
     riTransByAreaResults.resize( transResults.size() );
 
     // Prepare how to index the result values
@@ -215,7 +210,7 @@ void RigRiTransByAreaResultCalculator::calculateComponent( RigCaseCellResultsDat
 //--------------------------------------------------------------------------------------------------
 void RigRiTransByAreaResultCalculator::calculateNncs( RigCaseCellResultsData& resultsData )
 {
-    RigNNCData* nncData = resultsData.m_ownerMainGrid->nncData();
+    RigNNCData* nncData = resultsData.mainGrid()->nncData();
 
     const RigEclipseResultAddress riCombTransByAreaEclResAddr = staticAddress( RiaResultNames::combinedRiAreaNormTranResultName() );
     const RigEclipseResultAddress combTransEclResAddr         = staticAddress( RiaResultNames::combinedTransmissibilityResultName() );

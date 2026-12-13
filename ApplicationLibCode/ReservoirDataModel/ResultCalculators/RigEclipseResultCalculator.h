@@ -27,6 +27,7 @@
 #include <vector>
 
 class RigCaseCellResultsData;
+class RigEclipseCaseData;
 
 //==================================================================================================
 ///
@@ -44,7 +45,8 @@ public:
 
     virtual ~RigEclipseResultCalculator();
 
-    // Calculators are stateless. The results data they operate on is passed to each call.
+    // Calculators are stateless, and one instance is shared by all cases. The results data they operate on is
+    // passed to each call.
     // The time step index is used by calculators with scope SINGLE_TIME_STEP, and is 0 for the other scopes.
     virtual bool isMatching( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr ) const = 0;
     //
@@ -52,7 +54,7 @@ public:
     // riMULTXYZ, riTRANXYZbyArea and the Allan results). These values are not known to RigCaseCellResultsData, so
     // they are not covered by the data-present check or by the invalidation of dependent results. Refactor
     // RigNNCData so the results for the non-neighbor connections can be handled as outputs of a calculator.
-    virtual void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) = 0;
+    virtual void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const = 0;
 
     // Results this calculator wants a placeholder entry for in the current case. Entries are created
     // only if missing, and are flagged as computed by ResInsight.
@@ -66,4 +68,28 @@ public:
 
     // Title of the progress shown when the result is computed for all time steps. No progress is shown if empty.
     virtual QString progressTitle() const;
+
+protected:
+    // Access to the values stored in RigCaseCellResultsData. The calculators use these functions, and are not
+    // friends of RigCaseCellResultsData.
+    //
+    // Creating an entry can move the values of all results. Call ensureOutputEntries() for all the results computed
+    // by the calculator before taking references to input or output values.
+
+    // Finds or creates the entries. A created entry is flagged as computed by ResInsight.
+    static void ensureOutputEntries( RigCaseCellResultsData& resultsData, const std::vector<RigEclipseResultAddress>& addresses );
+
+    // The values for all time steps of a result computed by the calculator. The entry is created if missing.
+    static std::vector<std::vector<double>>& outputTimeSteps( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address );
+
+    // The values for one time step of a result computed by the calculator. The time step is allocated if missing.
+    static std::vector<double>&
+        outputValues( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address, size_t timeStepIndex = 0 );
+
+    // The values for one time step of an input, or nullptr if the result has no values for the time step. The input
+    // must be loaded, either as a dependency or by the calculator.
+    static const std::vector<double>*
+        inputValues( const RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& address, size_t timeStepIndex = 0 );
+
+    static const RigEclipseCaseData* eclipseCaseData( const RigCaseCellResultsData& resultsData );
 };

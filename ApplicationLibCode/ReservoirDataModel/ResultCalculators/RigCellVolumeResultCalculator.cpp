@@ -55,34 +55,30 @@ bool RigCellVolumeResultCalculator::isMatching( const RigCaseCellResultsData& re
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RigCellVolumeResultCalculator::calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex )
+void RigCellVolumeResultCalculator::calculate( RigCaseCellResultsData&        resultsData,
+                                               const RigEclipseResultAddress& resVarAddr,
+                                               size_t                         timeStepIndex ) const
 {
     if ( resultsData.activeCellInfo()->reservoirActiveCellCount() == 0 )
     {
         return;
     }
 
-    size_t cellVolIdx = resultsData.findOrCreateScalarResultIndex( RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE,
-                                                                                            RiaResultNames::riCellVolumeResultName() ),
-                                                                   false );
+    std::vector<double>& cellVolumeResults =
+        outputValues( resultsData,
+                      RigEclipseResultAddress( RiaDefines::ResultCatType::STATIC_NATIVE, RiaResultNames::riCellVolumeResultName() ) );
 
-    if ( resultsData.m_cellScalarResults[cellVolIdx].empty() )
-    {
-        resultsData.m_cellScalarResults[cellVolIdx].resize( 1 );
-    }
-    std::vector<double>& cellVolumeResults = resultsData.m_cellScalarResults[cellVolIdx][0];
-
-    size_t cellResultCount = resultsData.m_activeCellInfo->reservoirActiveCellCount();
+    const RigMainGrid* mainGrid        = resultsData.mainGrid();
+    size_t             cellResultCount = resultsData.activeCellInfo()->reservoirActiveCellCount();
     cellVolumeResults.resize( cellResultCount, std::numeric_limits<double>::infinity() );
 
 #pragma omp parallel for
-    for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( resultsData.m_ownerMainGrid->totalCellCount() );
-          nativeResvCellIndex++ )
+    for ( int nativeResvCellIndex = 0; nativeResvCellIndex < static_cast<int>( mainGrid->totalCellCount() ); nativeResvCellIndex++ )
     {
         size_t resultIndex = resultsData.activeCellInfo()->cellResultIndex( ReservoirCellIndex( nativeResvCellIndex ) ).value();
         if ( ( resultIndex != cvf::UNDEFINED_SIZE_T ) && ( resultIndex < cellResultCount ) )
         {
-            const RigCell& cell = resultsData.m_ownerMainGrid->cell( nativeResvCellIndex );
+            const RigCell& cell = mainGrid->cell( nativeResvCellIndex );
             if ( !cell.subGrid() )
             {
                 cellVolumeResults[resultIndex] = cell.volume();
