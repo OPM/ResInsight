@@ -141,6 +141,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimDeltaSummaryEnsemble-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryEnsemble-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryPlot-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimEnsembleSummaryMultiPlotPerformance-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimEnsembleCurveFilter-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryAddressSelector-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RifActiveCellsReader-Test.cpp
