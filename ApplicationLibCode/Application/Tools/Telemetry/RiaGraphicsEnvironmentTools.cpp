@@ -18,6 +18,9 @@
 
 #include "RiaGraphicsEnvironmentTools.h"
 
+#include "RiaExperimentalFeatures.h"
+#include "RiaPreferencesSystem.h"
+
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -131,6 +134,13 @@ std::map<std::string, std::string> RiaGraphicsEnvironmentTools::displayEnvironme
 
     attributes["graphics.remote_display_servers"] = runningRemoteDisplayServers();
 
+#ifdef Q_OS_LINUX
+    // The experimental feature sets QT_XCB_GL_INTEGRATION=xcb_egl at startup. Reported separately from the environment
+    // overrides, as the variable can also be set by the user.
+    attributes["graphics.egl_gl_integration_feature"] =
+        RiaPreferencesSystem::isFeatureEnabledInSettingsStore( RiaExperimentalFeatures::eglGlIntegrationKeyword ) ? "true" : "false";
+#endif
+
     // Overrides that change the OpenGL code path in Qt or the driver
     {
         const QStringList overrideVariables = { "QT_QPA_PLATFORM",
@@ -145,10 +155,10 @@ std::map<std::string, std::string> RiaGraphicsEnvironmentTools::displayEnvironme
                                                 "__GL_SYNC_TO_VBLANK",
                                                 "RESINSIGHT_ENABLE_NATIVE_GL_WIDGET" };
 
-        const QStringList knownValues = { "0",        "1",        "true",    "false",    "xcb",         "wayland",    "offscreen",
-                                          "minimal",  "eglfs",    "linuxfb", "software", "desktop",     "angle",      "mesa",
-                                          "nvidia",   "egl",      "glx",     "egl_x11",  "egl_wayland", "glx_nvidia", "swrast",
-                                          "llvmpipe", "radeonsi", "iris",    "nouveau" };
+        const QStringList knownValues = { "0",          "1",      "true",     "false",    "xcb",     "wayland", "offscreen",
+                                          "minimal",    "eglfs",  "linuxfb",  "software", "desktop", "angle",   "mesa",
+                                          "nvidia",     "egl",    "glx",      "xcb_egl",  "xcb_glx", "egl_x11", "egl_wayland",
+                                          "glx_nvidia", "swrast", "llvmpipe", "radeonsi", "iris",    "nouveau" };
 
         QStringList overrides;
         for ( const auto& name : overrideVariables )
