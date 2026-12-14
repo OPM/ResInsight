@@ -187,16 +187,15 @@ QList<caf::PdmOptionItemInfo> RimWorkflowMappingBinding::calculateValueOptions( 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowMappingBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowMappingBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    m_valueType = fieldSchema.value( "value_resinsight_type" ).toString();
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    m_valueType = field.valueResinsightType;
+    RimWorkflowFieldBinding::applyConfigField( field );
 
-    const QJsonObject mapping = fieldSchema.value( "default" ).toObject();
+    const QJsonObject mapping = field.defaultValue.toObject();
     if ( !isObjectReference() )
     {
-        if ( fieldSchema.value( "default" ).isObject() )
-            m_text = QString::fromUtf8( QJsonDocument( mapping ).toJson( QJsonDocument::Compact ) );
+        if ( field.defaultValue.isObject() ) m_text = QString::fromUtf8( QJsonDocument( mapping ).toJson( QJsonDocument::Compact ) );
         return;
     }
 

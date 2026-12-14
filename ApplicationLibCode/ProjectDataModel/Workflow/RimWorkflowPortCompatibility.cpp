@@ -19,6 +19,8 @@
 #include "RimWorkflowPortCompatibility.h"
 
 #include "RimWorkflowDefinition.h"
+#include "RimWorkflowDefinitionInternal.h"
+#include "RimWorkflowDependencies.h"
 #include "RimWorkflowSchemaTools.h"
 
 #include <QJsonArray>
@@ -109,11 +111,13 @@ bool hasRequiredConfigurableField( const QJsonObject& inputSchema, const QString
     return false;
 }
 
-std::expected<void, QString>
-    checkWholeToWhole( const QJsonObject& upstreamType, const QJsonObject& downstreamType, const QString& from, const QString& to )
+std::expected<void, QString> checkWholeToWhole( const RimWorkflowTaskType& upstreamType,
+                                                const RimWorkflowTaskType& downstreamType,
+                                                const QString&             from,
+                                                const QString&             to )
 {
-    const QJsonObject outputSchema = upstreamType.value( "output_schema" ).toObject();
-    const QJsonObject inputSchema  = downstreamType.value( "input_schema" ).toObject();
+    const QJsonObject outputSchema = upstreamType.outputSchema();
+    const QJsonObject inputSchema  = downstreamType.inputSchema();
     if ( RimWorkflowPortCompatibility::isCompatible( outputSchema, outputSchema, inputSchema, inputSchema ) ) return {};
 
     const QString mismatch = QString( "'%1' outputs %2, but '%3' expects %4" )
@@ -230,9 +234,9 @@ bool RimWorkflowPort::isWhole() const
 //--------------------------------------------------------------------------------------------------
 /// The whole input model first, then its fields
 //--------------------------------------------------------------------------------------------------
-std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::inputPorts( const QJsonObject& taskType )
+std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::inputPorts( const RimWorkflowTaskType& taskType )
 {
-    const QJsonObject inputSchema = taskType.value( "input_schema" ).toObject();
+    const QJsonObject inputSchema = taskType.inputSchema();
 
     std::vector<RimWorkflowPort> ports;
     ports.push_back( { .name         = "",
@@ -264,9 +268,9 @@ std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::inputPorts( const QJs
 //--------------------------------------------------------------------------------------------------
 /// The whole output model first, then its fields
 //--------------------------------------------------------------------------------------------------
-std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::outputPorts( const QJsonObject& taskType )
+std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::outputPorts( const RimWorkflowTaskType& taskType )
 {
-    const QJsonObject outputSchema = taskType.value( "output_schema" ).toObject();
+    const QJsonObject outputSchema = taskType.outputSchema();
 
     std::vector<RimWorkflowPort> ports;
     ports.push_back( { .name         = "",
@@ -294,7 +298,7 @@ std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::outputPorts( const QJ
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::optional<RimWorkflowPort> RimWorkflowPortCompatibility::inputPort( const QJsonObject& taskType, const QString& name )
+std::optional<RimWorkflowPort> RimWorkflowPortCompatibility::inputPort( const RimWorkflowTaskType& taskType, const QString& name )
 {
     return findPort( inputPorts( taskType ), name );
 }
@@ -302,7 +306,7 @@ std::optional<RimWorkflowPort> RimWorkflowPortCompatibility::inputPort( const QJ
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::optional<RimWorkflowPort> RimWorkflowPortCompatibility::outputPort( const QJsonObject& taskType, const QString& name )
+std::optional<RimWorkflowPort> RimWorkflowPortCompatibility::outputPort( const RimWorkflowTaskType& taskType, const QString& name )
 {
     return findPort( outputPorts( taskType ), name );
 }
@@ -468,10 +472,11 @@ QJsonObject RimWorkflowPortCompatibility::portTypes( const std::vector<RimWorkfl
 //--------------------------------------------------------------------------------------------------
 /// Input fields of the downstream task supplied when it takes the whole upstream output
 //--------------------------------------------------------------------------------------------------
-QStringList RimWorkflowPortCompatibility::coveredByWholeOutput( const QJsonObject& upstreamTaskType, const QJsonObject& downstreamTaskType )
+QStringList RimWorkflowPortCompatibility::coveredByWholeOutput( const RimWorkflowTaskType& upstreamTaskType,
+                                                                const RimWorkflowTaskType& downstreamTaskType )
 {
-    const QJsonObject outputSchema = upstreamTaskType.value( "output_schema" ).toObject();
-    const QJsonObject inputSchema  = downstreamTaskType.value( "input_schema" ).toObject();
+    const QJsonObject outputSchema = upstreamTaskType.outputSchema();
+    const QJsonObject inputSchema  = downstreamTaskType.inputSchema();
     const QStringList inputFields  = RimWorkflowSchemaTools::propertyNames( inputSchema );
     if ( isCompatible( outputSchema, outputSchema, inputSchema, inputSchema ) ) return inputFields;
 
@@ -491,6 +496,7 @@ bool RimWorkflowPortCompatibility::wouldCreateCycle( const RimWorkflowDefinition
 {
     if ( from == to ) return true;
 
+    const auto    links = RimWorkflowDependencies::links( definition );
     QStringList   pending{ to };
     QSet<QString> visited;
     while ( !pending.isEmpty() )
@@ -499,13 +505,9 @@ bool RimWorkflowPortCompatibility::wouldCreateCycle( const RimWorkflowDefinition
         if ( current == from ) return true;
         if ( visited.contains( current ) ) continue;
         visited.insert( current );
-        for ( const auto& edge : definition.edges )
+        for ( const auto& [source, target] : links )
         {
-            if ( edge.from == current ) pending.append( edge.to );
-        }
-        for ( const auto& node : definition.nodes )
-        {
-            if ( node.when && node.when->source == current ) pending.append( node.name );
+            if ( source == current ) pending.append( target );
         }
     }
     return false;
@@ -515,9 +517,9 @@ bool RimWorkflowPortCompatibility::wouldCreateCycle( const RimWorkflowDefinition
 /// A mapped task runs once per item: the key and value fields are filled by the map and are not
 /// inputs, and the output is `dict[str, Output]`
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflowPortCompatibility::mappedTaskType( const QJsonObject& taskType, const RimWorkflowTaskMap& map )
+RimWorkflowTaskType RimWorkflowPortCompatibility::mappedTaskType( const RimWorkflowTaskType& taskType, const RimWorkflowTaskMap& map )
 {
-    QJsonObject inputSchema = taskType.value( "input_schema" ).toObject();
+    QJsonObject inputSchema = taskType.inputSchema();
     QJsonObject properties  = inputSchema.value( "properties" ).toObject();
     properties.remove( map.keyAs );
     properties.remove( map.valueAs );
@@ -530,10 +532,7 @@ QJsonObject RimWorkflowPortCompatibility::mappedTaskType( const QJsonObject& tas
     }
     inputSchema["required"] = required;
 
-    QJsonObject result      = taskType;
-    result["input_schema"]  = inputSchema;
-    result["output_schema"] = mappedOutputSchema( taskType.value( "output_schema" ).toObject() );
-    return result;
+    return taskType.withSchemas( inputSchema, mappedOutputSchema( taskType.outputSchema() ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -633,8 +632,8 @@ std::expected<RimWorkflowDefinitionEdge, QString> RimWorkflowPortCompatibility::
     const auto* downstream = definition.findNode( to );
     if ( !downstream ) return std::unexpected( QString( "Unknown task '%1'" ).arg( to ) );
 
-    const QJsonObject upstreamType   = definition.taskTypeForNode( from );
-    const QJsonObject downstreamType = definition.taskTypeForNode( to );
+    const auto upstreamType   = definition.taskTypeForNode( from );
+    const auto downstreamType = definition.taskTypeForNode( to );
     if ( upstreamType.isEmpty() ) return std::unexpected( QString( "The task type of '%1' is not installed" ).arg( from ) );
     if ( downstreamType.isEmpty() ) return std::unexpected( QString( "The task type of '%1' is not installed" ).arg( to ) );
 
@@ -733,8 +732,8 @@ std::expected<void, QString> RimWorkflowPortCompatibility::canConnect( const Rim
 std::expected<void, QString> RimWorkflowPortCompatibility::checkCollectMember( const RimWorkflowDefinition&     definition,
                                                                                const RimWorkflowDefinitionEdge& edge )
 {
-    const QJsonObject upstreamType   = definition.taskTypeForNode( edge.from );
-    const QJsonObject downstreamType = definition.taskTypeForNode( edge.to );
+    const auto upstreamType   = definition.taskTypeForNode( edge.from );
+    const auto downstreamType = definition.taskTypeForNode( edge.to );
     if ( upstreamType.isEmpty() || downstreamType.isEmpty() ) return {};
 
     const auto producedPort = outputPort( upstreamType, edge.output );
@@ -770,8 +769,8 @@ std::expected<void, QString> RimWorkflowPortCompatibility::checkCollectMember( c
 std::expected<void, QString> RimWorkflowPortCompatibility::checkFirstOfMember( const RimWorkflowDefinition&     definition,
                                                                                const RimWorkflowDefinitionEdge& edge )
 {
-    const QJsonObject upstreamType   = definition.taskTypeForNode( edge.from );
-    const QJsonObject downstreamType = definition.taskTypeForNode( edge.to );
+    const auto upstreamType   = definition.taskTypeForNode( edge.from );
+    const auto downstreamType = definition.taskTypeForNode( edge.to );
     if ( upstreamType.isEmpty() || downstreamType.isEmpty() ) return {};
 
     const auto producedPort = outputPort( upstreamType, edge.output );
@@ -787,4 +786,18 @@ std::expected<void, QString> RimWorkflowPortCompatibility::checkFirstOfMember( c
             QString( "%1 is %2, but %3.%4 expects %5" ).arg( source, producedPort->typeName, edge.to, edge.input, expectedPort->typeName ) );
     }
     return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A member that is a list or dict spliced into the collection, rather than one item
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowDefinitionInternal::isFlattenedMember( const RimWorkflowDefinition& definition, const RimWorkflowDefinitionEdge& edge )
+{
+    const auto producedPort = RimWorkflowPortCompatibility::outputPort( definition.taskTypeForNode( edge.from ), edge.output );
+    const auto expectedPort = RimWorkflowPortCompatibility::inputPort( definition.taskTypeForNode( edge.to ), edge.input );
+    if ( !producedPort || !expectedPort ) return false;
+    const auto target = RimWorkflowPortCompatibility::collectTarget( *expectedPort );
+    if ( !target || target->first != edge.collect ) return false;
+    const auto mode = RimWorkflowPortCompatibility::collectMember( *producedPort, target->first, target->second, expectedPort->rootSchema );
+    return mode && *mode != RimWorkflowPortCompatibility::CollectMember::Item;
 }

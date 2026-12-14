@@ -72,10 +72,10 @@ bool RimWorkflowWellPathBinding::isObjectReference() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowWellPathBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowWellPathBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    const QJsonObject reference = fieldSchema.value( "default" ).toObject();
+    RimWorkflowFieldBinding::applyConfigField( field );
+    const QJsonObject reference = field.defaultValue.toObject();
     if ( reference.value( "__resinsight_ref__" ).toString() != "WellPath" || !reference.contains( "well_path_name" ) ) return;
 
     auto* project = RimProject::current();

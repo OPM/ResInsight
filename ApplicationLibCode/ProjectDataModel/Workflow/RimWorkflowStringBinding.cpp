@@ -39,31 +39,31 @@ RimWorkflowStringBinding::RimWorkflowStringBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowStringBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowStringBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
     // A binding without a field name is new, and its default is a typed value
     const bool isNew = m_fieldName().isEmpty();
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
 
     const bool wasLiteral = m_isLiteral();
-    m_isLiteral           = fieldSchema.value( "type" ).toString() == "any";
+    m_isLiteral           = field.type == "any";
     if ( m_isLiteral() )
     {
-        QString toolTip = fieldSchema.value( "description" ).toString();
+        QString toolTip = field.description;
         if ( !toolTip.isEmpty() ) toolTip += "\n\n";
         toolTip += "Any value: true, false, a number, null (None) or JSON. Other text is a string; quote it to keep \"true\" as text.";
         m_value.uiCapability()->setUiToolTip( toolTip );
     }
 
-    if ( fieldSchema.contains( "default" ) )
+    if ( !field.defaultValue.isUndefined() )
     {
-        const QJsonValue value = fieldSchema.value( "default" );
+        const QJsonValue value = field.defaultValue;
         if ( !m_isLiteral() )
             m_value = value.toString();
         else if ( value.isNull() )
         {
             // Only an entered None is a value; a model default of None leaves the field unset
-            const bool entered = fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
+            const bool entered = field.explicitNull;
             m_value            = entered ? RimWorkflowSchemaTools::textFromLiteral( value ) : QString();
             setHasValue( entered );
         }

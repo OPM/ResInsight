@@ -161,10 +161,18 @@ bool RimWorkflowFieldBinding::isExplicitNull() const
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowFieldBinding::applySchema( const QJsonObject& fieldSchema )
 {
-    setFieldName( fieldSchema.value( "name" ).toString() );
-    setDescription( fieldSchema.value( "description" ).toString() );
-    setRequired( fieldSchema.value( "required" ).toBool( false ) );
-    m_hasValue = fieldSchema.contains( "default" ) && !fieldSchema.value( "default" ).isNull();
+    applyConfigField( RimWorkflowConfigField::fromJson( fieldSchema ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowFieldBinding::applyConfigField( const RimWorkflowConfigField& field )
+{
+    setFieldName( field.name );
+    setDescription( field.description );
+    setRequired( field.required );
+    m_hasValue = !field.defaultValue.isUndefined() && !field.defaultValue.isNull();
 
     if ( auto* vf = valueField() )
     {

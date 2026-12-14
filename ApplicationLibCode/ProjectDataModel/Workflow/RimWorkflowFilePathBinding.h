@@ -29,7 +29,7 @@ class RimWorkflowFilePathBinding : public RimWorkflowFieldBinding
 public:
     RimWorkflowFilePathBinding();
 
-    void       applySchema( const QJsonObject& fieldSchema ) override;
+    void       applyConfigField( const RimWorkflowConfigField& field ) override;
     QJsonValue toJsonValue() const override;
     QString    displayValue() const override;
 

@@ -546,78 +546,83 @@ QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldN
                                                        const QStringList& requiredFields,
                                                        const QJsonObject& configValues )
 {
-    QJsonObject entry{ { "name", fieldName } };
+    return configField( fieldName, inputSchema, requiredFields, configValues ).toJson();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimWorkflowConfigField RimWorkflowSchemaTools::configField( const QString&     fieldName,
+                                                            const QJsonObject& inputSchema,
+                                                            const QStringList& requiredFields,
+                                                            const QJsonObject& configValues )
+{
+    RimWorkflowConfigField field;
+    field.name = fieldName;
 
     const QJsonObject properties = inputSchema.value( "properties" ).toObject();
     if ( !properties.contains( fieldName ) )
     {
-        entry["type"]     = "string";
-        entry["required"] = true;
-        entry["error"]    = "field not found in input model";
-        return entry;
+        field.required = true;
+        field.error    = "field not found in input model";
+        return field;
     }
 
-    const QJsonObject property       = properties.value( fieldName ).toObject();
-    const QJsonObject typeSchema     = underlyingSchema( property, inputSchema );
-    QString           resinsightType = resinsightTypeFromPythonType( objectPythonType( typeSchema, inputSchema ) );
-    if ( resinsightType.isEmpty() && isVec3Schema( typeSchema ) ) resinsightType = "Vec3";
+    const QJsonObject property   = properties.value( fieldName ).toObject();
+    const QJsonObject typeSchema = underlyingSchema( property, inputSchema );
+    field.resinsightType         = resinsightTypeFromPythonType( objectPythonType( typeSchema, inputSchema ) );
+    if ( field.resinsightType.isEmpty() && isVec3Schema( typeSchema ) ) field.resinsightType = "Vec3";
 
-    entry["type"]     = resinsightType.isEmpty() ? jsonType( typeSchema ) : "object";
-    entry["required"] = requiredFields.contains( fieldName );
-
-    const QString description = property.value( "description" ).toString();
-    if ( !description.isEmpty() ) entry["description"] = description;
+    field.type        = field.resinsightType.isEmpty() ? jsonType( typeSchema ) : "object";
+    field.required    = requiredFields.contains( fieldName );
+    field.description = property.value( "description" ).toString();
 
     // Prefer the value already in input.yaml; fall back to the model default
     if ( configValues.contains( fieldName ) )
     {
-        entry["default"] = configValues.value( fieldName );
-        // A null in input.yaml is an entered None, unlike a model default of None
-        if ( entry["default"].isNull() ) entry[explicitNullKey()] = true;
+        field.defaultValue = configValues.value( fieldName );
+        field.explicitNull = field.defaultValue.isNull();
     }
-    else if ( property.contains( "default" ) )
-        entry["default"] = property.value( "default" );
+    else
+        field.defaultValue = property.value( "default" );
 
-    const QString format = typeSchema.value( "format" ).toString();
-    if ( !format.isEmpty() ) entry["format"] = format;
+    field.format = typeSchema.value( "format" ).toString();
 
     const QJsonArray choices = enumChoices( typeSchema );
     if ( !choices.isEmpty() )
     {
-        entry["enum"] = choices;
-        if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
+        field.choices  = choices;
+        field.nullable = isNullable( property, inputSchema );
     }
 
     // Lists of plain values are edited as lists, other lists as JSON text. The list editors cannot
     // hold null, so lists of optional values are also edited as JSON text.
-    if ( entry["type"].toString() == "array" )
+    if ( field.type == "array" )
     {
         const QJsonObject itemSchema = typeSchema.value( "items" ).toObject();
         const QString     itemType   = underlyingSchema( itemSchema, inputSchema ).value( "type" ).toString();
         if ( ( itemType == "integer" || itemType == "number" || itemType == "string" ) && !isNullable( itemSchema, inputSchema ) )
-            entry["item_type"] = itemType;
+            field.itemType = itemType;
 
         const QJsonArray itemChoices = enumChoices( underlyingSchema( itemSchema, inputSchema ) );
         if ( !itemChoices.isEmpty() && !isNullable( itemSchema, inputSchema ) )
         {
-            entry["item_enum"] = itemChoices;
-            if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
+            field.itemChoices = itemChoices;
+            field.nullable    = isNullable( property, inputSchema );
         }
     }
 
     const QString dictType = dictValueType( typeSchema, inputSchema );
     if ( !dictType.isEmpty() )
     {
-        entry["type"]            = "object";
-        entry["dict_value_type"] = dictType;
-        if ( isNullable( property, inputSchema ) ) entry["nullable"] = true;
+        field.type          = "object";
+        field.dictValueType = dictType;
+        field.nullable      = isNullable( property, inputSchema );
 
         // Removing all rows then gives an empty dict instead of the model default
         const QJsonValue modelDefault = property.value( "default" );
-        if ( modelDefault.isObject() && !modelDefault.toObject().isEmpty() ) entry["dict_default_has_entries"] = true;
+        field.dictDefaultHasEntries   = !modelDefault.toObject().isEmpty();
     }
 
-    if ( !resinsightType.isEmpty() ) entry["resinsight_type"] = resinsightType;
-
-    return entry;
+    return field;
 }

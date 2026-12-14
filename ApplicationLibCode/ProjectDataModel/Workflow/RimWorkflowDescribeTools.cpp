@@ -19,8 +19,10 @@
 #include "RimWorkflowDescribeTools.h"
 
 #include "RimWorkflowDefinitionTools.h"
+#include "RimWorkflowGraph.h"
 #include "RimWorkflowPortCompatibility.h"
 #include "RimWorkflowSchemaTools.h"
+#include "RimWorkflowTaskType.h"
 
 #include <QJsonArray>
 #include <QJsonValue>
@@ -28,22 +30,22 @@
 
 namespace
 {
-void appendEdge( QJsonArray& edges, const QJsonObject& ref, const QString& to, const QString& input )
+void appendEdge( std::vector<RimWorkflowGraphEdge>& edges, const QJsonObject& ref, const QString& to, const QString& input )
 {
     const QString from = ref.value( "task" ).toString();
     if ( from.isEmpty() ) return;
 
-    QJsonObject edge{ { "from", from }, { "to", to } };
-    if ( !input.isEmpty() ) edge["input"] = input;
-    const QString output = ref.value( "field" ).toString();
-    if ( !output.isEmpty() ) edge["output"] = output;
-    edges.append( edge );
+    auto& edge  = edges.emplace_back();
+    edge.from   = from;
+    edge.to     = to;
+    edge.input  = input;
+    edge.output = ref.value( "field" ).toString();
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void appendDependencyEdges( QJsonArray& edges, const QString& taskName, const QJsonValue& dependsOn )
+void appendDependencyEdges( std::vector<RimWorkflowGraphEdge>& edges, const QString& taskName, const QJsonValue& dependsOn )
 {
     const QJsonObject deps = dependsOn.toObject();
     if ( deps.isEmpty() ) return;
@@ -63,13 +65,11 @@ void appendDependencyEdges( QJsonArray& edges, const QString& taskName, const QJ
             int position = 0;
             for ( const QJsonValue& member : ref.value( "first_of" ).toArray() )
             {
-                const qsizetype count = edges.size();
+                const auto count = edges.size();
                 appendEdge( edges, member.toObject(), taskName, it.key() );
                 if ( edges.size() == count ) continue;
-                QJsonObject edge = edges.last().toObject();
-                edge["collect"]  = "first_of";
-                edge["label"]    = RimWorkflowDefinitionTools::firstOfLabel( ++position );
-                edges.replace( edges.size() - 1, edge );
+                edges.back().collect = RimWorkflowDefinitionEdge::Collect::FirstOf;
+                edges.back().label   = RimWorkflowDefinitionTools::firstOfLabel( ++position );
             }
             continue;
         }
@@ -96,7 +96,7 @@ void appendDependencyEdges( QJsonArray& edges, const QString& taskName, const QJ
 //--------------------------------------------------------------------------------------------------
 /// The control edge of a run condition, `when: {task, field, op, values}` in describe
 //--------------------------------------------------------------------------------------------------
-void appendGuardEdge( QJsonArray& edges, const QString& taskName, const QJsonValue& when, const QStringList& switches )
+void appendGuardEdge( std::vector<RimWorkflowGraphEdge>& edges, const QString& taskName, const QJsonValue& when, const QStringList& switches )
 {
     const QJsonObject spec = when.toObject();
     if ( spec.isEmpty() ) return;
@@ -121,31 +121,31 @@ void appendGuardEdge( QJsonArray& edges, const QString& taskName, const QJsonVal
         guard.op = guard.values.size() == 1 ? Op::Equals : Op::In;
     if ( guard.source.isEmpty() ) return;
 
-    edges.append( QJsonObject{ { "from", guard.source },
-                               { "to", taskName },
-                               { "kind", "when" },
-                               { "label", RimWorkflowDefinitionTools::guardLabel( guard ) } } );
+    auto& edge   = edges.emplace_back();
+    edge.from    = guard.source;
+    edge.to      = taskName;
+    edge.control = true;
+    edge.label   = RimWorkflowDefinitionTools::guardLabel( guard );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QJsonObject taskFromDescribe( const QJsonObject& task )
+RimWorkflowGraphTask taskFromDescribe( const QJsonObject& task )
 {
-    const QJsonObject inputSchema  = task.value( "input_schema" ).toObject();
-    const QJsonObject outputSchema = task.value( "output_schema" ).toObject();
-
-    QJsonArray inputs;
-    for ( const QString& key : inputSchema.value( "properties" ).toObject().keys() )
-        inputs.append( key );
+    const RimWorkflowTaskType type( task );
+    const auto                inputSchema  = type.inputSchema();
+    const auto                outputSchema = type.outputSchema();
+    RimWorkflowGraphTask      result;
+    result.config.name = type.name();
+    result.inputs      = inputSchema.value( "properties" ).toObject().keys();
 
     // ObjectModel wraps its object in an opaque `value` field, which is not a routable output
-    QJsonArray        outputs;
     const QJsonObject outputProperties = outputSchema.value( "properties" ).toObject();
     for ( auto it = outputProperties.begin(); it != outputProperties.end(); ++it )
     {
         if ( it.key() == "value" && RimWorkflowSchemaTools::isOpaque( it.value().toObject(), outputSchema ) ) continue;
-        outputs.append( it.key() );
+        result.outputs.append( it.key() );
     }
 
     QStringList requiredFields;
@@ -154,24 +154,17 @@ QJsonObject taskFromDescribe( const QJsonObject& task )
 
     const QJsonObject configValues = task.value( "config_values" ).toObject();
 
-    QJsonArray configFields;
     for ( const QJsonValue& value : task.value( "config_fields" ).toArray() )
     {
         const QString fieldName = value.toString();
         if ( fieldName.isEmpty() ) continue;
-        configFields.append( RimWorkflowSchemaTools::configFieldSchema( fieldName, inputSchema, requiredFields, configValues ) );
+        result.config.fields.push_back( RimWorkflowSchemaTools::configField( fieldName, inputSchema, requiredFields, configValues ) );
     }
 
-    return QJsonObject{ { "name", task.value( "name" ).toString() },
-                        { "inputs", inputs },
-                        { "outputs", outputs },
-                        { "config_fields", configFields },
-                        { "input_types", RimWorkflowPortCompatibility::portTypes( RimWorkflowPortCompatibility::inputPorts( task ) ) },
-                        { "output_types", RimWorkflowPortCompatibility::portTypes( RimWorkflowPortCompatibility::outputPorts( task ) ) },
-                        { "input_icons", RimWorkflowPortCompatibility::portIcons( RimWorkflowPortCompatibility::inputPorts( task ) ) },
-                        { "output_icons", RimWorkflowPortCompatibility::portIcons( RimWorkflowPortCompatibility::outputPorts( task ) ) },
-                        { "switch", task.value( "branches" ).isArray() },
-                        { "branches", task.value( "branches" ).toArray() } };
+    result.setPortMetadata( RimWorkflowPortCompatibility::inputPorts( type ), RimWorkflowPortCompatibility::outputPorts( type ) );
+    result.isSwitch = task.value( "branches" ).isArray();
+    result.branches = task.value( "branches" ).toArray();
+    return result;
 }
 } // namespace
 
@@ -180,23 +173,29 @@ QJsonObject taskFromDescribe( const QJsonObject& task )
 //--------------------------------------------------------------------------------------------------
 QJsonObject RimWorkflowDescribeTools::graphFromDescribe( const QJsonObject& describe )
 {
+    return RimWorkflowGraph::fromDescribe( describe ).toJson();
+}
+
+RimWorkflowGraph RimWorkflowGraph::fromDescribe( const QJsonObject& describe )
+{
     QStringList switches;
     for ( const QJsonValue& value : describe.value( "tasks" ).toArray() )
     {
         if ( value.toObject().value( "branches" ).isArray() ) switches.append( value.toObject().value( "name" ).toString() );
     }
 
-    QJsonArray tasks;
-    QJsonArray edges;
+    RimWorkflowGraph graph;
+    graph.source = Source::Describe;
+    graph.name   = describe.value( "workflow" ).toString();
     for ( const QJsonValue& value : describe.value( "tasks" ).toArray() )
     {
         const QJsonObject task = value.toObject();
-        tasks.append( taskFromDescribe( task ) );
-        appendDependencyEdges( edges, task.value( "name" ).toString(), task.value( "depends_on" ) );
-        appendGuardEdge( edges, task.value( "name" ).toString(), task.value( "when" ), switches );
+        const auto&       name = graph.tasks.emplace_back( taskFromDescribe( task ) ).config.name;
+        appendDependencyEdges( graph.edges, name, task.value( "depends_on" ) );
+        appendGuardEdge( graph.edges, name, task.value( "when" ), switches );
     }
 
-    return QJsonObject{ { "name", describe.value( "workflow" ).toString() }, { "description", "" }, { "tasks", tasks }, { "edges", edges } };
+    return graph;
 }
 
 //--------------------------------------------------------------------------------------------------

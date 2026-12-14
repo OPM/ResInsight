@@ -34,7 +34,7 @@ class RimWorkflowEnumBinding : public RimWorkflowFieldBinding
 public:
     RimWorkflowEnumBinding();
 
-    void       applySchema( const QJsonObject& fieldSchema ) override;
+    void       applyConfigField( const RimWorkflowConfigField& field ) override;
     QJsonValue toJsonValue() const override;
     bool       isExplicitNull() const override;
     QString    displayValue() const override;

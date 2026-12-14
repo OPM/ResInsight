@@ -27,7 +27,7 @@ class RimWorkflowStringBinding : public RimWorkflowFieldBinding
 public:
     RimWorkflowStringBinding();
 
-    void       applySchema( const QJsonObject& fieldSchema ) override;
+    void       applyConfigField( const RimWorkflowConfigField& field ) override;
     QJsonValue toJsonValue() const override;
     bool       isExplicitNull() const override;
 

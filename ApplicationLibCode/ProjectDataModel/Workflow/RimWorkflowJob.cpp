@@ -194,9 +194,9 @@ void RimWorkflowJob::updateTaskState( const QString& runId, const QString& taskN
     auto* workflow = firstAncestorOrThisOfType<RimWorkflow>();
     if ( !workflow ) return;
     bool knownTask = false;
-    for ( const QJsonValue& value : workflow->graph().value( "tasks" ).toArray() )
+    for ( const auto& task : workflow->editorGraph().tasks )
     {
-        if ( value.toObject().value( "name" ).toString() == taskName ) knownTask = true;
+        if ( task.config.name == taskName ) knownTask = true;
     }
     if ( !knownTask ) return;
 
@@ -299,6 +299,24 @@ void RimWorkflowJob::copyTaskInputValues( const QString& fromTask, const QString
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowJob::syncTaskInputs( const QJsonArray& graphTasks, const QMap<QString, QString>& renames )
 {
+    std::vector<RimWorkflowTaskConfig> tasks;
+    tasks.reserve( graphTasks.size() );
+    for ( const QJsonValue& value : graphTasks )
+    {
+        const QJsonObject task = value.toObject();
+        tasks.push_back( { task.value( "name" ).toString(),
+                           task.value( "task_id" ).toString(),
+                           task.value( "description" ).toString(),
+                           RimWorkflowConfigField::fromJsonArray( task.value( "config_fields" ).toArray() ) } );
+    }
+    syncTaskConfigs( tasks, renames );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowJob::syncTaskConfigs( const std::vector<RimWorkflowTaskConfig>& tasks, const QMap<QString, QString>& renames )
+{
     // Detached values are stored as "task/field/binding"
     QMap<QString, QJsonValue> detached;
     for ( auto it = m_detachedValues.begin(); it != m_detachedValues.end(); ++it )
@@ -326,18 +344,15 @@ void RimWorkflowJob::syncTaskInputs( const QJsonArray& graphTasks, const QMap<QS
         return nullptr;
     };
 
-    for ( const QJsonValue& value : graphTasks )
+    for ( const auto& task : tasks )
     {
-        const QJsonObject task = value.toObject();
-        const QString     name = task.value( "name" ).toString();
-
-        RimWorkflowTaskInput* input = takeExisting( name );
+        RimWorkflowTaskInput* input = takeExisting( task.name );
         if ( !input ) input = new RimWorkflowTaskInput;
-        input->setTaskName( name );
-        input->setTaskInfo( task.value( "task_id" ).toString(), task.value( "description" ).toString() );
+        input->setTaskName( task.name );
+        input->setTaskInfo( task.taskId, task.description );
 
         QMap<QString, QJsonValue> taskDetached;
-        const QString             prefix = name + "/";
+        const QString             prefix = task.name + "/";
         for ( auto it = detached.begin(); it != detached.end(); )
         {
             if ( it.key().startsWith( prefix ) )
@@ -351,7 +366,7 @@ void RimWorkflowJob::syncTaskInputs( const QJsonArray& graphTasks, const QMap<QS
             }
         }
 
-        input->syncFromSchema( task.value( "config_fields" ).toArray(), taskDetached );
+        input->syncFromFields( task.fields, taskDetached );
         for ( auto it = taskDetached.begin(); it != taskDetached.end(); ++it )
             detached.insert( prefix + it.key(), it.value() );
 
@@ -391,9 +406,9 @@ QJsonObject RimWorkflowJob::inputValues() const
 //--------------------------------------------------------------------------------------------------
 /// Values that can be saved to input.yaml
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflowJob::literalInputValues() const
+QMap<QString, QJsonObject> RimWorkflowJob::literalInputValues() const
 {
-    QJsonObject values;
+    QMap<QString, QJsonObject> values;
     for ( RimWorkflowTaskInput* input : taskInputs() )
     {
         if ( input->count() > 0 ) values.insert( input->taskName(), input->literalValues() );
@@ -471,9 +486,9 @@ void RimWorkflowJob::runJob()
     m_taskErrors.clear();
     m_itemStates.clear();
     m_itemErrors.clear();
-    for ( const QJsonValue& value : workflow->graph().value( "tasks" ).toArray() )
+    for ( const auto& task : workflow->editorGraph().tasks )
     {
-        const QString taskName = value.toObject().value( "name" ).toString();
+        const QString& taskName = task.config.name;
         if ( !taskName.isEmpty() ) m_taskStates.insert( taskName, "pending" );
     }
     m_activeTask.clear();

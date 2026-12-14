@@ -29,7 +29,7 @@ class RimWorkflowDateBinding : public RimWorkflowFieldBinding
 public:
     RimWorkflowDateBinding();
 
-    void       applySchema( const QJsonObject& fieldSchema ) override;
+    void       applyConfigField( const RimWorkflowConfigField& field ) override;
     QJsonValue toJsonValue() const override;
 
     caf::PdmFieldHandle* valueField() override { return &m_value; }

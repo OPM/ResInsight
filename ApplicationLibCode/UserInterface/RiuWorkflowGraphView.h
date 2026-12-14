@@ -28,8 +28,11 @@
 #include <expected>
 #include <functional>
 #include <optional>
+#include <vector>
 
 class QGraphicsScene;
+struct RimWorkflowGraph;
+struct RimWorkflowIssue;
 class QGraphicsPathItem;
 class QGraphicsTextItem;
 
@@ -99,6 +102,7 @@ public:
     ~RiuWorkflowGraphView() override;
 
     void showGraph( const QJsonObject& graph, const QString& error, ViewportPolicy policy = ViewportPolicy::Fit );
+    void showEditorGraph( const RimWorkflowGraph& graph, const QString& error, ViewportPolicy policy );
     void fitGraph();
 
     ViewState viewState();
@@ -112,6 +116,7 @@ public:
     void setCollapsedTasks( const QStringList& taskNames );
     void setConnectionValidator( const ConnectionValidator& validator );
     void setTaskIssues( const QString& taskName, const QJsonArray& issues );
+    void setEditorIssues( const QString& taskName, const std::vector<RimWorkflowIssue>& issues );
 
     static constexpr double minTextScale = 0.5;
     static constexpr double maxTextScale = 5.0;

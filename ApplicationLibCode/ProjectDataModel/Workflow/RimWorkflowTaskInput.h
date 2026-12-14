@@ -45,6 +45,7 @@ public:
 
     void buildFromSchema( const QJsonArray& configFields );
     void syncFromSchema( const QJsonArray& configFields, QMap<QString, QJsonValue>& detachedValues );
+    void syncFromFields( const std::vector<RimWorkflowConfigField>& configFields, QMap<QString, QJsonValue>& detachedValues );
 
     QJsonObject jsonValues() const;
     QJsonObject literalValues() const;

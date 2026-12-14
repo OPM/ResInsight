@@ -18,9 +18,12 @@
 
 #pragma once
 
+#include "RimWorkflowTaskType.h"
+
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -166,10 +169,10 @@ struct RimWorkflowDefinition
     std::vector<RimWorkflowDefinitionEdge> edges;
 
     // Task instance name -> { field: value }
-    QJsonObject inputs;
+    using Inputs = QMap<QString, QJsonObject>;
+    Inputs inputs;
 
-    // Task id -> descriptor { id, name, python_type, description, input_schema, output_schema }
-    QJsonObject taskTypes;
+    QMap<QString, RimWorkflowTaskType> taskTypes;
 
     bool        editable = true;
     QStringList readOnlyReasons;
@@ -181,8 +184,8 @@ struct RimWorkflowDefinition
     const RimWorkflowDefinitionNode*       findNode( const QString& nodeName ) const;
     RimWorkflowDefinitionNode*             findNode( const QString& nodeName );
     int                                    nodeIndex( const QString& nodeName ) const;
-    QJsonObject                            taskType( const QString& taskId ) const;
-    QJsonObject                            taskTypeForNode( const QString& nodeName ) const;
+    RimWorkflowTaskType                    taskType( const QString& taskId ) const;
+    RimWorkflowTaskType                    taskTypeForNode( const QString& nodeName ) const;
     std::vector<RimWorkflowDefinitionEdge> incomingEdges( const QString& nodeName ) const;
     std::vector<RimWorkflowDefinitionEdge> outgoingEdges( const QString& nodeName ) const;
     QStringList                            nodeNames() const;

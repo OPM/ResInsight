@@ -45,19 +45,19 @@ RimWorkflowEnumBinding::RimWorkflowEnumBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowEnumBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowEnumBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
 
-    m_choices = QString::fromUtf8( QJsonDocument( fieldSchema.value( "enum" ).toArray() ).toJson( QJsonDocument::Compact ) );
+    m_choices = QString::fromUtf8( QJsonDocument( field.choices.value_or( QJsonArray{} ) ).toJson( QJsonDocument::Compact ) );
 
-    m_nullable = fieldSchema.value( "nullable" ).toBool();
+    m_nullable = field.nullable;
 
-    const QJsonValue value = fieldSchema.value( "default" );
+    const QJsonValue value = field.defaultValue;
     m_value                = hasValue() ? RimWorkflowSchemaTools::textFromLiteral( value ) : QString();
 
     // Only an entered None is a value; a model default of None leaves the field unset
-    if ( value.isNull() && fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool() )
+    if ( value.isNull() && field.explicitNull )
     {
         m_value = RimWorkflowSchemaTools::textFromLiteral( QJsonValue::Null );
         setHasValue( true );

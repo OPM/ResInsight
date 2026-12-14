@@ -18,6 +18,7 @@
 #pragma once
 
 #include "RimWorkflowDefinition.h"
+#include "RimWorkflowGraph.h"
 
 #include "cafFilePath.h"
 #include "cafPdmChildArrayField.h"
@@ -64,11 +65,11 @@ public:
     RimWorkflow();
     ~RimWorkflow() override;
 
-    QString     name() const;
-    void        setWorkflowDirectory( const QString& directory );
-    QString     workflowDirectory() const;
-    QJsonObject graph() const;
-    QString     loadError() const;
+    QString                 name() const;
+    void                    setWorkflowDirectory( const QString& directory );
+    QString                 workflowDirectory() const;
+    const RimWorkflowGraph& editorGraph() const;
+    QString                 loadError() const;
 
     bool inlineConfigValues() const;
     void setInlineConfigValues( bool inlineValues );
@@ -135,7 +136,7 @@ public:
     std::expected<QString, QString>   editDirectory();
     QByteArray                        definitionJsonForSave() const;
     std::expected<RunSource, QString> prepareRunSource( const QString& runDirectory );
-    QJsonObject                       inputValuesForSave() const;
+    RimWorkflowDefinition::Inputs     inputValuesForSave() const;
 
     // Validation of the current revision (static checks plus `taskmaestro workflow describe`)
     void                          setValidationResult( int revision, const std::vector<RimWorkflowIssue>& issues, bool describeSucceeded );
@@ -199,7 +200,7 @@ private:
     caf::PdmField<std::vector<QString>>      m_hiddenTasks;
     caf::PdmField<std::vector<QString>>      m_collapsedTasks;
     caf::PdmChildArrayField<RimWorkflow*>    m_nestedWorkflows;
-    QJsonObject                              m_graph;
+    RimWorkflowGraph                         m_graph;
 
     Source                         m_source = Source::YamlDirectory;
     QString                        m_sourceDirectory;

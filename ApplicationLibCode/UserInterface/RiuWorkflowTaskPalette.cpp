@@ -149,9 +149,9 @@ void RiuWorkflowTaskPalette::reload()
     }
 
     QMap<QString, QStandardItem*> groups;
-    for ( const QJsonObject& task : catalog.tasks() )
+    for ( const auto& task : catalog.tasks() )
     {
-        const QString taskId = task.value( "id" ).toString();
+        const QString taskId = task.id();
         if ( taskId.isEmpty() ) continue;
 
         const QString group = groupName( taskId );
@@ -165,8 +165,8 @@ void RiuWorkflowTaskPalette::reload()
             groups.insert( group, groupItem );
         }
 
-        const QString name        = task.value( "name" ).toString( taskId.mid( taskId.lastIndexOf( '.' ) + 1 ) );
-        const QString description = task.value( "description" ).toString();
+        const QString name        = task.name( taskId.mid( taskId.lastIndexOf( '.' ) + 1 ) );
+        const QString description = task.description();
 
         auto* item = new QStandardItem( name );
         item->setData( taskId, taskIdRole );

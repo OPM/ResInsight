@@ -635,30 +635,27 @@ void RiuWorkflowEditorWidget::updateTaskIssues()
         return;
     }
 
-    for ( const QJsonValue& value : m_workflow->graph().value( "tasks" ).toArray() )
+    for ( const auto& graphTask : m_workflow->editorGraph().tasks )
     {
-        const QJsonObject graphTask = value.toObject();
-        m_graphView->setTaskIssues( graphTask.value( "name" ).toString(), taskIssues( graphTask ) );
+        m_graphView->setEditorIssues( graphTask.config.name, taskIssues( graphTask ) );
     }
 }
 
 //--------------------------------------------------------------------------------------------------
 /// The issues of a task of the workflow graph, with missing-value warnings taken from the displayed job
 //--------------------------------------------------------------------------------------------------
-QJsonArray RiuWorkflowEditorWidget::taskIssues( const QJsonObject& graphTask ) const
+std::vector<RimWorkflowIssue> RiuWorkflowEditorWidget::taskIssues( const RimWorkflowGraphTask& graphTask ) const
 {
-    const QJsonArray issues = graphTask.value( "issues" ).toArray();
-    if ( !m_job ) return issues;
+    if ( !m_job ) return graphTask.issues;
 
-    const QString         taskName  = graphTask.value( "name" ).toString();
+    const QString         taskName  = graphTask.config.name;
     RimWorkflowTaskInput* taskInput = m_job->taskInput( taskName );
 
     std::map<QString, bool> fieldHasValue;
-    for ( const QJsonValue& field : graphTask.value( "config_fields" ).toArray() )
+    for ( const auto& field : graphTask.config.fields )
     {
-        const QJsonObject schema    = field.toObject();
-        const QString     fieldName = schema.value( "name" ).toString();
-        bool              hasValue  = false;
+        const QString fieldName = field.name;
+        bool          hasValue  = false;
         if ( taskInput )
         {
             for ( const RimWorkflowFieldBinding* binding : taskInput->items() )
@@ -667,10 +664,10 @@ QJsonArray RiuWorkflowEditorWidget::taskIssues( const QJsonObject& graphTask ) c
                     hasValue = !binding->toJsonValue().isNull() || binding->isExplicitNull();
             }
         }
-        fieldHasValue[fieldName] = hasValue || !schema.value( "required" ).toBool();
+        fieldHasValue[fieldName] = hasValue || !field.required;
     }
 
-    return RimWorkflowValidationTools::issuesWithJobValues( taskName, issues, fieldHasValue );
+    return RimWorkflowValidationTools::jobIssues( taskName, graphTask.issues, fieldHasValue );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -684,17 +681,13 @@ QStringList RiuWorkflowEditorWidget::effectiveHiddenTasks() const
 
     const auto  states = m_job ? m_job->taskStates() : decltype( m_job->taskStates() )();
     QStringList result;
-    for ( const QJsonValue& value : m_workflow->graph().value( "tasks" ).toArray() )
+    for ( const auto& graphTask : m_workflow->editorGraph().tasks )
     {
-        const QJsonObject graphTask = value.toObject();
-        const QString     taskName  = graphTask.value( "name" ).toString();
+        const QString taskName = graphTask.config.name;
         if ( !hidden.contains( taskName ) || states.value( taskName ) == "failed" ) continue;
 
-        const QJsonArray issues    = taskIssues( graphTask );
-        const bool       hasErrors = std::any_of( issues.begin(),
-                                            issues.end(),
-                                            []( const QJsonValue& issue )
-                                            { return issue.toObject().value( "severity" ).toString() != "warning"; } );
+        const bool hasErrors = std::ranges::any_of( taskIssues( graphTask ),
+                                                    []( const auto& issue ) { return issue.severity == RimWorkflowIssue::Severity::Error; } );
         if ( !hasErrors ) result.append( taskName );
     }
     return result;
@@ -743,8 +736,8 @@ void RiuWorkflowEditorWidget::appendTaskViewActions( QMenu* menu, const QString&
 void RiuWorkflowEditorWidget::appendCollapseMenu( QMenu* menu )
 {
     QStringList taskNames;
-    for ( const QJsonValue& task : m_workflow->graph().value( "tasks" ).toArray() )
-        taskNames.append( task.toObject().value( "name" ).toString() );
+    for ( const auto& task : m_workflow->editorGraph().tasks )
+        taskNames.append( task.config.name );
     const QStringList collapsed = m_workflow->collapsedTasks();
 
     addMenuAction( menu,
@@ -1137,7 +1130,7 @@ void RiuWorkflowEditorWidget::editTaskGuard( const QString& taskName )
     QString defaultSource = sources.front();
     for ( const QString& name : sources )
     {
-        if ( RimWorkflowDefinitionTools::isSwitchTask( definition.taskType( definition.findNode( name )->taskId ) ) )
+        if ( definition.taskType( definition.findNode( name )->taskId ).isSwitch() )
         {
             defaultSource = name;
             break;
@@ -1203,7 +1196,7 @@ void RiuWorkflowEditorWidget::editTaskGuard( const QString& taskName )
     auto sourceIsSwitch = [&]()
     {
         const auto* source = definition.findNode( sourceCombo->currentText() );
-        return source && RimWorkflowDefinitionTools::isSwitchTask( definition.taskType( source->taskId ) );
+        return source && definition.taskType( source->taskId ).isSwitch();
     };
     auto isBranchSelected = [&]() { return sourceIsSwitch() && fieldCombo->currentIndex() == 0; };
 
@@ -1274,7 +1267,7 @@ void RiuWorkflowEditorWidget::editTaskGuard( const QString& taskName )
         branchList->clear();
         const auto* source = definition.findNode( sourceCombo->currentText() );
         if ( !source ) return;
-        for ( const QJsonValue& label : RimWorkflowDefinitionTools::switchBranches( definition.taskType( source->taskId ) ) )
+        for ( const QJsonValue& label : definition.taskType( source->taskId ).switchBranches() )
         {
             auto* item = new QListWidgetItem( RimWorkflowDefinitionTools::guardValueText( label ), branchList );
             item->setData( Qt::UserRole, label.toVariant() );
@@ -1408,7 +1401,7 @@ void RiuWorkflowEditorWidget::showWorkflow( RiuWorkflowGraphView::ViewportPolicy
         m_shownHiddenTasks = effectiveHiddenTasks();
         m_graphView->setHiddenTasks( m_shownHiddenTasks );
         m_graphView->setCollapsedTasks( m_workflow->collapsedTasks() );
-        m_graphView->showGraph( m_workflow->graph(), m_workflow->loadError(), policy );
+        m_graphView->showEditorGraph( m_workflow->editorGraph(), m_workflow->loadError(), policy );
         updateTaskInputValues();
         if ( m_job ) updateJobState();
     }
@@ -1529,31 +1522,27 @@ void RiuWorkflowEditorWidget::appendAddTaskMenu( QMenu* menu, const QPointF& sce
         return;
     }
 
-    std::map<QString, std::vector<QJsonObject>> groups;
-    for ( const QJsonObject& task : catalog.tasks() )
+    std::map<QString, std::vector<RimWorkflowTaskType>> groups;
+    for ( const auto& task : catalog.tasks() )
     {
-        const QString id = task.value( "id" ).toString();
+        const QString id = task.id();
         groups[id.contains( '.' ) ? id.section( '.', 0, -2 ) : QString( "other" )].push_back( task );
     }
 
     QSet<QString> usedTexts;
     for ( auto& [group, tasks] : groups )
     {
-        std::sort( tasks.begin(),
-                   tasks.end(),
-                   []( const QJsonObject& a, const QJsonObject& b ) { return a.value( "id" ).toString() < b.value( "id" ).toString(); } );
+        std::ranges::sort( tasks, {}, &RimWorkflowTaskType::id );
 
         QMenu* groupMenu = groups.size() > 1 ? addMenu->addMenu( group ) : addMenu;
-        for ( const QJsonObject& task : tasks )
+        for ( const auto& task : tasks )
         {
-            const QString id   = task.value( "id" ).toString();
-            QString       text = task.value( "name" ).toString( id );
+            const QString id   = task.id();
+            QString       text = task.name( id );
             if ( text.isEmpty() || usedTexts.contains( text ) ) text = id;
             usedTexts.insert( text );
 
-            addMenuAction(
-                groupMenu, text, [this, id, scenePos]() { addTask( id, scenePos ); }, ":/Plus.png" )
-                ->setToolTip( task.value( "description" ).toString() );
+            addMenuAction( groupMenu, text, [this, id, scenePos]() { addTask( id, scenePos ); }, ":/Plus.png" )->setToolTip( task.description() );
         }
     }
     addMenu->setToolTipsVisible( true );
@@ -1734,9 +1723,9 @@ void RiuWorkflowEditorWidget::updateStatus()
         }
         if ( workflow->isLocked() ) lines << "The workflow is locked while a job is running.";
 
-        const QJsonArray issues = workflow->graph().value( "issues" ).toArray();
-        for ( const QJsonValue& issue : issues )
-            lines << issue.toObject().value( "message" ).toString();
+        const auto& issues = workflow->editorGraph().issues;
+        for ( const auto& issue : issues )
+            lines << issue.message;
 
         if ( m_validationRunner->isRunning() || !workflow->isValidationCurrent() )
         {
@@ -1744,15 +1733,15 @@ void RiuWorkflowEditorWidget::updateStatus()
         }
         else if ( workflow->lastValidationFailed() )
         {
-            if ( issues.isEmpty() ) lines << "taskmaestro reports problems; see the marked tasks.";
+            if ( issues.empty() ) lines << "taskmaestro reports problems; see the marked tasks.";
             if ( color.isEmpty() ) color = "#d35400";
         }
-        else if ( issues.isEmpty() && m_message.isEmpty() )
+        else if ( issues.empty() && m_message.isEmpty() )
         {
             lines << "Valid";
             if ( color.isEmpty() ) color = "#27ae60";
         }
-        if ( !issues.isEmpty() && color.isEmpty() ) color = "#d35400";
+        if ( !issues.empty() && color.isEmpty() ) color = "#d35400";
 
         if ( workflow->source() == RimWorkflow::Source::Unsaved )
             lines << "Not saved yet";

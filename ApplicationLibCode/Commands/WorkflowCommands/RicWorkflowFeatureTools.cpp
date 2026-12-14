@@ -132,10 +132,8 @@ RimWorkflow* RicWorkflowFeatureTools::duplicateAsEditable( RimWorkflow* workflow
     const auto location = RicWorkflowLocationUi::askForLocation( "Duplicate as Editable", workflow->name() + "_copy" );
     if ( !location ) return nullptr;
 
-    RimWorkflowDefinition copy   = RimWorkflowDefinitionTools::editableCopy( workflow->definition(), location->name );
-    const QJsonObject     values = workflow->inputValuesForSave();
-    for ( auto it = values.begin(); it != values.end(); ++it )
-        copy.inputs[it.key()] = it.value();
+    RimWorkflowDefinition copy = RimWorkflowDefinitionTools::editableCopy( workflow->definition(), location->name );
+    copy.inputs.insert( workflow->inputValuesForSave() );
 
     auto* duplicate = new RimWorkflow;
     duplicate->setUnsavedDefinition( copy, workflow->sourceDirectory(), location->folder );

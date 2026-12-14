@@ -20,15 +20,20 @@
 
 #include "RiaTestDataDirectory.h"
 #include "RimWorkflow.h"
+#include "RimWorkflowCaseBinding.h"
+#include "RimWorkflowConfigField.h"
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDictBinding.h"
 #include "RimWorkflowDictEntry.h"
 #include "RimWorkflowEnumBinding.h"
 #include "RimWorkflowEnumListBinding.h"
 #include "RimWorkflowFieldBinding.h"
+#include "RimWorkflowFiles.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
+#include "RimWorkflowMappingBinding.h"
 #include "RimWorkflowSchemaTools.h"
+#include "RimWorkflowStringBinding.h"
 #include "RimWorkflowTaskInput.h"
 #include "RimWorkflowValidationTools.h"
 
@@ -43,6 +48,8 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
+
+#include <memory>
 
 namespace
 {
@@ -91,7 +98,7 @@ TEST( RimWorkflowJobSync, oneTaskInputPerTask )
     // Tasks without config fields are not written
     EXPECT_FALSE( job.inputValues().contains( "connect_to_resinsight" ) );
     EXPECT_EQ( QJsonArray( { "/path/to/property.roffasc" } ),
-               job.literalInputValues().value( "import_grid_property" ).toObject().value( "paths" ).toArray() );
+               job.literalInputValues().value( "import_grid_property" ).value( "paths" ).toArray() );
 
     QTemporaryDir directory;
     const QString path = job.writeInputYaml( directory.filePath( "input.yaml" ) );
@@ -225,6 +232,66 @@ TEST( RimWorkflowJobSync, inputYamlNullIsExplicit )
     EXPECT_TRUE( RimWorkflowSchemaTools::configFieldSchema( "value", inputSchema, {}, QJsonObject{ { "value", QJsonValue::Null } } )
                      .value( explicitNull )
                      .toBool() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, typedFieldsDistinguishUnsetModelAndEnteredDefaults )
+{
+    const QJsonObject     properties{ { "unset", QJsonObject{} },
+                                      { "model", QJsonObject{ { "default", QJsonValue::Null } } },
+                                      { "entered", QJsonObject{ { "default", 1 } } },
+                                      { "empty", QJsonObject{ { "default", QJsonArray{ 1 } } } },
+                                      { "populated", QJsonObject{ { "default", QJsonObject{ { "item", 2 } } } } } };
+    const QJsonObject     schema{ { "properties", properties } };
+    const QJsonObject     values{ { "entered", QJsonValue::Null }, { "empty", QJsonArray{} } };
+    RimWorkflowTaskConfig task{ "run", "test", {}, {} };
+    for ( const QString& name : QStringList{ "unset", "model", "entered", "empty", "populated" } )
+        task.fields.push_back( RimWorkflowSchemaTools::configField( name, schema, {}, values ) );
+
+    EXPECT_FALSE( task.fields[0].toJson().contains( "default" ) );
+    EXPECT_TRUE( task.fields[1].toJson().value( "default" ).isNull() );
+    EXPECT_FALSE( task.fields[1].toJson().contains( "explicit_null" ) );
+    EXPECT_TRUE( task.fields[2].toJson().value( "explicit_null" ).toBool() );
+
+    RimWorkflowJob job;
+    job.syncTaskConfigs( { task } );
+    const QJsonObject expected{ { "entered", QJsonValue::Null }, { "empty", QJsonArray{} }, { "populated", QJsonObject{ { "item", 2 } } } };
+    EXPECT_EQ( expected, job.inputValues().value( "run" ).toObject() );
+
+    job.syncTaskConfigs( {} );
+    task.fields[2].defaultValue = 1;
+    task.fields[2].explicitNull = false;
+    job.syncTaskConfigs( { task } );
+    EXPECT_EQ( expected, job.inputValues().value( "run" ).toObject() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, bindingPrecedenceAndFallback )
+{
+    QJsonObject schema{ { "type", "unknown" },
+                        { "map_over", true },
+                        { "resinsight_type", "EclipseCase" },
+                        { "dict_value_type", "number" },
+                        { "enum", QJsonArray{} },
+                        { "item_enum", QJsonArray{} } };
+    auto        check = [&]( const QString& keyword )
+    {
+        EXPECT_EQ( keyword, RimWorkflowTaskInput::bindingClassKeyword( schema ) );
+        std::unique_ptr<RimWorkflowFieldBinding> binding( RimWorkflowTaskInput::createBinding( schema ) );
+        ASSERT_NE( nullptr, binding );
+        EXPECT_EQ( keyword, binding->classKeyword() );
+    };
+    check( RimWorkflowMappingBinding::classKeywordStatic() );
+    schema.remove( "map_over" );
+    check( RimWorkflowCaseBinding::classKeywordStatic() );
+    schema.remove( "resinsight_type" );
+    check( RimWorkflowDictBinding::classKeywordStatic() );
+    schema.remove( "dict_value_type" );
+    check( RimWorkflowEnumBinding::classKeywordStatic() );
+    schema.remove( "enum" );
+    check( RimWorkflowEnumListBinding::classKeywordStatic() );
+    schema.remove( "item_enum" );
+    check( RimWorkflowStringBinding::classKeywordStatic() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1041,6 +1108,44 @@ TEST( RimWorkflowJobSync, legacyBindingValuesAreKept )
     RimWorkflowTaskInput newInput;
     newInput.syncFromSchema( withDefaults, detached );
     EXPECT_EQ( ( QJsonObject{ { "mode", "a" }, { "levels", QJsonArray{ 1 } } } ), newInput.jsonValues() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, rollbackRestoresOnlyOriginalYamlFiles )
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE( folder.isValid() );
+    QFile workflow( folder.filePath( "workflow.yaml" ) );
+    ASSERT_TRUE( workflow.open( QIODevice::WriteOnly ) );
+    ASSERT_EQ( 8, workflow.write( "original" ) );
+    workflow.close();
+    const auto snapshot = RimWorkflowFiles::readYaml( folder.path() );
+    ASSERT_TRUE( workflow.open( QIODevice::WriteOnly ) );
+    ASSERT_EQ( 7, workflow.write( "changed" ) );
+    workflow.close();
+    QFile input( folder.filePath( "input.yaml" ) );
+    ASSERT_TRUE( input.open( QIODevice::WriteOnly ) );
+    input.close();
+    RimWorkflowFiles::restoreYaml( folder.path(), snapshot );
+    EXPECT_FALSE( input.exists() );
+    ASSERT_TRUE( workflow.open( QIODevice::ReadOnly ) );
+    EXPECT_EQ( QByteArray( "original" ), workflow.readAll() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, missingSourcesDoNotWriteFiles )
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE( folder.isValid() );
+    RimWorkflow workflow;
+    workflow.setWorkflowDirectory( folder.path() );
+    QString error;
+    EXPECT_FALSE( workflow.loadFromDirectory( &error ) );
+    EXPECT_EQ( "Missing workflow.yaml", error );
+    workflow.setUnsavedDefinition( loadDataDefinition() );
+    EXPECT_FALSE( workflow.prepareRunSource( {} ) );
+    EXPECT_FALSE( workflow.saveAs( {} ) );
+    EXPECT_TRUE( QDir( folder.path() ).isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------

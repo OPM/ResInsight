@@ -33,7 +33,7 @@ public:
 
     QJsonValue toJsonValue() const override;
     bool       isObjectReference() const override;
-    void       applySchema( const QJsonObject& fieldSchema ) override;
+    void       applyConfigField( const RimWorkflowConfigField& field ) override;
     QString    displayValue() const override;
 
     caf::PdmFieldHandle* valueField() override { return &m_wellPath; }

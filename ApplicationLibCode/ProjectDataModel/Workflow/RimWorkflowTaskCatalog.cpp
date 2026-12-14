@@ -73,8 +73,8 @@ RimWorkflowTaskCatalog RimWorkflowTaskCatalog::fromJson( const QJsonObject& cata
 
     for ( const QJsonValue& value : catalog.value( "tasks" ).toArray() )
     {
-        const QJsonObject task = value.toObject();
-        const QString     id   = task.value( "id" ).toString();
+        const RimWorkflowTaskType task( value.toObject() );
+        const QString             id = task.id();
         if ( id.isEmpty() || result.m_taskTypes.contains( id ) ) continue;
         result.m_taskTypes.insert( id, task );
         result.m_taskOrder.append( id );
@@ -153,20 +153,20 @@ QString RimWorkflowTaskCatalog::taskmaestroVersion() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflowTaskCatalog::taskType( const QString& taskId ) const
+RimWorkflowTaskType RimWorkflowTaskCatalog::taskType( const QString& taskId ) const
 {
-    return m_taskTypes.value( taskId ).toObject();
+    return m_taskTypes.value( taskId );
 }
 
 //--------------------------------------------------------------------------------------------------
 /// Task descriptors in catalog order
 //--------------------------------------------------------------------------------------------------
-std::vector<QJsonObject> RimWorkflowTaskCatalog::tasks() const
+std::vector<RimWorkflowTaskType> RimWorkflowTaskCatalog::tasks() const
 {
-    std::vector<QJsonObject> result;
+    std::vector<RimWorkflowTaskType> result;
     result.reserve( m_taskOrder.size() );
     for ( const QString& id : m_taskOrder )
-        result.push_back( m_taskTypes.value( id ).toObject() );
+        result.push_back( m_taskTypes.value( id ) );
     return result;
 }
 
@@ -181,11 +181,11 @@ QJsonArray RimWorkflowTaskCatalog::registeredWorkflows() const
 //--------------------------------------------------------------------------------------------------
 /// Add task types (from a workflow definition) that are not in the catalog
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowTaskCatalog::merge( const QJsonObject& taskTypes )
+void RimWorkflowTaskCatalog::merge( const QMap<QString, RimWorkflowTaskType>& taskTypes )
 {
     for ( auto it = taskTypes.begin(); it != taskTypes.end(); ++it )
     {
-        if ( m_taskTypes.contains( it.key() ) || !it.value().isObject() ) continue;
+        if ( m_taskTypes.contains( it.key() ) ) continue;
         m_taskTypes.insert( it.key(), it.value() );
         m_taskOrder.append( it.key() );
     }

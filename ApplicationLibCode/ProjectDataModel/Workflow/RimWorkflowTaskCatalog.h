@@ -18,8 +18,11 @@
 
 #pragma once
 
+#include "RimWorkflowTaskType.h"
+
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 
@@ -44,18 +47,18 @@ public:
     QStringList pluginErrors() const;
     QString     taskmaestroVersion() const;
 
-    QJsonObject              taskType( const QString& taskId ) const;
-    std::vector<QJsonObject> tasks() const;
-    QJsonArray               registeredWorkflows() const;
+    RimWorkflowTaskType              taskType( const QString& taskId ) const;
+    std::vector<RimWorkflowTaskType> tasks() const;
+    QJsonArray                       registeredWorkflows() const;
 
-    void merge( const QJsonObject& taskTypes );
+    void merge( const QMap<QString, RimWorkflowTaskType>& taskTypes );
 
 private:
-    bool        m_valid = false;
-    QString     m_loadError;
-    QStringList m_pluginErrors;
-    QString     m_taskmaestroVersion;
-    QJsonObject m_taskTypes;
-    QStringList m_taskOrder;
-    QJsonArray  m_workflows;
+    bool                               m_valid = false;
+    QString                            m_loadError;
+    QStringList                        m_pluginErrors;
+    QString                            m_taskmaestroVersion;
+    QMap<QString, RimWorkflowTaskType> m_taskTypes;
+    QStringList                        m_taskOrder;
+    QJsonArray                         m_workflows;
 };
