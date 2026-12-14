@@ -57,7 +57,7 @@ const QString splitter         = "----------------------------------------------
 
 QString formatNumber( size_t number )
 {
-    return QString( "%1" ).arg( number, 9, 10, ' ' );
+    return QString( "%1" ).arg( number, 9, 10, QChar( ' ' ) );
 }
 
 QString degrees( double angleValue )
