@@ -1,6 +1,7 @@
 #include "gtest/gtest.h"
 
 #include "Tools/Ensemble/RiaEnsembleImportTools.h"
+#include "Tools/RiaFileSearchTools.h"
 
 #include <QDir>
 #include <QFile>
@@ -156,4 +157,59 @@ TEST( RimPathPatternFileSetTest, NoVaryingNumbers )
     auto        result    = RiaEnsembleImportTools::findPathPattern( filePaths, internal::placeholderText() );
     EXPECT_TRUE( result.first.isEmpty() );
     EXPECT_TRUE( result.second.isEmpty() );
+}
+
+TEST( RimPathPatternFileSetTest, DefaultSearchFolderPatternAllGroupingModes )
+{
+    using Mode = RiaDefines::EnsembleGroupingMode;
+
+    const QString fmuFolder = "X:/Data/drogon/realization-*/iter-3/eclipse/model";
+
+    EXPECT_EQ( QString( "X:/Data/drogon/realization-*/iter-3" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( fmuFolder, Mode::FMU_FOLDER_STRUCTURE ) );
+    EXPECT_EQ( QString( "X:/Data/drogon/realization-2/iter-3" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( "X:/Data/drogon/realization-2/iter-3/eclipse/model",
+                                                                   Mode::FMU_FOLDER_STRUCTURE ) );
+
+    // Already at iteration level, or no realization folder: unchanged
+    EXPECT_EQ( QString( "X:/Data/drogon/realization-*/iter-3" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( "X:/Data/drogon/realization-*/iter-3", Mode::FMU_FOLDER_STRUCTURE ) );
+    EXPECT_EQ( QString( "X:/Data/drogon/realization-*" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( "X:/Data/drogon/realization-*", Mode::FMU_FOLDER_STRUCTURE ) );
+    EXPECT_EQ( QString( "X:/Data/batch_*/sim" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( "X:/Data/batch_*/sim", Mode::FMU_FOLDER_STRUCTURE ) );
+
+    // Other grouping modes keep the full folder
+    EXPECT_EQ( fmuFolder, RiaEnsembleImportTools::defaultSearchFolderPattern( fmuFolder, Mode::EVEREST_FOLDER_STRUCTURE ) );
+    EXPECT_EQ( fmuFolder, RiaEnsembleImportTools::defaultSearchFolderPattern( fmuFolder, Mode::NONE ) );
+    EXPECT_EQ( QString( "X:/Data/case/run-*" ),
+               RiaEnsembleImportTools::defaultSearchFolderPattern( "X:/Data/case/run-*", Mode::RESINSIGHT_OPMFLOW_STRUCTURE ) );
+}
+
+TEST( RimPathPatternFileSetTest, ShortenedFmuFolderPatternFindsSameFolders )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    const QString rootFolder = QDir::fromNativeSeparators( tempDir.path() );
+    for ( int realizationNumber : { 0, 1, 2 } )
+    {
+        internal::createEmptyFile(
+            QString( "%1/realization-%2/iter-3/eclipse/model/CASE-%2.SMSPEC" ).arg( rootFolder ).arg( realizationNumber ) );
+    }
+
+    const auto searchFolders = [&rootFolder]( const QString& folderPattern )
+    {
+        QStringList folders;
+        RiaFileSearchTools::findMatchingFoldersRecursively( rootFolder, folderPattern, folders );
+        return RiaFileSearchTools::findFilesInFolders( folders, { "*.SMSPEC" } );
+    };
+
+    const QString fullFolder = "realization-*/iter-3/eclipse/model";
+    const QString shortened =
+        RiaEnsembleImportTools::defaultSearchFolderPattern( fullFolder, RiaDefines::EnsembleGroupingMode::FMU_FOLDER_STRUCTURE );
+    EXPECT_EQ( QString( "realization-*/iter-3" ), shortened );
+
+    EXPECT_EQ( 3, searchFolders( fullFolder ).size() );
+    EXPECT_EQ( searchFolders( fullFolder ), searchFolders( shortened ) );
 }
