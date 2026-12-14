@@ -121,14 +121,15 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
 
     auto exportSettings = RimProject::current()->dialogData()->createExportGridQCReportUi();
 
-    QString name = eCase->uiName();
-    name         = name.replace( " ", "_" );
+    RiaApplication* app = RiaApplication::instance();
 
-    RiaApplication* app         = RiaApplication::instance();
-    QString         defaultDir  = app->lastUsedDialogDirectoryWithFallbackToProjectFolder( exportDialogName );
-    QString         defaultFile = defaultDir + "/" + name + "_gridquality.txt";
     if ( exportSettings->exportFileName().isEmpty() )
     {
+        QString name = eCase->uiName();
+        name         = name.replace( " ", "_" );
+
+        QString defaultDir  = app->lastUsedDialogDirectoryWithFallbackToProjectFolder( exportDialogName );
+        QString defaultFile = defaultDir + "/" + name + "_gridquality.txt";
         exportSettings->setExportFileName( defaultFile );
     }
 

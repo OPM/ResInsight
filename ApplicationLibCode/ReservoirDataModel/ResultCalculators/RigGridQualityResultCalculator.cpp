@@ -370,6 +370,7 @@ std::map<QString, RigGridQualityResultCalculator::ResultEntry> RigGridQualityRes
         }
         if ( resultsMaxPillarDeviation[resultIndex] > maxPillarDeviation )
         {
+            // only report cell column for pillars
             results[RiaResultNames::qcMaxPillarDeviation()].insert( { i, j, 0 } );
         }
         if ( resultsCollapsed[resultIndex] > 0 )
