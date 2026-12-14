@@ -57,6 +57,11 @@ RigEclipseResultAddress staticAddress( const QString& resultName );
 // True when TRANX, TRANY and TRANZ have a result entry
 bool hasCompleteTransmissibilityResults( const RigCaseCellResultsData& resultsData );
 
+// The riTRAN and riTRANbyArea results use the connection geometry of the cell faces on a fault, and riMULT is computed
+// from riTRAN. Clears the values for the cells, so they are recomputed on next use. To be called when the faults of
+// the grid are changed.
+void clearResultsComputedFromFaults( RigCaseCellResultsData& resultsData );
+
 void calculateConnectionGeometry( const RigCell&                     c1,
                                   const RigCell&                     c2,
                                   std::span<const cvf::Vec3d>        nodes,

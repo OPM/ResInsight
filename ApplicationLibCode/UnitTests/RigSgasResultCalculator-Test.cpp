@@ -141,3 +141,93 @@ TEST( RigSgasResultCalculatorTest, NoComputedSgasWhenOilPhaseIsPresent )
     const RigEclipseResultAddress sgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
     EXPECT_FALSE( cellResults->hasResultEntry( sgasAddress ) );
 }
+
+//--------------------------------------------------------------------------------------------------
+/// A request for one time step computes SGAS for that time step only
+//--------------------------------------------------------------------------------------------------
+TEST( RigSgasResultCalculatorTest, ComputeSgasForOneTimeStep )
+{
+    MockCase mockCase = createMockCase( { RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
+
+    RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_NE( cellResults, nullptr );
+
+    const size_t cellCount = cellResults->activeCellInfo()->reservoirActiveCellCount();
+    ASSERT_GT( cellCount, 0u );
+
+    addSwatResult( cellResults,
+                   { std::vector<double>( cellCount, 0.2 ), std::vector<double>( cellCount, 0.7 ), std::vector<double>( cellCount, 0.4 ) } );
+
+    cellResults->createPlaceholderResultEntries();
+
+    const RigEclipseResultAddress sgasAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::sgas() );
+    const size_t                  requestedTimeStep = 1;
+    ASSERT_NE( cvf::UNDEFINED_SIZE_T, cellResults->findOrLoadKnownScalarResultForTimeStep( sgasAddress, requestedTimeStep ) );
+
+    const auto& sgasAllTimeSteps = cellResults->cellScalarResults( sgasAddress );
+    ASSERT_EQ( 3u, sgasAllTimeSteps.size() );
+    EXPECT_TRUE( sgasAllTimeSteps[0].empty() );
+    EXPECT_TRUE( sgasAllTimeSteps[2].empty() );
+
+    ASSERT_EQ( cellCount, sgasAllTimeSteps[requestedTimeStep].size() );
+    for ( double sgas : sgasAllTimeSteps[requestedTimeStep] )
+    {
+        EXPECT_DOUBLE_EQ( 0.3, sgas );
+    }
+
+    // The time steps without values are computed when all time steps are requested
+    ASSERT_TRUE( cellResults->ensureKnownResultLoaded( sgasAddress ) );
+    EXPECT_DOUBLE_EQ( 0.8, cellResults->cellScalarResults( sgasAddress, 0 )[0] );
+    EXPECT_DOUBLE_EQ( 0.6, cellResults->cellScalarResults( sgasAddress, 2 )[0] );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// SWAT is not reported by the simulator for single-phase water models, where it is 1.0 in all cells.
+/// A request for one time step computes SWAT for that time step only.
+//--------------------------------------------------------------------------------------------------
+TEST( RigSwatResultCalculatorTest, ComputeSwatForOneTimeStep )
+{
+    MockCase mockCase = createMockCase( { RiaDefines::PhaseType::WATER_PHASE } );
+
+    RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_NE( cellResults, nullptr );
+
+    const size_t cellCount = cellResults->activeCellInfo()->reservoirActiveCellCount();
+    ASSERT_GT( cellCount, 0u );
+
+    // A dynamic result defining the time steps of the case
+    const size_t                  timeStepCount = 3;
+    const RigEclipseResultAddress pressureAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, "PRESSURE" );
+    cellResults->createResultEntry( pressureAddress, false );
+
+    std::vector<RigEclipseTimeStepInfo> timeStepInfos;
+    for ( int i = 0; i < static_cast<int>( timeStepCount ); i++ )
+    {
+        timeStepInfos.push_back( RigEclipseTimeStepInfo( QDateTime(), i, i ) );
+    }
+    cellResults->setTimeStepInfos( pressureAddress, timeStepInfos );
+
+    cellResults->createPlaceholderResultEntries();
+
+    const RigEclipseResultAddress swatAddress( RiaDefines::ResultCatType::DYNAMIC_NATIVE, RiaResultNames::swat() );
+    ASSERT_TRUE( cellResults->hasResultEntry( swatAddress ) );
+    ASSERT_TRUE( cellResults->mustBeCalculated( swatAddress ) );
+
+    const size_t requestedTimeStep = 1;
+    ASSERT_NE( cvf::UNDEFINED_SIZE_T, cellResults->findOrLoadKnownScalarResultForTimeStep( swatAddress, requestedTimeStep ) );
+
+    const auto& swatAllTimeSteps = cellResults->cellScalarResults( swatAddress );
+    ASSERT_EQ( timeStepCount, swatAllTimeSteps.size() );
+    EXPECT_TRUE( swatAllTimeSteps[0].empty() );
+    EXPECT_TRUE( swatAllTimeSteps[2].empty() );
+    EXPECT_EQ( std::vector<double>( cellCount, 1.0 ), swatAllTimeSteps[requestedTimeStep] );
+
+    // The time steps without values are computed when all time steps are requested
+    ASSERT_TRUE( cellResults->ensureKnownResultLoaded( swatAddress ) );
+    for ( const auto& swatValues : cellResults->cellScalarResults( swatAddress ) )
+    {
+        EXPECT_EQ( std::vector<double>( cellCount, 1.0 ), swatValues );
+    }
+
+    EXPECT_EQ( cvf::UNDEFINED_SIZE_T, cellResults->findOrLoadKnownScalarResultForTimeStep( swatAddress, timeStepCount ) );
+}

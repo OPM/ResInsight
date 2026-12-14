@@ -28,6 +28,7 @@
 #include "RigFault.h"
 #include "RigFaultDistanceCalculator.h"
 #include "RigMainGrid.h"
+#include "RigTransmissibilityCalcTools.h"
 
 //==================================================================================================
 ///
@@ -86,15 +87,36 @@ void RigFaultDistanceResultCalculator::calculate( RigCaseCellResultsData&       
     // The faults are not computed when the grid is opened without fault import, as for the realizations of a well
     // target mapping. Compute them here, as the distances would otherwise be infinite for all cells. The faults are only
     // computed once for a grid, and always use the matrix active cells, as when the case is opened.
+    RigEclipseCaseData*      caseData            = eclipseCaseData( resultsData );
     const RigActiveCellInfo* faultActiveCellInfo = resultsData.activeCellInfo();
-    if ( auto caseData = eclipseCaseData( resultsData ) )
+    if ( caseData )
     {
         if ( auto matrixActiveCellInfo = caseData->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL ) )
         {
             faultActiveCellInfo = matrixActiveCellInfo;
         }
     }
+
+    const size_t faultCount = mainGrid->faults().size();
     mainGrid->calculateFaults( faultActiveCellInfo );
+
+    if ( mainGrid->faults().size() != faultCount )
+    {
+        // Results computed before the faults were computed have values computed without the faults
+        RigTransmissibilityCalcTools::clearResultsComputedFromFaults( resultsData );
+
+        if ( caseData )
+        {
+            for ( auto porosityModel : { RiaDefines::PorosityModelType::MATRIX_MODEL, RiaDefines::PorosityModelType::FRACTURE_MODEL } )
+            {
+                RigCaseCellResultsData* porosityModelResults = caseData->results( porosityModel );
+                if ( porosityModelResults && porosityModelResults != &resultsData )
+                {
+                    RigTransmissibilityCalcTools::clearResultsComputedFromFaults( *porosityModelResults );
+                }
+            }
+        }
+    }
 
     std::vector<const RigFault*> allFaults;
     for ( size_t i = 0; i < mainGrid->faults().size(); ++i )

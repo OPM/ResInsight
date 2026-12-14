@@ -73,5 +73,9 @@ references to input or output values.
 - The order of the result entries follows the registration names. Do not rely on the result index.
 - The values for non-neighbor connections (riTRANXYZ, riMULTXYZ, riTRANXYZbyArea and the Allan results) are written
   directly to `RigNNCData`, and are not covered by the checks above. See the TODO in `RigEclipseResultCalculator.h`.
+- A result is only cleared when one of its `dependencies()` is recomputed. If the values depend on something else,
+  the code changing it must clear the result. The faults of the grid are an example, see
+  `RigTransmissibilityCalcTools::clearResultsComputedFromFaults()`. The active formation names are another, see
+  `RigCaseCellResultsData::setActiveFormationNames()`.
 - Tests opening an Eclipse case must set the grid reader and the reader settings explicitly, as the default values
   are taken from the preferences of the user. See `openModelForValues()` in `RigResultCalculatorValues-Test.cpp`.

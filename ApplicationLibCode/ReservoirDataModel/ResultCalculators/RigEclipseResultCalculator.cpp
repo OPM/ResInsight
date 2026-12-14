@@ -122,3 +122,11 @@ const RigEclipseCaseData* RigEclipseResultCalculator::eclipseCaseData( const Rig
 {
     return resultsData.m_ownerCaseData;
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigEclipseCaseData* RigEclipseResultCalculator::eclipseCaseData( RigCaseCellResultsData& resultsData )
+{
+    return resultsData.m_ownerCaseData;
+}

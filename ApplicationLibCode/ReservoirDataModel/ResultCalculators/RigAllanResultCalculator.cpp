@@ -77,7 +77,13 @@ void RigAllanResultCalculator::calculate( RigCaseCellResultsData& resultsData, c
     auto fnBinAllanResAddr =
         RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, RiaResultNames::formationBinaryAllanResultName() );
 
-    if ( !resultsData.hasResultEntry( fnNamesResAddr ) || !resultsData.isResultLoaded( fnNamesResAddr ) ) return;
+    // Create the entries before taking references to the values
+    ensureOutputEntries( resultsData, { fnAllanResultResAddr, fnBinAllanResAddr } );
+
+    const std::vector<double>* formationValues = inputValues( resultsData, fnNamesResAddr );
+    if ( !formationValues ) return;
+
+    const std::vector<double>& fnData = *formationValues;
 
     // Create and retrieve nnc result arrays
 
@@ -89,26 +95,10 @@ void RigAllanResultCalculator::calculate( RigCaseCellResultsData& resultsData, c
     nncData->setEclResultAddress( RiaResultNames::formationAllanResultName(), fnAllanResultResAddr );
     nncData->setEclResultAddress( RiaResultNames::formationBinaryAllanResultName(), fnBinAllanResAddr );
 
-    const size_t cellCount = resultsData.cellScalarResults( fnNamesResAddr, 0 ).size();
+    // The values for the cells (used only for the grid cells without nnc coverage)
 
-    // Allocate the values for the cells (used only for the grid cells without nnc coverage)
-
-    resultsData.addStaticScalarResult( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, RiaResultNames::formationAllanResultName(), false, cellCount );
-    resultsData.addStaticScalarResult( RiaDefines::ResultCatType::ALLAN_DIAGRAMS,
-                                       RiaResultNames::formationBinaryAllanResultName(),
-                                       false,
-                                       cellCount );
-
-    const std::vector<double>& fnData    = resultsData.cellScalarResults( fnNamesResAddr, 0 );
-    std::vector<double>*       alData    = resultsData.modifiableCellScalarResult( fnAllanResultResAddr, 0 );
-    std::vector<double>*       binAlData = resultsData.modifiableCellScalarResult( fnBinAllanResAddr, 0 );
-
-    ( *alData ) = fnData;
-
-    for ( double& val : ( *binAlData ) )
-    {
-        val = 0.0;
-    }
+    outputValues( resultsData, fnAllanResultResAddr ) = fnData;
+    outputValues( resultsData, fnBinAllanResAddr ).assign( fnData.size(), 0.0 );
 
     const size_t formationCount = activeFormationNames->formationNames().size();
 
