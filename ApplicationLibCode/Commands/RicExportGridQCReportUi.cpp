@@ -31,37 +31,37 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
 
     CAF_PDM_InitFieldNoDefault( &m_exportFileName, "ExportFileName", "Export File Name" );
 
-    CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Cells with Gap Below" );
-    CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated Cells" );
-    CAF_PDM_InitField( &m_includeCellsWithNegativeThickness, "IncludeCellsWithNegativeThickness", true, "Cells with Negative Thickness" );
-    CAF_PDM_InitField( &m_includeCollapsedCells, "IncludeCollapsedCells", true, "Collapsed Cells" );
-    CAF_PDM_InitField( &m_includeFaultedCells, "IncludeFaultedCells", false, "Faulted Cells" );
-    CAF_PDM_InitField( &m_includeConcaveCells, "IncludeConcaveCells", true, "Concave Cells (projected)" );
+    CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Gap Below" );
+    CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated" );
+    CAF_PDM_InitField( &m_includeCellsWithNegativeThickness, "IncludeCellsWithNegativeThickness", true, "Negative Thickness" );
+    CAF_PDM_InitField( &m_includeCollapsedCells, "IncludeCollapsedCells", true, "Collapsed" );
+    CAF_PDM_InitField( &m_includeFaultedCells, "IncludeFaultedCells", false, "Faulted" );
+    CAF_PDM_InitField( &m_includeConcaveCells, "IncludeConcaveCells", true, "Concave (projected)" );
 
     CAF_PDM_InitField( &m_includeCellsMaxSideAngleAbove,
                        "IncludeCellsMaxSideAngleAbove",
-                       std::make_pair( true, 120.0 ),
-                       "Cells with Maximum Side Angle Above" );
+                       std::make_pair( true, 135.0 ),
+                       "Maximum Side Corner Angle Above" );
 
     CAF_PDM_InitField( &m_includeCellsMinSideAngleBelow,
                        "IncludeCellsMinSideAngleBelow",
-                       std::make_pair( true, 45.0 ),
-                       "Cells with Minimum Side Angle Below" );
+                       std::make_pair( true, 35.0 ),
+                       "Minimum Side Corner Angle Below" );
 
     CAF_PDM_InitField( &m_includeCellsMaxTopAngleAbove,
                        "IncludeCellsMaxTopAngleAbove",
-                       std::make_pair( true, 120.0 ),
-                       "Cells with Maximum Top Angle Above" );
+                       std::make_pair( true, 135.0 ),
+                       "Maximum Top Corner Angle Above" );
 
     CAF_PDM_InitField( &m_includeCellsMinTopAngleBelow,
                        "IncludeCellsMinTopAngleBelow",
-                       std::make_pair( true, 45.0 ),
-                       "Cells with Min Top Angle Below" );
+                       std::make_pair( true, 35.0 ),
+                       "Minimum Top Corner Angle Below" );
 
     CAF_PDM_InitField( &m_includeCellsPillarDeviationAbove,
                        "IncludeCellsPillarDeviationAbove",
                        std::make_pair( true, 20.0 ),
-                       "Cells with Pillar Deviation Angle Above" );
+                       "Pillar Deviation Angle Above" );
 
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeFaultedCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithGap );
@@ -112,10 +112,18 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
 
     auto angleGrp = uiOrdering.addNewGroup( "Include Cells with the Following Angle Issues in Details" );
     angleGrp->add( &m_includeCellsMaxSideAngleAbove );
+    angleGrp->addNewLabel( "(degrees)", { .newRow = false } );
     angleGrp->add( &m_includeCellsMinSideAngleBelow );
+    angleGrp->addNewLabel( "(degrees)", { .newRow = false } );
     angleGrp->add( &m_includeCellsMaxTopAngleAbove );
+    angleGrp->addNewLabel( "(degrees)", { .newRow = false } );
     angleGrp->add( &m_includeCellsMinTopAngleBelow );
-    angleGrp->add( &m_includeCellsPillarDeviationAbove );
+    angleGrp->addNewLabel( "(degrees)", { .newRow = false } );
+
+    auto columnGrp = uiOrdering.addNewGroup( "Include Cells Columns with the Following Angle Issues in Details" );
+
+    columnGrp->add( &m_includeCellsPillarDeviationAbove );
+    columnGrp->addNewLabel( "(degrees)", { .newRow = false } );
 }
 
 //--------------------------------------------------------------------------------------------------

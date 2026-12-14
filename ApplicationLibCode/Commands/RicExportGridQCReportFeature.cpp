@@ -31,8 +31,10 @@
 #include "RigGridQualityResultCalculator.h"
 #include "RigMainGrid.h"
 
+#include "RimDialogData.h"
 #include "RimEclipseCase.h"
 #include "RimEclipseCellColors.h"
+#include "RimProject.h"
 
 #include "Riu3DMainWindowTools.h"
 #include "RiuFileDialogTools.h"
@@ -51,24 +53,31 @@ namespace
 {
 const QString exportDialogName = "GRID_QC_REPORT_EXPORT";
 const QString featureTitle     = "Export Grid Quality Report";
+const QString splitter         = "-----------------------------------------------------------------------------------------";
 
 QString formatNumber( size_t number )
 {
     return QString( "%1" ).arg( number, 9, 10, ' ' );
 }
 
+QString degrees( double angleValue )
+{
+    return QString::number( angleValue ) + " degrees";
+}
+
 void appendReport( QStringList& report, RigGridQualityResultCalculator::ResultEntry& result, const QString& description, bool includeDetails )
 {
     report << "";
     report << description + " (" + QString::number( result.size() ) + "):";
-    report << "------------------------------------------------------------------";
+    report << splitter;
     if ( includeDetails )
     {
         for ( const auto& cell : result )
         {
-            QString line = QString::number( std::get<0>( cell ) ) + ", " + QString::number( std::get<1>( cell ) );
+            QString line = QString::number( std::get<0>( cell ) ) + " " + QString::number( std::get<1>( cell ) );
             auto    k    = std::get<2>( cell );
-            if ( k > 0 ) line += ", " + QString::number( k );
+            // skip k if 0, it is just a column (I,J) index
+            if ( k > 0 ) line += " " + QString::number( k );
 
             report << line;
         }
@@ -77,7 +86,7 @@ void appendReport( QStringList& report, RigGridQualityResultCalculator::ResultEn
     {
         report << "Details not included.";
     }
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "";
 }
 
@@ -110,28 +119,26 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
 {
     if ( eCase == nullptr ) return;
 
+    auto exportSettings = RimProject::current()->dialogData()->createExportGridQCReportUi();
+
     QString name = eCase->uiName();
     name         = name.replace( " ", "_" );
 
     RiaApplication* app         = RiaApplication::instance();
     QString         defaultDir  = app->lastUsedDialogDirectoryWithFallbackToProjectFolder( exportDialogName );
     QString         defaultFile = defaultDir + "/" + name + "_gridquality.txt";
+    if ( exportSettings->exportFileName().isEmpty() )
+    {
+        exportSettings->setExportFileName( defaultFile );
+    }
 
-    auto filename =
-        RiuFileDialogTools::getSaveFileName( Riu3DMainWindowTools::mainWindowWidget(), featureTitle, defaultFile, "Grid Quality Report (*.txt)" );
-    if ( filename.isEmpty() ) return;
-
-    app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( filename ).absolutePath() );
-
-    RicExportGridQCReportUi exportSettings;
-    exportSettings.setExportFileName( filename );
-
-    caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), &exportSettings, featureTitle, "" );
+    caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), exportSettings, featureTitle, "" );
     RicExportFeatureImpl::configureForExport( propertyDialog.dialogButtonBox() );
-
     if ( propertyDialog.exec() != QDialog::Accepted ) return;
 
-    doExport( &exportSettings, eCase );
+    app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( exportSettings->exportFileName() ).absolutePath() );
+
+    doExport( exportSettings, eCase );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -165,21 +172,21 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
 
     QStringList report;
 
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "RESINSIGHT GRID QUALITY REPORT";
     report << "";
     report << "Exported from ResInsight version: " + QString( RiaApplication::getVersionStringApp( false ) );
     report << "Report generated on: " + QDateTime::currentDateTime().toString( Qt::TextDate );
     report << "";
     report << "Grid File: " + eCase->gridFileName();
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "Total number of cells        : " + formatNumber( eCase->eclipseCaseData()->mainGrid()->totalCellCount() );
     report << "Total number of active cells : " + formatNumber( results->activeCellInfo()->reservoirActiveCellCount() );
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "";
     report << "";
     report << "Number of cells with the following issues:";
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "Collapsed           : " + formatNumber( resultMap[RiaResultNames::qcCollapsed()].size() );
     report << "Negative thickness  : " + formatNumber( resultMap[RiaResultNames::qcNegativeThickness()].size() );
     report << "Isolated            : " + formatNumber( resultMap[RiaResultNames::qcIsolated()].size() );
@@ -188,33 +195,33 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     report << "Faulted             : " + formatNumber( resultMap[RiaResultNames::qcFaulted()].size() );
     report << "";
     report << "";
-    report << "Angle limits used in report:";
-    report << "------------------------------------------------------------------";
-    report << "Minimum side angle             : " + QString::number( sideAngleMin ) + " degrees";
-    report << "Maximum side angle             : " + QString::number( sideAngleMax ) + " degrees";
-    report << "Minimum top/base angle         : " + QString::number( topAngleMin ) + " degrees";
-    report << "Maximum top/base angle         : " + QString::number( topAngleMax ) + " degrees";
-    report << "Maximum pillar deviation       : " + QString::number( maxPillarDeviation ) + " degrees";
-    report << "";
-    report << "";
     report << "Number of cells outside specified angle limits:";
-    report << "------------------------------------------------------------------";
-    report << "Minimum side angle             : " + formatNumber( resultMap[RiaResultNames::qcMinangleSides()].size() );
-    report << "Maximum side angle             : " + formatNumber( resultMap[RiaResultNames::qcMaxangleSides()].size() );
-    report << "Minimum top/base angle         : " + formatNumber( resultMap[RiaResultNames::qcMinangleTopbase()].size() );
-    report << "Maximum top/base angle         : " + formatNumber( resultMap[RiaResultNames::qcMaxangleTopbase()].size() );
-    report << "Minimum top/base angle (proj.) : " + formatNumber( resultMap[RiaResultNames::qcMinangleTopbaseProj()].size() );
-    report << "Maximum top/base angle (proj.) : " + formatNumber( resultMap[RiaResultNames::qcMaxangleTopbaseProj()].size() );
+    report << splitter;
+    report << "Minimum side corner angle             : " + formatNumber( resultMap[RiaResultNames::qcMinangleSides()].size() );
+    report << "Maximum side corner angle             : " + formatNumber( resultMap[RiaResultNames::qcMaxangleSides()].size() );
+    report << "Minimum top/base corner angle         : " + formatNumber( resultMap[RiaResultNames::qcMinangleTopbase()].size() );
+    report << "Maximum top/base corner angle         : " + formatNumber( resultMap[RiaResultNames::qcMaxangleTopbase()].size() );
+    report << "Minimum top/base corner angle (proj.) : " + formatNumber( resultMap[RiaResultNames::qcMinangleTopbaseProj()].size() );
+    report << "Maximum top/base corner angle (proj.) : " + formatNumber( resultMap[RiaResultNames::qcMaxangleTopbaseProj()].size() );
     report << "";
     report << "";
     report << "Number of cell columns outside specified angle limits:";
-    report << "------------------------------------------------------------------";
+    report << splitter;
     report << "Maximum pillar deviation : " + formatNumber( resultMap[RiaResultNames::qcMaxPillarDeviation()].size() );
     report << "";
     report << "";
-    report << "------------------------------------------------------------------";
+    report << "Angle limits used in report:";
+    report << splitter;
+    report << "Minimum side corner angle     : " + degrees( sideAngleMin );
+    report << "Maximum side corner angle     : " + degrees( sideAngleMax );
+    report << "Minimum top/base corner angle : " + degrees( topAngleMin );
+    report << "Maximum top/base corner angle : " + degrees( topAngleMax );
+    report << "Maximum pillar deviation      : " + degrees( maxPillarDeviation );
+    report << "";
+    report << "";
+    report << splitter;
     report << "REPORT DETAILS";
-    report << "------------------------------------------------------------------";
+    report << splitter;
 
     report << "";
 
@@ -230,32 +237,32 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
 
     appendReport( report,
                   resultMap[RiaResultNames::qcMinangleSides()],
-                  "Cells with minimum side angle below " + QString::number( sideAngleMin ) + " degrees",
+                  "Cells with minimum side corner angle below " + degrees( sideAngleMin ),
                   includeSideAngleMin );
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxangleSides()],
-                  "Cells with maximum side angle above " + QString::number( sideAngleMax ) + " degrees",
+                  "Cells with maximum side corner angle above " + degrees( sideAngleMax ),
                   includeSideAngleMax );
     appendReport( report,
                   resultMap[RiaResultNames::qcMinangleTopbase()],
-                  "Cells with minimum top or base angle below " + QString::number( topAngleMin ) + " degrees",
+                  "Cells with minimum top or base corner angle below " + degrees( topAngleMin ),
                   includeTopAngleMin );
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxangleTopbaseProj()],
-                  "Cells with minimum top or base angle below " + QString::number( topAngleMin ) + " degrees (projected to XY plane)",
+                  "Cells with minimum top or base corner angle below " + degrees( topAngleMin ) + " (projected to XY plane)",
                   includeTopAngleMin );
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxangleTopbase()],
-                  "Cells with maximum top or base angle above " + QString::number( topAngleMax ) + " degrees",
+                  "Cells with maximum top or base corner angle above " + degrees( topAngleMax ),
                   includeTopAngleMax );
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxangleTopbaseProj()],
-                  "Cells with maximum top or base angle above " + QString::number( topAngleMax ) + " degrees (projected to XY plane)",
+                  "Cells with maximum top or base corner angle above " + degrees( topAngleMax ) + " (projected to XY plane)",
                   includeTopAngleMax );
 
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxPillarDeviation()],
-                  "Cell columns with maximum pillar deviation above " + QString::number( maxPillarDeviation ) + " degrees",
+                  "Cell columns (I,J) with maximum pillar deviation above " + degrees( maxPillarDeviation ),
                   includePillarDeviation );
 
     // Open file for writing
@@ -270,7 +277,7 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     QTextStream out( &file );
     for ( const QString& item : report )
     {
-        out << item << '\n'; // newline after each item
+        out << item << '\n';
     }
     file.close();
 
