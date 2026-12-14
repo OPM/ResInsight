@@ -3,6 +3,8 @@
 #
 ############################################################################
 
+import tempfile
+
 import rips
 
 # Load instance
@@ -17,7 +19,7 @@ for case in cases:
     case.export_completions(
         well_paths=[well_path],
         time_step=0,
-        export_folder="d:/scratch/well_path_export",
+        export_folder=tempfile.mkdtemp(),
         file_split=rips.CompletionExportSplit.UNIFIED_FILE,
         include_perforations=True,
         custom_file_name="myfile.myext",

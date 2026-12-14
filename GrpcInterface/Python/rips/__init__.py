@@ -26,6 +26,7 @@ from . import well_log as well_log  # noqa: F401, E402
 from . import well_path_collection as well_path_collection  # noqa: F401, E402
 from .simulation_well import SimulationWell as SimulationWell  # noqa: E402
 from .exception import RipsError as RipsError  # noqa: E402
+from .testmodels import test_models_path as test_models_path  # noqa: E402
 from .surface import RegularSurface as RegularSurface  # noqa: E402
 from .surface import TriangulatedSurface as TriangulatedSurface  # noqa: E402
 from . import well_events as well_events  # noqa: F401, E402
@@ -41,6 +42,7 @@ for key in class_dict():  # noqa: F405
 # Add classes not in resinsight_classes
 __all__.append("Grid")
 __all__.append("Instance")
+__all__.append("test_models_path")
 
 # PropertyType, PropertyDataType, and PorosityModelType are auto-generated
 # StrEnum classes (driven by their caf::AppEnum<T> registrations) that the

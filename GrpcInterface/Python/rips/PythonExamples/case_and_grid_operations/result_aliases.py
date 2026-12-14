@@ -11,7 +11,6 @@
 
 # Access to environment variables and path tools
 import os
-import pathlib
 
 # Load ResInsight Processing Server Client Library
 import rips
@@ -19,16 +18,7 @@ import rips
 # Connect to ResInsight instance
 resinsight = rips.Instance.find()
 
-# This requires the TestModels to be installed with ResInsight
-# (RESINSIGHT_BUNDLE_TESTMODELS):
-resinsight_exe_path = os.environ.get("RESINSIGHT_EXECUTABLE")
-
-# Get the TestModels path from the executable path
-resinsight_install_path = pathlib.PurePath(
-    os.path.dirname(resinsight_exe_path)
-).as_posix()
-
-test_models_path = resinsight_install_path + "/TestModels/"
+test_models_path = rips.test_models_path()
 
 # Get the .roff case
 roff_case_path = os.path.join(test_models_path, "reek/reek_box_grid_w_props.roff")

@@ -53,6 +53,7 @@ view.apply_cell_result(result_type="GENERATED", result_variable="MY_PROPERTY")
 - When writing a `GENERATED` property use `case.set_active_cell_property(values, "GENERATED", name, time_step)`.
 - Apply results to a view with `view.apply_cell_result(result_type=..., result_variable=...)`.
 - Keep scripts self-contained; avoid third-party libraries beyond `rips` unless the task explicitly requires them.
+- Scripts in `PythonExamples` are run by `rips/tests/test_examples.py` and must exit with code 0. Do not hardcode user-specific paths; locate test data with `rips.test_models_path()`. If an example needs a special start state, arguments or data that is not in TestModels, register it in `test_examples.py` (see "Running the examples" in `GrpcInterface/Python/README.md`).
 
 ---
 

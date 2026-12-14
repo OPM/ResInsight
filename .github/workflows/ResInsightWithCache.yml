@@ -416,6 +416,13 @@ jobs:
           cd GrpcInterface/Python
           ${{ steps.python-path.outputs.PYTHON_EXECUTABLE }} check_deprecated_api_usage.py
 
+      - name: (Python) Check that examples compile
+        if: matrix.config.build-python-module
+        shell: bash
+        run: |
+          cd GrpcInterface/Python
+          ${{ steps.python-path.outputs.PYTHON_EXECUTABLE }} -m compileall -q rips/PythonExamples
+
       - name: (Python) Build Python module
         if: matrix.config.build-python-module
         shell: bash

@@ -1,10 +1,13 @@
 # Load ResInsight Processing Server Client Library
+import os
+
 import rips
 
 resinsight = rips.Instance.find()
 
-# The coordinates in this example is based on the Drogon test case from Equinor
-file_path = "e:/models/from_equinor_sftp/drogon-real0-iter3/DROGON-0.EGRID"
+# The coordinates in this example is based on the Drogon test case from Equinor.
+test_models_path = rips.test_models_path()
+file_path = os.path.join(test_models_path, "NestedHybridGrid", "DROGON_NESTED.EGRID")
 
 case = resinsight.project.load_case(file_path)
 
