@@ -19,6 +19,7 @@
 #include "RicExportGridQCReportUi.h"
 
 #include "cafPdmUiCheckBoxEditor.h"
+#include "cafPdmUiFilePathEditor.h"
 
 CAF_PDM_SOURCE_INIT( RicExportGridQCReportUi, "RicExportGridQCReportUi" );
 
@@ -30,6 +31,9 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     CAF_PDM_InitObject( "Export Grid Quality Report" );
 
     CAF_PDM_InitFieldNoDefault( &m_exportFileName, "ExportFileName", "Export File Name" );
+    m_exportFileName.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::SELECT_SAVE_FILE_NAME, true );
+    m_exportFileName.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::FILE_SELECTION_FILTER,
+                                                   QString( "Text files (*.txt *.TXT);;All files (*.*)" ) );
 
     CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Gap Below" );
     CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated" );
