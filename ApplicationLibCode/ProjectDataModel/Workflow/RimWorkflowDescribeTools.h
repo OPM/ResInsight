@@ -22,8 +22,7 @@
 #include <QString>
 
 //==================================================================================================
-/// Converts the output of `taskmaestro workflow describe --json` into the workflow graph used by
-/// the Workflow UI: { name, description, tasks: [{ name, inputs, outputs, config_fields }], edges }
+/// JSON compatibility interface for helper descriptions. The editor uses RimWorkflowGraph::fromDescribe.
 //==================================================================================================
 namespace RimWorkflowDescribeTools
 {

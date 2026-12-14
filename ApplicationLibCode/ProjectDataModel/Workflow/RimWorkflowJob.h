@@ -46,14 +46,15 @@ public:
     RimWorkflowTaskInput*              taskInput( const QString& taskName ) const;
     void                               setTaskInputs( std::vector<RimWorkflowTaskInput*> inputs );
     void                               syncTaskInputs( const QJsonArray& graphTasks, const QMap<QString, QString>& renames = {} );
-    void                               copyTaskInputValues( const QString& fromTask, const QString& toTask );
+    void syncTaskConfigs( const std::vector<RimWorkflowTaskConfig>& tasks, const QMap<QString, QString>& renames = {} );
+    void copyTaskInputValues( const QString& fromTask, const QString& toTask );
 
-    QJsonObject inputValues() const;
-    QJsonObject literalInputValues() const;
-    QString     writeInputYaml( const QString& path ) const;
-    void        runJob();
-    void        cancelJob();
-    bool        isRunning() const;
+    QJsonObject                inputValues() const;
+    QMap<QString, QJsonObject> literalInputValues() const;
+    QString                    writeInputYaml( const QString& path ) const;
+    void                       runJob();
+    void                       cancelJob();
+    bool                       isRunning() const;
 
     QMap<QString, QString> taskStates() const;
     // Error of a failed task, or the reason a task was skipped

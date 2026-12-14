@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "RimWorkflowConfigField.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -55,6 +57,8 @@ QString propertyOrderKey();
 // Parse JSON and add the declaration order of the properties of every object schema
 QJsonDocument parseWithPropertyOrder( const QByteArray& json, QJsonParseError* error = nullptr );
 
+RimWorkflowConfigField
+    configField( const QString& fieldName, const QJsonObject& inputSchema, const QStringList& requiredFields, const QJsonObject& configValues );
 QJsonObject configFieldSchema( const QString&     fieldName,
                                const QJsonObject& inputSchema,
                                const QStringList& requiredFields,

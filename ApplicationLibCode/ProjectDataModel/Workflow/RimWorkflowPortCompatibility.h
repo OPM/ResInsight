@@ -50,10 +50,10 @@ struct RimWorkflowPort
 //==================================================================================================
 namespace RimWorkflowPortCompatibility
 {
-std::vector<RimWorkflowPort>   inputPorts( const QJsonObject& taskType );
-std::vector<RimWorkflowPort>   outputPorts( const QJsonObject& taskType );
-std::optional<RimWorkflowPort> inputPort( const QJsonObject& taskType, const QString& name );
-std::optional<RimWorkflowPort> outputPort( const QJsonObject& taskType, const QString& name );
+std::vector<RimWorkflowPort>   inputPorts( const RimWorkflowTaskType& taskType );
+std::vector<RimWorkflowPort>   outputPorts( const RimWorkflowTaskType& taskType );
+std::optional<RimWorkflowPort> inputPort( const RimWorkflowTaskType& taskType, const QString& name );
+std::optional<RimWorkflowPort> outputPort( const RimWorkflowTaskType& taskType, const QString& name );
 
 bool isCompatible( const QJsonObject& produced, const QJsonObject& producedRoot, const QJsonObject& expected, const QJsonObject& expectedRoot );
 bool        isCompatible( const RimWorkflowPort& produced, const RimWorkflowPort& expected );
@@ -63,12 +63,12 @@ QString     iconResource( const QJsonObject& schema, const QJsonObject& rootSche
 QJsonObject portTypes( const std::vector<RimWorkflowPort>& ports );
 QJsonObject portIcons( const std::vector<RimWorkflowPort>& ports );
 
-QStringList coveredByWholeOutput( const QJsonObject& upstreamTaskType, const QJsonObject& downstreamTaskType );
+QStringList coveredByWholeOutput( const RimWorkflowTaskType& upstreamTaskType, const RimWorkflowTaskType& downstreamTaskType );
 bool        wouldCreateCycle( const RimWorkflowDefinition& definition, const QString& from, const QString& to );
 
 // Mapped tasks
-QJsonObject mappedTaskType( const QJsonObject& taskType, const RimWorkflowTaskMap& map );
-QJsonObject mappedOutputSchema( const QJsonObject& outputSchema );
+RimWorkflowTaskType mappedTaskType( const RimWorkflowTaskType& taskType, const RimWorkflowTaskMap& map );
+QJsonObject         mappedOutputSchema( const QJsonObject& outputSchema );
 
 // Collected inputs: the kind and element schema of a `list[T]` or `dict[str, T]` input
 std::optional<std::pair<RimWorkflowDefinitionEdge::Collect, QJsonObject>> collectTarget( const RimWorkflowPort& expected );

@@ -17,6 +17,7 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RimWorkflowValidationTools.h"
+#include "RimWorkflowDefinitionInternal.h"
 
 #include <QJsonArray>
 
@@ -124,26 +125,49 @@ QString RimWorkflowValidationTools::missingValueMessage( const QString& fieldNam
 /// well paths, views) as missing, and the result goes stale when the user edits a value. The job's
 /// own bindings are the source of truth for the fields they cover.
 //--------------------------------------------------------------------------------------------------
-QJsonArray RimWorkflowValidationTools::issuesWithJobValues( const QString&                 taskName,
-                                                            const QJsonArray&              taskIssues,
-                                                            const std::map<QString, bool>& fieldHasValue )
+namespace
 {
-    QJsonArray result;
-    for ( const QJsonValue& value : taskIssues )
+bool replacedByJob( const QString& field, const QString& message, bool warning, const std::map<QString, bool>& fieldHasValue )
+{
+    return warning && fieldHasValue.contains( field ) && message == RimWorkflowValidationTools::missingValueMessage( field );
+}
+} // namespace
+
+std::vector<RimWorkflowIssue> RimWorkflowValidationTools::jobIssues( const QString&                       taskName,
+                                                                     const std::vector<RimWorkflowIssue>& taskIssues,
+                                                                     const std::map<QString, bool>&       fieldHasValue )
+{
+    std::vector<RimWorkflowIssue> result;
+    for ( const auto& issue : taskIssues )
     {
-        const QJsonObject issue                 = value.toObject();
-        const QString     field                 = issue.value( "field" ).toString();
-        const bool        isMissingValueWarning = issue.value( "severity" ).toString() == "warning" &&
-                                           issue.value( "message" ).toString() == missingValueMessage( field );
-        if ( isMissingValueWarning && fieldHasValue.contains( field ) ) continue;
-        result.append( issue );
+        if ( replacedByJob( issue.field, issue.message, issue.severity == RimWorkflowIssue::Severity::Warning, fieldHasValue ) ) continue;
+        result.push_back( issue );
     }
 
     for ( const auto& [field, hasValue] : fieldHasValue )
     {
         if ( hasValue ) continue;
-        result.append(
-            QJsonObject{ { "task", taskName }, { "field", field }, { "severity", "warning" }, { "message", missingValueMessage( field ) } } );
+        result.push_back( { taskName, field, RimWorkflowIssue::Severity::Warning, missingValueMessage( field ) } );
     }
+
+    return result;
+}
+
+QJsonArray RimWorkflowValidationTools::issuesWithJobValues( const QString&                 taskName,
+                                                            const QJsonArray&              taskIssues,
+                                                            const std::map<QString, bool>& fieldHasValue )
+{
+    QJsonArray result;
+    for ( const auto& value : taskIssues )
+    {
+        const auto issue = value.toObject();
+        if ( !replacedByJob( issue.value( "field" ).toString(),
+                             issue.value( "message" ).toString(),
+                             issue.value( "severity" ) == "warning",
+                             fieldHasValue ) )
+            result.append( issue );
+    }
+    for ( const auto& issue : jobIssues( taskName, {}, fieldHasValue ) )
+        result.append( RimWorkflowDefinitionInternal::issueToJson( issue ) );
     return result;
 }

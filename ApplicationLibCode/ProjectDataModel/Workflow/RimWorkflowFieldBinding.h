@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "RimWorkflowConfigField.h"
+
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
 
@@ -38,6 +40,7 @@ public:
     void    setRequired( bool required );
 
     virtual void       applySchema( const QJsonObject& fieldSchema );
+    virtual void       applyConfigField( const RimWorkflowConfigField& field );
     virtual QJsonValue toJsonValue() const = 0;
     virtual bool       isObjectReference() const;
     virtual bool       isExplicitNull() const;

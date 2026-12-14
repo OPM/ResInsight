@@ -7,8 +7,16 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowSchemaTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinition.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionTools.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionGraph.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionJson.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionValidation.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDependencies.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowTaskType.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowGraph.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowConfigField.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowPortCompatibility.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowHelperProcess.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowFiles.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowTaskCatalog.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowJob.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowTaskInput.cpp

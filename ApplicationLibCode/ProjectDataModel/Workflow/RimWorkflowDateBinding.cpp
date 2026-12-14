@@ -33,12 +33,12 @@ RimWorkflowDateBinding::RimWorkflowDateBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowDateBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowDateBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    if ( fieldSchema.contains( "default" ) )
+    RimWorkflowFieldBinding::applyConfigField( field );
+    if ( !field.defaultValue.isUndefined() )
     {
-        QDate parsed = QDate::fromString( fieldSchema.value( "default" ).toString(), Qt::ISODate );
+        QDate parsed = QDate::fromString( field.defaultValue.toString(), Qt::ISODate );
         if ( parsed.isValid() ) m_value = parsed;
     }
 }

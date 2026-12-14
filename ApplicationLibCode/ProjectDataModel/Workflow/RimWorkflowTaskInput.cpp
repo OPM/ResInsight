@@ -96,32 +96,47 @@ void RimWorkflowTaskInput::setTaskInfo( const QString& taskType, const QString& 
     m_taskDescription = description;
 }
 
+namespace
+{
+struct BindingChoice
+{
+    QString keyword;
+    RimWorkflowFieldBinding* ( *create )();
+};
+
+template <typename Binding>
+BindingChoice choice()
+{
+    return { Binding::classKeywordStatic(), []() -> RimWorkflowFieldBinding* { return new Binding; } };
+}
+
+BindingChoice bindingChoice( const RimWorkflowConfigField& field )
+{
+    if ( field.mapOver ) return choice<RimWorkflowMappingBinding>();
+    if ( field.resinsightType == "EclipseCase" ) return choice<RimWorkflowCaseBinding>();
+    if ( field.resinsightType == "WellPath" ) return choice<RimWorkflowWellPathBinding>();
+    if ( field.resinsightType == "View" ) return choice<RimWorkflowViewBinding>();
+    if ( field.resinsightType == "Vec3" ) return choice<RimWorkflowVec3Binding>();
+    if ( field.dictValueType ) return choice<RimWorkflowDictBinding>();
+    if ( field.choices ) return choice<RimWorkflowEnumBinding>();
+    if ( field.itemChoices ) return choice<RimWorkflowEnumListBinding>();
+    if ( field.type == "string" && field.format == "date" ) return choice<RimWorkflowDateBinding>();
+    if ( field.type == "string" && ( field.format == "path" || field.format == "file-path" || field.format == "directory-path" ) )
+        return choice<RimWorkflowFilePathBinding>();
+    if ( field.type == "boolean" ) return choice<RimWorkflowBoolBinding>();
+    if ( field.type == "integer" ) return choice<RimWorkflowIntBinding>();
+    if ( field.type == "number" ) return choice<RimWorkflowFloatBinding>();
+    if ( field.type == "array" ) return choice<RimWorkflowArrayBinding>();
+    return choice<RimWorkflowStringBinding>();
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
-/// The class keyword of the binding used for a config field schema
+///
 //--------------------------------------------------------------------------------------------------
 QString RimWorkflowTaskInput::bindingClassKeyword( const QJsonObject& fieldSchema )
 {
-    if ( fieldSchema.value( "map_over" ).toBool() ) return RimWorkflowMappingBinding::classKeywordStatic();
-
-    const QString resinsightType = fieldSchema.value( "resinsight_type" ).toString();
-    if ( resinsightType == "EclipseCase" ) return RimWorkflowCaseBinding::classKeywordStatic();
-    if ( resinsightType == "WellPath" ) return RimWorkflowWellPathBinding::classKeywordStatic();
-    if ( resinsightType == "View" ) return RimWorkflowViewBinding::classKeywordStatic();
-    if ( resinsightType == "Vec3" ) return RimWorkflowVec3Binding::classKeywordStatic();
-    if ( fieldSchema.contains( "dict_value_type" ) ) return RimWorkflowDictBinding::classKeywordStatic();
-    if ( fieldSchema.contains( "enum" ) ) return RimWorkflowEnumBinding::classKeywordStatic();
-    if ( fieldSchema.contains( "item_enum" ) ) return RimWorkflowEnumListBinding::classKeywordStatic();
-
-    const QString type   = fieldSchema.value( "type" ).toString( "string" );
-    const QString format = fieldSchema.value( "format" ).toString();
-    if ( type == "string" && format == "date" ) return RimWorkflowDateBinding::classKeywordStatic();
-    if ( type == "string" && ( format == "path" || format == "file-path" || format == "directory-path" ) )
-        return RimWorkflowFilePathBinding::classKeywordStatic();
-    if ( type == "boolean" ) return RimWorkflowBoolBinding::classKeywordStatic();
-    if ( type == "integer" ) return RimWorkflowIntBinding::classKeywordStatic();
-    if ( type == "number" ) return RimWorkflowFloatBinding::classKeywordStatic();
-    if ( type == "array" ) return RimWorkflowArrayBinding::classKeywordStatic();
-    return RimWorkflowStringBinding::classKeywordStatic();
+    return bindingChoice( RimWorkflowConfigField::fromJson( fieldSchema ) ).keyword;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -129,22 +144,7 @@ QString RimWorkflowTaskInput::bindingClassKeyword( const QJsonObject& fieldSchem
 //--------------------------------------------------------------------------------------------------
 RimWorkflowFieldBinding* RimWorkflowTaskInput::createBinding( const QJsonObject& fieldSchema )
 {
-    const QString keyword = bindingClassKeyword( fieldSchema );
-    if ( keyword == RimWorkflowCaseBinding::classKeywordStatic() ) return new RimWorkflowCaseBinding;
-    if ( keyword == RimWorkflowWellPathBinding::classKeywordStatic() ) return new RimWorkflowWellPathBinding;
-    if ( keyword == RimWorkflowViewBinding::classKeywordStatic() ) return new RimWorkflowViewBinding;
-    if ( keyword == RimWorkflowVec3Binding::classKeywordStatic() ) return new RimWorkflowVec3Binding;
-    if ( keyword == RimWorkflowDateBinding::classKeywordStatic() ) return new RimWorkflowDateBinding;
-    if ( keyword == RimWorkflowFilePathBinding::classKeywordStatic() ) return new RimWorkflowFilePathBinding;
-    if ( keyword == RimWorkflowBoolBinding::classKeywordStatic() ) return new RimWorkflowBoolBinding;
-    if ( keyword == RimWorkflowIntBinding::classKeywordStatic() ) return new RimWorkflowIntBinding;
-    if ( keyword == RimWorkflowFloatBinding::classKeywordStatic() ) return new RimWorkflowFloatBinding;
-    if ( keyword == RimWorkflowArrayBinding::classKeywordStatic() ) return new RimWorkflowArrayBinding;
-    if ( keyword == RimWorkflowMappingBinding::classKeywordStatic() ) return new RimWorkflowMappingBinding;
-    if ( keyword == RimWorkflowDictBinding::classKeywordStatic() ) return new RimWorkflowDictBinding;
-    if ( keyword == RimWorkflowEnumBinding::classKeywordStatic() ) return new RimWorkflowEnumBinding;
-    if ( keyword == RimWorkflowEnumListBinding::classKeywordStatic() ) return new RimWorkflowEnumListBinding;
-    return new RimWorkflowStringBinding;
+    return bindingChoice( RimWorkflowConfigField::fromJson( fieldSchema ) ).create();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -237,14 +237,14 @@ QJsonValue matchingChoice( const QJsonValue& value, const QJsonArray& choices )
 //--------------------------------------------------------------------------------------------------
 /// The value of a legacy binding as a value of the new binding
 //--------------------------------------------------------------------------------------------------
-QJsonValue convertedLegacyValue( const QJsonValue& value, const QJsonObject& fieldSchema )
+QJsonValue convertedLegacyValue( const QJsonValue& value, const RimWorkflowConfigField& field )
 {
-    if ( fieldSchema.contains( "enum" ) ) return matchingChoice( value, fieldSchema.value( "enum" ).toArray() );
-    if ( !fieldSchema.contains( "item_enum" ) || !value.isArray() ) return value;
+    if ( field.choices ) return matchingChoice( value, *field.choices );
+    if ( !field.itemChoices || !value.isArray() ) return value;
 
     QJsonArray values;
     for ( const QJsonValue& item : value.toArray() )
-        values.append( matchingChoice( item, fieldSchema.value( "item_enum" ).toArray() ) );
+        values.append( matchingChoice( item, *field.itemChoices ) );
     return values;
 }
 } // namespace
@@ -257,14 +257,22 @@ QJsonValue convertedLegacyValue( const QJsonValue& value, const QJsonObject& fie
 //--------------------------------------------------------------------------------------------------
 void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<QString, QJsonValue>& detachedValues )
 {
+    syncFromFields( RimWorkflowConfigField::fromJsonArray( configFields ), detachedValues );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowTaskInput::syncFromFields( const std::vector<RimWorkflowConfigField>& configFields, QMap<QString, QJsonValue>& detachedValues )
+{
     std::vector<RimWorkflowFieldBinding*> existing = items();
     m_items.clearWithoutDelete();
 
-    for ( const QJsonValue& value : configFields )
+    for ( auto schema : configFields )
     {
-        QJsonObject   schema  = value.toObject();
-        const QString field   = schema.value( "name" ).toString();
-        const QString keyword = bindingClassKeyword( schema );
+        const auto     selected = bindingChoice( schema );
+        const QString& field    = schema.name;
+        const QString& keyword  = selected.keyword;
 
         RimWorkflowFieldBinding* binding = nullptr;
         for ( auto it = existing.begin(); it != existing.end(); ++it )
@@ -282,33 +290,33 @@ void RimWorkflowTaskInput::syncFromSchema( const QJsonArray& configFields, QMap<
             const QJsonValue current = binding->toJsonValue();
             // Keep a cleared value cleared instead of restoring the default
             if ( current.isNull() && !binding->isExplicitNull() )
-                schema.remove( "default" );
+                schema.defaultValue = QJsonValue::Undefined;
             else
-                schema["default"] = current;
-            schema[RimWorkflowSchemaTools::explicitNullKey()] = binding->isExplicitNull();
+                schema.defaultValue = current;
+            schema.explicitNull = binding->isExplicitNull();
         }
         else
         {
-            binding           = createBinding( schema );
+            binding           = selected.create();
             const QString key = detachedKey( field, keyword );
             if ( detachedValues.contains( key ) )
             {
                 // Only values that were set are detached, so a null is an entered None
-                schema["default"]                                 = detachedValues.take( key );
-                schema[RimWorkflowSchemaTools::explicitNullKey()] = schema["default"].isNull();
+                schema.defaultValue = detachedValues.take( key );
+                schema.explicitNull = schema.defaultValue.isNull();
             }
             else if ( const LegacyValue legacy = takeLegacyValue( field, keyword, existing, detachedValues ); legacy.isSet )
             {
-                schema["default"]                                 = convertedLegacyValue( legacy.value, schema );
-                schema[RimWorkflowSchemaTools::explicitNullKey()] = legacy.value.isNull();
+                schema.defaultValue = convertedLegacyValue( legacy.value, schema );
+                schema.explicitNull = legacy.value.isNull();
             }
             else if ( legacy.found )
             {
                 // Keep a cleared legacy value cleared instead of restoring the default
-                schema.remove( "default" );
+                schema.defaultValue = QJsonValue::Undefined;
             }
         }
-        binding->applySchema( schema );
+        binding->applyConfigField( schema );
         addItem( binding );
     }
 

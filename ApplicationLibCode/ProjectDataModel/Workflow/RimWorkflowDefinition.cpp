@@ -107,20 +107,20 @@ int RimWorkflowDefinition::nodeIndex( const QString& nodeName ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflowDefinition::taskType( const QString& taskId ) const
+RimWorkflowTaskType RimWorkflowDefinition::taskType( const QString& taskId ) const
 {
-    return taskTypes.value( taskId ).toObject();
+    return taskTypes.value( taskId );
 }
 
 //--------------------------------------------------------------------------------------------------
 /// The task type as seen by the workflow: a mapped task has `dict[str, Output]` as output, and its
 /// key and value fields are not inputs
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflowDefinition::taskTypeForNode( const QString& nodeName ) const
+RimWorkflowTaskType RimWorkflowDefinition::taskTypeForNode( const QString& nodeName ) const
 {
     const auto* node = findNode( nodeName );
     if ( !node ) return {};
-    const QJsonObject type = taskType( node->taskId );
+    const auto type = taskType( node->taskId );
     if ( type.isEmpty() || !node->map ) return type;
     return RimWorkflowPortCompatibility::mappedTaskType( type, *node->map );
 }

@@ -18,7 +18,7 @@
 #include "RimWorkflow.h"
 
 #include "RimWorkflowDefinitionTools.h"
-#include "RimWorkflowDescribeTools.h"
+#include "RimWorkflowFiles.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
 #include "RimWorkflowValidationTools.h"
@@ -32,7 +32,6 @@
 #include "cafPdmUiOrdering.h"
 
 #include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -40,7 +39,6 @@
 #include <QTemporaryDir>
 
 #include <algorithm>
-#include <map>
 #include <optional>
 
 CAF_PDM_SOURCE_INIT( RimWorkflow, "Workflow" );
@@ -135,7 +133,7 @@ QString RimWorkflow::workflowDirectory() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflow::graph() const
+const RimWorkflowGraph& RimWorkflow::editorGraph() const
 {
     return m_graph;
 }
@@ -292,7 +290,7 @@ void RimWorkflow::addJob( RimWorkflowJob* job )
 {
     if ( !job ) return;
     m_jobs.push_back( job );
-    job->syncTaskInputs( m_graph.value( "tasks" ).toArray() );
+    job->syncTaskConfigs( m_graph.taskConfigs() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -300,9 +298,9 @@ void RimWorkflow::addJob( RimWorkflowJob* job )
 //--------------------------------------------------------------------------------------------------
 void RimWorkflow::syncJobs( const QMap<QString, QString>& renames )
 {
-    const QJsonArray tasks = m_graph.value( "tasks" ).toArray();
+    const auto tasks = m_graph.taskConfigs();
     for ( RimWorkflowJob* job : jobs() )
-        job->syncTaskInputs( tasks, renames );
+        job->syncTaskConfigs( tasks, renames );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -371,9 +369,9 @@ bool RimWorkflow::setLoadError( const QString& message, QString* errorMessage )
 //--------------------------------------------------------------------------------------------------
 bool RimWorkflow::isNestedTask( const QString& taskName ) const
 {
-    for ( const QJsonValue& task : m_graph.value( "tasks" ).toArray() )
+    for ( const auto& task : m_graph.tasks )
     {
-        if ( task.toObject().value( "name" ).toString() == taskName ) return task.toObject().value( "nested_workflow" ).isObject();
+        if ( task.config.name == taskName ) return task.nestedFile.has_value();
     }
     return false;
 }
@@ -542,12 +540,7 @@ bool RimWorkflow::loadFromDirectory( QString* errorMessage )
 
     const QString directory = workflowDirectory();
     if ( directory.isEmpty() ) return false;
-    if ( !QDir( directory ).exists( "workflow.yaml" ) ) return setLoadError( "Missing workflow.yaml", errorMessage );
-
-    auto output = RimWorkflowHelperProcess::runSync( { "load", QDir( directory ).absolutePath(), "--describe" } );
-    if ( !output ) return setLoadError( output.error(), errorMessage );
-
-    auto definition = RimWorkflowDefinitionTools::fromJson( output.value() );
+    auto definition = RimWorkflowFiles::load( directory );
     if ( !definition ) return setLoadError( definition.error(), errorMessage );
 
     m_registeredId = "";
@@ -604,7 +597,7 @@ bool RimWorkflow::loadFromRegistered( const QJsonObject& catalogEntry, QString* 
     if ( definition.describe.isEmpty() ) definition.describe = catalogEntry.value( "describe" ).toObject();
 
     setDefinition( definition, Source::Registered );
-    if ( m_graph.value( "tasks" ).toArray().isEmpty() ) return setLoadError( "The workflow could not be described", errorMessage );
+    if ( m_graph.tasks.empty() ) return setLoadError( "The workflow could not be described", errorMessage );
     return true;
 }
 
@@ -870,18 +863,18 @@ void RimWorkflow::rebuildGraph()
     {
         std::vector<RimWorkflowIssue> describeIssues;
         if ( isValidationCurrent() ) describeIssues = m_validationIssues;
-        m_graph = RimWorkflowDefinitionTools::graphFromDefinition( m_definition, true, describeIssues );
+        m_graph = RimWorkflowGraph::fromDefinition( m_definition, true, describeIssues );
     }
     else if ( !m_definition.describe.isEmpty() )
     {
-        m_graph             = RimWorkflowDescribeTools::graphFromDescribe( m_definition.describe );
-        m_graph["editable"] = false;
+        m_graph          = RimWorkflowGraph::fromDescribe( m_definition.describe );
+        m_graph.editable = false;
     }
     else
     {
-        m_graph = RimWorkflowDefinitionTools::graphFromDefinition( m_definition, false );
+        m_graph = RimWorkflowGraph::fromDefinition( m_definition, false );
     }
-    m_graph = RimWorkflowDefinitionTools::markNestedWorkflows( m_graph, nestedEntries(), m_definition.describe );
+    m_graph.markNested( nestedEntries(), m_definition.describe );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -953,13 +946,13 @@ bool RimWorkflow::lastValidationFailed() const
 /// input.yaml content written on save: the literal values of the first job, falling back to the
 /// values loaded from the file for tasks that have no inputs in the job
 //--------------------------------------------------------------------------------------------------
-QJsonObject RimWorkflow::inputValuesForSave() const
+RimWorkflowDefinition::Inputs RimWorkflow::inputValuesForSave() const
 {
-    QJsonObject inputs  = m_definition.inputs;
-    const auto  allJobs = jobs();
+    auto       inputs  = m_definition.inputs;
+    const auto allJobs = jobs();
     if ( allJobs.empty() ) return inputs;
 
-    const QJsonObject literal = allJobs.front()->literalInputValues();
+    const auto literal = allJobs.front()->literalInputValues();
     for ( const auto& node : m_definition.nodes )
     {
         if ( literal.contains( node.name ) ) inputs[node.name] = literal.value( node.name );
@@ -972,11 +965,8 @@ QJsonObject RimWorkflow::inputValuesForSave() const
 //--------------------------------------------------------------------------------------------------
 std::expected<QJsonObject, QString> RimWorkflow::saveToDirectory( const QString& directory, bool backup )
 {
-    QStringList args{ "save", "--out-dir", directory, "--describe" };
-    if ( backup ) args << "--backup";
-
-    auto output =
-        RimWorkflowHelperProcess::runSync( args, definitionJsonForSave(), RimWorkflowHelperProcess::defaultTimeoutMs, m_sourceDirectory );
+    const auto mode   = backup ? RimWorkflowFiles::SaveMode::Backup : RimWorkflowFiles::SaveMode::Save;
+    auto       output = RimWorkflowFiles::save( directory, mode, definitionJsonForSave(), m_sourceDirectory );
     if ( !output ) return output;
 
     m_definition.inputs        = inputValuesForSave();
@@ -987,7 +977,7 @@ std::expected<QJsonObject, QString> RimWorkflow::saveToDirectory( const QString&
                                               { "registered_id", QJsonValue::Null } };
     m_savedDefinition          = m_definition;
     m_source                   = Source::YamlDirectory;
-    m_loadedModificationTime   = QFileInfo( QDir( directory ).absoluteFilePath( "workflow.yaml" ) ).lastModified();
+    m_loadedModificationTime   = RimWorkflowFiles::modificationTime( directory );
 
     const auto validation = RimWorkflowValidationTools::issuesFromHelperResult( output.value(), m_definition.nodeNames() );
     setValidationResult( m_revision, validation.issues, validation.describeSucceeded );
@@ -1000,7 +990,7 @@ std::expected<QJsonObject, QString> RimWorkflow::saveToDirectory( const QString&
 //--------------------------------------------------------------------------------------------------
 void RimWorkflow::recordModificationTime()
 {
-    m_loadedModificationTime = QFileInfo( QDir( workflowDirectory() ).absoluteFilePath( "workflow.yaml" ) ).lastModified();
+    m_loadedModificationTime = RimWorkflowFiles::modificationTime( workflowDirectory() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1009,31 +999,9 @@ void RimWorkflow::recordModificationTime()
 //--------------------------------------------------------------------------------------------------
 QStringList RimWorkflow::saveInPlaceWarnings() const
 {
-    QStringList warnings;
-    if ( m_source != Source::YamlDirectory || workflowDirectory().isEmpty() ) return warnings;
+    if ( m_source != Source::YamlDirectory || workflowDirectory().isEmpty() ) return {};
 
-    const QFileInfo yamlFile( QDir( workflowDirectory() ).absoluteFilePath( "workflow.yaml" ) );
-    if ( m_loadedModificationTime.isValid() && yamlFile.exists() && yamlFile.lastModified() != m_loadedModificationTime )
-    {
-        warnings << "workflow.yaml has been changed on disk since it was loaded. Saving overwrites those changes.";
-    }
-
-    const QFileInfo directoryInfo( workflowDirectory() );
-    if ( directoryInfo.isSymLink() || yamlFile.isSymLink() )
-    {
-        QDir dir( yamlFile.canonicalPath() );
-        do
-        {
-            if ( dir.exists( ".git" ) )
-            {
-                warnings << QString( "The workflow folder is a link to the folder '%1', which is shared with other files. Saving changes "
-                                     "files there." )
-                                .arg( dir.absolutePath() );
-                break;
-            }
-        } while ( dir.cdUp() );
-    }
-    return warnings;
+    return RimWorkflowFiles::saveWarnings( workflowDirectory(), m_loadedModificationTime );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1132,30 +1100,11 @@ std::expected<void, QString> RimWorkflow::rename( const QString& newName, bool a
         }
 
         // Saving may write the YAML files before it fails, so keep them to restore on failure
-        const QStringList                            yamlNames{ "workflow.yaml", "input.yaml" };
-        std::map<QString, std::optional<QByteArray>> originalFiles;
-        for ( const QString& name : yamlNames )
-        {
-            QFile file( QDir( workflowDirectory() ).absoluteFilePath( name ) );
-            if ( file.open( QIODevice::ReadOnly ) )
-                originalFiles[name] = file.readAll();
-            else
-                originalFiles[name] = std::nullopt;
-        }
+        const auto originalFiles = RimWorkflowFiles::readYaml( workflowDirectory() );
 
         if ( auto saved = save(); !saved )
         {
-            for ( const auto& [name, content] : originalFiles )
-            {
-                const QString path = QDir( workflowDirectory() ).absoluteFilePath( name );
-                if ( !content )
-                {
-                    QFile::remove( path );
-                    continue;
-                }
-                QFile file( path );
-                if ( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) ) file.write( *content );
-            }
+            RimWorkflowFiles::restoreYaml( workflowDirectory(), originalFiles );
             recordModificationTime();
 
             if ( !sameDirectory && !QDir().rename( newDirectory, oldDirectory ) )
@@ -1232,10 +1181,7 @@ std::expected<RimWorkflow::RunSource, QString> RimWorkflow::prepareRunSource( co
     }
 
     if ( runDirectory.isEmpty() ) return std::unexpected( "No folder to write the edited workflow to" );
-    auto output = RimWorkflowHelperProcess::runSync( { "save", "--out-dir", runDirectory, "--workflow-only" },
-                                                     definitionJsonForSave(),
-                                                     RimWorkflowHelperProcess::defaultTimeoutMs,
-                                                     m_sourceDirectory );
+    auto output = RimWorkflowFiles::save( runDirectory, RimWorkflowFiles::SaveMode::WorkflowOnly, definitionJsonForSave(), m_sourceDirectory );
     if ( !output ) return std::unexpected( output.error() );
     return RunSource{ .baseArgs = { "run", runDirectory }, .pythonModuleDirectory = m_sourceDirectory };
 }
@@ -1246,25 +1192,7 @@ std::expected<RimWorkflow::RunSource, QString> RimWorkflow::prepareRunSource( co
 //--------------------------------------------------------------------------------------------------
 std::expected<void, QString> RimWorkflow::copyPythonModules( const QString& sourceDirectory, const QString& targetDirectory )
 {
-    const QDir source( sourceDirectory );
-    QDir       target( targetDirectory );
-    if ( !target.exists() && !QDir().mkpath( targetDirectory ) )
-        return std::unexpected( QString( "Could not create the folder '%1'" ).arg( targetDirectory ) );
-
-    for ( const QString& fileName : source.entryList( { "*.py" }, QDir::Files ) )
-    {
-        if ( target.exists( fileName ) ) continue;
-        if ( !QFile::copy( source.absoluteFilePath( fileName ), target.absoluteFilePath( fileName ) ) )
-            return std::unexpected( QString( "Could not copy '%1' to '%2'" ).arg( source.absoluteFilePath( fileName ), targetDirectory ) );
-    }
-
-    for ( const QString& folderName : source.entryList( QDir::Dirs | QDir::NoDotAndDotDot ) )
-    {
-        if ( folderName == "__pycache__" || !QFileInfo::exists( source.absoluteFilePath( folderName + "/__init__.py" ) ) ) continue;
-        if ( auto copied = copyPythonModules( source.absoluteFilePath( folderName ), target.absoluteFilePath( folderName ) ); !copied )
-            return copied;
-    }
-    return {};
+    return RimWorkflowFiles::copyPythonModules( sourceDirectory, targetDirectory );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -72,10 +72,10 @@ bool RimWorkflowCaseBinding::isObjectReference() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowCaseBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowCaseBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    const QJsonObject reference = fieldSchema.value( "default" ).toObject();
+    RimWorkflowFieldBinding::applyConfigField( field );
+    const QJsonObject reference = field.defaultValue.toObject();
     if ( reference.value( "__resinsight_ref__" ).toString() != "EclipseCase" || !reference.contains( "case_id" ) ) return;
 
     const int caseId = reference.value( "case_id" ).toInt( -1 );

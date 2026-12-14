@@ -16,6 +16,7 @@
 
 #include "RiuWorkflowGraphView.h"
 
+#include "RimWorkflowGraph.h"
 #include "RiuWorkflowGraphLayout.h"
 
 #include <QContextMenuEvent>
@@ -132,12 +133,12 @@ QString fieldForKey( const QString& key )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QStringList fieldPorts( const QJsonArray& fields )
+QStringList fieldPorts( const QStringList& fields )
 {
     QStringList keys;
-    for ( const QJsonValue& field : fields )
+    for ( const auto& field : fields )
     {
-        if ( field.isString() && !field.toString().isEmpty() ) keys.append( "field:" + field.toString() );
+        if ( !field.isEmpty() ) keys.append( "field:" + field );
     }
     keys.removeDuplicates();
     keys.sort();
@@ -308,7 +309,7 @@ public:
     void                           setItemState( const QString& item, const QString& state, const QString& error = {} );
     void                           setSubtitleToolTip( const QString& toolTip );
     void                           setTitle( const QString& title, const QString& toolTip );
-    void                           setIssues( const QJsonArray& issues );
+    void                           setIssues( const std::vector<RimWorkflowIssue>& issues );
     void                           setUnknownType( bool unknown );
     void                           setNested( bool nested );
     bool                           isNested() const;
@@ -1195,19 +1196,18 @@ void GraphNode::setSubtitleToolTip( const QString& toolTip )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void GraphNode::setIssues( const QJsonArray& issues )
+void GraphNode::setIssues( const std::vector<RimWorkflowIssue>& issues )
 {
     if ( m_isConfig ) return;
 
     m_errorCount   = 0;
     m_warningCount = 0;
     QStringList lines;
-    for ( const QJsonValue& value : issues )
+    for ( const auto& issue : issues )
     {
-        const QJsonObject issue   = value.toObject();
-        const bool        isError = issue.value( "severity" ).toString() != "warning";
+        const bool isError = issue.severity == RimWorkflowIssue::Severity::Error;
         ( isError ? m_errorCount : m_warningCount )++;
-        lines.append( QString( "%1 %2" ).arg( isError ? "Error:" : "Warning:", issue.value( "message" ).toString() ) );
+        lines.append( QString( "%1 %2" ).arg( isError ? "Error:" : "Warning:", issue.message ) );
     }
     m_issueText = lines.join( "\n" );
     applyStyle();
@@ -1729,86 +1729,85 @@ namespace
 //--------------------------------------------------------------------------------------------------
 /// A port described by the graph JSON, with the type and description as the first tooltip lines
 //--------------------------------------------------------------------------------------------------
-PortInfo portFromJson( const QJsonObject& port, const QString& wholeLabel, QStringList* toolTip )
+PortInfo portInfo( const RimWorkflowGraphPort& port, const QString& wholeLabel, QStringList* toolTip )
 {
-    const QString field = port.value( "name" ).toString();
+    const QString field = port.name;
     PortInfo      info{ .key          = keyForField( field ),
                         .label        = field.isEmpty() ? wholeLabel : field,
                         .toolTip      = {},
-                        .typeName     = port.value( "type" ).toString(),
-                        .iconResource = port.value( "icon" ).toString() };
-    *toolTip = { QString( "%1: %2" ).arg( info.label, port.value( "type" ).toString( "any" ) ) };
-    if ( !port.value( "description" ).toString().isEmpty() ) *toolTip << port.value( "description" ).toString();
+                        .typeName     = port.typeName,
+                        .iconResource = port.iconResource };
+    *toolTip = { QString( "%1: %2" ).arg( info.label, port.typeName.isNull() ? QString( "any" ) : port.typeName ) };
+    if ( !port.description.isEmpty() ) *toolTip << port.description;
     return info;
 }
 
 //--------------------------------------------------------------------------------------------------
 /// The port of the whole input or output model of a task
 //--------------------------------------------------------------------------------------------------
-PortInfo wholeModelPort( const QJsonObject& task, bool output )
+PortInfo wholeModelPort( const RimWorkflowGraphTask& task, bool output )
 {
     const QString prefix = output ? "output" : "input";
     return PortInfo{ .key          = "model",
                      .label        = prefix,
                      .toolTip      = {},
-                     .typeName     = task.value( prefix + "_types" ).toObject().value( "" ).toString(),
-                     .iconResource = task.value( prefix + "_icons" ).toObject().value( "" ).toString() };
+                     .typeName     = ( output ? task.outputTypes : task.inputTypes ).value( "" ),
+                     .iconResource = ( output ? task.outputIcons : task.inputIcons ).value( "" ) };
 }
 
 //--------------------------------------------------------------------------------------------------
 /// Ports of a task in edit mode: every input and output the task type declares
 //--------------------------------------------------------------------------------------------------
-std::pair<std::vector<PortInfo>, std::vector<PortInfo>> editModePorts( const QJsonObject& task, const QJsonArray& edges )
+std::pair<std::vector<PortInfo>, std::vector<PortInfo>> editModePorts( const RimWorkflowGraphTask&              task,
+                                                                       const std::vector<RimWorkflowGraphEdge>& edges )
 {
-    const QString name = task.value( "name" ).toString();
+    const QString name = task.config.name;
 
     std::vector<PortInfo> inputs;
     bool                  hasWholeInput = false;
-    for ( const QJsonValue& value : task.value( "input_ports" ).toArray() )
+    for ( const auto& port : task.inputPorts )
     {
-        const QJsonObject port     = value.toObject();
-        const QString     field    = port.value( "name" ).toString();
-        const bool        required = port.value( "required" ).toBool();
-        const bool provided = port.value( "wired" ).toBool() || port.value( "configured" ).toBool() || port.value( "covered" ).toBool();
+        const QString field    = port.name;
+        const bool    required = port.required;
+        const bool    provided = port.wired || port.configured || port.covered;
 
         // The whole input model is only shown when it is wired, or when it is the only way into the task
         if ( field.isEmpty() )
         {
-            if ( !port.value( "wired" ).toBool() && !task.value( "whole_input" ).toBool() ) continue;
+            if ( !port.wired && !task.wholeInput ) continue;
             hasWholeInput = true;
         }
 
         QStringList toolTip;
-        PortInfo    info = portFromJson( port, "input", &toolTip );
+        PortInfo    info = portInfo( port, "input", &toolTip );
         toolTip << ( required ? "Required" : "Optional" );
-        if ( port.value( "configured" ).toBool() ) toolTip << "Set in the job configuration";
-        if ( port.value( "covered" ).toBool() ) toolTip << "Provided by a whole-output connection";
-        if ( port.value( "first_of" ).toBool() )
+        if ( port.configured ) toolTip << "Set in the job configuration";
+        if ( port.covered ) toolTip << "Provided by a whole-output connection";
+        if ( port.firstOf )
         {
             info.firstOf = true;
             toolTip << "Alternatives: the output of the first connected task that ran is used";
         }
-        if ( !port.value( "collect" ).toString().isEmpty() )
+        if ( port.collect != RimWorkflowDefinitionEdge::Collect::None )
         {
             info.collect = true;
-            toolTip << ( port.value( "collect" ).toString() == "dict"
+            toolTip << ( port.collect == RimWorkflowDefinitionEdge::Collect::Dict
                              ? "Connect several outputs to collect them, each under its own key; a dict output is merged by its own keys"
                              : "Connect several outputs to collect them into a list; list and dict outputs are flattened" );
         }
         info.toolTip = toolTip.join( "\n" );
-        if ( port.value( "map_over" ).toBool() )
+        if ( port.mapOver )
         {
             info.toolTip = QString( "%1: %2\n%3\nThe task runs once per item; set the items in the job configuration" )
-                               .arg( info.label, info.typeName, port.value( "description" ).toString() );
+                               .arg( info.label, info.typeName, port.description );
         }
         if ( !provided && !field.isEmpty() ) info.style = required ? PortInfo::Style::Missing : PortInfo::Style::Hollow;
         inputs.push_back( info );
     }
-    for ( const QJsonValue& value : edges )
+    for ( const auto& edge : edges )
     {
-        const QJsonObject edge = value.toObject();
-        if ( edge.value( "kind" ).toString() == "when" ) continue;
-        if ( edge.value( "to" ).toString() == name && edge.value( "input" ).toString().isEmpty() && !hasWholeInput )
+        if ( edge.control ) continue;
+        if ( edge.to == name && edge.input.isEmpty() && !hasWholeInput )
         {
             inputs.insert( inputs.begin(), wholeModelPort( task, false ) );
             hasWholeInput = true;
@@ -1816,10 +1815,10 @@ std::pair<std::vector<PortInfo>, std::vector<PortInfo>> editModePorts( const QJs
     }
 
     std::vector<PortInfo> outputs;
-    for ( const QJsonValue& value : task.value( "output_ports" ).toArray() )
+    for ( const auto& port : task.outputPorts )
     {
         QStringList toolTip;
-        PortInfo    info = portFromJson( value.toObject(), "output", &toolTip );
+        PortInfo    info = portInfo( port, "output", &toolTip );
         info.toolTip     = toolTip.join( "\n" );
         outputs.push_back( info );
     }
@@ -1830,18 +1829,18 @@ std::pair<std::vector<PortInfo>, std::vector<PortInfo>> editModePorts( const QJs
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<PortInfo> portInfos( const QStringList& keys, bool output, const QJsonObject& types, const QJsonObject& icons )
+std::vector<PortInfo> portInfos( const QStringList& keys, bool output, const QMap<QString, QString>& types, const QMap<QString, QString>& icons )
 {
     std::vector<PortInfo> result;
     for ( const QString& key : keys )
     {
-        const QString typeName = types.value( fieldForKey( key ) ).toString();
+        const QString typeName = types.value( fieldForKey( key ) );
         const QString label    = key == "model" ? ( output ? "output" : "input" ) : fieldForKey( key );
         result.push_back( PortInfo{ .key          = key,
                                     .label        = label,
                                     .toolTip      = typeName.isEmpty() ? label : QString( "%1: %2" ).arg( label, typeName ),
                                     .typeName     = typeName,
-                                    .iconResource = icons.value( fieldForKey( key ) ).toString() } );
+                                    .iconResource = icons.value( fieldForKey( key ) ) } );
     }
     return result;
 }
@@ -2003,6 +2002,11 @@ void RiuWorkflowGraphView::placeLabelsAboveGraph()
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& error, ViewportPolicy policy )
 {
+    showEditorGraph( RimWorkflowGraph::fromJson( graph ), error, policy );
+}
+
+void RiuWorkflowGraphView::showEditorGraph( const RimWorkflowGraph& graph, const QString& error, ViewportPolicy policy )
+{
     finishConnectionDrag( false );
 
     const auto       restored     = std::exchange( m_restoredViewport, std::nullopt );
@@ -2050,7 +2054,7 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
     m_shownTextScale = m_textScale;
     if ( policy == ViewportPolicy::Fit ) m_fitOnResize = true;
 
-    if ( !error.isEmpty() || graph.value( "tasks" ).toArray().isEmpty() )
+    if ( !error.isEmpty() || graph.tasks.empty() )
     {
         QString message = error;
         if ( message.isEmpty() )
@@ -2063,7 +2067,7 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
         return;
     }
 
-    const bool editMode = m_editable && graph.value( "editable" ).toBool();
+    const bool editMode = m_editable && graph.editable.value_or( false );
     const bool inlined  = m_inlineConfigValues;
     if ( inlined )
     {
@@ -2071,35 +2075,34 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
         for ( auto it = m_positions.begin(); it != m_positions.end(); )
             it = it.key().startsWith( "config:" ) ? m_positions.erase( it ) : std::next( it );
     }
-    const bool       vertical     = m_orientation == RiuWorkflowGraphLayout::Orientation::Vertical;
-    const qreal      configOffset = inlined ? 0.0 : configWidth * boxWidthFactor() * m_textScale + configGap;
-    const QJsonArray tasks        = graph.value( "tasks" ).toArray();
-    const QJsonArray edges        = graph.value( "edges" ).toArray();
-    const QString    result       = graph.value( "result_task" ).toString();
+    const bool    vertical     = m_orientation == RiuWorkflowGraphLayout::Orientation::Vertical;
+    const qreal   configOffset = inlined ? 0.0 : configWidth * boxWidthFactor() * m_textScale + configGap;
+    const auto&   tasks        = graph.tasks;
+    const auto&   edges        = graph.edges;
+    const QString result       = graph.resultTask;
 
     QStringList hiddenNames;
-    for ( const QJsonValue& task : tasks )
+    for ( const auto& task : tasks )
     {
-        const QString name = task.toObject().value( "name" ).toString();
+        const QString name = task.config.name;
         if ( m_hiddenTasks.contains( name ) && !hiddenNames.contains( name ) ) hiddenNames.append( name );
     }
 
-    QStringList                              taskNames;
-    std::vector<std::pair<QString, QString>> layoutEdges;
-    QMap<QString, QJsonObject>               taskData;
-    QMap<QString, QStringList>               configFields;
-    for ( const QJsonValue& task : tasks )
+    QStringList                                taskNames;
+    std::vector<std::pair<QString, QString>>   layoutEdges;
+    QMap<QString, const RimWorkflowGraphTask*> taskData;
+    QMap<QString, QStringList>                 configFields;
+    for ( const auto& task : tasks )
     {
-        const QJsonObject data = task.toObject();
-        const QString     name = data.value( "name" ).toString();
+        const QString name = task.config.name;
         if ( name.isEmpty() || taskData.contains( name ) || hiddenNames.contains( name ) ) continue;
         taskNames.append( name );
-        taskData.insert( name, data );
+        taskData.insert( name, &task );
 
         QStringList configured;
-        for ( const QJsonValue& field : data.value( "config_fields" ).toArray() )
+        for ( const auto& field : task.config.fields )
         {
-            const QString fieldName = field.toObject().value( "name" ).toString();
+            const QString fieldName = field.name;
             if ( !fieldName.isEmpty() ) configured.append( "field:" + fieldName );
         }
         configured.removeDuplicates();
@@ -2121,32 +2124,31 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
     QMap<QString, QStringList>                usedOutputs;
     QMap<QString, QMap<QString, QStringList>> hiddenSources; // Task -> input key -> hidden tasks connected to it
     QMap<QString, QStringList>                hiddenConditions; // Task -> hidden tasks its run condition depends on
-    for ( const QJsonValue& value : edges )
+    for ( const auto& edge : edges )
     {
-        const QJsonObject edge = value.toObject();
-        const QString     from = edge.value( "from" ).toString();
-        const QString     to   = edge.value( "to" ).toString();
+        const QString from = edge.from;
+        const QString to   = edge.to;
         if ( hiddenNames.contains( from ) && taskData.contains( to ) )
         {
-            if ( edge.value( "kind" ).toString() == "when" )
+            if ( edge.control )
                 hiddenConditions[to].append( from );
             else
             {
-                const QString key = keyForField( edge.value( "input" ).toString() );
+                const QString key = keyForField( edge.input );
                 usedInputs[to].append( key );
                 if ( !hiddenSources[to][key].contains( from ) ) hiddenSources[to][key].append( from );
             }
         }
         if ( !taskData.contains( from ) || !taskData.contains( to ) ) continue;
         layoutEdges.emplace_back( from, to );
-        if ( from == to || edge.value( "kind" ).toString() == "when" ) continue;
-        usedInputs[to].append( keyForField( edge.value( "input" ).toString() ) );
-        usedOutputs[from].append( keyForField( edge.value( "output" ).toString() ) );
+        if ( from == to || edge.control ) continue;
+        usedInputs[to].append( keyForField( edge.input ) );
+        usedOutputs[from].append( keyForField( edge.output ) );
     }
 
     for ( const QString& name : taskNames )
     {
-        const QJsonObject data = taskData.value( name );
+        const auto& data = *taskData.value( name );
 
         std::vector<PortInfo> inputs;
         std::vector<PortInfo> outputs;
@@ -2156,17 +2158,17 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
         }
         else
         {
-            QStringList in = fieldPorts( data.value( "inputs" ).toArray() ) + usedInputs.value( name );
+            QStringList in = fieldPorts( data.inputs ) + usedInputs.value( name );
             in.append( configFields.value( name ) );
             QStringList out = usedOutputs.value( name );
-            if ( out.isEmpty() ) out = fieldPorts( data.value( "outputs" ).toArray() );
+            if ( out.isEmpty() ) out = fieldPorts( data.outputs );
             if ( out.isEmpty() ) out.append( "model" );
             in.removeDuplicates();
             out.removeDuplicates();
             in.sort();
             out.sort();
-            inputs  = portInfos( in, false, data.value( "input_types" ).toObject(), data.value( "input_icons" ).toObject() );
-            outputs = portInfos( out, true, data.value( "output_types" ).toObject(), data.value( "output_icons" ).toObject() );
+            inputs  = portInfos( in, false, data.inputTypes, data.inputIcons );
+            outputs = portInfos( out, true, data.outputTypes, data.outputIcons );
         }
 
         // Config fields follow the order of the task's inputs, so their connections do not cross
@@ -2192,44 +2194,41 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
             if ( !port.hiddenSources.isEmpty() && port.style == PortInfo::Style::Missing ) port.style = PortInfo::Style::Normal;
         }
 
-        const QJsonObject map        = data.value( "map" ).toObject();
-        const bool        nested     = data.value( "nested_workflow" ).isObject();
-        const QString     nestedFile = data.value( "nested_workflow" ).toObject().value( "file" ).toString();
-        QStringList       subtitles;
+        const auto&   map        = data.map;
+        const bool    nested     = data.nestedFile.has_value();
+        const QString nestedFile = data.nestedFile.value_or( QString() );
+        QStringList   subtitles;
         if ( nested ) subtitles << ( nestedFile.isEmpty() ? QString( "nested workflow" ) : QString( "workflow: %1" ).arg( nestedFile ) );
-        if ( !map.isEmpty() ) subtitles << QString::fromUtf8( "⟳ map over %1" ).arg( map.value( "over" ).toString() );
+        if ( map.has_value() ) subtitles << QString::fromUtf8( "⟳ map over %1" ).arg( map->over );
         const QString subtitle  = subtitles.join( "  " );
-        const bool    isSwitch  = data.value( "switch" ).toBool();
+        const bool    isSwitch  = data.isSwitch;
         const bool    collapsed = m_collapsedTasks.contains( name );
-        auto* node = new GraphNode( name, inputs, outputs, false, subtitle, isSwitch, collapsed, !map.isEmpty(), vertical, boxWidthFactor() );
+        auto* node = new GraphNode( name, inputs, outputs, false, subtitle, isSwitch, collapsed, map.has_value(), vertical, boxWidthFactor() );
         node->setScale( m_textScale );
         node->setNested( nested );
         if ( isSwitch )
         {
             QStringList branches;
-            for ( const QJsonValue& branch : data.value( "branches" ).toArray() )
+            for ( const QJsonValue& branch : data.branches )
                 branches.append( branch.toVariant().toString() );
             node->setBranches( branches );
         }
-        if ( !map.isEmpty() )
+        if ( map.has_value() )
         {
-            QStringList mapToolTip{
-                QString( "Runs once per item of '%1' (%2)" ).arg( map.value( "over" ).toString(), map.value( "type" ).toString() ) };
-            if ( !map.value( "key_as" ).toString().isEmpty() ) mapToolTip << QString( "Key → %1" ).arg( map.value( "key_as" ).toString() );
-            if ( !map.value( "value_as" ).toString().isEmpty() )
-                mapToolTip << QString( "Value → %1" ).arg( map.value( "value_as" ).toString() );
-            mapToolTip << ( map.value( "error_mode" ).toString() == "collect_all"
-                                ? "Every item runs; the task fails afterwards if any item failed"
-                                : "The first failed item stops the task" );
+            QStringList mapToolTip{ QString( "Runs once per item of '%1' (%2)" ).arg( map->over, data.mapType ) };
+            if ( !map->keyAs.isEmpty() ) mapToolTip << QString( "Key → %1" ).arg( map->keyAs );
+            if ( !map->valueAs.isEmpty() ) mapToolTip << QString( "Value → %1" ).arg( map->valueAs );
+            mapToolTip << ( map->errorMode == "collect_all" ? "Every item runs; the task fails afterwards if any item failed"
+                                                            : "The first failed item stops the task" );
             mapToolTip << "The output is a dict with one entry per item";
             node->setSubtitleToolTip( mapToolTip.join( "\n" ) );
         }
-        const QString taskId      = data.value( "task_id" ).toString();
-        const QString description = data.value( "description" ).toString();
+        const QString taskId      = data.config.taskId;
+        const QString description = data.config.description;
         QStringList   toolTip{ name };
         if ( !taskId.isEmpty() ) toolTip << taskId;
         if ( !description.isEmpty() ) toolTip << description;
-        const bool unknownType = data.contains( "known_type" ) && !data.value( "known_type" ).toBool();
+        const bool unknownType = !data.knownType.value_or( true );
         if ( name == result ) toolTip << "Result task: its output is the result of the workflow";
         if ( isSwitch ) toolTip << "Switch: picks a branch; tasks with a run condition on it run only for their branches";
         if ( unknownType ) toolTip << "Unknown task type: the package providing it is not installed";
@@ -2240,7 +2239,7 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
             toolTip << QString( "Run condition on hidden task: %1" ).arg( hiddenConditions.value( name ).join( ", " ) );
         node->setTitle( name == result ? QString::fromUtf8( "\u2605 " ) + name : name, toolTip.join( "\n" ) );
         node->setUnknownType( unknownType );
-        node->setIssues( data.value( "issues" ).toArray() );
+        node->setIssues( data.issues );
         m_scene->addItem( node );
         m_taskNodes.insert( name, node );
 
@@ -2249,10 +2248,7 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
         {
             auto* configNode = new GraphNode( name,
                                               {},
-                                              portInfos( configFields.value( name ),
-                                                         true,
-                                                         data.value( "input_types" ).toObject(),
-                                                         data.value( "input_icons" ).toObject() ),
+                                              portInfos( configFields.value( name ), true, data.inputTypes, data.inputIcons ),
                                               true,
                                               {},
                                               false,
@@ -2355,42 +2351,40 @@ void RiuWorkflowGraphView::showGraph( const QJsonObject& graph, const QString& e
     m_pendingPositions.clear();
 
     const bool selectableEdges = editMode;
-    for ( const QJsonValue& value : edges )
+    for ( const auto& edge : edges )
     {
-        const QJsonObject edge = value.toObject();
-        const QString     from = edge.value( "from" ).toString();
-        const QString     to   = edge.value( "to" ).toString();
+        const QString from = edge.from;
+        const QString to   = edge.to;
         if ( !m_taskNodes.contains( from ) || !m_taskNodes.contains( to ) || from == to ) continue;
-        if ( edge.value( "kind" ).toString() == "when" )
+        if ( edge.control )
         {
-            m_scene->addItem(
-                new GraphEdge( m_taskNodes.value( from ), m_taskNodes.value( to ), edge.value( "label" ).toString(), selectableEdges ) );
+            m_scene->addItem( new GraphEdge( m_taskNodes.value( from ), m_taskNodes.value( to ), edge.label, selectableEdges ) );
             continue;
         }
         auto* graphEdge = new GraphEdge( m_taskNodes.value( from ),
-                                         keyForField( edge.value( "output" ).toString() ),
+                                         keyForField( edge.output ),
                                          m_taskNodes.value( to ),
-                                         keyForField( edge.value( "input" ).toString() ),
+                                         keyForField( edge.input ),
                                          false,
                                          selectableEdges );
-        if ( edge.value( "collect" ).toString() == "first_of" )
+        if ( edge.collect == RimWorkflowDefinitionEdge::Collect::FirstOf )
         {
-            graphEdge->setLabel( edge.value( "label" ).toString(),
-                                 QString( "Alternative %1: used when no earlier alternative ran" ).arg( edge.value( "label" ).toString() ) );
+            graphEdge->setLabel( edge.label, QString( "Alternative %1: used when no earlier alternative ran" ).arg( edge.label ) );
         }
-        else if ( edge.contains( "collect" ) )
+        else if ( edge.collect != RimWorkflowDefinitionEdge::Collect::None )
         {
-            const bool keyed     = edge.value( "collect" ).toString() == "dict";
-            const bool flattened = edge.value( "flatten" ).toBool();
-            QString    toolTip   = keyed ? QString( "Collected under the key '%1'" ).arg( edge.value( "label" ).toString() )
-                                         : QString( "Collected as item %1 of the list" ).arg( edge.value( "label" ).toString() );
+            const bool keyed     = edge.collect == RimWorkflowDefinitionEdge::Collect::Dict;
+            const bool flattened = edge.flattened;
+            QString    toolTip   = keyed ? QString( "Collected under the key '%1'" ).arg( edge.label )
+                                         : QString( "Collected as item %1 of the list" ).arg( edge.label );
             if ( flattened )
             {
-                toolTip = keyed ? "A dict merged into the collection by its own keys"
-                                : QString( "Collected at position %1: the items of a list, or the values of a dict, are added in order" )
-                                      .arg( edge.value( "label" ).toString() );
+                toolTip =
+                    keyed
+                        ? "A dict merged into the collection by its own keys"
+                        : QString( "Collected at position %1: the items of a list, or the values of a dict, are added in order" ).arg( edge.label );
             }
-            graphEdge->setLabel( edge.value( "label" ).toString(), toolTip );
+            graphEdge->setLabel( edge.label, toolTip );
         }
         m_scene->addItem( graphEdge );
     }
@@ -2516,6 +2510,11 @@ void RiuWorkflowGraphView::updateConnectionHighlight()
 ///
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowGraphView::setTaskIssues( const QString& taskName, const QJsonArray& issues )
+{
+    setEditorIssues( taskName, workflowIssuesFromJson( issues ) );
+}
+
+void RiuWorkflowGraphView::setEditorIssues( const QString& taskName, const std::vector<RimWorkflowIssue>& issues )
 {
     if ( auto* node = m_taskNodes.value( taskName, nullptr ) ) node->setIssues( issues );
 }

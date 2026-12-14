@@ -33,12 +33,12 @@ RimWorkflowBoolBinding::RimWorkflowBoolBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowBoolBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowBoolBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    if ( fieldSchema.contains( "default" ) )
+    RimWorkflowFieldBinding::applyConfigField( field );
+    if ( !field.defaultValue.isUndefined() )
     {
-        m_value = fieldSchema.value( "default" ).toBool( false );
+        m_value = field.defaultValue.toBool( false );
     }
 }
 

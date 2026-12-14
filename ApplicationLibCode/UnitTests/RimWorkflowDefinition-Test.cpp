@@ -21,6 +21,7 @@
 #include "RiaTestDataDirectory.h"
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDescribeTools.h"
+#include "RimWorkflowGraph.h"
 #include "RimWorkflowPortCompatibility.h"
 #include "RimWorkflowSchemaTools.h"
 #include "RimWorkflowTaskCatalog.h"
@@ -124,6 +125,35 @@ TEST( RimWorkflowDefinition, jsonRoundTrip )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDefinition, taskMapsPreservePluginMetadataAndLiteralValues )
+{
+    const QJsonObject descriptor{ { "name", "custom" }, { "plugin_data", QJsonArray{ 1, "extra" } } };
+    const QJsonObject types{ { "plugin.custom", descriptor } };
+    const QJsonObject inputs{ { "run", QJsonObject{ { "empty", QJsonValue::Null }, { "items", QJsonArray{ 1, 2 } } } } };
+    const QJsonObject node{ { "name", "run" }, { "task", "plugin.custom" } };
+    const QJsonObject json{ { "nodes", QJsonArray{ node } }, { "task_types", types }, { "inputs", inputs } };
+    const auto        definition = RimWorkflowDefinitionTools::fromJson( json );
+    ASSERT_TRUE( definition );
+    EXPECT_EQ( "custom", definition->taskTypeForNode( "run" ).name() );
+    EXPECT_TRUE( definition->taskType( "unknown" ).isEmpty() );
+    const auto saved = RimWorkflowDefinitionTools::toJson( *definition );
+    EXPECT_EQ( types, saved.value( "task_types" ).toObject() );
+    EXPECT_EQ( inputs, saved.value( "inputs" ).toObject() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDefinition, rejectsMalformedTaskMapEntries )
+{
+    for ( const QString key : { "inputs", "task_types" } )
+    {
+        const QJsonObject json{ { "nodes", QJsonArray{} }, { key, QJsonObject{ { "bad_entry", 42 } } } };
+        const auto        result = RimWorkflowDefinitionTools::fromJson( json );
+        ASSERT_FALSE( result );
+        EXPECT_TRUE( result.error().contains( "bad_entry" ) );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowDefinition, normalizeKeepsLoadedExamples )
 {
     for ( const QString name : { "completions", "load_data" } )
@@ -138,6 +168,23 @@ TEST( RimWorkflowDefinition, normalizeKeepsLoadedExamples )
         EXPECT_TRUE( RimWorkflowDefinitionTools::validate( definition ).empty() )
             << issueMessages( RimWorkflowDefinitionTools::validate( definition ) ).join( "\n" ).toStdString();
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDefinition, editorGraphKeepsIssueScopeAndOrdering )
+{
+    auto definition = definitionFixture( "conditional" );
+    ASSERT_FALSE( definition.nodes.empty() );
+    const auto             name = definition.nodes.front().name;
+    const RimWorkflowIssue warning{ name, "field", RimWorkflowIssue::Severity::Warning, "Check field" };
+    const RimWorkflowIssue error{ {}, {}, RimWorkflowIssue::Severity::Error, "Check workflow" };
+    const auto             graph = RimWorkflowGraph::fromDefinition( definition, true, { warning, error, warning } );
+    ASSERT_FALSE( graph.tasks.empty() );
+    EXPECT_EQ( name, graph.tasks.front().config.name );
+    EXPECT_EQ( std::vector<RimWorkflowIssue>{ warning }, graph.tasks.front().issues );
+    EXPECT_EQ( std::vector<RimWorkflowIssue>{ error }, graph.issues );
+    const auto json = graph.toJson();
+    EXPECT_EQ( json, RimWorkflowGraph::fromJson( json ).toJson() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -209,6 +256,24 @@ TEST( RimWorkflowDefinition, graphFromDefinition )
     EXPECT_FALSE( connect.value( "accepts_input" ).toBool() );
 
     EXPECT_FALSE( RimWorkflowDefinitionTools::graphFromDefinition( definition, false ).value( "editable" ).toBool() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowPortCompatibility, mixedDependencies )
+{
+    auto definition  = RimWorkflowDefinitionTools::createEmpty( "mixed" );
+    definition.nodes = { { .name = "start" },
+                         { .name = "choose" },
+                         { .name = "run", .when = RimWorkflowTaskGuard{ .source = "choose" } },
+                         { .name = "independent" } };
+    definition.edges = { { .from = "start", .to = "choose" } };
+
+    EXPECT_EQ( QStringList( { "run", "independent" } ), RimWorkflowDefinitionTools::sinkTasks( definition ) );
+    EXPECT_TRUE( RimWorkflowPortCompatibility::wouldCreateCycle( definition, "run", "start" ) );
+
+    definition.edges.push_back( { .from = "run", .to = "start" } );
+    EXPECT_TRUE( issueMessages( RimWorkflowDefinitionTools::validate( definition ) ).contains( ".: The workflow contains a cycle" ) );
+    EXPECT_FALSE( RimWorkflowPortCompatibility::wouldCreateCycle( definition, "independent", "start" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -340,7 +405,7 @@ TEST( RimWorkflowDefinitionEdit, removeAndRename )
     definition                      = edited( RimWorkflowDefinitionTools::renameTask( definition, "load_model", "load_grid" ) );
     EXPECT_TRUE( definition.findNode( "load_grid" ) );
     EXPECT_FALSE( definition.inputs.contains( "load_model" ) );
-    EXPECT_EQ( "/data/grid.roff", definition.inputs["load_grid"].toObject().value( "path" ).toString() );
+    EXPECT_EQ( "/data/grid.roff", definition.inputs["load_grid"].value( "path" ).toString() );
     EXPECT_TRUE( hasEdge( definition, { .from = "load_grid", .to = "import_grid_property", .input = "grid_case" } ) );
 
     definition = edited( RimWorkflowDefinitionTools::renameTask( definition, "import_grid_property", "import_props" ) );
@@ -426,7 +491,7 @@ TEST( RimWorkflowDefinitionEdit, configFieldsFollowDeclarationOrder )
         "required": ["mid"]}, "output_schema": {"type": "object", "properties": {}}})";
 
     auto definition = RimWorkflowDefinitionTools::createEmpty( "order" );
-    definition.taskTypes.insert( "t.task", RimWorkflowSchemaTools::parseWithPropertyOrder( json ).object() );
+    definition.taskTypes.insert( "t.task", RimWorkflowTaskType( RimWorkflowSchemaTools::parseWithPropertyOrder( json ).object() ) );
     definition.nodes.push_back( { .name = "a", .taskId = "t.task" } );
     definition.inputs.insert( "a", QJsonObject() );
     definition = RimWorkflowDefinitionTools::normalize( definition );
@@ -531,19 +596,23 @@ RimWorkflowDefinition collectDefinition()
                                  { "required", QJsonArray{ "name", "factor" } } };
 
     auto definition = RimWorkflowDefinitionTools::createEmpty( "collect" );
-    definition.taskTypes.insert( "t.produce", QJsonObject{ { "name", "produce" }, { "input_schema", nameInput }, { "output_schema", output } } );
+    definition.taskTypes.insert( "t.produce",
+                                 RimWorkflowTaskType(
+                                     QJsonObject{ { "name", "produce" }, { "input_schema", nameInput }, { "output_schema", output } } ) );
     definition.taskTypes.insert( "t.sum_list",
-                                 QJsonObject{ { "name", "sum_list" },
-                                              { "input_schema",
-                                                numberModel( "ListInput", "values", QJsonObject{ { "type", "array" }, { "items", number } } ) },
-                                              { "output_schema", output } } );
+                                 RimWorkflowTaskType(
+                                     QJsonObject{ { "name", "sum_list" },
+                                                  { "input_schema",
+                                                    numberModel( "ListInput", "values", QJsonObject{ { "type", "array" }, { "items", number } } ) },
+                                                  { "output_schema", output } } ) );
     definition.taskTypes.insert( "t.sum_dict",
-                                 QJsonObject{ { "name", "sum_dict" },
-                                              { "input_schema",
-                                                numberModel( "DictInput",
-                                                             "values",
-                                                             QJsonObject{ { "type", "object" }, { "additionalProperties", number } } ) },
-                                              { "output_schema", output } } );
+                                 RimWorkflowTaskType(
+                                     QJsonObject{ { "name", "sum_dict" },
+                                                  { "input_schema",
+                                                    numberModel( "DictInput",
+                                                                 "values",
+                                                                 QJsonObject{ { "type", "object" }, { "additionalProperties", number } } ) },
+                                                  { "output_schema", output } } ) );
     for ( const auto& [name, taskId] : std::vector<std::pair<QString, QString>>{ { "a", "t.produce" },
                                                                                  { "b", "t.produce" },
                                                                                  { "c", "t.produce" },
@@ -554,18 +623,19 @@ RimWorkflowDefinition collectDefinition()
         definition.inputs.insert( name, QJsonObject() );
     }
     definition.taskTypes.insert( "t.gather",
-                                 QJsonObject{ { "name", "gather" },
-                                              { "input_schema",
-                                                QJsonObject{ { "type", "object" },
-                                                             { "title", "GatherInput" },
-                                                             { "properties",
-                                                               QJsonObject{ { "results",
-                                                                              QJsonObject{ { "type", "object" },
-                                                                                           { "additionalProperties",
-                                                                                             QJsonObject{ { "$ref", "#/$defs/Value" } } } } } } },
-                                                             { "required", QJsonArray{ "results" } },
-                                                             { "$defs", QJsonObject{ { "Value", output } } } } },
-                                              { "output_schema", output } } );
+                                 RimWorkflowTaskType(
+                                     QJsonObject{ { "name", "gather" },
+                                                  { "input_schema",
+                                                    QJsonObject{ { "type", "object" },
+                                                                 { "title", "GatherInput" },
+                                                                 { "properties",
+                                                                   QJsonObject{ { "results",
+                                                                                  QJsonObject{ { "type", "object" },
+                                                                                               { "additionalProperties",
+                                                                                                 QJsonObject{ { "$ref", "#/$defs/Value" } } } } } } },
+                                                                 { "required", QJsonArray{ "results" } },
+                                                                 { "$defs", QJsonObject{ { "Value", output } } } } },
+                                                  { "output_schema", output } } ) );
     definition.nodes.push_back( { .name = "gather", .taskId = "t.gather" } );
     definition.inputs.insert( "gather", QJsonObject() );
     return RimWorkflowDefinitionTools::normalize( definition );
@@ -669,13 +739,13 @@ TEST( RimWorkflowDefinitionEdit, collectFlattensListsAndDicts )
     const QJsonObject listOfNumbers{ { "type", "array" }, { "items", number } };
     const QJsonObject dictOfNumbers{ { "type", "object" }, { "additionalProperties", number } };
     definition.taskTypes.insert( "t.make_list",
-                                 QJsonObject{ { "name", "make_list" },
-                                              { "input_schema", QJsonObject{ { "type", "object" } } },
-                                              { "output_schema", numberModel( "Listed", "values", listOfNumbers ) } } );
+                                 RimWorkflowTaskType( QJsonObject{ { "name", "make_list" },
+                                                                   { "input_schema", QJsonObject{ { "type", "object" } } },
+                                                                   { "output_schema", numberModel( "Listed", "values", listOfNumbers ) } } ) );
     definition.taskTypes.insert( "t.make_dict",
-                                 QJsonObject{ { "name", "make_dict" },
-                                              { "input_schema", QJsonObject{ { "type", "object" } } },
-                                              { "output_schema", numberModel( "Dicted", "values", dictOfNumbers ) } } );
+                                 RimWorkflowTaskType( QJsonObject{ { "name", "make_dict" },
+                                                                   { "input_schema", QJsonObject{ { "type", "object" } } },
+                                                                   { "output_schema", numberModel( "Dicted", "values", dictOfNumbers ) } } ) );
     for ( const auto& [name, taskId] : std::vector<std::pair<QString, QString>>{ { "lister", "t.make_list" }, { "dicter", "t.make_dict" } } )
     {
         definition.nodes.push_back( { .name = name, .taskId = taskId } );
@@ -727,7 +797,7 @@ TEST( RimWorkflowDefinitionEdit, mapTask )
     EXPECT_TRUE( definition.findNode( "a" )->configFields.isEmpty() );
 
     // The mapped output is a dict[str, Value]: it feeds a dict[str, Value] input directly
-    const QJsonObject mappedType = definition.taskTypeForNode( "a" );
+    const auto mappedType = definition.taskTypeForNode( "a" );
     EXPECT_EQ( "dict[str, Value]", RimWorkflowPortCompatibility::outputPorts( mappedType ).front().typeName );
     EXPECT_FALSE( RimWorkflowPortCompatibility::canConnect( definition, "a", "", "sum_dict", "values" ) );
     EXPECT_FALSE( RimWorkflowPortCompatibility::canConnect( definition, "a", "", "sum_list", "values" ) );
@@ -762,19 +832,19 @@ TEST( RimWorkflowDefinitionEdit, mapTask )
     RimWorkflowTaskMap collectAll = map;
     collectAll.errorMode          = "collect_all";
     definition                    = edited( RimWorkflowDefinitionTools::setTaskMap( definition, "a", collectAll ) );
-    EXPECT_EQ( items, definition.inputs.value( "a" ).toObject().value( "items" ).toObject() );
+    EXPECT_EQ( items, definition.inputs.value( "a" ).value( "items" ).toObject() );
     RimWorkflowTaskMap renamed = collectAll;
     renamed.over               = "cases";
     definition                 = edited( RimWorkflowDefinitionTools::setTaskMap( definition, "a", renamed ) );
-    EXPECT_FALSE( definition.inputs.value( "a" ).toObject().contains( "items" ) );
-    EXPECT_EQ( items, definition.inputs.value( "a" ).toObject().value( "cases" ).toObject() );
+    EXPECT_FALSE( definition.inputs.value( "a" ).contains( "items" ) );
+    EXPECT_EQ( items, definition.inputs.value( "a" ).value( "cases" ).toObject() );
 
     // Removing the map restores the inputs and drops the mapping value
     definition.inputs.insert( "a", QJsonObject{ { "cases", items } } );
     definition = edited( RimWorkflowDefinitionTools::setTaskMap( definition, "a", std::nullopt ) );
     EXPECT_FALSE( definition.findNode( "a" )->map.has_value() );
     EXPECT_EQ( QStringList( { "name", "factor" } ), definition.findNode( "a" )->configFields );
-    EXPECT_FALSE( definition.inputs.value( "a" ).toObject().contains( "cases" ) );
+    EXPECT_FALSE( definition.inputs.value( "a" ).contains( "cases" ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -843,12 +913,12 @@ TEST( RimWorkflowConditional, switchBranches )
     const auto definition = definitionFixture( "conditional" );
     const auto typeOf     = [&definition]( const QString& name ) { return definition.taskType( definition.findNode( name )->taskId ); };
 
-    EXPECT_TRUE( RimWorkflowDefinitionTools::isSwitchTask( typeOf( "choose_size" ) ) );
-    EXPECT_TRUE( RimWorkflowDefinitionTools::isSwitchTask( typeOf( "is_positive" ) ) );
-    EXPECT_FALSE( RimWorkflowDefinitionTools::isSwitchTask( typeOf( "start" ) ) );
-    EXPECT_EQ( QJsonArray( { "small", "large", "huge" } ), RimWorkflowDefinitionTools::switchBranches( typeOf( "choose_size" ) ) );
-    EXPECT_EQ( QJsonArray( { true, false } ), RimWorkflowDefinitionTools::switchBranches( typeOf( "is_positive" ) ) );
-    EXPECT_TRUE( RimWorkflowDefinitionTools::switchBranches( typeOf( "start" ) ).isEmpty() );
+    EXPECT_TRUE( typeOf( "choose_size" ).isSwitch() );
+    EXPECT_TRUE( typeOf( "is_positive" ).isSwitch() );
+    EXPECT_FALSE( typeOf( "start" ).isSwitch() );
+    EXPECT_EQ( QJsonArray( { "small", "large", "huge" } ), typeOf( "choose_size" ).switchBranches() );
+    EXPECT_EQ( QJsonArray( { true, false } ), typeOf( "is_positive" ).switchBranches() );
+    EXPECT_TRUE( typeOf( "start" ).switchBranches().isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------

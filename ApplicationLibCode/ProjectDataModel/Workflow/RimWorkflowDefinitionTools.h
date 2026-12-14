@@ -34,7 +34,7 @@ class RimWorkflowTaskCatalog;
 
 //==================================================================================================
 /// Pure functions on RimWorkflowDefinition: JSON conversion, config derivation, edit operations,
-/// static validation and the graph JSON shown by RiuWorkflowGraphView.
+/// static validation and JSON adapters for RimWorkflowGraph.
 /// Edit operations return the new definition, or an error message for the user.
 //==================================================================================================
 namespace RimWorkflowDefinitionTools
@@ -90,8 +90,6 @@ RimWorkflowDefinition
     autoWireResInsightInputs( const RimWorkflowDefinition& definition, const RimWorkflowTaskCatalog& catalog, const QString& nodeName );
 
 // Conditional branches
-bool        isSwitchTask( const QJsonObject& taskType );
-QJsonArray  switchBranches( const QJsonObject& taskType );
 QStringList guardFields( const RimWorkflowDefinition& definition, const QString& sourceName );
 QJsonObject guardFieldSchema( const RimWorkflowDefinition& definition, const QString& sourceName, const QString& field );
 QString     guardValueText( const QJsonValue& value );

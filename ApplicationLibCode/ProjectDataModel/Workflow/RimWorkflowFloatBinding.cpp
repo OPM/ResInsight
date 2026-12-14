@@ -33,12 +33,12 @@ RimWorkflowFloatBinding::RimWorkflowFloatBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowFloatBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowFloatBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    if ( fieldSchema.contains( "default" ) )
+    RimWorkflowFieldBinding::applyConfigField( field );
+    if ( !field.defaultValue.isUndefined() )
     {
-        m_value = fieldSchema.value( "default" ).toDouble();
+        m_value = field.defaultValue.toDouble();
     }
 }
 

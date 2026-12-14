@@ -87,10 +87,10 @@ bool RimWorkflowViewBinding::isObjectReference() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowViewBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowViewBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    const QJsonObject reference = fieldSchema.value( "default" ).toObject();
+    RimWorkflowFieldBinding::applyConfigField( field );
+    const QJsonObject reference = field.defaultValue.toObject();
     if ( reference.value( "__resinsight_ref__" ).toString() != "View" || !reference.contains( "view_id" ) ) return;
 
     const int viewId = reference.value( "view_id" ).toInt( -1 );

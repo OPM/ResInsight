@@ -33,13 +33,13 @@ RimWorkflowVec3Binding::RimWorkflowVec3Binding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowVec3Binding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowVec3Binding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
 
     // taskmaestro_resinsight.models.Vec3 is a plain pydantic model with x/y/z number fields, so its
     // JSON representation (both the schema default and config_values) is an object, not an array.
-    const QJsonObject defaultObject = fieldSchema.value( "default" ).toObject();
+    const QJsonObject defaultObject = field.defaultValue.toObject();
     if ( defaultObject.contains( "x" ) && defaultObject.contains( "y" ) && defaultObject.contains( "z" ) )
     {
         m_value =

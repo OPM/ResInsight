@@ -36,6 +36,7 @@ class RimWorkflow;
 class RimWorkflowJob;
 struct RimWorkflowDefinition;
 struct RimWorkflowDefinitionEdge;
+struct RimWorkflowGraphTask;
 class RiuWorkflowInstalledList;
 class RiuWorkflowTaskPalette;
 class RiuWorkflowValidationRunner;
@@ -126,13 +127,13 @@ private:
     void appendCollapseMenu( QMenu* menu );
     void appendTaskViewActions( QMenu* menu, const QString& taskName );
 
-    QJsonArray  taskIssues( const QJsonObject& graphTask ) const;
-    QStringList effectiveHiddenTasks() const;
-    void        updateActions();
-    void        changeGraphTextScale( int steps );
-    void        updateStatus();
-    void        scheduleValidation();
-    void        onValidationFinished( RimWorkflow* workflow );
+    std::vector<RimWorkflowIssue> taskIssues( const RimWorkflowGraphTask& graphTask ) const;
+    QStringList                   effectiveHiddenTasks() const;
+    void                          updateActions();
+    void                          changeGraphTextScale( int steps );
+    void                          updateStatus();
+    void                          scheduleValidation();
+    void                          onValidationFinished( RimWorkflow* workflow );
 
 private:
     caf::PdmPointer<RimWorkflow>    m_workflow; // The workflow of the current tab

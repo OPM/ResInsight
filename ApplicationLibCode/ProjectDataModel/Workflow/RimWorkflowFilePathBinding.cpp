@@ -36,16 +36,16 @@ RimWorkflowFilePathBinding::RimWorkflowFilePathBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowFilePathBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowFilePathBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
 
-    const QString fmt = fieldSchema.value( "format" ).toString();
+    const QString fmt = field.format;
     m_value.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::SELECT_DIRECTORY, fmt == "directory-path" );
 
-    if ( fieldSchema.contains( "default" ) )
+    if ( !field.defaultValue.isUndefined() )
     {
-        m_value = fieldSchema.value( "default" ).toString();
+        m_value = field.defaultValue.toString();
     }
 }
 

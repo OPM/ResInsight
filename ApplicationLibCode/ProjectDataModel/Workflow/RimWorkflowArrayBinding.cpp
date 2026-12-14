@@ -67,15 +67,15 @@ caf::PdmFieldHandle* RimWorkflowArrayBinding::valueField()
 //--------------------------------------------------------------------------------------------------
 /// The default is the current value of the binding, the value in input.yaml or the model default
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowArrayBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowArrayBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    const QJsonValue value = fieldSchema.value( "default" );
+    const QJsonValue value = field.defaultValue;
 
-    m_itemType = fieldSchema.value( "item_type" ).toString();
+    m_itemType = field.itemType;
     if ( value.isArray() && !canEditAsList( value.toArray(), m_itemType() ) ) m_itemType = QString();
     // Text that is not a JSON list, e.g. a list being typed, is kept as JSON text
     if ( value.isString() ) m_itemType = QString();
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
 
     if ( value.isArray() )
     {

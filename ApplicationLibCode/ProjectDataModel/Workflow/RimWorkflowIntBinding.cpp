@@ -33,12 +33,12 @@ RimWorkflowIntBinding::RimWorkflowIntBinding()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowIntBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowIntBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
-    if ( fieldSchema.contains( "default" ) )
+    RimWorkflowFieldBinding::applyConfigField( field );
+    if ( !field.defaultValue.isUndefined() )
     {
-        m_value = fieldSchema.value( "default" ).toInt();
+        m_value = field.defaultValue.toInt();
     }
 }
 

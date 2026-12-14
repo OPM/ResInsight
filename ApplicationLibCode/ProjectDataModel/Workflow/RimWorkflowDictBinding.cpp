@@ -63,23 +63,23 @@ RimWorkflowDictBinding::RimWorkflowDictBinding()
 //--------------------------------------------------------------------------------------------------
 /// The default is the current value of the binding, the value in input.yaml or the model default
 //--------------------------------------------------------------------------------------------------
-void RimWorkflowDictBinding::applySchema( const QJsonObject& fieldSchema )
+void RimWorkflowDictBinding::applyConfigField( const RimWorkflowConfigField& field )
 {
-    const QString    valueType = fieldSchema.value( "dict_value_type" ).toString( "string" );
-    const QJsonValue value     = fieldSchema.value( "default" );
+    const QString    valueType = field.dictValueType.value_or( "string" );
+    const QJsonValue value     = field.defaultValue;
 
     // Only an entered None is a value; a model default of None leaves the field unset
-    const bool isNone = value.isNull() && fieldSchema.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
+    const bool isNone = value.isNull() && field.explicitNull;
 
     // Keep the rows, including rows without a key and the rows of a None, when the value is unchanged
     const bool valueUnchanged = isNone ? isExplicitNull()
                                        : ( ( value.isUndefined() && !hasValue() ) || ( value == toJsonValue() && !isExplicitNull() ) );
     const bool keepEntries    = valueType == m_valueType() && valueUnchanged;
 
-    RimWorkflowFieldBinding::applySchema( fieldSchema );
+    RimWorkflowFieldBinding::applyConfigField( field );
     m_valueType         = valueType;
-    m_defaultHasEntries = fieldSchema.value( "dict_default_has_entries" ).toBool();
-    m_nullable          = fieldSchema.value( "nullable" ).toBool();
+    m_defaultHasEntries = field.dictDefaultHasEntries;
+    m_nullable          = field.nullable;
     m_isNone            = isNone;
     if ( isNone ) setHasValue( true );
 

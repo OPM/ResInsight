@@ -2,6 +2,7 @@
 
 #include "RiaTestDataDirectory.h"
 #include "RimWorkflowDescribeTools.h"
+#include "RimWorkflowGraph.h"
 #include "RimWorkflowSchemaTools.h"
 
 #include <QFile>
@@ -67,6 +68,21 @@ TEST( RimWorkflowDescribeTools, tasksInputsAndOutputs )
     EXPECT_EQ( QJsonArray( { "count", "messages" } ), taskByName( graph, "merge" ).value( "inputs" ).toArray() );
     EXPECT_TRUE( taskByName( graph, "start" ).value( "config_fields" ).toArray().isEmpty() );
     EXPECT_EQ( 9, taskByName( graph, "greet_a" ).value( "config_fields" ).toArray().size() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDescribeTools, readOnlyGraphOmitsEditorOnlyState )
+{
+    const auto graph = RimWorkflowDescribeTools::graphFromDescribe( describeFixture() );
+    EXPECT_FALSE( graph.contains( "editable" ) );
+    EXPECT_FALSE( graph.contains( "issues" ) );
+    const auto task = taskByName( graph, "start" );
+    ASSERT_FALSE( task.isEmpty() );
+    EXPECT_FALSE( task.contains( "known_type" ) );
+    EXPECT_FALSE( task.contains( "input_ports" ) );
+    EXPECT_FALSE( task.contains( "task_id" ) );
+    EXPECT_EQ( QJsonValue( QJsonArray() ), task.value( "branches" ) );
+    EXPECT_EQ( graph, RimWorkflowGraph::fromJson( graph ).toJson() );
 }
 
 //--------------------------------------------------------------------------------------------------
