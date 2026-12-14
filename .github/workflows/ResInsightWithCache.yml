@@ -276,6 +276,22 @@ jobs:
         shell: bash
         run: echo "version=${ImageVersion:-unknown}" >> $GITHUB_OUTPUT
 
+      - name: Get compiler version (Linux)
+        # The Linux compilers are installed or upgraded with apt after the runner
+        # image is built, so the image version does not track them. A security
+        # update of gcc-14 (14.2.0-4ubuntu2~24.04.1 -> .2) within image
+        # 20261129.29.1 changed every port's ABI while the key stayed fixed, so the
+        # cache restored but vcpkg rejected all archives ("Restored 0 package(s)")
+        # and the unchanged key prevented a new save. The --version string includes
+        # the distribution package revision; hash it so a compiler update gives one
+        # cold rebuild followed by a save under the new key.
+        id: compiler-version
+        if: contains(matrix.config.os, 'ubuntu')
+        shell: bash
+        run: |
+          ${{ matrix.config.cxx }} --version
+          echo "hash=$(${{ matrix.config.cxx }} --version | sha1sum | cut -d' ' -f1)" >> $GITHUB_OUTPUT
+
       - name: Restore vcpkg cache
         id: vcpkg-cache
         # Restore only. The cache is saved by the "Save vcpkg cache" step after a
@@ -284,7 +300,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ github.workspace }}/.vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ matrix.config.cxx }}-${{ steps.image-version.outputs.version }}-${{ steps.compiler-hash.outputs.hash }}-${{ matrix.config.vcpkg-triplet }}-${{ steps.vcpkg-sha.outputs.sha }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          key: vcpkg-${{ runner.os }}-${{ matrix.config.cxx }}-${{ steps.image-version.outputs.version }}-${{ steps.compiler-hash.outputs.hash }}${{ steps.compiler-version.outputs.hash }}-${{ matrix.config.vcpkg-triplet }}-${{ steps.vcpkg-sha.outputs.sha }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
 
       - name: Pin CMake on Ubuntu 26.04
         # The ubuntu-26.04 image ships CMake 4.5, whose source_group(TREE) uses a
