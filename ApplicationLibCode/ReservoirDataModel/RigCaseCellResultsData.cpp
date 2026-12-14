@@ -1732,6 +1732,11 @@ void RigCaseCellResultsData::computeWithCalculator( const RigEclipseResultCalcul
                                                     std::optional<size_t>             timeStepIndex )
 {
     // Loading a dependency can end up here again. Calculators depending on each other would recurse without limit.
+    //
+    // A calculator can also run code requesting the result being computed. The completion type calculator runs the
+    // grid calculations generating permeabilities, and such a calculation can use the completion type as input. A
+    // request for all time steps then ends up here, and is skipped. A request for the time step being computed
+    // returns before this, as the calculator allocates the values before running the grid calculations.
     const bool isStarted = m_calculationsInProgress.insert( resVarAddr ).second;
     CAF_ASSERT( isStarted && "Cyclic dependency between result calculators" );
     if ( !isStarted ) return;
@@ -1899,6 +1904,16 @@ void RigCaseCellResultsData::setActiveFormationNames( const RigFormationNames* a
     // Store a copy, as the owning RimFormationNames can be reloaded or deleted while this data is in use
     m_activeFormationNamesData = activeFormationNames ? *activeFormationNames : RigFormationNames();
 
+    // The Allan results are computed from the formation names. Clear them, they are recomputed when required. The
+    // values for the non-neighbor connections are stored in RigNNCData.
+    for ( const QString& allanResultName : { RiaResultNames::formationAllanResultName(), RiaResultNames::formationBinaryAllanResultName() } )
+    {
+        clearScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, allanResultName ) );
+
+        if ( m_ownerMainGrid && m_ownerMainGrid->nncData() )
+            m_ownerMainGrid->nncData()->removeStaticConnectionScalarResult( allanResultName );
+    }
+
     if ( !activeFormationNames )
     {
         clearScalarResult(
@@ -1959,10 +1974,6 @@ void RigCaseCellResultsData::setActiveFormationNames( const RigFormationNames* a
             }
         }
     }
-
-    // The Allan results are computed from the formation names. Clear them, they are recomputed when required.
-    clearScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, RiaResultNames::formationAllanResultName() ) );
-    clearScalarResult( RigEclipseResultAddress( RiaDefines::ResultCatType::ALLAN_DIAGRAMS, RiaResultNames::formationBinaryAllanResultName() ) );
 }
 
 //--------------------------------------------------------------------------------------------------

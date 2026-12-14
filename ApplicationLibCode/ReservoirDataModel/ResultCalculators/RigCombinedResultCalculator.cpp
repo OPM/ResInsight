@@ -123,11 +123,11 @@ std::vector<RigCombinedResultCalculator::CombinedResult> RigCombinedStaticResult
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// A request for one time step loads the components for that time step only
 //--------------------------------------------------------------------------------------------------
 RigEclipseResultCalculator::Scope RigCombinedFluxResultCalculator::scope() const
 {
-    return Scope::ALL_TIME_STEPS;
+    return Scope::SINGLE_TIME_STEP;
 }
 
 //--------------------------------------------------------------------------------------------------

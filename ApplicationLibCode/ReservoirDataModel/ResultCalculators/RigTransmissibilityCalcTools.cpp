@@ -121,6 +121,24 @@ bool RigTransmissibilityCalcTools::hasCompleteTransmissibilityResults( const Rig
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RigTransmissibilityCalcTools::clearResultsComputedFromFaults( RigCaseCellResultsData& resultsData )
+{
+    for ( const auto& names : { riTransmissibilityNames(), riMultiplierNames(), riAreaNormalizedTransmissibilityNames() } )
+    {
+        for ( const QString& name : names )
+        {
+            const RigEclipseResultAddress address = staticAddress( name );
+
+            // Results read from file are not computed from the faults
+            if ( resultsData.hasResultEntry( address ) && resultsData.mustBeCalculated( address ) )
+                resultsData.clearScalarResult( address );
+        }
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RigTransmissibilityCalcTools::calculateConnectionGeometry( const RigCell&                     c1,
                                                                 const RigCell&                     c2,
                                                                 std::span<const cvf::Vec3d>        nodes,

@@ -64,6 +64,7 @@ public:
     const std::vector<double>* staticConnectionScalarResult( const RigEclipseResultAddress& resVarAddr ) const;
     const std::vector<double>* staticConnectionScalarResultByName( const QString& nncDataType ) const;
     void                       makeScalarResultAndSetValues( const QString& nncDataType, const std::vector<double>& values );
+    void                       removeStaticConnectionScalarResult( const QString& nncDataType );
 
     std::vector<std::vector<double>>&       makeDynamicConnectionScalarResult( QString nncDataType, size_t timeStepCount );
     const std::vector<std::vector<double>>* dynamicConnectionScalarResult( const RigEclipseResultAddress& resVarAddr ) const;

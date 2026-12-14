@@ -307,6 +307,14 @@ void RigNNCData::makeScalarResultAndSetValues( const QString& nncDataType, const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Removes the values of a result computed by ResInsight, so the result has no values until it is recomputed
+//--------------------------------------------------------------------------------------------------
+void RigNNCData::removeStaticConnectionScalarResult( const QString& nncDataType )
+{
+    m_connectionResults.erase( nncDataType );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 const std::vector<double>* RigNNCData::staticConnectionScalarResult( const RigEclipseResultAddress& resVarAddr ) const
