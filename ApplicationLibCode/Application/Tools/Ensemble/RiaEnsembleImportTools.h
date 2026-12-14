@@ -37,6 +37,12 @@ std::vector<RimSummaryCase*> createSummaryCasesFromFiles( const QStringList& fil
 
 std::pair<QString, QString> findPathPattern( const QStringList& filePaths, const QString& placeholderString );
 
+// Shorten the folder pattern of the summary files of an ensemble to the level where the grouping mode starts to identify
+// the ensemble. For the FMU folder structure, 'case/realization-*/iter-3/eclipse/model' is shortened to
+// 'case/realization-*/iter-3', which makes it easy to edit the iteration number. Other grouping modes, or folder patterns
+// not matching the expected structure, are returned unchanged. Expects '/' as path separator.
+QString defaultSearchFolderPattern( const QString& folderPattern, RiaDefines::EnsembleGroupingMode groupingMode );
+
 QStringList createPathsFromPattern( const QString& basePath, const QString& numberRange, const QString& placeholderString );
 QStringList createPathsBySearchingFileSystem_obsolete( const QString& pathPattern,
                                                        const QString& placeholderString,

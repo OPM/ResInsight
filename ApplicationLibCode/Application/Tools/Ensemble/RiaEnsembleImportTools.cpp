@@ -103,6 +103,28 @@ std::vector<RimSummaryCase*> createSummaryCasesFromFiles( const QStringList& fil
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString defaultSearchFolderPattern( const QString& folderPattern, RiaDefines::EnsembleGroupingMode groupingMode )
+{
+    if ( groupingMode != RiaDefines::EnsembleGroupingMode::FMU_FOLDER_STRUCTURE ) return folderPattern;
+
+    // The iteration folder is the folder following the realization folder. See RiaEnsembleNameTools::groupFilePathsFmu
+    const QRegularExpression realizationFolder( "^realization-(\\d+|\\*)$", QRegularExpression::CaseInsensitiveOption );
+
+    const QStringList components = folderPattern.split( '/' );
+    for ( qsizetype i = 0; i + 2 < components.size(); i++ )
+    {
+        if ( realizationFolder.match( components[i] ).hasMatch() )
+        {
+            return components.mid( 0, i + 2 ).join( '/' );
+        }
+    }
+
+    return folderPattern;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::pair<QString, QString> findPathPattern( const QStringList& filePaths, const QString& placeholderString )
 {
     if ( filePaths.isEmpty() ) return {};

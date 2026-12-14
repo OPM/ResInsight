@@ -48,6 +48,13 @@ struct RicImportGridAndSummaryEnsembleDialogResult
     bool                             createSummaryEnsemble;
 };
 
+// Search settings used when the dialog is used for replacing the summary cases of an existing ensemble
+struct RicImportGridAndSummaryEnsembleReplaceValues
+{
+    QString                          pathFilter; // Complete path pattern, including root directory
+    RiaDefines::EnsembleGroupingMode groupingMode = RiaDefines::EnsembleGroupingMode::FMU_FOLDER_STRUCTURE;
+};
+
 //==================================================================================================
 ///
 //==================================================================================================
@@ -59,8 +66,14 @@ public:
     static RicImportGridAndSummaryEnsembleDialogResult
         runDialog( QWidget* parent, bool defaultGridChecked, bool defaultSummaryChecked, const QString& initialDir = {} );
 
+    // Same search options as the import dialog, but only summary files are searched for, and the import options are hidden
+    static RicImportGridAndSummaryEnsembleDialogResult runReplaceSummaryDialog( QWidget* parent,
+                                                                                const RicImportGridAndSummaryEnsembleReplaceValues& values );
+
 private:
     explicit RicImportGridAndSummaryEnsembleDialog( QWidget* parent );
+
+    RicImportGridAndSummaryEnsembleDialogResult collectResult() const;
 
     QString cleanPathFilter() const;
     QString rootDirWithSeparator() const;
@@ -107,6 +120,7 @@ private:
     QLabel*      m_effectiveFilterLabel;
     QPushButton* m_searchButton;
 
+    QGroupBox* m_importGroup;
     QCheckBox* m_createGridEnsembleCheckBox;
     QCheckBox* m_createSummaryEnsembleCheckBox;
 
@@ -122,4 +136,5 @@ private:
     QMap<QString, RealizationFiles> m_foundRealizations;
 
     bool m_blockItemUpdates;
+    bool m_replaceSummaryMode;
 };
