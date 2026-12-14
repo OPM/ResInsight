@@ -109,10 +109,8 @@ RimPlotCurveAppearance::RimPlotCurveAppearance()
 
     CAF_PDM_InitField( &m_curveThickness, "Thickness", 1, "Line Thickness" );
     m_curveThickness.uiCapability()->setUiEditorTypeName( caf::PdmUiComboBoxEditor::uiEditorTypeName() );
-    RiuTools::enableUpDownArrowsForComboBox( &m_curveThickness );
-    // The previous button lowers the thickness and the next button raises it
-    m_curveThickness.uiCapability()->setAttribute( caf::PdmUiComboBoxEditor::Keys::PREVIOUS_ICON, QIcon( ":/ComboBoxDown.svg" ) );
-    m_curveThickness.uiCapability()->setAttribute( caf::PdmUiComboBoxEditor::Keys::NEXT_ICON, QIcon( ":/ComboBoxUp.svg" ) );
+    // The previous button lowers the thickness and the next button raises it, so the icons are swapped
+    RiuTools::enableUpDownArrowsForComboBox( &m_curveThickness, true );
     m_curveThickness.uiCapability()->setAttribute( caf::PdmUiComboBoxEditor::Keys::PREV_BUTTON_TEXT, QString( "Decrease line thickness" ) );
     m_curveThickness.uiCapability()->setAttribute( caf::PdmUiComboBoxEditor::Keys::NEXT_BUTTON_TEXT, QString( "Increase line thickness" ) );
 

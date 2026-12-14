@@ -59,11 +59,16 @@ void RiuTools::enableAllActionsOnShow( QObject* object, QMenu* menu )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuTools::enableUpDownArrowsForComboBox( caf::PdmFieldHandle* field )
+void RiuTools::enableUpDownArrowsForComboBox( caf::PdmFieldHandle* field, bool swapIcons )
 {
+    // Constructing a QIcon from a resource file is expensive and this function is called for every curve object, so
+    // the icons are created once and shared (QIcon is implicitly shared)
+    static const QIcon downIcon( ":/ComboBoxDown.svg" );
+    static const QIcon upIcon( ":/ComboBoxUp.svg" );
+
     auto* uiCapability = field->uiCapability();
-    uiCapability->setAttribute( caf::PdmUiComboBoxEditor::Keys::NEXT_ICON, QIcon( ":/ComboBoxDown.svg" ) );
-    uiCapability->setAttribute( caf::PdmUiComboBoxEditor::Keys::PREVIOUS_ICON, QIcon( ":/ComboBoxUp.svg" ) );
+    uiCapability->setAttribute( caf::PdmUiComboBoxEditor::Keys::NEXT_ICON, swapIcons ? upIcon : downIcon );
+    uiCapability->setAttribute( caf::PdmUiComboBoxEditor::Keys::PREVIOUS_ICON, swapIcons ? downIcon : upIcon );
     uiCapability->setAttribute( caf::PdmUiComboBoxEditor::Keys::SHOW_PREVIOUS_AND_NEXT_BUTTONS, true );
 }
 
