@@ -31,8 +31,9 @@ def main():
     print("\n1. Finding well")
     wells = project.well_paths()
 
-    if len(wells) > 0:
-        well_path = wells[0]
+    if len(wells) == 0:
+        raise RuntimeError("No well path in the project. Import a well path first.")
+    well_path = wells[0]
 
     print("Well name: ", well_path.name)
 
@@ -238,7 +239,10 @@ def main():
     # Check MSW settings (segment intervals)
     msw_settings = well_path.segment_collection()
     if msw_settings:
-        print(f"   MSW diameter/roughness mode: {msw_settings.diameter_roughness_mode}")
+        print(
+            f"   MSW liner diameter: {msw_settings.liner_diameter}, "
+            f"roughness factor: {msw_settings.roughness_factor}"
+        )
 
     # Generate Eclipse schedule text
     print("\n4. Generating Eclipse schedule text from events...")

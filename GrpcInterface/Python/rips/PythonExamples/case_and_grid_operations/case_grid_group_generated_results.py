@@ -3,8 +3,7 @@ import rips
 
 resinsight = rips.Instance.find()
 
-# ResInsight includes some test models. Adjust this path to fit your system
-test_model_path = "e:/gitroot-second/ResInsight/TestModels"
+test_model_path = rips.test_models_path()
 
 case_paths = []
 case_paths.append(test_model_path + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID")
