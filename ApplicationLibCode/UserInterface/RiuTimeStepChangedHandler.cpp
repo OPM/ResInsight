@@ -74,14 +74,15 @@ void RiuTimeStepChangedHandler::handleTimeStepChanged( Rim3dView* changedView ) 
 
     if ( changedView->ownerCase() )
     {
-        int        ts    = changedView->currentTimeStep();
-        const auto dates = changedView->ownerCase()->timeStepDates();
+        int        ts         = changedView->currentTimeStep();
+        const auto dates      = changedView->ownerCase()->timeStepDates();
+        auto       resultPlot = RiuMainWindow::instance()->resultPlot();
         if ( dates.size() > (size_t)ts )
         {
-            auto resultPlot = RiuMainWindow::instance()->resultPlot();
             resultPlot->showTimeStep( dates[ts] );
-            resultPlot->replot();
         }
+        resultPlot->showTimeStepIndex( ts );
+        resultPlot->replot();
     }
 
     RiuMohrsCirclePlot* mohrsCirclePlot = RiuMainWindow::instance()->mohrsCirclePlot();
