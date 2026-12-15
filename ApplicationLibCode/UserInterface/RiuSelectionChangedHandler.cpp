@@ -285,7 +285,8 @@ void RiuSelectionChangedHandler::addResultCurveFromSelectionItem( const RiuGeoMe
                                                                geomSelectionItem->m_color,
                                                                geomResDef->geoMechCase()->timeStepStrings(),
                                                                timeHistoryValues );
-            RiuMainWindow::instance()->resultPlot()->showTimeStepIndex( static_cast<int>( geomSelectionItem->m_timestepIdx ) );
+            RiuMainWindow::instance()->resultPlot()->showTimeStepIndex( geomResDef->geoMechCase(),
+                                                                        static_cast<int>( geomSelectionItem->m_timestepIdx ) );
         }
     }
 }

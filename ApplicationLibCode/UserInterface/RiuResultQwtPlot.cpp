@@ -49,6 +49,8 @@
 
 #include <QContextMenuEvent>
 #include <QMenu>
+#include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +77,59 @@ public:
 private:
     QStringList m_labels;
 };
+
+//--------------------------------------------------------------------------------------------------
+/// Geomech step names typically end with a fraction in parentheses, e.g. "Date_2019-10-01 (0.000000)".
+/// Remove the fraction if the labels are still unique without it, otherwise write it in a compact form.
+//--------------------------------------------------------------------------------------------------
+static QStringList shortenedStepLabels( const QStringList& stepLabels )
+{
+    // Matches a label ending with a number in parentheses, e.g. "Date_2019-10-01 (0.000000)"
+    //   ^(.*\S)       group 1: the label text, ending with a non-space character
+    //   \s*           optional whitespace between the text and the parenthesis
+    //   \(            opening parenthesis
+    //   ([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)  group 2: the number, with optional sign, decimals and exponent (e.g. 1.5e-3)
+    //   \)$           closing parenthesis at the end of the label
+    const QRegularExpression regExp( "^(.*\\S)\\s*\\(([-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?)\\)$" );
+
+    QStringList withoutValue;
+    QStringList withCompactValue;
+    for ( const QString& label : stepLabels )
+    {
+        const QRegularExpressionMatch match = regExp.match( label );
+        if ( !match.hasMatch() )
+        {
+            withoutValue.push_back( label );
+            withCompactValue.push_back( label );
+            continue;
+        }
+
+        withoutValue.push_back( match.captured( 1 ) );
+        withCompactValue.push_back( match.captured( 1 ) + " (" + QString::number( match.captured( 2 ).toDouble(), 'g', 6 ) + ")" );
+    }
+
+    if ( QSet<QString>( withoutValue.begin(), withoutValue.end() ).size() == withoutValue.size() ) return withoutValue;
+    if ( QSet<QString>( withCompactValue.begin(), withCompactValue.end() ).size() == withCompactValue.size() ) return withCompactValue;
+
+    return stepLabels;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Break labels into several lines to make them narrower: "Temperature@Date_2019-10-01 (0)" is shown as
+/// "Temperature", "Date_2019-10-01" and "(0)" on separate lines
+//--------------------------------------------------------------------------------------------------
+static QStringList wrappedStepLabels( const QStringList& stepLabels )
+{
+    QStringList wrapped;
+    for ( QString label : stepLabels )
+    {
+        label.replace( '@', '\n' );
+        label.replace( " (", "\n(" );
+        wrapped.push_back( label );
+    }
+
+    return wrapped;
+}
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -152,7 +207,20 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
         return;
     }
 
+    // Keep the number of labels equal to the number of samples. This assumes that frames without result values are
+    // missing at the end, as the samples carry no information about which frames were skipped.
+    QStringList alignedLabels = stepLabels.mid( 0, static_cast<int>( timeHistoryValues.size() ) );
+    while ( alignedLabels.size() < static_cast<int>( timeHistoryValues.size() ) )
+    {
+        alignedLabels.push_back( QString::number( alignedLabels.size() ) );
+    }
+
     setXAxisMode( XAxisMode::STEP_LABELS );
+
+    // All curves share the x-axis, so curves with other step labels can not be shown together with this one
+    const bool hasOtherLabels =
+        std::any_of( m_stepLabels.begin(), m_stepLabels.end(), [&]( const auto& entry ) { return entry.second != alignedLabels; } );
+    if ( hasOtherLabels ) deleteAllCurves();
 
     std::vector<double> stepIndices;
     for ( size_t i = 0; i < timeHistoryValues.size(); i++ )
@@ -167,12 +235,10 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     plotCurve->attach( this );
     m_plotItems.push_back( plotCurve );
 
-    const int maxLabelCount = 8;
-    const int lastIndex     = static_cast<int>( stepIndices.size() ) - 1;
-    const int stepSize      = std::max( 1, ( lastIndex + maxLabelCount - 1 ) / maxLabelCount );
-    setAxisScale( QwtAxis::XBottom, 0.0, std::max( 1, lastIndex ), stepSize );
-    setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( stepLabels ) );
+    m_currentStepLabels = wrappedStepLabels( shortenedStepLabels( alignedLabels ) );
+    setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( m_currentStepLabels ) );
     applyFontSizes( false );
+    updateStepLabelAxisScale();
 
     setAxisVisible( QwtAxis::XBottom, true );
 
@@ -183,7 +249,51 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
     m_caseNames[caseId] = rimCase->caseUserDescription();
     m_curveNames[caseId].push_back( curveName );
     m_curveData[caseId].push_back( timeHistoryValues );
-    m_stepLabels[caseId] = stepLabels;
+    m_stepLabels[caseId] = alignedLabels;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Show only as many step labels as there is room for without overlapping
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::updateStepLabelAxisScale()
+{
+    if ( m_xAxisMode != XAxisMode::STEP_LABELS || m_currentStepLabels.isEmpty() ) return;
+
+    const QFontMetrics fontMetrics( axisFont( QwtAxis::XBottom ) );
+    int                maxLabelWidth = 1;
+    for ( const QString& label : m_currentStepLabels )
+    {
+        for ( const QString& line : label.split( '\n' ) )
+        {
+            maxLabelWidth = std::max( maxLabelWidth, fontMetrics.horizontalAdvance( line ) );
+        }
+    }
+
+    const int lastIndex     = static_cast<int>( m_currentStepLabels.size() ) - 1;
+    const int labelSpacing  = 20;
+    const int plotWidth     = canvas() ? canvas()->width() : width();
+    const int maxLabelCount = std::max( 1, plotWidth / ( maxLabelWidth + labelSpacing ) );
+    const int stepSize      = std::max( 1, maxLabelCount > 1 ? ( lastIndex + maxLabelCount - 2 ) / ( maxLabelCount - 1 ) : lastIndex + 1 );
+
+    // Re-applying the scale resets any zoom, so only do it when the scale actually changes
+    if ( m_appliedStepAxis == std::make_pair( lastIndex, stepSize ) ) return;
+    m_appliedStepAxis = { lastIndex, stepSize };
+
+    setAxisScale( QwtAxis::XBottom, 0.0, std::max( 1, lastIndex ), stepSize );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::resizeEvent( QResizeEvent* event )
+{
+    RiuDockedQwtPlot::resizeEvent( event );
+
+    if ( m_xAxisMode == XAxisMode::STEP_LABELS )
+    {
+        updateStepLabelAxisScale();
+        replot();
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -240,12 +350,17 @@ void RiuResultQwtPlot::setXAxisMode( XAxisMode mode )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuResultQwtPlot::showTimeStepIndex( int timeStepIndex )
+void RiuResultQwtPlot::showTimeStepIndex( const RimCase* rimCase, int timeStepIndex )
 {
-    if ( m_xAxisMode != XAxisMode::STEP_LABELS || timeStepIndex < 0 ) return;
+    if ( m_xAxisMode != XAxisMode::STEP_LABELS || timeStepIndex < 0 || !rimCase ) return;
+
+    // The time step index is only meaningful for the case it belongs to
+    auto it = m_stepLabels.find( rimCase->caseId() );
+    if ( it == m_stepLabels.end() || timeStepIndex >= it->second.size() ) return;
 
     ensureMarker();
     m_timeMarker->setXValue( timeStepIndex );
+    replot();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -277,6 +392,8 @@ void RiuResultQwtPlot::deleteAllCurves()
     m_curveData.clear();
     m_timeSteps.clear();
     m_stepLabels.clear();
+    m_currentStepLabels.clear();
+    m_appliedStepAxis = { -1, -1 };
 }
 
 //--------------------------------------------------------------------------------------------------
