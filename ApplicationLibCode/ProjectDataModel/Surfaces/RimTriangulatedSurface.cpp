@@ -73,11 +73,21 @@ bool RimTriangulatedSurface::onLoadData()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Use the file as the data source. Data in memory is discarded, so the next access reads the new file
+//--------------------------------------------------------------------------------------------------
+void RimTriangulatedSurface::setSurfaceFilePath( const QString& filePath )
+{
+    m_surfaceFilePath = filePath;
+    m_triangleMeshData.reset();
+    m_hasUnsavedChanges = false;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 RimSurface* RimTriangulatedSurface::createCopy()
 {
-    if ( !m_triangleMeshData ) loadDataFromFile();
+    ensureLoaded();
 
     auto newSurface = copyObject<RimTriangulatedSurface>();
     if ( m_triangleMeshData ) newSurface->m_triangleMeshData = std::make_unique<RigTriangleMeshData>( *m_triangleMeshData );
@@ -140,6 +150,16 @@ void RimTriangulatedSurface::setProperty( const QString& key, const std::vector<
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::pair<std::vector<cvf::Vec3d>, std::vector<unsigned>> RimTriangulatedSurface::geometry() const
+{
+    if ( !m_triangleMeshData ) return {};
+
+    return m_triangleMeshData->geometry();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 size_t RimTriangulatedSurface::vertexCount() const
 {
     if ( !m_triangleMeshData ) return 0;
@@ -173,7 +193,7 @@ std::vector<QString> RimTriangulatedSurface::propertyNames() const
 //--------------------------------------------------------------------------------------------------
 bool RimTriangulatedSurface::onProjectBeingSaved()
 {
-    if ( !m_triangleMeshData ) loadDataFromFile();
+    ensureLoaded();
     if ( !m_triangleMeshData || m_triangleMeshData->geometry().first.empty() ) return true;
 
     const QString fileName = fileNameInProjectFolder();
@@ -253,6 +273,14 @@ void RimTriangulatedSurface::clearCachedNativeData()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimTriangulatedSurface::ensureLoaded()
+{
+    if ( !m_triangleMeshData ) loadDataFromFile();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 bool RimTriangulatedSurface::loadDataFromFile()
 {
     QString path = m_surfaceFilePath().path();
@@ -261,7 +289,10 @@ bool RimTriangulatedSurface::loadDataFromFile()
     m_triangleMeshData = std::make_unique<RigTriangleMeshData>();
     RifSurfaceImporter::readGocadFile( path, m_triangleMeshData.get() );
 
-    return !( m_triangleMeshData->geometry().first.empty() );
+    const bool hasGeometry = !m_triangleMeshData->geometry().first.empty();
+    if ( !hasGeometry ) RiaLogging::warning( std::format( "Could not read any geometry from surface file '{}'", path ) );
+
+    return hasGeometry;
 }
 
 //--------------------------------------------------------------------------------------------------

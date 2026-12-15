@@ -23,6 +23,8 @@
 #include "cafFilePath.h"
 
 #include <memory>
+#include <utility>
+#include <vector>
 
 class RigTriangleMeshData;
 
@@ -42,6 +44,16 @@ public:
 
     void setGeometry( const std::vector<cvf::Vec3d>& vertices, const std::vector<unsigned>& triangleIndices );
     void setProperty( const QString& key, const std::vector<float>& values );
+
+    // Discards data in memory, including unsaved changes. The next access reads the file
+    void setSurfaceFilePath( const QString& filePath );
+
+    // Loads the data from the surface file if it is not in memory. Call before using the accessors below
+    void ensureLoaded();
+
+    // Vertices (x, y, z with z negative downwards, as stored) and triangle indices.
+    // Empty when the surface has no geometry. The depth offset is not applied.
+    std::pair<std::vector<cvf::Vec3d>, std::vector<unsigned>> geometry() const;
 
     size_t               vertexCount() const;
     std::vector<float>   getProperty( const QString& key ) const;

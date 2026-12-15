@@ -3,6 +3,8 @@ import operator
 import uuid
 from collections.abc import Iterable
 
+import grpc
+
 from .exception import RipsError
 from .pdmobject import add_method
 from .project import Project
@@ -13,7 +15,7 @@ from .resinsight_classes import (
     SurfaceInterface,
     TriangulatedSurface,
 )
-from typing import Any, Callable, List, Optional, Sequence, Type, TypeVar, Union
+from typing import Any, Callable, List, Optional, Sequence, Tuple, Type, TypeVar, Union
 
 SurfaceT = TypeVar("SurfaceT", bound=SurfaceInterface)
 ValueT = TypeVar("ValueT")
@@ -134,6 +136,62 @@ def set_geometry(
         project.remove_key_values(vertices_key)
         raise
     self.set_geometry_from_keys(vertices_key=vertices_key, triangles_key=triangles_key)
+
+
+@add_method(TriangulatedSurface)
+def get_geometry(
+    self: TriangulatedSurface,
+) -> Tuple[List[List[float]], List[List[int]]]:
+    """Gets the vertices and triangles of a triangulated surface.
+
+    The depth offset is not applied, so the result is the geometry as
+    set with set_geometry, and can be passed back to it. Raises
+    RipsError if the surface has no geometry.
+
+    Returns:
+        Tuple[List[List[float]], List[List[int]]]: x, y and depth of
+          each vertex, depth positive downwards (float64), and three
+          zero based vertex indices per triangle (uint32).
+    """
+    project = self.ancestor(Project)
+    if not project:
+        raise RipsError("Could not find parent project")
+
+    vertices_key = "{}_{}".format(uuid.uuid4(), "triangulated_surface_vertices")
+    triangles_key = "{}_{}".format(uuid.uuid4(), "triangulated_surface_triangles")
+
+    try:
+        self.get_geometry_to_keys(
+            vertices_key=vertices_key, triangles_key=triangles_key
+        )
+        vertex_values = project.key_values(vertices_key, dtype="float64")
+        indices = project.key_values(triangles_key, dtype="uint32")
+    finally:
+        for key in (vertices_key, triangles_key):
+            try:
+                project.remove_key_values(key)
+            except grpc.RpcError:
+                pass
+
+    if len(vertex_values) % 3 != 0 or len(indices) % 3 != 0:
+        raise RipsError(
+            "Invalid geometry: {} vertex values and {} triangle indices, "
+            "both must be a multiple of three".format(len(vertex_values), len(indices))
+        )
+
+    vertices = [
+        [
+            float(vertex_values[i]),
+            float(vertex_values[i + 1]),
+            float(vertex_values[i + 2]),
+        ]
+        for i in range(0, len(vertex_values), 3)
+    ]
+    triangles = [
+        [int(indices[i]), int(indices[i + 1]), int(indices[i + 2])]
+        for i in range(0, len(indices), 3)
+    ]
+    return vertices, triangles
 
 
 @add_method(TriangulatedSurface)  # type: ignore[no-redef]

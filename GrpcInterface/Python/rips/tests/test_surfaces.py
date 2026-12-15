@@ -257,6 +257,72 @@ def test_create_triangulated_surface(rips_instance, initialize_test):
         s.get_property("porosity")
 
 
+def test_triangulated_surface_get_geometry(rips_instance, initialize_test):
+    case_path = dataroot.PATH + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID"
+    rips_instance.project.load_case(path=case_path)
+
+    surface_collection = rips_instance.project.descendants(rips.SurfaceCollection)[0]
+    s = surface_collection.new_triangulated_surface(name="Top Brent")
+
+    with pytest.raises(rips.RipsError, match="no geometry"):
+        s.get_geometry()
+
+    # Coordinates that need float64, so the round trip proves the type
+    vertices = [
+        [456333.25, 7319649.123, 2494.125],
+        [456433.25, 7319649.123, 2495.125],
+        [456333.25, 7319749.5, 2496.125],
+        [456433.25, 7319749.5, 2497.125],
+    ]
+    triangles = [[0, 1, 2], [1, 3, 2]]
+    s.set_geometry(vertices, triangles)
+
+    # The depth offset is not applied to the returned geometry
+    s.depth_offset = 10.0
+    s.update()
+
+    output_vertices, output_triangles = s.get_geometry()
+    assert output_vertices == vertices
+    assert output_triangles == triangles
+
+    # The result can be passed back to set_geometry
+    copy = surface_collection.new_triangulated_surface(name="Copy")
+    copy.set_geometry(*s.get_geometry())
+    assert copy.get_geometry() == (vertices, triangles)
+
+
+def test_triangulated_surface_get_geometry_after_reopen(
+    rips_instance, initialize_test, tmp_path
+):
+    case_path = dataroot.PATH + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID"
+    project = rips_instance.project
+    project.load_case(path=case_path)
+
+    surface_collection = project.descendants(rips.SurfaceCollection)[0]
+    s = surface_collection.new_triangulated_surface(name="Top Brent")
+
+    # Coordinates that need float64, so this also proves the precision
+    # survives the surface file written next to the project
+    vertices = [
+        [456333.25, 7319649.123, 2494.125],
+        [456433.25, 7319649.123, 2495.125],
+        [456333.25, 7319749.5, 2496.125],
+    ]
+    s.set_geometry(vertices, [[0, 1, 2]])
+    s.set_property("porosity", [0.25, 0.5, 0.75])
+
+    project_file = tmp_path / "geometry.rsp"
+    project.save(project_file.as_posix())
+    project.close()
+
+    reopened = rips_instance.project.open(project_file.as_posix())
+    surface = reopened.surface_by_name("Top Brent", rips.TriangulatedSurface)
+    assert surface is not None
+    assert surface.get_geometry() == (vertices, [[0, 1, 2]])
+    assert surface.get_property("porosity") == [0.25, 0.5, 0.75]
+    assert surface.available_properties() == ["porosity"]
+
+
 def test_triangulated_surface_invalid_values(rips_instance, initialize_test):
     case_path = dataroot.PATH + "/Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID"
     rips_instance.project.load_case(path=case_path)
