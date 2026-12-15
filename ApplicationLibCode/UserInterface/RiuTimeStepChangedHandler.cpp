@@ -97,6 +97,10 @@ void RiuTimeStepChangedHandler::handleTimeStepChanged( Rim3dView* changedView ) 
         {
             eclipseItem->m_timestepIdx = changedView->currentTimeStep();
         }
+        else if ( RiuGeoMechSelectionItem* geoMechItem = dynamic_cast<RiuGeoMechSelectionItem*>( item ) )
+        {
+            geoMechItem->m_timestepIdx = changedView->currentTimeStep();
+        }
     }
 
     Riu3dSelectionManager::instance()->updateSelectedItems();
