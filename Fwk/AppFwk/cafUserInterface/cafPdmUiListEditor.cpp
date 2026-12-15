@@ -42,6 +42,7 @@
 #include "cafPdmUiDefaultObjectEditor.h"
 #include "cafPdmUiFieldEditorHandle.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QBoxLayout>
 #include <QClipboard>
@@ -51,6 +52,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QMenu>
 #include <QStringListModel>
 #include <QTimer>
 
@@ -145,6 +147,7 @@ PdmUiListEditor::PdmUiListEditor()
     : m_isEditOperationsAvailable( true )
     , m_optionItemCount( 0 )
     , m_isScrollToItemAllowed( true )
+    , m_useInternalContextMenu( true )
 {
 }
 
@@ -300,6 +303,7 @@ QWidget* PdmUiListEditor::createEditorWidget( QWidget* parent )
 
     m_model = new MyStringListModel( m_listView );
     m_listView->setModel( m_model );
+    m_listView->setContextMenuPolicy( Qt::ContextMenuPolicy::CustomContextMenu );
 
     connect( m_listView->selectionModel(),
              SIGNAL( selectionChanged( const QItemSelection&, const QItemSelection& ) ),
@@ -511,25 +515,11 @@ bool PdmUiListEditor::eventFilter( QObject* object, QEvent* event )
         {
             if ( keyEv->key() == Qt::Key_C )
             {
-                QClipboard* clipboard = QApplication::clipboard();
-                if ( clipboard )
-                {
-                    QString content = contentAsString();
-                    clipboard->setText( content );
-
-                    return true;
-                }
+                return copyContent();
             }
             else if ( m_isEditOperationsAvailable && keyEv->key() == Qt::Key_V )
             {
-                QClipboard* clipboard = QApplication::clipboard();
-                if ( clipboard )
-                {
-                    QString content = clipboard->text();
-                    pasteFromString( content );
-
-                    return true;
-                }
+                return pasteContent();
             }
         }
     }
@@ -543,6 +533,95 @@ bool PdmUiListEditor::eventFilter( QObject* object, QEvent* event )
 bool PdmUiListEditor::isMultiRowEditor() const
 {
     return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool PdmUiListEditor::copyContent() const
+{
+    QClipboard* clipboard = QApplication::clipboard();
+    if ( clipboard )
+    {
+        QString content = contentAsString();
+        clipboard->setText( content );
+        return true;
+    }
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool PdmUiListEditor::pasteContent()
+{
+    QClipboard* clipboard = QApplication::clipboard();
+    if ( m_isEditOperationsAvailable && clipboard != nullptr )
+    {
+        QString content = clipboard->text();
+        pasteFromString( content );
+        return true;
+    }
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmUiListEditor::customMenuRequested( QPoint pos )
+{
+    // forward to base class if not our internal menu should be used
+    if ( !m_useInternalContextMenu )
+    {
+        PdmUiFieldLabelEditorHandle::customMenuRequested( pos );
+        return;
+    }
+
+    // build a custom menu with copy, paste and delete
+    QAction pasteAction( "Paste\t(Ctrl-V)", m_listView );
+    connect( &pasteAction, &QAction::triggered, [this]() { pasteContent(); } );
+
+    QAction copyAction( "Copy All\t(Ctrl-C)", m_listView );
+    connect( &copyAction, &QAction::triggered, [this]() { copyContent(); } );
+
+    QAction deleteAction( "Delete All", m_listView );
+    connect( &deleteAction,
+             &QAction::triggered,
+             [this]()
+             {
+                 if ( m_isEditOperationsAvailable )
+                 {
+                     m_model->removeRows( 0, m_model->rowCount() );
+                     QStringList uiList = m_model->stringList();
+                     trimAndSetValuesToField( uiList );
+                 }
+             } );
+
+    QMenu menu;
+    menu.addAction( &pasteAction );
+    menu.addAction( &copyAction );
+    menu.addSeparator();
+    menu.addAction( &deleteAction );
+
+    if ( !menu.actions().empty() )
+    {
+        QPoint globalPos = m_listView->viewport()->mapToGlobal( pos );
+        menu.exec( globalPos );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmUiListEditor::updateContextMenuPolicy()
+{
+    if ( m_listView.isNull() ) return;
+
+    // we always use a custom contect menu, check if we should use our internal context
+    // menu or the one provided by the field
+    PdmUiFieldHandle* field  = uiField();
+    m_useInternalContextMenu = !( field && field->isCustomContextMenuEnabled() );
+    m_listView->setContextMenuPolicy( Qt::CustomContextMenu );
 }
 
 } // end namespace caf

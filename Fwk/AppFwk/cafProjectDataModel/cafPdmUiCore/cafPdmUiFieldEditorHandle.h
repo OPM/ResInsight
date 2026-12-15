@@ -126,11 +126,10 @@ protected: // Virtual interface to override
     void updateEditorState() override;
     void applyValidationStyling( QWidget* widget, const QString& errorMessage );
 
-private:
-    void updateContextMenuPolicy();
+    virtual void updateContextMenuPolicy();
 
-private slots:
-    void customMenuRequested( QPoint pos );
+protected slots:
+    virtual void customMenuRequested( QPoint pos );
 
 private:
     QPointer<QWidget> m_combinedWidget;
