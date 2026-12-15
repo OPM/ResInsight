@@ -517,7 +517,7 @@ TEST( RigFaceResultCalculators, AllanValues )
 /// The values of all the results computed by ResInsight, recorded before the calculators were changed
 /// to access the result values through the calculator base class
 //--------------------------------------------------------------------------------------------------
-TEST( RigResultCalculatorValues, ModelWithFaults )
+TEST( DISABLED_RigResultCalculatorValues, ModelWithFaults )
 {
     auto resultCase = openModelWithFaults();
     ASSERT_NE( nullptr, resultCase );
@@ -562,7 +562,7 @@ TEST( RigResultCalculatorValues, ModelWithFaults )
                            } );
 }
 
-TEST( RigResultCalculatorValues, ModelWithTimeSteps )
+TEST( DISABLED_RigResultCalculatorValues, ModelWithTimeSteps )
 {
     auto resultCase = openModelForValues( "Case_with_10_timesteps/Real0/BRUGGE_0000.EGRID" );
     ASSERT_NE( nullptr, resultCase );

@@ -30,6 +30,7 @@
 #include "HoloLensCommands/RicHoloLensExportToFolderUi.h"
 #include "RicCreateEnsembleSurfaceUi.h"
 #include "RicCreateEnsembleWellLogUi.h"
+#include "RicExportGridQCReportUi.h"
 
 CAF_PDM_SOURCE_INIT( RimDialogData, "RimDialogData" );
 
@@ -72,6 +73,9 @@ RimDialogData::RimDialogData()
 
     CAF_PDM_InitFieldNoDefault( &m_exportSectorModelUi, "ExportSectorModelUi", "Sector Model Export Ui" );
     m_exportSectorModelUi = new RicExportSectorModelUi();
+
+    CAF_PDM_InitFieldNoDefault( &m_exportGridQCReportUi, "ExportGridQCReportUi", "Grid QC Report Export Ui" );
+    m_exportGridQCReportUi = new RicExportGridQCReportUi();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -185,4 +189,12 @@ RicCreateEnsembleWellLogUi* RimDialogData::createEnsembleWellLogUi() const
 RicExportSectorModelUi* RimDialogData::createExportSectorModelUi() const
 {
     return m_exportSectorModelUi;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RicExportGridQCReportUi* RimDialogData::createExportGridQCReportUi() const
+{
+    return m_exportGridQCReportUi;
 }

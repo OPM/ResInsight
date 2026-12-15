@@ -32,6 +32,7 @@ class RimMockModelSettings;
 class RicCreateEnsembleSurfaceUi;
 class RicCreateEnsembleWellLogUi;
 class RicExportSectorModelUi;
+class RicExportGridQCReportUi;
 
 //==================================================================================================
 ///
@@ -67,6 +68,7 @@ public:
     RicCreateEnsembleSurfaceUi*    createEnsembleSurfaceUi() const;
     RicCreateEnsembleWellLogUi*    createEnsembleWellLogUi() const;
     RicExportSectorModelUi*        createExportSectorModelUi() const;
+    RicExportGridQCReportUi*       createExportGridQCReportUi() const;
 
 private:
     caf::PdmChildField<RicExportCarfinUi*>                 m_exportCarfin;
@@ -80,4 +82,5 @@ private:
     caf::PdmChildField<RicCreateEnsembleSurfaceUi*>        m_createEnsembleSurfaceUi;
     caf::PdmChildField<RicCreateEnsembleWellLogUi*>        m_createEnsembleWellLogUi;
     caf::PdmChildField<RicExportSectorModelUi*>            m_exportSectorModelUi;
+    caf::PdmChildField<RicExportGridQCReportUi*>           m_exportGridQCReportUi;
 };

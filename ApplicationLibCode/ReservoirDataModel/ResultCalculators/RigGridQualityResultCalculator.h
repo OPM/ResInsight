@@ -24,9 +24,12 @@
 
 #include <QString>
 
-#include <vector>
+#include <map>
+#include <set>
+#include <tuple>
 
 class RigCell;
+class RigActiveCellInfo;
 
 //==================================================================================================
 ///
@@ -39,11 +42,23 @@ public:
     void calculate( RigCaseCellResultsData& resultsData, const RigEclipseResultAddress& resVarAddr, size_t timeStepIndex ) const override;
     std::vector<RigEclipseResultAddress> providedResults( const RigCaseCellResultsData& resultsData ) const override;
 
+    static void                                 calculateResults( RigCaseCellResultsData* data );
     static std::vector<RigEclipseResultAddress> createQcResultAddresses();
+
+    using ResultEntry = std::set<std::tuple<size_t, size_t, size_t>>;
+
+    static std::map<QString, ResultEntry> cellStatistics( RigCaseCellResultsData* data,
+                                                          double                  sideAngleMax,
+                                                          double                  sideAngleMin,
+                                                          double                  topAngleMax,
+                                                          double                  topAngleMin,
+                                                          double                  maxPillarDeviation );
 
 private:
     static int faulted( const RigCell& cell );
     static int negativeThickness( const RigCell& cell );
+    static int isIsolated( const RigCell& cell, const RigActiveCellInfo* activeCellInfo );
+    static int hasGapBelow( const RigCell& cell );
 
     static RigEclipseResultAddress createDoubleAddress( QString resultName );
     static RigEclipseResultAddress createIntegerAddress( QString resultName );

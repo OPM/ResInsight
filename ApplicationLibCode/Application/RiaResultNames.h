@@ -135,6 +135,9 @@ QString           qcCollapsed();
 QString           qcFaulted();
 QString           qcNegativeThickness();
 QString           qcConcaveProj();
+QString           qcIsolated();
+QString           qcMaxPillarDeviation();
+QString           qcGapBelow();
 std::set<QString> qcResultNames();
 
 // Fault results
