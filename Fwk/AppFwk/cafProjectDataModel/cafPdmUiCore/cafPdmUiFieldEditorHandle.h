@@ -129,7 +129,7 @@ protected: // Virtual interface to override
     virtual void updateContextMenuPolicy();
 
 protected slots:
-    virtual void customMenuRequested( QPoint pos );
+    virtual void customMenuRequested( const QPoint& pos );
 
 private:
     QPointer<QWidget> m_combinedWidget;

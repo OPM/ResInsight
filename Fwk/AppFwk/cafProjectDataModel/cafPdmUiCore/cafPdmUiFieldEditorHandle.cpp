@@ -134,7 +134,7 @@ void PdmUiFieldEditorHandle::createWidgets( QWidget* parent )
     {
         updateContextMenuPolicy();
 
-        connect( m_editorWidget, SIGNAL( customContextMenuRequested( QPoint ) ), this, SLOT( customMenuRequested( QPoint ) ) );
+        connect( m_editorWidget, &QWidget::customContextMenuRequested, this, &PdmUiFieldEditorHandle::customMenuRequested );
     }
     if ( m_labelWidget )
     {
@@ -277,7 +277,7 @@ bool PdmUiFieldEditorHandle::isMultiRowEditor() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void PdmUiFieldEditorHandle::customMenuRequested( QPoint pos )
+void PdmUiFieldEditorHandle::customMenuRequested( const QPoint& pos )
 {
     PdmObjectHandle* objectHandle = nullptr;
     if ( uiField() && uiField()->fieldHandle() )

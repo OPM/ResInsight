@@ -99,7 +99,7 @@ private:
     void updateContextMenuPolicy() override;
 
 private slots:
-    void customMenuRequested( QPoint pos ) override;
+    void customMenuRequested( const QPoint& pos ) override;
 
 private:
     QPointer<QListViewHeightHint> m_listView;

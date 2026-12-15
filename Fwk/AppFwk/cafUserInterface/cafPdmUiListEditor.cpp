@@ -568,7 +568,7 @@ bool PdmUiListEditor::pasteContent()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void PdmUiListEditor::customMenuRequested( QPoint pos )
+void PdmUiListEditor::customMenuRequested( const QPoint& pos )
 {
     // forward to base class if not our internal menu should be used
     if ( !m_useInternalContextMenu )
