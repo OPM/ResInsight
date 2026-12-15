@@ -617,7 +617,7 @@ void PdmUiListEditor::updateContextMenuPolicy()
 {
     if ( m_listView.isNull() ) return;
 
-    // we always use a custom contect menu, check if we should use our internal context
+    // we always use a custom context menu, check if we should use our internal context
     // menu or the one provided by the field
     PdmUiFieldHandle* field  = uiField();
     m_useInternalContextMenu = !( field && field->isCustomContextMenuEnabled() );
