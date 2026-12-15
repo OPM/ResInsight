@@ -30,7 +30,9 @@ class RigWellPath;
 class RifReaderEnsembleStatisticsRft : public RifReaderRftInterface
 {
 public:
-    RifReaderEnsembleStatisticsRft( const RimSummaryEnsemble* summaryCaseCollection, RimEclipseCase* eclipseCase );
+    RifReaderEnsembleStatisticsRft( const RimSummaryEnsemble* summaryCaseCollection,
+                                    RimEclipseCase*           eclipseCase,
+                                    bool                      includeIncompleteCurves = false );
 
     std::set<RifEclipseRftAddress> eclipseRftAddresses() override;
     void                           values( const RifEclipseRftAddress& rftAddress, std::vector<double>* values ) override;
@@ -58,6 +60,7 @@ private:
 private:
     const RimSummaryEnsemble* m_summaryCaseCollection;
     RimEclipseCase*           m_eclipseCase;
+    bool                      m_includeIncompleteCurves;
 
     std::map<RifEclipseRftAddress, std::vector<double>> m_cachedValues;
 };

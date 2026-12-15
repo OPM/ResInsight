@@ -58,6 +58,8 @@ public:
     void            setEclipseCaseReadOnly( bool readOnly );
     RimEclipseCase* eclipseCase() const;
 
+    void                   setIncludeIncompleteCurves( bool include );
+    bool                   includeIncompleteCurves() const;
     RifReaderRftInterface* statisticsEclipseRftReader();
     void                   clearEnsembleStatistics();
 
@@ -79,6 +81,7 @@ private:
     caf::PdmPtrField<RimSummaryEnsemble*>      m_ensemble;
     caf::PdmProxyValueField<QString>           m_ensembleName;
     caf::PdmChildField<RimCurveSetAppearance*> m_appearance;
+    caf::PdmField<bool>                        m_includeIncompleteCurves;
 
     std::unique_ptr<RifReaderEnsembleStatisticsRft> m_statisticsEclipseRftReader;
 

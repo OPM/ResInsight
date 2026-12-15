@@ -33,9 +33,12 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RifReaderEnsembleStatisticsRft::RifReaderEnsembleStatisticsRft( const RimSummaryEnsemble* summaryCaseCollection, RimEclipseCase* eclipseCase )
+RifReaderEnsembleStatisticsRft::RifReaderEnsembleStatisticsRft( const RimSummaryEnsemble* summaryCaseCollection,
+                                                                RimEclipseCase*           eclipseCase,
+                                                                bool                      includeIncompleteCurves )
     : m_summaryCaseCollection( summaryCaseCollection )
     , m_eclipseCase( eclipseCase )
+    , m_includeIncompleteCurves( includeIncompleteCurves )
 {
 }
 
@@ -289,8 +292,7 @@ void RifReaderEnsembleStatisticsRft::extractStatisticsFromCurveMerger( const QSt
 
     clearCache( wellName, timeStep );
 
-    bool includeValuesFromPartialCurves = false;
-    curveMerger.computeInterpolatedValues( includeValuesFromPartialCurves );
+    curveMerger.computeInterpolatedValues( m_includeIncompleteCurves );
 
     const std::vector<double>& allDepths = curveMerger.allXValues();
     if ( !allDepths.empty() )
