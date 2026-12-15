@@ -44,6 +44,23 @@ private:
 //==================================================================================================
 ///
 //==================================================================================================
+class RimcTriangulatedSurface_getGeometryToKeys : public caf::PdmVoidObjectMethod
+{
+    CAF_PDM_HEADER_INIT;
+
+public:
+    RimcTriangulatedSurface_getGeometryToKeys( caf::PdmObjectHandle* self );
+
+    std::expected<caf::PdmObjectHandle*, QString> execute() override;
+
+private:
+    caf::PdmField<QString> m_verticesKey;
+    caf::PdmField<QString> m_trianglesKey;
+};
+
+//==================================================================================================
+///
+//==================================================================================================
 class RimcTriangulatedSurface_setPropertyFromKey : public caf::PdmVoidObjectMethod
 {
     CAF_PDM_HEADER_INIT;

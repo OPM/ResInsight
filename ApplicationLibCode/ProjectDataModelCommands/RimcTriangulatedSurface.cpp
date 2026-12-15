@@ -54,6 +54,9 @@ std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_setGeometr
     RimTriangulatedSurface* surface = self<RimTriangulatedSurface>();
     if ( !surface ) return std::unexpected( "No surface found" );
 
+    if ( m_verticesKey().isEmpty() || m_trianglesKey().isEmpty() )
+        return std::unexpected( "VerticesKey and TrianglesKey must be non-empty." );
+
     auto keyValueStore = RiaApplication::instance()->keyValueStore();
 
     std::vector<double>   vertexValues   = RiaKeyValueStoreUtil::getValues<double>( *keyValueStore, m_verticesKey().toStdString() );
@@ -96,6 +99,55 @@ std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_setGeometr
     return nullptr;
 }
 
+CAF_PDM_OBJECT_METHOD_SOURCE_INIT( RimTriangulatedSurface, RimcTriangulatedSurface_getGeometryToKeys, "GetGeometryToKeys" );
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RimcTriangulatedSurface_getGeometryToKeys::RimcTriangulatedSurface_getGeometryToKeys( caf::PdmObjectHandle* self )
+    : caf::PdmVoidObjectMethod( self )
+{
+    CAF_PDM_InitObject( "Get geometry to keys", "", "", "Get geometry to keys." );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_verticesKey, "VerticesKey", "", "", "", "Key for x, y and depth of each vertex (float64)" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_trianglesKey, "TrianglesKey", "", "", "", "Key for three vertex indices per triangle (uint32)" );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_getGeometryToKeys::execute()
+{
+    RimTriangulatedSurface* surface = self<RimTriangulatedSurface>();
+    if ( !surface ) return std::unexpected( "No surface found" );
+
+    if ( m_verticesKey().isEmpty() || m_trianglesKey().isEmpty() )
+        return std::unexpected( "VerticesKey and TrianglesKey must be non-empty." );
+
+    surface->ensureLoaded();
+    auto [vertices, triangleIndices] = surface->geometry();
+
+    if ( vertices.empty() || triangleIndices.empty() ) return std::unexpected( "Surface has no geometry." );
+
+    std::vector<double> vertexValues;
+    vertexValues.reserve( vertices.size() * 3 );
+    for ( const auto& vertex : vertices )
+    {
+        // Depth is positive downwards, the stored z is negative downwards
+        vertexValues.push_back( vertex.x() );
+        vertexValues.push_back( vertex.y() );
+        vertexValues.push_back( -vertex.z() );
+    }
+
+    std::vector<uint32_t> triangleValues( triangleIndices.begin(), triangleIndices.end() );
+
+    auto keyValueStore = RiaApplication::instance()->keyValueStore();
+    RiaKeyValueStoreUtil::setValues( *keyValueStore, m_verticesKey().toStdString(), vertexValues );
+    RiaKeyValueStoreUtil::setValues( *keyValueStore, m_trianglesKey().toStdString(), triangleValues );
+
+    return nullptr;
+}
+
 CAF_PDM_OBJECT_METHOD_SOURCE_INIT( RimTriangulatedSurface, RimcTriangulatedSurface_setPropertyFromKey, "SetPropertyFromKey" );
 
 //--------------------------------------------------------------------------------------------------
@@ -125,6 +177,7 @@ std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_setPropert
 
     if ( values.empty() ) return std::unexpected( "Found unexpected empty property." );
 
+    surface->ensureLoaded();
     if ( values.size() != surface->vertexCount() )
         return std::unexpected( "Failed to set property: incorrect dimensions. Must be one value per vertex." );
 
@@ -167,6 +220,7 @@ std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_getPropert
     RimTriangulatedSurface* surface = self<RimTriangulatedSurface>();
     if ( !surface ) return std::unexpected( "No surface found" );
 
+    surface->ensureLoaded();
     std::vector<float> values = surface->getProperty( m_name );
     if ( values.empty() ) return std::unexpected( QString( "Property '%1' not found." ).arg( m_name() ) );
 
@@ -194,6 +248,8 @@ std::expected<caf::PdmObjectHandle*, QString> RimcTriangulatedSurface_propertyNa
 {
     RimTriangulatedSurface* surface = self<RimTriangulatedSurface>();
     if ( !surface ) return std::unexpected( "No surface found" );
+
+    surface->ensureLoaded();
 
     auto dataObject            = new RimcDataContainerString();
     dataObject->m_stringValues = surface->propertyNames();
