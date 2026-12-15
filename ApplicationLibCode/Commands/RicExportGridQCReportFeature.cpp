@@ -147,7 +147,7 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
 //--------------------------------------------------------------------------------------------------
 void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase )
 {
-    if ( exportSettings == nullptr || eCase == nullptr ) return;
+    if ( exportSettings == nullptr || eCase == nullptr || eCase->eclipseCaseData() == nullptr ) return;
 
     auto [includeSideAngleMax, sideAngleMax]          = exportSettings->includeCellsMaxSideAngleAbove();
     auto [includeSideAngleMin, sideAngleMin]          = exportSettings->includeCellsMinSideAngleBelow();
@@ -249,7 +249,7 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
                   "Cells with minimum top or base corner angle below " + degrees( topAngleMin ),
                   includeTopAngleMin );
     appendReport( report,
-                  resultMap[RiaResultNames::qcMaxangleTopbaseProj()],
+                  resultMap[RiaResultNames::qcMinangleTopbaseProj()],
                   "Cells with minimum top or base corner angle below " + degrees( topAngleMin ) + " (projected to XY plane)",
                   includeTopAngleMin );
     appendReport( report,

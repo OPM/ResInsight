@@ -281,10 +281,10 @@ int RigGridQualityResultCalculator::isIsolated( const RigCell& cell, const RigAc
 //--------------------------------------------------------------------------------------------------
 int RigGridQualityResultCalculator::hasGapBelow( const RigCell& cell )
 {
-    auto neighborCell = cell.neighborCell( cvf::StructGridInterface::NEG_K );
+    auto neighborCell = cell.neighborCell( cvf::StructGridInterface::POS_K );
     if ( neighborCell.isInvalid() ) return 0;
-    auto        cornersTop    = cell.faceCorners( cvf::StructGridInterface::NEG_K );
-    auto        cornersBottom = neighborCell.faceCorners( cvf::StructGridInterface::POS_K );
+    auto        cornersTop    = cell.faceCorners( cvf::StructGridInterface::POS_K );
+    auto        cornersBottom = neighborCell.faceCorners( cvf::StructGridInterface::NEG_K );
     const auto& cornerMap     = cvf::StructGridInterface::oppositeFaceVertexIndexMap();
     for ( size_t i = 0; i < 4; i++ )
     {
