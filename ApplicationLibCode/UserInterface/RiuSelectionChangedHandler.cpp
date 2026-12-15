@@ -280,17 +280,12 @@ void RiuSelectionChangedHandler::addResultCurveFromSelectionItem( const RiuGeoMe
         }
         else
         {
-            std::vector<double> dummyStepTimes;
-            for ( size_t i = 0; i < timeHistoryValues.size(); i++ )
-            {
-                dummyStepTimes.push_back( i );
-            }
-
             RiuMainWindow::instance()->resultPlot()->addCurve( geomResDef->geoMechCase(),
                                                                curveName,
                                                                geomSelectionItem->m_color,
-                                                               dummyStepTimes,
+                                                               geomResDef->geoMechCase()->timeStepStrings(),
                                                                timeHistoryValues );
+            RiuMainWindow::instance()->resultPlot()->showTimeStepIndex( static_cast<int>( geomSelectionItem->m_timestepIdx ) );
         }
     }
 }

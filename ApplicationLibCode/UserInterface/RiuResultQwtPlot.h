@@ -22,6 +22,7 @@
 #include "RiuDockedQwtPlot.h"
 
 #include <QString>
+#include <QStringList>
 #include <map>
 #include <vector>
 
@@ -53,13 +54,15 @@ public:
                    const cvf::Color3f&           curveColor,
                    const std::vector<QDateTime>& dateTimes,
                    const std::vector<double>&    timeHistoryValues );
+    // Used when the time steps are not dates. The step labels are shown on the x-axis.
     void addCurve( const RimCase*             rimCase,
                    const QString&             curveName,
                    const cvf::Color3f&        curveColor,
-                   const std::vector<double>& frameTimes,
+                   const QStringList&         stepLabels,
                    const std::vector<double>& timeHistoryValues );
 
     void showTimeStep( const QDateTime& dateTime );
+    void showTimeStepIndex( int timeStepIndex );
 
     void deleteAllCurves();
 
@@ -69,7 +72,15 @@ protected:
     void  contextMenuEvent( QContextMenuEvent* ) override;
 
 private:
+    enum class XAxisMode
+    {
+        DATE,
+        STEP_LABELS
+    };
+
     void setDefaults();
+    void setXAxisMode( XAxisMode mode );
+    void ensureMarker();
 
     QString asciiDataForUiSelectedCurves() const;
 
@@ -79,9 +90,11 @@ private slots:
 private:
     std::vector<QwtPlotItem*> m_plotItems;
     QwtPlotMarker*            m_timeMarker;
+    XAxisMode                 m_xAxisMode;
 
     std::map<int, QString>                          m_caseNames;
     std::map<int, std::vector<QDateTime>>           m_timeSteps;
+    std::map<int, QStringList>                      m_stepLabels;
     std::map<int, std::vector<std::vector<double>>> m_curveData;
     std::map<int, std::vector<QString>>             m_curveNames;
 };

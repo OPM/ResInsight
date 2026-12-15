@@ -43,11 +43,38 @@
 #include "qwt_plot_grid.h"
 #include "qwt_plot_layout.h"
 #include "qwt_plot_marker.h"
+#include "qwt_scale_draw.h"
 #include "qwt_scale_engine.h"
 #include "qwt_text.h"
 
 #include <QContextMenuEvent>
 #include <QMenu>
+
+#include <algorithm>
+#include <cmath>
+
+//--------------------------------------------------------------------------------------------------
+/// Shows the label of the time step at integer positions on the axis
+//--------------------------------------------------------------------------------------------------
+class StepLabelScaleDraw : public QwtScaleDraw
+{
+public:
+    explicit StepLabelScaleDraw( const QStringList& labels )
+        : m_labels( labels )
+    {
+    }
+
+    QwtText label( double value ) const override
+    {
+        const double index = std::round( value );
+        if ( std::abs( value - index ) > 1.0e-6 || index < 0.0 || index >= m_labels.size() ) return QwtText();
+
+        return QwtText( m_labels[static_cast<int>( index )] );
+    }
+
+private:
+    QStringList m_labels;
+};
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -55,6 +82,7 @@
 RiuResultQwtPlot::RiuResultQwtPlot( QWidget* parent )
     : RiuDockedQwtPlot( parent )
     , m_timeMarker( nullptr )
+    , m_xAxisMode( XAxisMode::DATE )
 {
     setAutoFillBackground( true );
     setDefaults();
@@ -82,6 +110,8 @@ void RiuResultQwtPlot::addCurve( const RimCase*                rimCase,
     {
         return;
     }
+
+    setXAxisMode( XAxisMode::DATE );
 
     auto plotCurve = new RiuQwtPlotCurve( nullptr, "Curve 1" );
 
@@ -114,17 +144,108 @@ void RiuResultQwtPlot::addCurve( const RimCase*                rimCase,
 void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
                                  const QString&             curveName,
                                  const cvf::Color3f&        curveColor,
-                                 const std::vector<double>& frameTimes,
+                                 const QStringList&         stepLabels,
                                  const std::vector<double>& timeHistoryValues )
 {
-    std::vector<QDateTime> dateTimes;
-
-    for ( double frameTime : frameTimes )
+    if ( stepLabels.isEmpty() || timeHistoryValues.empty() )
     {
-        dateTimes.push_back( QwtDate::toDateTime( frameTime ) );
+        return;
     }
 
-    addCurve( rimCase, curveName, curveColor, dateTimes, timeHistoryValues );
+    setXAxisMode( XAxisMode::STEP_LABELS );
+
+    std::vector<double> stepIndices;
+    for ( size_t i = 0; i < timeHistoryValues.size(); i++ )
+    {
+        stepIndices.push_back( static_cast<double>( i ) );
+    }
+
+    auto plotCurve = new RiuQwtPlotCurve( nullptr, "Curve 1" );
+    plotCurve->setSamples( stepIndices.data(), timeHistoryValues.data(), static_cast<int>( stepIndices.size() ) );
+    plotCurve->setTitle( curveName );
+    plotCurve->setPen( QPen( QColor( curveColor.rByte(), curveColor.gByte(), curveColor.bByte() ) ) );
+    plotCurve->attach( this );
+    m_plotItems.push_back( plotCurve );
+
+    const int maxLabelCount = 8;
+    const int lastIndex     = static_cast<int>( stepIndices.size() ) - 1;
+    const int stepSize      = std::max( 1, ( lastIndex + maxLabelCount - 1 ) / maxLabelCount );
+    setAxisScale( QwtAxis::XBottom, 0.0, std::max( 1, lastIndex ), stepSize );
+    setAxisScaleDraw( QwtAxis::XBottom, new StepLabelScaleDraw( stepLabels ) );
+    applyFontSizes( false );
+
+    setAxisVisible( QwtAxis::XBottom, true );
+
+    replot();
+
+    int caseId = rimCase->caseId();
+
+    m_caseNames[caseId] = rimCase->caseUserDescription();
+    m_curveNames[caseId].push_back( curveName );
+    m_curveData[caseId].push_back( timeHistoryValues );
+    m_stepLabels[caseId] = stepLabels;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::ensureMarker()
+{
+    if ( m_timeMarker != nullptr ) return;
+
+    m_timeMarker = new QwtPlotMarker();
+    QPen pen;
+    pen.setStyle( Qt::DashLine );
+    m_timeMarker->setLinePen( pen );
+    m_timeMarker->setLineStyle( QwtPlotMarker::VLine );
+    m_timeMarker->setLabel( QString( "Time Step" ) );
+    m_timeMarker->setLabelAlignment( Qt::AlignTop | Qt::AlignRight );
+    m_timeMarker->setLabelOrientation( Qt::Vertical );
+    m_timeMarker->attach( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::setXAxisMode( XAxisMode mode )
+{
+    if ( mode == m_xAxisMode ) return;
+
+    // Curves using the previous x-axis type can not be shown together with the new ones
+    deleteAllCurves();
+
+    // The marker position is in the unit of the previous x-axis
+    if ( m_timeMarker )
+    {
+        m_timeMarker->detach();
+        delete m_timeMarker;
+        m_timeMarker = nullptr;
+    }
+
+    m_xAxisMode = mode;
+
+    if ( mode == XAxisMode::DATE )
+    {
+        QString dateFormat = RiaPreferences::current()->dateFormat();
+        QString timeFormat = RiaPreferences::current()->timeFormat();
+        RiuQwtPlotTools::enableDateBasedBottomXAxis( this, dateFormat, timeFormat );
+        setAxisAutoScale( QwtAxis::XBottom, true );
+    }
+    else
+    {
+        setAxisScaleEngine( QwtAxis::XBottom, new QwtLinearScaleEngine() );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuResultQwtPlot::showTimeStepIndex( int timeStepIndex )
+{
+    if ( m_xAxisMode != XAxisMode::STEP_LABELS || timeStepIndex < 0 ) return;
+
+    ensureMarker();
+    m_timeMarker->setXValue( timeStepIndex );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -132,21 +253,9 @@ void RiuResultQwtPlot::addCurve( const RimCase*             rimCase,
 //--------------------------------------------------------------------------------------------------
 void RiuResultQwtPlot::showTimeStep( const QDateTime& dateTime )
 {
-    if ( !dateTime.isValid() ) return;
+    if ( !dateTime.isValid() || m_xAxisMode != XAxisMode::DATE ) return;
 
-    if ( m_timeMarker == nullptr )
-    {
-        m_timeMarker = new QwtPlotMarker();
-        QPen pen;
-        pen.setStyle( Qt::DashLine );
-        m_timeMarker->setLinePen( pen );
-        m_timeMarker->setLineStyle( QwtPlotMarker::VLine );
-        m_timeMarker->setLabel( QString( "Time Step" ) );
-        m_timeMarker->setLabelAlignment( Qt::AlignTop | Qt::AlignRight );
-        m_timeMarker->setLabelOrientation( Qt::Vertical );
-        m_timeMarker->attach( this );
-    }
-
+    ensureMarker();
     m_timeMarker->setXValue( QwtDate::toDouble( dateTime ) );
 }
 
@@ -167,6 +276,7 @@ void RiuResultQwtPlot::deleteAllCurves()
     m_curveNames.clear();
     m_curveData.clear();
     m_timeSteps.clear();
+    m_stepLabels.clear();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -247,11 +357,14 @@ QString RiuResultQwtPlot::asciiDataForUiSelectedCurves() const
         out += "Case: " + caseIdAndName.second;
         out += "\n";
 
-        for ( size_t i = 0; i < m_timeSteps.at( caseId ).size(); i++ ) // time steps & data points
+        const bool usesStepLabels = m_xAxisMode == XAxisMode::STEP_LABELS;
+        const auto stepCount = usesStepLabels ? static_cast<size_t>( m_stepLabels.at( caseId ).size() ) : m_timeSteps.at( caseId ).size();
+
+        for ( size_t i = 0; i < stepCount; i++ ) // time steps & data points
         {
             if ( i == 0 )
             {
-                out += "Date and time";
+                out += usesStepLabels ? "Time step" : "Date and time";
                 for ( QString curveName : m_curveNames.at( caseId ) )
                 {
                     out += "\t" + curveName;
@@ -259,7 +372,9 @@ QString RiuResultQwtPlot::asciiDataForUiSelectedCurves() const
             }
             out += "\n";
 
-            QString dateString = RiaQDateTimeTools::toStringUsingApplicationLocale( m_timeSteps.at( caseId )[i], "yyyy-MM-dd hh:mm:ss " );
+            QString dateString =
+                usesStepLabels ? m_stepLabels.at( caseId )[static_cast<int>( i )]
+                               : RiaQDateTimeTools::toStringUsingApplicationLocale( m_timeSteps.at( caseId )[i], "yyyy-MM-dd hh:mm:ss " );
 
             out += dateString;
 
