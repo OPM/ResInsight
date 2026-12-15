@@ -213,3 +213,89 @@ TEST( RiaFileSearchTools, SymlinkToParentFolderWithPathFilter )
     ASSERT_EQ( 1, matchingFolders.size() );
     EXPECT_EQ( modelFolder, matchingFolders.front() );
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, LiteralFilterPartsMatchOnlyExistingFolders )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir rootDir( tempDir.path() );
+    ASSERT_TRUE( rootDir.mkpath( "real-0/eclipse/model" ) );
+    ASSERT_TRUE( rootDir.mkpath( "real-1/eclipse/other" ) );
+    ASSERT_TRUE( rootDir.mkpath( "real-2/share" ) );
+    QFile file( rootDir.absoluteFilePath( "real-2/eclipse" ) );
+    ASSERT_TRUE( file.open( QIODevice::WriteOnly ) );
+    file.close();
+
+    QStringList matchingFolders;
+    RiaFileSearchTools::findMatchingFoldersRecursively( tempDir.path(), "real-*/eclipse/model", matchingFolders );
+
+    // real-1 has no model folder, and in real-2 'eclipse' is a file
+    ASSERT_EQ( 1, matchingFolders.size() );
+    EXPECT_EQ( rootDir.absoluteFilePath( "real-0/eclipse/model" ), matchingFolders.first() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Folder names in a filter are matched case insensitive, also on case sensitive file systems
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, LiteralFilterPartsMatchFolderNamesCaseInsensitive )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir rootDir( tempDir.path() );
+    ASSERT_TRUE( rootDir.mkpath( "real-0/ECLIPSE/Model" ) );
+
+    QStringList matchingFolders;
+    RiaFileSearchTools::findMatchingFoldersRecursively( tempDir.path(), "real-*/eclipse/model", matchingFolders );
+
+    ASSERT_EQ( 1, matchingFolders.size() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RiaFileSearchTools, FindFilesInFoldersWithCallbackMatchesAndCanBeCancelled )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    QDir        rootDir( tempDir.path() );
+    QStringList folders;
+    for ( int i = 0; i < 100; i++ )
+    {
+        const QString name = QString( "real-%1" ).arg( i, 3, 10, QChar( '0' ) );
+        ASSERT_TRUE( rootDir.mkpath( name ) );
+        QFile file( rootDir.absoluteFilePath( name + "/CASE.SMSPEC" ) );
+        ASSERT_TRUE( file.open( QIODevice::WriteOnly ) );
+        folders.push_back( rootDir.absoluteFilePath( name ) );
+    }
+
+    const QStringList expected = RiaFileSearchTools::findFilesInFolders( folders, { "*.SMSPEC" } );
+    ASSERT_EQ( 100, expected.size() );
+
+    int         callbackCount = 0;
+    QStringList withCallback  = RiaFileSearchTools::findFilesInFolders( folders,
+                                                                        { "*.SMSPEC" },
+                                                                       [&callbackCount]( const QString& )
+                                                                       {
+                                                                           callbackCount++;
+                                                                           return true;
+                                                                       } );
+    EXPECT_EQ( expected, withCallback );
+    EXPECT_EQ( 100, callbackCount );
+
+    callbackCount        = 0;
+    QStringList canceled = RiaFileSearchTools::findFilesInFolders( folders,
+                                                                   { "*.SMSPEC" },
+                                                                   [&callbackCount]( const QString& )
+                                                                   {
+                                                                       callbackCount++;
+                                                                       return callbackCount < 10;
+                                                                   } );
+    EXPECT_EQ( 10, callbackCount );
+    EXPECT_EQ( 9, canceled.size() );
+}
