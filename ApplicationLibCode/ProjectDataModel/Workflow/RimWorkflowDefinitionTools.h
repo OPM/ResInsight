@@ -86,6 +86,9 @@ EditResult renameTask( const RimWorkflowDefinition& definition, const QString& o
 EditResult renameWorkflow( const RimWorkflowDefinition& definition, const QString& newName );
 EditResult setResultTask( const RimWorkflowDefinition& definition, const QString& nodeName );
 EditResult setOptionalInputConfigured( const RimWorkflowDefinition& definition, const QString& nodeName, const QString& field, bool configured );
+EditResult setOptionalInputsConfigured( const RimWorkflowDefinition& definition,
+                                        const QString&               nodeName,
+                                        const QMap<QString, bool>&   configuredByField );
 RimWorkflowDefinition
     autoWireResInsightInputs( const RimWorkflowDefinition& definition, const RimWorkflowTaskCatalog& catalog, const QString& nodeName );
 

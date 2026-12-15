@@ -442,6 +442,42 @@ TEST( RimWorkflowDefinitionEdit, optionalInputs )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDefinitionEdit, optionalInputsConfiguredTogether )
+{
+    const QByteArray json = R"({"name": "t", "input_schema": {"type": "object",
+        "properties": {"zeta": {"type": "integer", "default": 1}, "mid": {"type": "string"},
+                       "alpha": {"type": "integer", "default": 2}, "beta": {"type": "number", "default": 3}},
+        "required": ["mid"]}, "output_schema": {"type": "object", "properties": {}}})";
+
+    auto definition = RimWorkflowDefinitionTools::createEmpty( "order" );
+    definition.taskTypes.insert( "t.task", RimWorkflowTaskType( RimWorkflowSchemaTools::parseWithPropertyOrder( json ).object() ) );
+    definition.nodes.push_back( { .name = "a", .taskId = "t.task" } );
+    definition.inputs.insert( "a", QJsonObject() );
+    definition = RimWorkflowDefinitionTools::normalize( definition );
+
+    // Several inputs are enabled and disabled in one edit, in declaration order
+    definition = edited(
+        RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", { { "beta", true }, { "zeta", true }, { "alpha", true } } ) );
+    EXPECT_EQ( QStringList( { "zeta", "mid", "alpha", "beta" } ), definition.findNode( "a" )->configFields );
+
+    definition = edited( RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", { { "zeta", false }, { "beta", false } } ) );
+    EXPECT_EQ( QStringList( { "mid", "alpha" } ), definition.findNode( "a" )->configFields );
+
+    // One invalid field rejects the whole edit
+    EXPECT_FALSE(
+        RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", { { "zeta", true }, { "mid", true } } ).has_value() );
+    EXPECT_FALSE(
+        RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", { { "zeta", true }, { "missing", true } } ).has_value() );
+    // The whole input (empty field name) is not an optional input either
+    EXPECT_FALSE( RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", { { "zeta", true }, { "", true } } ).has_value() );
+    EXPECT_EQ( QStringList( { "mid", "alpha" } ), definition.findNode( "a" )->configFields );
+
+    // An empty batch changes nothing
+    definition = edited( RimWorkflowDefinitionTools::setOptionalInputsConfigured( definition, "a", {} ) );
+    EXPECT_EQ( QStringList( { "mid", "alpha" } ), definition.findNode( "a" )->configFields );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowSchemaTools, parseWithPropertyOrder )
 {
     const QByteArray json = R"({"input_schema": {"type": "object",

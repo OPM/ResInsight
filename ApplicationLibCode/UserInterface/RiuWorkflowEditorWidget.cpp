@@ -42,14 +42,18 @@
 #include <QCursor>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QEvent>
 #include <QFormLayout>
 #include <QInputDialog>
 #include <QJsonArray>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSplitter>
@@ -63,6 +67,9 @@
 #include <cstdlib>
 #include <functional>
 #include <map>
+#include <memory>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -78,6 +85,87 @@ QAction* addMenuAction( QMenu* menu, const QString& text, std::function<void()> 
     QObject::connect( action, &QAction::triggered, menu, std::move( slot ) );
     return action;
 }
+
+//--------------------------------------------------------------------------------------------------
+/// Keeps a menu of checkable actions open while items are checked
+//--------------------------------------------------------------------------------------------------
+class KeepMenuOpenOnCheck : public QObject
+{
+public:
+    explicit KeepMenuOpenOnCheck( QMenu* menu )
+        : QObject( menu )
+        , m_menu( menu )
+    {
+    }
+
+protected:
+    bool eventFilter( QObject* watched, QEvent* event ) override
+    {
+        if ( watched != m_menu ) return QObject::eventFilter( watched, event );
+
+        if ( event->type() == QEvent::MouseButtonPress )
+        {
+            const auto* mouse      = static_cast<QMouseEvent*>( event );
+            m_pressedAction        = m_menu->actionAt( mouse->position().toPoint() );
+            m_toggledOnDoubleClick = false;
+        }
+        else if ( event->type() == QEvent::MouseButtonDblClick )
+        {
+            // The second press of a double click toggles again; its release is consumed
+            const auto* mouse  = static_cast<QMouseEvent*>( event );
+            QAction*    action = m_menu->actionAt( mouse->position().toPoint() );
+            if ( toggle( action ) )
+            {
+                m_pressedAction        = action;
+                m_toggledOnDoubleClick = true;
+                return true;
+            }
+            m_pressedAction        = nullptr;
+            m_toggledOnDoubleClick = false;
+        }
+        else if ( event->type() == QEvent::MouseButtonRelease )
+        {
+            const auto* mouse  = static_cast<QMouseEvent*>( event );
+            QAction*    action = m_menu->actionAt( mouse->position().toPoint() );
+            // A release after a double click was already toggled by the double click. A release on a
+            // different item than the press toggles that item, as QMenu would, but keeps the menu open
+            // instead of letting QMenu close it and record the toggle as a separate edit.
+            const bool alreadyToggled = action && action == m_pressedAction && m_toggledOnDoubleClick;
+            m_pressedAction           = nullptr;
+            m_toggledOnDoubleClick    = false;
+            if ( alreadyToggled || toggle( action ) ) return true; // Consume the release, so the menu stays open
+        }
+        else if ( event->type() == QEvent::KeyPress )
+        {
+            const auto* key = static_cast<QKeyEvent*>( event );
+            if ( key->key() == Qt::Key_Space || key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter )
+            {
+                // One toggle per physical key press; consume auto-repeat so holding the key
+                // neither toggles repeatedly nor falls through to normal menu activation
+                if ( key->isAutoRepeat() ) return true;
+                if ( toggle( m_menu->activeAction() ) ) return true;
+            }
+        }
+        else if ( event->type() == QEvent::Hide || event->type() == QEvent::FocusOut )
+        {
+            m_pressedAction        = nullptr;
+            m_toggledOnDoubleClick = false;
+        }
+        return QObject::eventFilter( watched, event );
+    }
+
+private:
+    bool toggle( QAction* action )
+    {
+        if ( !action || !action->isCheckable() || !action->isEnabled() ) return false;
+        action->setChecked( !action->isChecked() );
+        return true;
+    }
+
+    QMenu*            m_menu;
+    QPointer<QAction> m_pressedAction;
+    bool              m_toggledOnDoubleClick = false;
+};
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -939,10 +1027,10 @@ void RiuWorkflowEditorWidget::setResultTask( const QString& taskName )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuWorkflowEditorWidget::setOptionalInputConfigured( const QString& taskName, const QString& field, bool configured )
+bool RiuWorkflowEditorWidget::setOptionalInputsConfigured( const QString& taskName, const QMap<QString, bool>& configuredByField )
 {
-    if ( !canEdit() ) return;
-    applyEdit( RimWorkflowDefinitionTools::setOptionalInputConfigured( m_workflow->definition(), taskName, field, configured ) );
+    if ( !canEdit() ) return false;
+    return applyEdit( RimWorkflowDefinitionTools::setOptionalInputsConfigured( m_workflow->definition(), taskName, configuredByField ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1445,6 +1533,7 @@ void RiuWorkflowEditorWidget::showContextMenu( const RiuWorkflowGraphView::ItemR
     const bool editable = m_workflow->isEditable() && !m_workflow->isLocked();
 
     QMenu menu;
+    menu.setToolTipsVisible( true );
     if ( item.kind == RiuWorkflowGraphView::ItemRef::Kind::Task && !editable )
     {
         const QString task = item.task;
@@ -1605,8 +1694,42 @@ void RiuWorkflowEditorWidget::appendCollectMenu( QMenu* menu, const RiuWorkflowG
     menu->addSeparator();
 }
 
+namespace
+{
+using OptionalInputActions = std::vector<std::pair<QString, QPointer<QAction>>>;
+
 //--------------------------------------------------------------------------------------------------
-/// Optional inputs are configured by the user only when checked; connected inputs are disabled
+/// Applies the changed optional inputs; on rejection the check marks are restored
+//--------------------------------------------------------------------------------------------------
+void applyPendingOptionalInputs( RiuWorkflowEditorWidget*    editor,
+                                 const QString&              taskName,
+                                 QMap<QString, bool>&        applied,
+                                 QMap<QString, bool>&        pending,
+                                 const OptionalInputActions& actions )
+{
+    QMap<QString, bool> changed;
+    for ( auto it = pending.cbegin(); it != pending.cend(); ++it )
+    {
+        if ( it.value() != applied.value( it.key() ) ) changed.insert( it.key(), it.value() );
+    }
+    if ( changed.isEmpty() ) return;
+
+    if ( editor->setOptionalInputsConfigured( taskName, changed ) )
+    {
+        applied = pending;
+        return;
+    }
+
+    pending = applied;
+    for ( const auto& [field, action] : actions )
+    {
+        if ( action ) action->setChecked( applied.value( field ) );
+    }
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// Checked optional inputs are applied as one edit (one undo step) when the context menu closes.
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowEditorWidget::appendOptionalInputsMenu( QMenu* menu, const QString& taskName )
 {
@@ -1625,21 +1748,45 @@ void RiuWorkflowEditorWidget::appendOptionalInputsMenu( QMenu* menu, const QStri
     for ( const auto& edge : definition.incomingEdges( taskName ) )
         connected.append( edge.input );
 
+    // The checked state of the enabled items, as applied and as currently shown in the menu
+    auto applied = std::make_shared<QMap<QString, bool>>();
+    auto pending = std::make_shared<QMap<QString, bool>>();
+
     QMenu* optionalMenu = menu->addMenu( "Optional Inputs" );
+    optionalMenu->menuAction()->setToolTip( "Check several inputs; the selection is applied when the menu closes" );
+    optionalMenu->setToolTipsVisible( true );
+    OptionalInputActions actions;
     for ( const auto& port : optionalPorts )
     {
         const bool    configured = node->explicitConfigFields.contains( port.name );
         const QString field      = port.name;
-        QAction*      action     = addMenuAction( optionalMenu,
-                                         field,
-                                         [this, taskName, field, configured]()
-                                         { setOptionalInputConfigured( taskName, field, !configured ); } );
+        // Escape '&' so a field name is not read as a keyboard mnemonic
+        QAction* action = optionalMenu->addAction( QString( field ).replace( "&", "&&" ) );
         action->setCheckable( true );
         action->setChecked( configured );
         action->setEnabled( !connected.contains( field ) );
-        action->setToolTip( port.description );
+        action->setToolTip( action->isEnabled() ? port.description
+                                                : QString( "%1\nConnected inputs are always configured" ).arg( port.description ).trimmed() );
+        if ( action->isEnabled() )
+        {
+            applied->insert( field, configured );
+            pending->insert( field, configured );
+            actions.emplace_back( field, action );
+            // Any activation path (mouse, keyboard, accessibility) is recorded here
+            connect( action, &QAction::toggled, optionalMenu, [pending, field]( bool checked ) { pending->insert( field, checked ); } );
+        }
     }
-    optionalMenu->setToolTipsVisible( true );
+    optionalMenu->installEventFilter( new KeepMenuOpenOnCheck( optionalMenu ) );
+
+    // The widget is the connection context, so the callback cannot outlive it.
+    // Applied when the whole context menu hides, not when only the submenu closes, so the graph is not
+    // rebuilt while the parent menu is still open with state computed from the old definition. QMenu
+    // hides before it triggers the chosen action, so a parent command such as Duplicate Task sees the
+    // applied selection. A toggle delivered after the menu is hidden (e.g. through accessibility) is
+    // committed by triggered; an unchanged selection is a no-op.
+    auto apply = [this, taskName, applied, pending, actions]() { applyPendingOptionalInputs( this, taskName, *applied, *pending, actions ); };
+    connect( menu, &QMenu::aboutToHide, this, apply );
+    connect( optionalMenu, &QMenu::triggered, this, apply );
 }
 
 //--------------------------------------------------------------------------------------------------

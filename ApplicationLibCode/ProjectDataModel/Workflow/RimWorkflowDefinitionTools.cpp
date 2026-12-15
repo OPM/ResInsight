@@ -598,18 +598,40 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::setOptionalIn
                                                                                                const QString&               field,
                                                                                                bool                         configured )
 {
+    return setOptionalInputsConfigured( definition, nodeName, { { field, configured } } );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Choose several optional inputs in one edit, so the menu can apply a multi-selection at once.
+/// All fields are validated before any of them is changed.
+//--------------------------------------------------------------------------------------------------
+RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::setOptionalInputsConfigured( const RimWorkflowDefinition& definition,
+                                                                                                const QString&               nodeName,
+                                                                                                const QMap<QString, bool>& configuredByField )
+{
     if ( !definition.editable ) return std::unexpected( "The workflow is read-only" );
     const auto* node = definition.findNode( nodeName );
     if ( !node ) return std::unexpected( QString( "Unknown task '%1'" ).arg( nodeName ) );
+    if ( configuredByField.isEmpty() ) return definition;
 
-    const auto port = RimWorkflowPortCompatibility::inputPort( definition.taskTypeForNode( nodeName ), field );
-    if ( !port || port->isWhole() ) return std::unexpected( QString( "'%1' has no input '%2'" ).arg( nodeName, field ) );
-    if ( port->required ) return std::unexpected( QString( "Input '%1' is required and always configured unless connected" ).arg( field ) );
+    const auto taskType = definition.taskTypeForNode( nodeName );
+    for ( auto it = configuredByField.cbegin(); it != configuredByField.cend(); ++it )
+    {
+        const QString& field = it.key();
+        const auto     port  = RimWorkflowPortCompatibility::inputPort( taskType, field );
+        if ( !port || port->isWhole() ) return std::unexpected( QString( "'%1' has no input '%2'" ).arg( nodeName, field ) );
+        if ( port->required )
+            return std::unexpected( QString( "Input '%1' is required and always configured unless connected" ).arg( field ) );
+    }
 
     RimWorkflowDefinition result = definition;
     QStringList&          fields = result.findNode( nodeName )->explicitConfigFields;
-    fields.removeAll( field );
-    if ( configured ) fields.append( field );
+    for ( auto it = configuredByField.cbegin(); it != configuredByField.cend(); ++it )
+    {
+        fields.removeAll( it.key() );
+        if ( it.value() ) fields.append( it.key() );
+    }
+    // QMap iterates in key order; normalize() restores schema declaration order of the fields
     return normalize( result );
 }
 
