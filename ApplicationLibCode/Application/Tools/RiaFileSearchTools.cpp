@@ -32,27 +32,46 @@ QStringList RiaFileSearchTools::findFilesInFolders( const QStringList&          
 {
     QStringList allFiles;
 
-    for ( const auto& folder : folders )
+    auto listFolder = [&fileFilters]( const QString& folder )
     {
         QDir        qdir( folder );
         QStringList files = qdir.entryList( fileFilters, QDir::Files );
-
-        if ( callback && !callback( qdir.absolutePath() ) )
+        for ( QString& file : files )
         {
-            return allFiles;
+            file = qdir.absoluteFilePath( file );
         }
+        return files;
+    };
 
-        for ( const auto& file : files )
-        {
-            QString absFilePath = qdir.absoluteFilePath( file );
-            allFiles.append( absFilePath );
-        }
+    for ( const auto& folder : folders )
+    {
+        if ( callback && !callback( QDir( folder ).absolutePath() ) ) return allFiles;
+        allFiles.append( listFolder( folder ) );
     }
     return allFiles;
 }
 
 namespace
 {
+//--------------------------------------------------------------------------------------------------
+/// A filter part without wildcards names a single folder. Check it directly instead of listing and matching all
+/// entries in the parent folder, which is expensive for folders with many entries and on network drives. Folder
+/// names are matched case insensitive, so if there is no folder with the exact name, fall back to listing the parent.
+//--------------------------------------------------------------------------------------------------
+QFileInfoList findSubFolders( const QString& parentDir, const QString& filterPart )
+{
+    const bool isLiteralName = !filterPart.isEmpty() && !filterPart.startsWith( '.' ) && !filterPart.contains( '*' ) &&
+                               !filterPart.contains( '?' ) && !filterPart.contains( '[' );
+    if ( isLiteralName )
+    {
+        const QFileInfo folderInfo( QDir( parentDir ).absoluteFilePath( filterPart ) );
+        if ( folderInfo.isDir() ) return QFileInfoList{ folderInfo };
+    }
+
+    QDir qdir( parentDir, filterPart, QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
+    return qdir.entryInfoList();
+}
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -77,20 +96,30 @@ void findMatchingFoldersRecursivelyImpl( const QString&                         
         pathFilterPartList = folderFilter.split( RiaFilePathTools::separator() );
     }
 
-    QDir        qdir( currentDir, pathFilterPartList[0], QDir::NoSort, QDir::Dirs | QDir::NoDotAndDotDot );
-    QStringList subDirs = qdir.entryList();
+    const QFileInfoList subDirs = findSubFolders( currentDir, pathFilterPartList[0] );
 
     if ( pathFilterPartList.size() == 1 && pathFilterPartList[0] == "*" )
     {
         matchingFolders.push_back( currentDir );
     }
 
-    for ( const QString& subDir : subDirs )
+    for ( const QFileInfo& subDirInfo : subDirs )
     {
-        QString fullPath = qdir.absoluteFilePath( subDir );
+        const QString fullPath = subDirInfo.absoluteFilePath();
+
+        // Resolving the canonical path is expensive, especially on network drives. Only do it for links, as the
+        // canonical path of a regular folder can be derived from the canonical path of its parent.
+        QString canonicalPath;
+        if ( subDirInfo.isSymLink() || subDirInfo.isJunction() || canonicalAncestors.isEmpty() || canonicalAncestors.last().isEmpty() )
+        {
+            canonicalPath = subDirInfo.canonicalFilePath();
+        }
+        else
+        {
+            canonicalPath = QDir::cleanPath( canonicalAncestors.last() + "/" + subDirInfo.fileName() );
+        }
 
         // Skip symbolic links pointing to a folder already in the current search path
-        const QString canonicalPath = QFileInfo( fullPath ).canonicalFilePath();
         if ( !canonicalPath.isEmpty() && canonicalAncestors.contains( canonicalPath ) ) continue;
 
         QString nextPathFilter;

@@ -442,7 +442,7 @@ void RicImportGridAndSummaryEnsembleDialog::setOkButtonEnabled( bool enabled )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QStringList RicImportGridAndSummaryEnsembleDialog::findMatchingFiles( const QStringList& extensions )
+QStringList RicImportGridAndSummaryEnsembleDialog::findMatchingFolders()
 {
     if ( cleanPathFilter().isEmpty() ) return {};
 
@@ -453,6 +453,14 @@ QStringList RicImportGridAndSummaryEnsembleDialog::findMatchingFiles( const QStr
     QStringList matchingFolders;
     RiaFileSearchTools::findMatchingFoldersRecursively( rootDir, pathFilter, matchingFolders );
 
+    return matchingFolders;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QStringList RicImportGridAndSummaryEnsembleDialog::findMatchingFiles( const QStringList& folders, const QStringList& extensions )
+{
     QString     fp = filePattern();
     QStringList nameFilters;
     for ( const auto& ext : extensions )
@@ -460,7 +468,7 @@ QStringList RicImportGridAndSummaryEnsembleDialog::findMatchingFiles( const QStr
         nameFilters.append( fp + "." + ext );
     }
 
-    return RiaFileSearchTools::findFilesInFolders( matchingFolders, nameFilters );
+    return RiaFileSearchTools::findFilesInFolders( folders, nameFilters );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -471,8 +479,22 @@ void RicImportGridAndSummaryEnsembleDialog::updateFileListWidget()
     m_filePathModel.clear();
     m_foundRealizations.clear();
 
-    QStringList gridFiles    = findMatchingFiles( { "EGRID" } );
-    QStringList summaryFiles = findMatchingFiles( { "SMSPEC", "ESMRY" } );
+    const QStringList matchingFolders = findMatchingFolders();
+
+    // List each folder once for all file types, and split the result by extension
+    QStringList gridFiles;
+    QStringList summaryFiles;
+    for ( const QString& file : findMatchingFiles( matchingFolders, { "EGRID", "SMSPEC", "ESMRY" } ) )
+    {
+        if ( file.endsWith( ".EGRID", Qt::CaseInsensitive ) )
+        {
+            gridFiles.push_back( file );
+        }
+        else
+        {
+            summaryFiles.push_back( file );
+        }
+    }
 
     // Sort so ESMRY comes before SMSPEC (alphabetically E < S)
     std::sort( summaryFiles.begin(), summaryFiles.end() );
