@@ -22,6 +22,8 @@
 
 #include "cafPdmPointer.h"
 
+#include <QMap>
+#include <QString>
 #include <QWidget>
 
 #include <expected>
@@ -77,7 +79,7 @@ public:
     void renameTask( const QString& taskName );
     void duplicateTask( const QString& taskName, const QPointF& scenePos );
     void setResultTask( const QString& taskName );
-    void setOptionalInputConfigured( const QString& taskName, const QString& field, bool configured );
+    bool setOptionalInputsConfigured( const QString& taskName, const QMap<QString, bool>& configuredByField );
     void editTaskMap( const QString& taskName );
     void removeTaskMap( const QString& taskName );
     void editTaskGuard( const QString& taskName );
