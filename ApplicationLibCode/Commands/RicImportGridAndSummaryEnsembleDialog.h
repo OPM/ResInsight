@@ -69,7 +69,8 @@ private:
     void    updateEffectiveFilter();
     void    setOkButtonEnabled( bool enabled );
 
-    QStringList findMatchingFiles( const QStringList& extensions );
+    QStringList findMatchingFolders();
+    QStringList findMatchingFiles( const QStringList& folders, const QStringList& extensions );
 
     void        updateFileListWidget();
     void        clearFileList();
