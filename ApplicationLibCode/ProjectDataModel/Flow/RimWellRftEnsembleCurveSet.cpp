@@ -56,6 +56,8 @@ RimWellRftEnsembleCurveSet::RimWellRftEnsembleCurveSet()
     m_appearance.uiCapability()->setUiTreeHidden( true );
     m_appearance->appearanceChanged.connect( this, &RimWellRftEnsembleCurveSet::updatePlot );
 
+    CAF_PDM_InitField( &m_includeIncompleteCurves, "IncludeIncompleteCurves", false, "Include Incomplete Curves" );
+
     CAF_PDM_InitField( &m_ensembleColorMode_OBSOLETE,
                        "ColorMode",
                        RimEnsembleCurveSetColorManager::ColorModeEnum( RimEnsembleCurveSetColorManager::ColorMode::SINGLE_COLOR ),
@@ -148,7 +150,8 @@ void RimWellRftEnsembleCurveSet::updatePlot( const SignalEmitter* emitter )
 //--------------------------------------------------------------------------------------------------
 void RimWellRftEnsembleCurveSet::clearEnsembleStatistics()
 {
-    m_statisticsEclipseRftReader = std::make_unique<RifReaderEnsembleStatisticsRft>( m_ensemble(), m_eclipseCase() );
+    m_statisticsEclipseRftReader =
+        std::make_unique<RifReaderEnsembleStatisticsRft>( m_ensemble(), m_eclipseCase(), m_includeIncompleteCurves() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -201,6 +204,23 @@ RimEclipseCase* RimWellRftEnsembleCurveSet::eclipseCase() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimWellRftEnsembleCurveSet::setIncludeIncompleteCurves( bool include )
+{
+    m_includeIncompleteCurves = include;
+    clearEnsembleStatistics();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellRftEnsembleCurveSet::includeIncompleteCurves() const
+{
+    return m_includeIncompleteCurves();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 RifReaderRftInterface* RimWellRftEnsembleCurveSet::statisticsEclipseRftReader()
 {
     return m_statisticsEclipseRftReader.get();
@@ -214,6 +234,11 @@ void RimWellRftEnsembleCurveSet::fieldChangedByUi( const caf::PdmFieldHandle* ch
     if ( changedField == &m_eclipseCase )
     {
         clearEnsembleStatistics();
+    }
+    else if ( changedField == &m_includeIncompleteCurves )
+    {
+        clearEnsembleStatistics();
+        updatePlot( nullptr );
     }
 }
 
@@ -239,6 +264,7 @@ void RimWellRftEnsembleCurveSet::defineUiOrdering( QString uiConfigName, caf::Pd
 {
     m_eclipseCase.uiCapability()->setUiReadOnly( m_isEclipseCaseReadOnly );
     uiOrdering.add( &m_eclipseCase );
+    uiOrdering.add( &m_includeIncompleteCurves );
 
     auto group = uiOrdering.addNewGroup( "Appearance" );
     m_appearance->uiOrdering( uiConfigName, *group );

@@ -105,6 +105,13 @@ RimWellRftPlot::RimWellRftPlot()
 
     CAF_PDM_InitField( &m_showStatisticsCurves, "ShowStatisticsCurves", true, "Show Statistics Curves" );
     CAF_PDM_InitField( &m_showEnsembleCurves, "ShowEnsembleCurves", true, "Show Ensemble Curves" );
+    CAF_PDM_InitField( &m_includeIncompleteCurves,
+                       "IncludeIncompleteCurves",
+                       false,
+                       "    Include Incomplete Curves",
+                       "",
+                       "Include statistics from ensemble members with RFT data covering only part of the depth range",
+                       "" );
     CAF_PDM_InitField( &m_showErrorInObservedData, "ShowErrorObserved", true, "Show Observed Data Error" );
 
     CAF_PDM_InitFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "Well Log" );
@@ -1178,6 +1185,14 @@ void RimWellRftPlot::fieldChangedByUi( const caf::PdmFieldHandle* changedField, 
     {
         // No extra action needed — handled by the common tail below.
     }
+    else if ( changedField == &m_includeIncompleteCurves )
+    {
+        for ( RimWellRftEnsembleCurveSet* curveSet : m_ensembleCurveSets() )
+        {
+            curveSet->setIncludeIncompleteCurves( newValue.toBool() );
+        }
+        updateEditors = true;
+    }
     else if ( changedField == &m_ensembleCurveSetEclipseCase )
     {
         for ( RimWellRftEnsembleCurveSet* curveSet : m_ensembleCurveSets() )
@@ -1235,12 +1250,21 @@ void RimWellRftPlot::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
 {
     uiOrdering.add( &m_wellPathNameOrSimWellName );
     uiOrdering.add( &m_showStatisticsCurves );
+    uiOrdering.add( &m_includeIncompleteCurves );
     uiOrdering.add( &m_showEnsembleCurves );
     uiOrdering.add( &m_showErrorInObservedData );
 
     bool ensembleDataSelected = !selectedEnsembles().empty();
     m_showStatisticsCurves.uiCapability()->setUiReadOnly( !ensembleDataSelected );
     m_showEnsembleCurves.uiCapability()->setUiReadOnly( !ensembleDataSelected );
+    m_includeIncompleteCurves.uiCapability()->setUiReadOnly( !ensembleDataSelected );
+
+    bool allIncludeIncomplete = !m_ensembleCurveSets.empty();
+    for ( const RimWellRftEnsembleCurveSet* curveSet : m_ensembleCurveSets() )
+    {
+        allIncludeIncomplete = allIncludeIncomplete && curveSet->includeIncompleteCurves();
+    }
+    m_includeIncompleteCurves.v() = allIncludeIncomplete;
 
     RiaSimWellBranchTools::appendSimWellBranchFieldsIfRequiredFromWellName( &uiOrdering,
                                                                             m_wellPathNameOrSimWellName,
