@@ -68,6 +68,8 @@ set(PROJECT_FILES
     PdmObjects/ReentrantEditorRebuild.cpp
     PdmObjects/GroupVisibilityByEnum.h
     PdmObjects/GroupVisibilityByEnum.cpp
+    PdmObjects/NotesTestObject.h
+    PdmObjects/NotesTestObject.cpp
 )
 
 qt_add_executable(

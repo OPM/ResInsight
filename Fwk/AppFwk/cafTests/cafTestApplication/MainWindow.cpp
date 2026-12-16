@@ -13,6 +13,7 @@
 #include "PdmObjects/LabelsAndHyperlinks.h"
 #include "PdmObjects/LineEditAndPushButtons.h"
 #include "PdmObjects/ManyGroups.h"
+#include "PdmObjects/NotesTestObject.h"
 #include "PdmObjects/OptionalFields.h"
 #include "PdmObjects/ReentrantEditorRebuild.h"
 #include "PdmObjects/SingleEditorPdmObject.h"
@@ -37,6 +38,7 @@
 #include "cafPdmUiCheckBoxEditor.h"
 #include "cafPdmUiComboBoxEditor.h"
 #include "cafPdmUiItem.h"
+#include "cafPdmUiNotesPanel.h"
 #include "cafPdmUiPropertyView.h"
 #include "cafPdmUiTableView.h"
 #include "cafPdmUiTreeView.h"
@@ -46,6 +48,7 @@
 #include <QDockWidget>
 #include <QFileDialog>
 #include <QMenuBar>
+#include <QTime>
 #include <QTreeView>
 #include <QUndoView>
 
@@ -159,6 +162,17 @@ void MainWindow::createDockPanels()
     }
 
     {
+        QDockWidget* dockWidget = new QDockWidget( "Notes", this );
+        dockWidget->setObjectName( "notesDockWidget" );
+        dockWidget->setAllowedAreas( Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea );
+
+        m_notesPanel = new caf::PdmUiNotesPanel( dockWidget );
+        dockWidget->setWidget( m_notesPanel );
+
+        addDockWidget( Qt::RightDockWidgetArea, dockWidget );
+    }
+
+    {
         QDockWidget* dockWidget = new QDockWidget( "Undo stack", this );
         dockWidget->setObjectName( "dockWidget" );
         dockWidget->setAllowedAreas( Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea );
@@ -200,6 +214,11 @@ void MainWindow::buildTestModel()
     m_testRoot->objects.push_back( new OptionalFields );
     m_testRoot->objects.push_back( new ReentrantEditorRebuild );
     m_testRoot->objects.push_back( new GroupVisibilityByEnum );
+
+    auto notesObject = new NotesTestObject;
+    notesObject->setNotes( "# Notes\n\nSome **bold** and *italic* text.\n\n- first\n- second" );
+    m_testRoot->objects.push_back( notesObject );
+    m_testRoot->objects.push_back( new NotesTestObjectCustomOrdering );
 
     auto tamComboBox = new TamComboBox;
     m_testRoot->objects.push_back( tamComboBox );
@@ -364,6 +383,11 @@ void MainWindow::createActions()
         menu->addAction( editInsert );
         menu->addAction( editRemove );
         menu->addAction( editRemoveAll );
+
+        // Stands in for changes to the notes from outside the Notes dock (scripting, undo)
+        QAction* setNotes = new QAction( "Set notes on selected object", this );
+        connect( setNotes, SIGNAL( triggered() ), SLOT( slotSetNotesOnSelectedObject() ) );
+        menu->addAction( setNotes );
     }
 }
 
@@ -456,6 +480,21 @@ void MainWindow::slotSimpleSelectionChanged()
     }
 
     m_pdmUiPropertyView->showProperties( obj );
+
+    // The notes panel shows notes for a single selected object only
+    m_notesPanel->showNotesFor( selection.size() == 1 ? obj : nullptr );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void MainWindow::slotSetNotesOnSelectedObject()
+{
+    auto* object = m_notesPanel->currentObject();
+    if ( !object ) return;
+
+    object->setNotes( QString( "## Changed from outside\n\nThe time is %1" ).arg( QTime::currentTime().toString() ) );
+    object->uiCapability()->updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------

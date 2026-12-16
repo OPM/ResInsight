@@ -15,6 +15,7 @@ namespace caf
 class PdmObjectGroup;
 class PdmObjectHandle;
 class UiTreeModelPdm;
+class PdmUiNotesPanel;
 class PdmUiPropertyView;
 class PdmUiTreeView;
 class PdmUiTableView;
@@ -47,6 +48,7 @@ private slots:
     void slotInsert();
     void slotRemove();
     void slotRemoveAll();
+    void slotSetNotesOnSelectedObject();
 
     void slotSimpleSelectionChanged();
     void slotShowTableView();
@@ -65,6 +67,7 @@ private:
     caf::PdmUiTreeView*     m_pdmUiTreeView;
     caf::PdmUiTreeView*     m_pdmUiTreeView2;
     caf::PdmUiPropertyView* m_pdmUiPropertyView;
+    caf::PdmUiNotesPanel*   m_notesPanel;
     caf::PdmUiTableView*    m_pdmUiTableView;
     DemoPdmObjectGroup*     m_testRoot;
 

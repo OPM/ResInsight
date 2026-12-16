@@ -29,6 +29,7 @@ set(PROJECT_FILES
     cafUpdateEditorsSchedulerTest.cpp
     cafIconProviderTest.cpp
     cafProgressInfoTest.cpp
+    cafPdmUiNotesPanelTest.cpp
     gtest/gtest-all.cpp
 )
 
