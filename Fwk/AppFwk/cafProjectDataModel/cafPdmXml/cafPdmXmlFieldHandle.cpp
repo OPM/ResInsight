@@ -37,6 +37,7 @@ PdmXmlFieldHandle::PdmXmlFieldHandle( PdmFieldHandle* owner, bool giveOwnership 
     : m_isIOReadable( true )
     , m_isIOWritable( true )
     , m_isCopyable( true )
+    , m_skipWriteIfEmpty( false )
 {
     m_owner = owner;
     owner->addCapability( this, giveOwnership );

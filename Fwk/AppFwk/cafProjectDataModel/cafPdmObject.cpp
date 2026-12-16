@@ -20,6 +20,52 @@ caf::PdmObject::PdmObject()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString caf::PdmObject::notes() const
+{
+    return m_notes ? m_notes->v() : QString();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void caf::PdmObject::setNotes( const QString& notes )
+{
+    if ( !m_notes && notes.isEmpty() ) return;
+
+    notesField();
+    *m_notes = notes;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* caf::PdmObject::notesField()
+{
+    if ( !m_notes )
+    {
+        m_notes = std::make_unique<PdmField<QString>>();
+
+        CAF_PDM_InitFieldNoDefault( m_notes.get(), "Notes", "Notes" );
+        m_notes->uiCapability()->setUiHidden( true );
+        m_notes->xmlCapability()->setSkipWriteIfEmpty( true );
+    }
+
+    return m_notes.get();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* caf::PdmObject::createFieldOnDemand( const QString& keyword )
+{
+    if ( keyword == "Notes" ) return notesField();
+
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 caf::PdmObjectHandle* PdmObject::doCopyObject() const
 {
     if ( !xmlCapability() ) return nullptr;

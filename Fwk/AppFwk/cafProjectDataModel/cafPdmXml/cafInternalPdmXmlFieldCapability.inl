@@ -27,6 +27,22 @@ bool caf::PdmFieldXmlCap<FieldType>::isVectorField() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Only QString fields can currently be empty. Used together with setSkipWriteIfEmpty().
+//--------------------------------------------------------------------------------------------------
+template <typename FieldType>
+bool caf::PdmFieldXmlCap<FieldType>::isEmpty() const
+{
+    if constexpr ( std::is_same_v<typename FieldType::FieldDataType, QString> )
+    {
+        return m_field->value().isEmpty();
+    }
+    else
+    {
+        return false;
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 template <typename FieldType>

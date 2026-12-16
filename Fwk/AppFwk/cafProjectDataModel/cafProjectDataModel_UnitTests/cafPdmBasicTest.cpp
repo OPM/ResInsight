@@ -1032,3 +1032,66 @@ TEST( BaseTest, CopyObject )
     auto objectCopy = std::unique_ptr<SimpleObj>( ihd1->copyObject<SimpleObj>() );
     EXPECT_EQ( testValue, objectCopy->m_doubleMember );
 }
+
+TEST( BaseTest, NotesAreNotWrittenWhenEmpty )
+{
+    auto obj = std::make_unique<SimpleObj>();
+    EXPECT_TRUE( obj->notes().isEmpty() );
+
+    EXPECT_FALSE( obj->xmlCapability()->writeObjectToXmlString().contains( "<Notes>" ) );
+
+    const QString text =
+        QString::fromUtf16( u"# Title\n\n**bold** <b> & more\n\n\u00C6\u00D8\u00C5 \u65E5\u672C\u8A9E" );
+    obj->setNotes( text );
+
+    const QString xml = obj->xmlCapability()->writeObjectToXmlString();
+    EXPECT_TRUE( xml.contains( "<Notes>" ) );
+
+    auto readBack = std::make_unique<SimpleObj>();
+    readBack->xmlCapability()->readObjectFromXmlString( xml, caf::PdmDefaultObjectFactory::instance() );
+    EXPECT_EQ( text, readBack->notes() );
+
+    auto objectCopy = std::unique_ptr<SimpleObj>( obj->copyObject<SimpleObj>() );
+    EXPECT_EQ( text, objectCopy->notes() );
+
+    obj->setNotes( QString() );
+    EXPECT_FALSE( obj->xmlCapability()->writeObjectToXmlString().contains( "<Notes>" ) );
+}
+
+TEST( BaseTest, NotesFieldIsCreatedOnDemand )
+{
+    auto obj = std::make_unique<SimpleObj>();
+    EXPECT_EQ( nullptr, obj->findField( "Notes" ) );
+
+    obj->setNotes( QString() );
+    EXPECT_EQ( nullptr, obj->findField( "Notes" ) );
+
+    obj->setNotes( "text" );
+    EXPECT_EQ( obj->notesField(), obj->findField( "Notes" ) );
+
+    // Reading a file with notes creates the field on the loaded object
+    auto readBack = std::make_unique<SimpleObj>();
+    EXPECT_EQ( nullptr, readBack->findField( "Notes" ) );
+    readBack->xmlCapability()->readObjectFromXmlString( obj->xmlCapability()->writeObjectToXmlString(),
+                                                        caf::PdmDefaultObjectFactory::instance() );
+    EXPECT_NE( nullptr, readBack->findField( "Notes" ) );
+    EXPECT_EQ( QString( "text" ), readBack->notes() );
+}
+
+TEST( BaseTest, NotesFieldIsHiddenInUi )
+{
+    auto obj = std::make_unique<SimpleObj>();
+    EXPECT_TRUE( obj->notesField()->uiCapability()->isUiHidden() );
+}
+
+TEST( BaseTest, SkipWriteIfEmptyIsOptIn )
+{
+    auto obj = std::make_unique<SimpleObj>();
+    EXPECT_FALSE( obj->m_position.xmlCapability()->skipWriteIfEmpty() );
+    EXPECT_TRUE( obj->notesField()->xmlCapability()->skipWriteIfEmpty() );
+
+    // Non-QString fields are never considered empty
+    obj->m_position.xmlCapability()->setSkipWriteIfEmpty( true );
+    EXPECT_FALSE( obj->m_position.xmlCapability()->isEmpty() );
+    EXPECT_TRUE( obj->xmlCapability()->writeObjectToXmlString().contains( "<Position>" ) );
+}

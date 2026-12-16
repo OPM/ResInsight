@@ -30,13 +30,20 @@ public:
     bool isIOReadable() const { return m_isIOReadable; }
     bool isIOWritable() const { return m_isIOWritable; }
     bool isCopyable() const { return m_isCopyable; }
+    bool skipWriteIfEmpty() const { return m_skipWriteIfEmpty; }
 
     virtual bool isVectorField() const { return false; }
+
+    // Returns true if the field holds an empty value. Only implemented for QString fields, all other types return false
+    virtual bool isEmpty() const { return false; }
 
     void disableIO();
     void setIOWritable( bool isWritable ) { m_isIOWritable = isWritable; }
     void setIOReadable( bool isReadable ) { m_isIOReadable = isReadable; }
     void setCopyable( bool isCopyable ) { m_isCopyable = isCopyable; }
+
+    // When set, the field is not written to file while isEmpty() is true
+    void setSkipWriteIfEmpty( bool skip ) { m_skipWriteIfEmpty = skip; }
 
     QString dataTypeName() const;
 
@@ -54,10 +61,10 @@ protected:
     QString m_dataTypeName; ///< Must be set in constructor of derived XmlFieldHandle
 
 private:
-    bool m_isIOReadable;
-    bool m_isIOWritable;
-    bool m_isCopyable;
-
+    bool            m_isIOReadable;
+    bool            m_isIOWritable;
+    bool            m_isCopyable;
+    bool            m_skipWriteIfEmpty;
     PdmFieldHandle* m_owner;
 };
 

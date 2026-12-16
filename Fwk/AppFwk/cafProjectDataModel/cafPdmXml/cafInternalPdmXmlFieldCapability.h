@@ -38,6 +38,7 @@ public:
     bool                 resolveReferences() override;
 
     bool isVectorField() const override;
+    bool isEmpty() const override;
 
 private:
     FieldType* m_field;

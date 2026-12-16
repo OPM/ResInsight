@@ -61,6 +61,7 @@ std::vector<QString> PdmXmlObjectHandle::readFields( QXmlStreamReader&          
                 QString name = xmlStream.name().toString();
 
                 PdmFieldHandle* fieldHandle = m_owner->findField( name );
+                if ( !fieldHandle ) fieldHandle = createFieldOnDemand( name );
                 if ( fieldHandle && fieldHandle->xmlCapability() )
                 {
                     auto xmlAttributes = xmlStream.attributes();
@@ -166,7 +167,7 @@ void PdmXmlObjectHandle::writeFields( QXmlStreamWriter& xmlStream ) const
     for ( const auto& fieldHandle : fieldsForExport() )
     {
         const PdmXmlFieldHandle* field = fieldHandle->xmlCapability();
-        if ( field && field->isIOWritable() )
+        if ( field && field->isIOWritable() && !( field->skipWriteIfEmpty() && field->isEmpty() ) )
         {
             QString keyword = field->fieldHandle()->keyword();
             CAF_ASSERT( PdmXmlObjectHandle::isValidXmlElementName( keyword ) );
@@ -345,6 +346,14 @@ std::vector<caf::PdmFieldHandle*> PdmXmlObjectHandle::fieldsForExport() const
     if ( !m_owner ) return {};
 
     return m_owner->fields();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmFieldHandle* PdmXmlObjectHandle::createFieldOnDemand( const QString& keyword )
+{
+    return nullptr;
 }
 
 //--------------------------------------------------------------------------------------------------

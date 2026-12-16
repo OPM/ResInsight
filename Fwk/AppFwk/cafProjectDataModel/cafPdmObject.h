@@ -42,11 +42,14 @@ class QXmlStreamReader;
 class QXmlStreamWriter;
 
 #include "cafInternalPdmUiFieldCapability.h"
+#include "cafPdmField.h"
 #include "cafPdmObjectCapability.h"
 #include "cafPdmUiObjectHandle.h"
 #include "cafPdmUiOrdering.h"
 #include "cafPdmXmlObjectHandle.h"
 #include "cafPdmXmlObjectHandleMacros.h"
+
+#include <memory>
 
 namespace caf
 {
@@ -159,6 +162,13 @@ public:
     PdmObject();
     ~PdmObject() override {}
 
+    /// Free-form text (Markdown) attached to the object. Not shown in the property editor, and not written to
+    /// file when empty. The backing field is created on first use to avoid per-object overhead.
+    /// notes() does not create the field. notesField() creates it if needed.
+    QString         notes() const;
+    void            setNotes( const QString& notes );
+    PdmFieldHandle* notesField();
+
     /// Returns _this_ if _this_ has requested class keyword
     /// Traverses parents recursively and returns first parent of the requested
     /// type.
@@ -208,6 +218,10 @@ public:
 
 protected:
     PdmObjectHandle* doCopyObject() const override;
+    PdmFieldHandle*  createFieldOnDemand( const QString& keyword ) override;
+
+private:
+    std::unique_ptr<PdmField<QString>> m_notes;
 };
 
 } // End of namespace caf

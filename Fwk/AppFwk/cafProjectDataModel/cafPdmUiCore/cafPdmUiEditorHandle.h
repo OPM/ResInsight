@@ -74,6 +74,9 @@ protected:
     /// Called after configureAndUpdateUi(). Override to perform additional updates (e.g., validation state)
     virtual void updateEditorState();
 
+    /// Called after the PdmItem this editor is bound to has been deleted. pdmItem() is null at this point.
+    virtual void onPdmItemDeleted() {}
+
 protected:
     /// This needs to be called from subclass when connecting to a PdmField or Object
     void             bindToPdmItem( PdmUiItem* item );

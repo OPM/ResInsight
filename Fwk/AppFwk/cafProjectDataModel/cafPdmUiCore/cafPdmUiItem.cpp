@@ -521,10 +521,15 @@ PdmUiItem::~PdmUiItem()
 {
     UpdateEditorsScheduler::unscheduleDeletedItem( this );
 
-    std::set<PdmUiEditorHandle*>::iterator it;
-    for ( it = m_editors.begin(); it != m_editors.end(); ++it )
+    std::vector<QPointer<PdmUiEditorHandle>> editors( m_editors.begin(), m_editors.end() );
+    for ( auto editor : editors )
     {
-        ( *it )->m_pdmItem = nullptr;
+        editor->m_pdmItem = nullptr;
+    }
+
+    for ( auto editor : editors )
+    {
+        if ( editor ) editor->onPdmItemDeleted();
     }
 }
 

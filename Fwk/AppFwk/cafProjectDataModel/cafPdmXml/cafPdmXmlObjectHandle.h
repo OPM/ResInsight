@@ -82,6 +82,10 @@ protected: // Virtual
     /// Override this method if you need to exclude or reorder fields for export to XML
     [[nodiscard]] virtual std::vector<PdmFieldHandle*> fieldsForExport() const;
 
+    /// Called when reading an XML element that does not match a registered field. Re-implement to create and
+    /// register a field on demand, and return it. Returns nullptr by default.
+    virtual PdmFieldHandle* createFieldOnDemand( const QString& keyword );
+
     /// This method is intended to be used in macros to make compile time errors
     // if user uses them on wrong type of objects
     bool isInheritedFromPdmXmlSerializable() { return true; }
