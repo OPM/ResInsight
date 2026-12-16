@@ -473,12 +473,7 @@ TEST_F( LargeProjectPerformanceFixture, DISABLED_Perf_LargeProject )
     recordSeconds( "summary_ensembles_create", ensemblesSeconds );
     recordSeconds( "summary_plots_create_and_load", plotsSeconds );
     recordSeconds( "grid_open", gridSeconds );
-    recordSeconds( "view_no_filter", noFilter.seconds );
-    recordSeconds( "view_range_include", rangeInclude.seconds );
-    recordSeconds( "view_range_exclude", rangeExclude.seconds );
-    recordSeconds( "view_property_filter", property.seconds );
-    recordSeconds( "view_range_and_property_filter", rangeAndProperty.seconds );
-    recordSeconds( "delete", deleteSeconds );
+    recordSeconds( "views_create", viewsSeconds );
     recordSeconds( "total", totalSeconds );
     recordMebibytes( "peak_memory_increase", increase( peak, memBefore ) );
 }
