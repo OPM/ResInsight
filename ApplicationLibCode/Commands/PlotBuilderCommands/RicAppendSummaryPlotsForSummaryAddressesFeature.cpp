@@ -20,7 +20,7 @@
 
 #include "Summary/RiaSummaryPlotTools.h"
 
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryMultiPlot.h"
 #include "RimSummaryPlot.h"
 
@@ -34,8 +34,8 @@ CAF_CMD_SOURCE_INIT( RicAppendSummaryPlotsForSummaryAddressesFeature, "RicAppend
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicAppendSummaryPlotsForSummaryAddressesFeature::appendPlotsForAddresses( RimSummaryMultiPlot*                   summaryMultiPlot,
-                                                                               const std::vector<RimSummaryAddress*>& addresses )
+void RicAppendSummaryPlotsForSummaryAddressesFeature::appendPlotsForAddresses( RimSummaryMultiPlot*                       summaryMultiPlot,
+                                                                               const std::vector<RimSummaryAddressBase*>& addresses )
 {
     if ( !summaryMultiPlot ) return;
     if ( addresses.empty() ) return;
@@ -90,7 +90,7 @@ void RicAppendSummaryPlotsForSummaryAddressesFeature::setupActionLook( QAction* 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RimSummaryAddress*> RicAppendSummaryPlotsForSummaryAddressesFeature::selectedAddresses()
+std::vector<RimSummaryAddressBase*> RicAppendSummaryPlotsForSummaryAddressesFeature::selectedAddresses()
 {
-    return caf::SelectionManager::instance()->objectsByType<RimSummaryAddress>();
+    return caf::SelectionManager::instance()->objectsByType<RimSummaryAddressBase>();
 }

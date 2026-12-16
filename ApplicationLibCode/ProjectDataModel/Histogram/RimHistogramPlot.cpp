@@ -35,7 +35,7 @@
 #include "RimPlotAxisLogRangeCalculator.h"
 #include "Summary/Ensemble/RimSummaryEnsembleParameter.h"
 #include "Summary/Ensemble/RimSummaryFileSetEnsemble.h"
-#include "Summary/RimSummaryAddress.h"
+#include "Summary/RimSummaryAddressBase.h"
 #include "Tools/RimPlotAxisTools.h"
 
 #include "RiuAbstractOverlayContentFrame.h"
@@ -1590,7 +1590,7 @@ bool RimHistogramPlot::isDroppableObject( caf::PdmObjectHandle* object )
         return RiaSummaryTools::ensembleById( parameter->ensembleId() ) != nullptr;
     }
 
-    if ( auto address = dynamic_cast<RimSummaryAddress*>( object ) )
+    if ( auto address = dynamic_cast<RimSummaryAddressBase*>( object ) )
     {
         return address->isEnsemble() && RiaSummaryTools::ensembleById( address->ensembleId() ) != nullptr;
     }
@@ -1622,7 +1622,7 @@ void RimHistogramPlot::handleDroppedObjects( const std::vector<caf::PdmObjectHan
 
             RicHistogramPlotTools::appendEnsembleParameterHistogramCurve( this, newDataSource );
         }
-        else if ( auto address = dynamic_cast<RimSummaryAddress*>( obj ) )
+        else if ( auto address = dynamic_cast<RimSummaryAddressBase*>( obj ) )
         {
             if ( !address->isEnsemble() ) continue;
 

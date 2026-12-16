@@ -18,8 +18,8 @@
 
 #pragma once
 
+#include "RimSummaryAddressBase.h"
 #include "cafPdmField.h"
-#include "cafPdmObject.h"
 
 #include "RiaDefines.h"
 
@@ -32,7 +32,7 @@ class RimSummaryCase;
 class RimSummaryFilter_OBSOLETE;
 class RiuQwtPlotCurve;
 
-class RimSummaryAddress : public caf::PdmObject
+class RimSummaryAddress : public RimSummaryAddressBase
 {
     CAF_PDM_HEADER_INIT;
 
@@ -42,29 +42,21 @@ public:
 
     static RimSummaryAddress* wrapFileReaderAddress( const RifEclipseSummaryAddress& addr, int caseId = -1, int ensembleId = -1 );
 
-    void                     setAddress( const RifEclipseSummaryAddress& addr );
-    RifEclipseSummaryAddress address() const;
-
+    void setAddress( const RifEclipseSummaryAddress& addr );
     void setCaseId( int caseId );
-    int  caseId() const;
-
     void setEnsembleId( int ensembleId );
-    int  ensembleId() const;
-    bool isEnsemble() const;
 
-    QString quantityName() const;
+    RifEclipseSummaryAddress address() const override;
+    int                      caseId() const override;
+    int                      ensembleId() const override;
+    QString                  quantityName() const override;
 
     RiaDefines::PhaseType addressPhaseType() const;
 
     QString keywordForCategory( RifEclipseSummaryAddressDefines::SummaryCategory category ) const;
 
 protected:
-    void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
-
-    QString iconResourceText() const;
-    void    initAfterRead() override;
-
-    std::vector<caf::PdmUiTreeViewItemTag> treeItemTags() override;
+    void initAfterRead() override;
 
 private:
     caf::PdmField<caf::AppEnum<RifEclipseSummaryAddressDefines::SummaryCategory>> m_category;

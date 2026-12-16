@@ -25,7 +25,7 @@
 #include "RifEclipseSummaryAddress.h"
 #include "RifEclipseSummaryAddressParser.h"
 
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryAddressCollection.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsemble.h"
@@ -133,7 +133,7 @@ QStringList RicCreateCrossPlotFeature::crossPlotAddressesBasedOnSelection()
     std::string wellName;
     std::string groupName;
 
-    if ( auto addr = dynamic_cast<RimSummaryAddress*>( caf::SelectionManager::instance()->selectedItem() ) )
+    if ( auto addr = dynamic_cast<RimSummaryAddressBase*>( caf::SelectionManager::instance()->selectedItem() ) )
     {
         wellName  = addr->address().wellName();
         groupName = addr->address().groupName();
@@ -145,7 +145,7 @@ QStringList RicCreateCrossPlotFeature::crossPlotAddressesBasedOnSelection()
 
         if ( ( collectionContentType == RimSummaryAddressCollection::CollectionContentType::WELL ) && wellName.empty() )
         {
-            auto addresses = addrCollection->descendantsOfType<RimSummaryAddress>();
+            auto addresses = addrCollection->descendantsOfType<RimSummaryAddressBase>();
             if ( !addresses.empty() )
             {
                 wellName = addresses.front()->address().wellName();
@@ -154,7 +154,7 @@ QStringList RicCreateCrossPlotFeature::crossPlotAddressesBasedOnSelection()
 
         if ( ( collectionContentType == RimSummaryAddressCollection::CollectionContentType::GROUP ) && groupName.empty() )
         {
-            auto addresses = addrCollection->descendantsOfType<RimSummaryAddress>();
+            auto addresses = addrCollection->descendantsOfType<RimSummaryAddressBase>();
             if ( !addresses.empty() )
             {
                 groupName = addresses.front()->address().groupName();

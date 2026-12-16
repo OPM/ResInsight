@@ -24,6 +24,8 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimObservedEclipseUserData.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimCalculatedSummaryCurveReader.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryAddress.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimSummaryAddressBase.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimSummaryAddressNode.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryCrossPlot.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSummaryPlotSourceStepping.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimCsvUserData.cpp

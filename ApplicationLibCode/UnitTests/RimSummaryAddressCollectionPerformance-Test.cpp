@@ -22,7 +22,7 @@
 
 #include "RifEclipseSummaryAddress.h"
 
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryAddressCollection.h"
 
 #include <QString>
@@ -132,7 +132,7 @@ TEST( RimSummaryAddressCollectionPerformance, DISABLED_Perf_CreateAndDeleteDataV
         if ( run == 0 )
             memoryAfterCreate = RiaPerformanceTestTools::increase( RiaPerformanceTestTools::currentResidentBytes(), memoryBefore );
 
-        EXPECT_EQ( addressCount, collection->descendantsOfType<RimSummaryAddress>().size() );
+        EXPECT_EQ( addressCount, collection->descendantsOfType<RimSummaryAddressBase>().size() );
 
         const double cpuBeforeDelete = RiaPerformanceTestTools::processCpuSeconds();
         const auto   startDelete     = RiaPerformanceTestTools::Clock::now();

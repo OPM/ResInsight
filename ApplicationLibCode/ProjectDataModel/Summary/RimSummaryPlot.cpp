@@ -3080,7 +3080,7 @@ RimSummaryPlot::CurveInfo RimSummaryPlot::handleAddressCollectionDrop( RimSummar
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RimSummaryPlot::CurveInfo RimSummaryPlot::handleSummaryAddressDrop( RimSummaryAddress* summaryAddr )
+RimSummaryPlot::CurveInfo RimSummaryPlot::handleSummaryAddressDrop( RimSummaryAddressBase* summaryAddr )
 {
     int                               newCurves = 0;
     std::vector<RimSummaryCurve*>     curves;
@@ -3171,7 +3171,7 @@ void RimSummaryPlot::handleDroppedObjects( const std::vector<caf::PdmObjectHandl
         {
             curveInfo.appendCurveInfo( handleEnsembleDrop( ensemble ) );
         }
-        else if ( auto summaryAddr = dynamic_cast<RimSummaryAddress*>( obj ) )
+        else if ( auto summaryAddr = dynamic_cast<RimSummaryAddressBase*>( obj ) )
         {
             curveInfo.appendCurveInfo( handleSummaryAddressDrop( summaryAddr ) );
         }

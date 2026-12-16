@@ -305,14 +305,14 @@ void RimSummaryMultiPlot::handleDroppedObjects( const std::vector<caf::PdmObject
 {
     if ( objects.empty() ) return;
 
-    std::vector<RimSummaryAddress*>           addresses;
+    std::vector<RimSummaryAddressBase*>       addresses;
     std::vector<RimSummaryAddressCollection*> addressCollections;
     std::vector<RimSummaryCase*>              cases;
     std::vector<RimSummaryEnsemble*>          ensembles;
 
     for ( auto o : objects )
     {
-        auto address = dynamic_cast<RimSummaryAddress*>( o );
+        auto address = dynamic_cast<RimSummaryAddressBase*>( o );
         if ( address ) addresses.push_back( address );
 
         auto adrColl = dynamic_cast<RimSummaryAddressCollection*>( o );

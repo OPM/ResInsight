@@ -22,7 +22,7 @@
 
 #include <vector>
 
-class RimSummaryAddress;
+class RimSummaryAddressBase;
 class RimSummaryMultiPlot;
 
 //==================================================================================================
@@ -33,7 +33,7 @@ class RicAppendSummaryPlotsForSummaryAddressesFeature : public caf::CmdFeature
     CAF_CMD_HEADER_INIT;
 
 public:
-    static void appendPlotsForAddresses( RimSummaryMultiPlot* summaryMultiPlot, const std::vector<RimSummaryAddress*>& addresses );
+    static void appendPlotsForAddresses( RimSummaryMultiPlot* summaryMultiPlot, const std::vector<RimSummaryAddressBase*>& addresses );
 
 protected:
     bool isCommandEnabled() const override;
@@ -41,5 +41,5 @@ protected:
     void setupActionLook( QAction* actionToSetup ) override;
 
 private:
-    static std::vector<RimSummaryAddress*> selectedAddresses();
+    static std::vector<RimSummaryAddressBase*> selectedAddresses();
 };

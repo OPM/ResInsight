@@ -30,6 +30,7 @@
 
 class RimSummaryCase;
 class RimSummaryAddress;
+class RimSummaryAddressBase;
 class RiuSummaryVectorSelectionDialog;
 
 //==================================================================================================
@@ -48,7 +49,7 @@ public:
     RimSummaryCase*    summaryCase();
     RimSummaryAddress* summaryAddress();
 
-    void setSummaryAddress( const RimSummaryAddress& address );
+    void setSummaryAddress( const RimSummaryAddressBase& address );
 
     void handleDroppedMimeData( const QMimeData* data, Qt::DropAction action, caf::PdmFieldHandle* destinationField ) override;
 
