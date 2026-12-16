@@ -357,8 +357,9 @@ void RimWorkflowTaskInput::copyValuesFrom( const RimWorkflowTaskInput& other )
             if ( source->fieldName() != binding->fieldName() || source->classKeyword() != binding->classKeyword() ) continue;
 
             binding->readObjectFromXmlString( source->writeObjectToXmlString(), caf::PdmDefaultObjectFactory::instance() );
-            binding->initAfterReadRecursively();
+            // Same order as when a project file is read, so initAfterRead() sees the resolved references
             binding->resolveReferencesRecursively();
+            binding->initAfterReadRecursively();
             break;
         }
     }
