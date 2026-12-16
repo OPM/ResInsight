@@ -23,6 +23,7 @@
 
 #include "cafPdmChildArrayField.h"
 
+#include <QSet>
 #include <QString>
 #include <string>
 #include <vector>
@@ -114,4 +115,7 @@ private:
     caf::PdmField<caf::AppEnum<CollectionContentType>>    m_contentType;
     caf::PdmField<int>                                    m_caseId;
     caf::PdmField<int>                                    m_ensembleId;
+
+    // Quantity names of the addresses in m_adresses, used to avoid linear searches
+    QSet<QString> m_vectorNames;
 };

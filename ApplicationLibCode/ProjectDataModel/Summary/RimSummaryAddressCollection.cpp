@@ -152,11 +152,7 @@ RimSummaryAddressCollection::~RimSummaryAddressCollection()
 //--------------------------------------------------------------------------------------------------
 bool RimSummaryAddressCollection::hasDataVector( const QString quantityName ) const
 {
-    for ( const auto& address : m_adresses )
-    {
-        if ( address->quantityName() == quantityName ) return true;
-    }
-    return false;
+    return m_vectorNames.contains( quantityName );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -174,10 +170,16 @@ void RimSummaryAddressCollection::addAddress( RimSummaryAddress* address )
 {
     if ( !hasDataVector( address->quantityName() ) )
     {
+        m_vectorNames.insert( address->quantityName() );
         m_adresses.push_back( address );
 
         if ( m_caseId == -1 ) m_caseId = address->caseId();
         if ( m_ensembleId == -1 ) m_ensembleId = address->ensembleId();
+    }
+    else
+    {
+        // The address is not owned by any object yet
+        delete address;
     }
 }
 
@@ -367,6 +369,7 @@ void RimSummaryAddressCollection::updateFolderStructure( const std::set<RifEclip
                 break;
 
             default:
+                delete rimAdr;
                 continue;
         }
     }
@@ -408,6 +411,7 @@ RimSummaryAddressCollection* RimSummaryAddressCollection::getOrCreateSubfolder( 
 void RimSummaryAddressCollection::deleteChildren()
 {
     m_adresses.deleteChildren();
+    m_vectorNames.clear();
     m_subfolders.deleteChildren();
 }
 
@@ -429,6 +433,7 @@ int RimSummaryAddressCollection::deleteCalculatedAddresses()
 
     for ( auto a : toDelete )
     {
+        m_vectorNames.remove( a->quantityName() );
         m_adresses.removeChild( a );
         delete a;
     }
