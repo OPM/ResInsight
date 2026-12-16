@@ -497,12 +497,15 @@ size_t RimWellEventTimeline::eventCount() const
 //--------------------------------------------------------------------------------------------------
 std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 {
+    // Store the timestamp for later use in schedule generation. Events are not rolled back on failure, so the
+    // timestamp always reflects what has been attempted.
+    m_lastAppliedTimestamp = date;
+
     // Get events up to the specified date (already sorted by date)
     std::vector<RimWellEvent*> eventsToApply = getEventsUpToDate( date );
 
     if ( eventsToApply.empty() )
     {
-        m_lastAppliedTimestamp = date;
         return {}; // Nothing to apply is not an error
     }
 
@@ -544,8 +547,6 @@ std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QD
         return std::unexpected( failures.join( "\n" ) );
     }
 
-    // Store the timestamp for later use in schedule generation, only when all events were handled
-    m_lastAppliedTimestamp = date;
     return {};
 }
 
@@ -561,6 +562,7 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
         case RimWellEvent::EventType::VALVE:
         case RimWellEvent::EventType::SEGMENT:
         case RimWellEvent::EventType::WELLSPEC:
+        case RimWellEvent::EventType::SEGMENTSPEC:
             break;
         default:
             return false;
@@ -588,59 +590,55 @@ std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollec
     };
 
     auto unexpectedType = [&]() -> std::expected<bool, QString>
-    {
-        return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) );
-    };
+    { return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) ); };
 
+    switch ( event->eventType() )
     {
-        switch ( event->eventType() )
+        case RimWellEvent::EventType::PERF:
         {
-            case RimWellEvent::EventType::PERF:
+            if ( auto* perfEvent = dynamic_cast<RimWellEventPerf*>( event ) )
             {
-                if ( auto* perfEvent = dynamic_cast<RimWellEventPerf*>( event ) )
-                {
-                    return toResult( applyPerfEvent( *perfEvent, *wellPath ) );
-                }
-                return unexpectedType();
+                return toResult( applyPerfEvent( *perfEvent, *wellPath ) );
             }
-            case RimWellEvent::EventType::SEGMENT:
-            {
-                if ( auto* segmentEvent = dynamic_cast<RimWellEventSegment*>( event ) )
-                {
-                    return toResult( applySegmentEvent( *segmentEvent, *wellPath ) );
-                }
-                return unexpectedType();
-            }
-            case RimWellEvent::EventType::VALVE:
-            {
-                if ( auto* valveEvent = dynamic_cast<RimWellEventValve*>( event ) )
-                {
-                    return toResult( applyValveEvent( *valveEvent, *wellPath ) );
-                }
-                return unexpectedType();
-            }
-            case RimWellEvent::EventType::WELLSPEC:
-            {
-                if ( auto* wellSpecEvent = dynamic_cast<RimWellEventWellSpec*>( event ) )
-                {
-                    return toResult( applyWellSpecEvent( *wellSpecEvent, *wellPath ) );
-                }
-                return unexpectedType();
-            }
-            case RimWellEvent::EventType::SEGMENTSPEC:
-            {
-                if ( auto* segmentSpecEvent = dynamic_cast<RimWellEventSegmentSpec*>( event ) )
-                {
-                    return applySegmentSpecEvent( *segmentSpecEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::WSTATE:
-            case RimWellEvent::EventType::WCONTROL:
-            case RimWellEvent::EventType::WTYPE:
-                // Skip WSTATE and WCONTROL events per requirements
-                break;
+            return unexpectedType();
         }
+        case RimWellEvent::EventType::SEGMENT:
+        {
+            if ( auto* segmentEvent = dynamic_cast<RimWellEventSegment*>( event ) )
+            {
+                return toResult( applySegmentEvent( *segmentEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::VALVE:
+        {
+            if ( auto* valveEvent = dynamic_cast<RimWellEventValve*>( event ) )
+            {
+                return toResult( applyValveEvent( *valveEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::WELLSPEC:
+        {
+            if ( auto* wellSpecEvent = dynamic_cast<RimWellEventWellSpec*>( event ) )
+            {
+                return toResult( applyWellSpecEvent( *wellSpecEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::SEGMENTSPEC:
+        {
+            if ( auto* segmentSpecEvent = dynamic_cast<RimWellEventSegmentSpec*>( event ) )
+            {
+                return toResult( applySegmentSpecEvent( *segmentSpecEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::WSTATE:
+        case RimWellEvent::EventType::WCONTROL:
+        case RimWellEvent::EventType::WTYPE:
+            // Skip WSTATE and WCONTROL events per requirements
+            break;
     }
 
     return false; // Not applicable
