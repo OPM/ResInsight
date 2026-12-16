@@ -3,8 +3,6 @@ import operator
 import uuid
 from collections.abc import Iterable
 
-import grpc
-
 from .exception import RipsError
 from .pdmobject import add_method
 from .project import Project
@@ -170,7 +168,8 @@ def get_geometry(
         for key in (vertices_key, triangles_key):
             try:
                 project.remove_key_values(key)
-            except grpc.RpcError:
+            except RipsError:
+                # The key does not exist if the server failed before storing it
                 pass
 
     if len(vertex_values) % 3 != 0 or len(indices) % 3 != 0:
