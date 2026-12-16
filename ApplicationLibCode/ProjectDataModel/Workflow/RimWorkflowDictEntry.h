@@ -68,6 +68,7 @@ protected:
     void initAfterRead() override;
 
 private:
+    void                          onWellNameChanged( const caf::SignalEmitter* emitter );
     QString                       objectSelection() const;
     void                          setObjectSelection( const QString& selection );
     caf::PdmFieldHandle*          valueField();
@@ -85,7 +86,7 @@ private:
     caf::PdmPtrField<RimEclipseCase*> m_caseValue;
     caf::PdmPtrField<RimWellPath*>    m_wellPathValue;
     caf::PdmPtrField<RimEclipseView*> m_viewValue;
-    caf::PdmField<QString>            m_missingReference;
+    caf::PdmField<QString>            m_referenceFallback;
     caf::PdmProxyValueField<QString>  m_objectSelection;
     caf::PdmField<bool>               m_remove;
 

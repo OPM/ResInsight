@@ -210,7 +210,7 @@ RimWorkflowDictEntry::RimWorkflowDictEntry()
     CAF_PDM_InitFieldNoDefault( &m_wellPathValue, "WellPathValue", "Value" );
     CAF_PDM_InitFieldNoDefault( &m_viewValue, "ViewValue", "Value" );
 
-    CAF_PDM_InitFieldNoDefault( &m_missingReference, "MissingReference", "Missing Reference" );
+    CAF_PDM_InitFieldNoDefault( &m_referenceFallback, "MissingReference", "Reference Fallback" );
     CAF_PDM_InitFieldNoDefault( &m_objectSelection, "ObjectSelection", "Value" );
     m_objectSelection.registerGetMethod( this, &RimWorkflowDictEntry::objectSelection );
     m_objectSelection.registerSetMethod( this, &RimWorkflowDictEntry::setObjectSelection );
@@ -287,7 +287,7 @@ QJsonValue RimWorkflowDictEntry::value() const
         return QJsonObject{ { "__resinsight_ref__", type }, { "well_path_name", m_wellPathValue()->name() } };
     if ( type == "View" && m_viewValue() ) return QJsonObject{ { "__resinsight_ref__", type }, { "view_id", m_viewValue()->id() } };
     if ( type == "EclipseCase" || type == "WellPath" || type == "View" )
-        return RimWorkflowSchemaTools::literalFromText( m_missingReference() );
+        return RimWorkflowSchemaTools::literalFromText( m_referenceFallback() );
     return m_stringValue();
 }
 
@@ -317,17 +317,16 @@ void RimWorkflowDictEntry::setValue( const QJsonValue& value )
         m_boolValue = boolFromJson( value );
     else if ( type == "EclipseCase" || type == "WellPath" || type == "View" )
     {
-        m_missingReference      = QString();
+        if ( m_wellPathValue() ) m_wellPathValue()->nameChanged.disconnect( this );
         const QJsonObject ref   = referenceFromJson( value, type );
         const bool        valid = type == "WellPath" ? ref.value( "well_path_name" ).isString()
                                                      : ref.value( type == "View" ? "view_id" : "case_id" ).toInt( -1 ) >= 0;
         m_caseValue             = valid && type == "EclipseCase" ? eclipseCaseFromJson( value ) : nullptr;
         m_wellPathValue         = valid && type == "WellPath" ? wellPathFromJson( value ) : nullptr;
         m_viewValue             = valid && type == "View" ? viewFromJson( value ) : nullptr;
-        if ( valid && !m_caseValue() && !m_wellPathValue() && !m_viewValue() )
-            m_missingReference = RimWorkflowSchemaTools::textFromLiteral( value );
-        else if ( !valid && !value.isNull() && !value.isUndefined() )
-            warnInvalidValue( value, "an object reference", "no selection" );
+        m_referenceFallback     = valid ? RimWorkflowSchemaTools::textFromLiteral( value ) : QString();
+        if ( m_wellPathValue() ) m_wellPathValue()->nameChanged.connect( this, &RimWorkflowDictEntry::onWellNameChanged );
+        if ( !valid && !value.isNull() && !value.isUndefined() ) warnInvalidValue( value, "an object reference", "no selection" );
     }
     else if ( value.isString() )
         m_stringValue = value.toString();
@@ -388,11 +387,18 @@ caf::PdmFieldHandle* RimWorkflowDictEntry::valueField()
 //--------------------------------------------------------------------------------------------------
 QString RimWorkflowDictEntry::objectSelection() const
 {
-    if ( !m_missingReference().isEmpty() ) return "missing";
     if ( m_caseValue() ) return QString::number( m_caseValue()->caseId() );
     if ( m_viewValue() ) return QString::number( m_viewValue()->id() );
     if ( m_wellPathValue() ) return ":" + m_wellPathValue()->name();
-    return {};
+    return m_referenceFallback().isEmpty() ? QString() : QString( "missing" );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Keep the last known name when the live pointer is cleared by object deletion.
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowDictEntry::onWellNameChanged( const caf::SignalEmitter* )
+{
+    m_referenceFallback = RimWorkflowSchemaTools::textFromLiteral( value() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -440,7 +446,7 @@ QList<caf::PdmOptionItemInfo> RimWorkflowDictEntry::calculateValueOptions( const
                                              QString::number( view->id() ) );
         }
     }
-    if ( !m_missingReference().isEmpty() )
+    if ( objectSelection() == "missing" )
     {
         const auto ref = value().toObject();
         const auto id  = ref.value( type == "WellPath" ? "well_path_name" : type == "View" ? "view_id" : "case_id" );
@@ -491,4 +497,6 @@ void RimWorkflowDictEntry::fieldChangedByUi( const caf::PdmFieldHandle* changedF
 void RimWorkflowDictEntry::initAfterRead()
 {
     setValueType( m_valueType() );
+    if ( m_caseValue() || m_wellPathValue() || m_viewValue() ) m_referenceFallback = RimWorkflowSchemaTools::textFromLiteral( value() );
+    if ( m_wellPathValue() ) m_wellPathValue()->nameChanged.connect( this, &RimWorkflowDictEntry::onWellNameChanged );
 }
