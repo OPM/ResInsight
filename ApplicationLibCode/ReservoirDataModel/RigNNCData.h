@@ -31,6 +31,7 @@
 #include <cmath> // Needed for HUGE_VAL on Linux
 #include <deque>
 #include <map>
+#include <utility>
 #include <vector>
 
 class RigActiveCellInfo;
@@ -89,6 +90,8 @@ public:
     bool hasScalarValues( const RigEclipseResultAddress& resVarAddr );
 
     bool generateScalarValues( const RigEclipseResultAddress& resVarAddr );
+
+    std::vector<std::pair<size_t, size_t>> inactiveNncs() const;
 
 private:
     const QString getNNCDataTypeFromScalarResultIndex( const RigEclipseResultAddress& resVarAddr ) const;

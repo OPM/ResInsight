@@ -27,6 +27,7 @@
 #include "RigEclipseResultAddress.h"
 #include "RigEclipseResultCalculatorRegistry.h"
 #include "RigMainGrid.h"
+#include "RigNNCData.h"
 
 #include <utility>
 
@@ -74,6 +75,7 @@ void RigGridQualityResultCalculator::calculate( RigCaseCellResultsData& resultsD
     std::vector<double>& outputIsolated      = outputValues( resultsData, createIntegerAddress( RiaResultNames::qcIsolated() ) );
     std::vector<double>& outputGapBelow      = outputValues( resultsData, createIntegerAddress( RiaResultNames::qcGapBelow() ) );
     std::vector<double>& outputMaxPillarDeviation = outputValues( resultsData, createDoubleAddress( RiaResultNames::qcMaxPillarDeviation() ) );
+    std::vector<double>& outputInactiveNnc = outputValues( resultsData, createIntegerAddress( RiaResultNames::qcInactiveNnc() ) );
 
     auto activeCellInfo = resultsData.activeCellInfo();
     if ( !activeCellInfo ) return;
@@ -93,6 +95,7 @@ void RigGridQualityResultCalculator::calculate( RigCaseCellResultsData& resultsD
     outputIsolated.resize( cellResultCount, 0 );
     outputGapBelow.resize( cellResultCount, 0 );
     outputMaxPillarDeviation.resize( cellResultCount, 0 );
+    outputInactiveNnc.resize( cellResultCount, 0 );
 
     // loop over all cells in main grid
 #pragma omp parallel for
@@ -126,6 +129,21 @@ void RigGridQualityResultCalculator::calculate( RigCaseCellResultsData& resultsD
             outputIsolated[resultIndex]           = isIsolated( cell, activeCellInfo );
             outputGapBelow[resultIndex]           = hasGapBelow( cell );
             outputMaxPillarDeviation[resultIndex] = cell.maxPillarDeviation();
+        }
+    }
+
+    // loop over all nnc connections to find inactive cells with nnc
+    for ( auto& conn : mainGrid->nncData()->allConnections() )
+    {
+        size_t c1ResultIndex = activeCellInfo->cellResultIndex( ReservoirCellIndex( conn.c1GlobIdx() ) ).value();
+        size_t c2ResultIndex = activeCellInfo->cellResultIndex( ReservoirCellIndex( conn.c2GlobIdx() ) ).value();
+        if ( c1ResultIndex != cvf::UNDEFINED_SIZE_T && c2ResultIndex == cvf::UNDEFINED_SIZE_T )
+        {
+            outputInactiveNnc[c1ResultIndex] = 1;
+        }
+        else if ( c2ResultIndex != cvf::UNDEFINED_SIZE_T && c1ResultIndex == cvf::UNDEFINED_SIZE_T )
+        {
+            outputInactiveNnc[c2ResultIndex] = 1;
         }
     }
 }
@@ -162,9 +180,9 @@ RigEclipseResultAddress RigGridQualityResultCalculator::createDoubleAddress( QSt
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RigEclipseResultAddress RigGridQualityResultCalculator::createIntegerAddress( QString resultName )
+RigEclipseResultAddress RigGridQualityResultCalculator::createIntegerAddress( QString resultName, RiaDefines::ResultCatType resultType )
 {
-    return RigEclipseResultAddress( RiaDefines::ResultCatType::QUALITY_CONTROL, RiaDefines::ResultDataType::INTEGER, resultName );
+    return RigEclipseResultAddress( resultType, RiaDefines::ResultDataType::INTEGER, resultName );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -252,6 +270,7 @@ std::vector<RigEclipseResultAddress> RigGridQualityResultCalculator::createQcRes
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcConcaveProj() ) );
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcIsolated() ) );
     resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcGapBelow() ) );
+    resultAddresses.push_back( createIntegerAddress( RiaResultNames::qcInactiveNnc() ) );
 
     return resultAddresses;
 }
@@ -330,6 +349,11 @@ std::map<QString, RigGridQualityResultCalculator::ResultEntry> RigGridQualityRes
     auto& resultsIsolated           = outputValues( *resultsData, createIntegerAddress( RiaResultNames::qcIsolated() ) );
     auto& resultsGapBelow           = outputValues( *resultsData, createIntegerAddress( RiaResultNames::qcGapBelow() ) );
     auto& resultsMaxPillarDeviation = outputValues( *resultsData, createDoubleAddress( RiaResultNames::qcMaxPillarDeviation() ) );
+    auto& resultsInactiveNnc        = outputValues( *resultsData, createIntegerAddress( RiaResultNames::qcInactiveNnc() ) );
+
+    auto nncAddress = createIntegerAddress( RiaResultNames::riNncCells(), RiaDefines::ResultCatType::STATIC_NATIVE );
+    resultsData->ensureKnownResultLoaded( nncAddress );
+    auto resultshasNnc = inputValues( *resultsData, nncAddress );
 
     // initialize results map
     std::map<QString, RigGridQualityResultCalculator::ResultEntry> results;
@@ -405,7 +429,41 @@ std::map<QString, RigGridQualityResultCalculator::ResultEntry> RigGridQualityRes
         {
             results[RiaResultNames::qcMinangleTopbaseProj()].insert( { i, j, k } );
         }
+        if ( resultshasNnc && resultshasNnc->at( resultIndex ) > 0 )
+        {
+            results[RiaResultNames::riNncCells()].insert( { i, j, k } );
+        }
+        if ( resultsInactiveNnc[resultIndex] > 0 )
+        {
+            results[RiaResultNames::qcInactiveNnc()].insert( { i, j, k } );
+        }
     }
 
     return results;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QStringList RigGridQualityResultCalculator::inactiveNncCellStatistics( RigCaseCellResultsData* data )
+{
+    QStringList result;
+    if ( !data ) return result;
+    auto mainGrid = data->mainGrid();
+    if ( !mainGrid ) return result;
+    if ( !mainGrid->nncData() ) return result;
+
+    auto inactiveNncs = mainGrid->nncData()->inactiveNncs();
+    for ( auto& conn : inactiveNncs )
+    {
+        size_t c1GlobIdx = conn.first;
+        size_t c2GlobIdx = conn.second;
+        size_t i1, j1, k1;
+        size_t i2, j2, k2;
+        if ( !mainGrid->ijkFromCellIndex( c1GlobIdx, &i1, &j1, &k1 ) ) continue;
+        if ( !mainGrid->ijkFromCellIndex( c2GlobIdx, &i2, &j2, &k2 ) ) continue;
+        // use eclipse cell index for reporting
+        result.append( QString( "%1 %2 %3  to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ) );
+    }
+    return result;
 }

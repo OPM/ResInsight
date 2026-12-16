@@ -804,6 +804,14 @@ QString RiaResultNames::qcMaxPillarDeviation()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RiaResultNames::qcInactiveNnc()
+{
+    return "INACTIVE_NNC_FLAG";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 std::set<QString> RiaResultNames::qcResultNames()
 {
     return { qcMinangleTopbase(),
@@ -818,7 +826,8 @@ std::set<QString> RiaResultNames::qcResultNames()
              qcConcaveProj(),
              qcIsolated(),
              qcMaxPillarDeviation(),
-             qcGapBelow() };
+             qcGapBelow(),
+             qcInactiveNnc() };
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -90,6 +90,26 @@ void appendReport( QStringList& report, RigGridQualityResultCalculator::ResultEn
     report << "";
 }
 
+void appendReport( QStringList& report, QStringList& result, const QString& description, bool includeDetails )
+{
+    report << "";
+    report << description + " (" + QString::number( result.size() ) + "):";
+    report << splitter;
+    if ( includeDetails )
+    {
+        for ( const auto& line : result )
+        {
+            report << line;
+        }
+    }
+    else
+    {
+        report << "Details not included.";
+    }
+    report << splitter;
+    report << "";
+}
+
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -171,6 +191,8 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     auto resultMap =
         RigGridQualityResultCalculator::cellStatistics( results, sideAngleMax, sideAngleMin, topAngleMax, topAngleMin, maxPillarDeviation );
 
+    auto nncList = RigGridQualityResultCalculator::inactiveNncCellStatistics( results );
+
     QStringList report;
 
     report << splitter;
@@ -186,7 +208,7 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     report << splitter;
     report << "";
     report << "";
-    report << "Number of cells with the following issues:";
+    report << "Number of active cells with the following issues:";
     report << splitter;
     report << "Collapsed           : " + formatNumber( resultMap[RiaResultNames::qcCollapsed()].size() );
     report << "Negative thickness  : " + formatNumber( resultMap[RiaResultNames::qcNegativeThickness()].size() );
@@ -194,9 +216,16 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     report << "Has gap below       : " + formatNumber( resultMap[RiaResultNames::qcGapBelow()].size() );
     report << "Concave (projected) : " + formatNumber( resultMap[RiaResultNames::qcConcaveProj()].size() );
     report << "Faulted             : " + formatNumber( resultMap[RiaResultNames::qcFaulted()].size() );
+    report << "Has NNC             : " + formatNumber( resultMap[RiaResultNames::riNncCells()].size() );
+    report << "Has Inactive NNC    : " + formatNumber( resultMap[RiaResultNames::qcInactiveNnc()].size() );
     report << "";
     report << "";
-    report << "Number of cells outside specified angle limits:";
+    report << "Number of NNCs with the following issues:";
+    report << splitter;
+    report << "Connection between two inactive cells : " + formatNumber( nncList.count() );
+    report << "";
+    report << "";
+    report << "Number of active cells outside specified angle limits:";
     report << splitter;
     report << "Minimum side corner angle             : " + formatNumber( resultMap[RiaResultNames::qcMinangleSides()].size() );
     report << "Maximum side corner angle             : " + formatNumber( resultMap[RiaResultNames::qcMaxangleSides()].size() );
@@ -235,6 +264,8 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     appendReport( report, resultMap[RiaResultNames::qcGapBelow()], "Cells with gap below", exportSettings->includeCellsWithGap() );
     appendReport( report, resultMap[RiaResultNames::qcConcaveProj()], "Concave cells (projected)", exportSettings->includeConcaveCells() );
     appendReport( report, resultMap[RiaResultNames::qcFaulted()], "Faulted cells", exportSettings->includeFaultedCells() );
+    appendReport( report, resultMap[RiaResultNames::riNncCells()], "Cells with NNC", exportSettings->includeCellsWithNnc() );
+    appendReport( report, resultMap[RiaResultNames::qcInactiveNnc()], "Cells with inactive NNC", exportSettings->includeCellsWithInactiveNnc() );
 
     appendReport( report,
                   resultMap[RiaResultNames::qcMinangleSides()],
@@ -260,11 +291,11 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
                   resultMap[RiaResultNames::qcMaxangleTopbaseProj()],
                   "Cells with maximum top or base corner angle above " + degrees( topAngleMax ) + " (projected to XY plane)",
                   includeTopAngleMax );
-
     appendReport( report,
                   resultMap[RiaResultNames::qcMaxPillarDeviation()],
                   "Cell columns (I,J) with maximum pillar deviation above " + degrees( maxPillarDeviation ),
                   includePillarDeviation );
+    appendReport( report, nncList, "NNCs connecting two inactive cells", exportSettings->includeCellsWithInactiveNnc() );
 
     // Open file for writing
     QFile file( exportSettings->exportFileName() );
