@@ -33,7 +33,7 @@
 #include "RimMultiPlot.h"
 #include "RimPlot.h"
 #include "RimProject.h"
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryAddressCollection.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryCaseMainCollection.h"
@@ -260,7 +260,7 @@ Qt::ItemFlags RiuDragDrop::flags( const QModelIndex& index ) const
             {
                 itemflags |= Qt::ItemIsDragEnabled;
             }
-            auto sumAdr = dynamic_cast<RimSummaryAddress*>( uiItem );
+            auto sumAdr = dynamic_cast<RimSummaryAddressBase*>( uiItem );
             if ( sumAdr )
             {
                 itemflags |= Qt::ItemIsDragEnabled;

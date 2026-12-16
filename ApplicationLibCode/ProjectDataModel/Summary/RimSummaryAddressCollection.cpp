@@ -25,7 +25,8 @@
 #include "RimCurveStyleRules.h"
 #include "RimCurveStyleSettings.h"
 #include "RimProject.h"
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
+#include "RimSummaryAddressNode.h"
 
 #include "cafPdmUiTreeOrdering.h"
 
@@ -166,7 +167,7 @@ bool RimSummaryAddressCollection::hasDataVector( const std::string quantityName 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryAddressCollection::addAddress( RimSummaryAddress* address )
+void RimSummaryAddressCollection::addAddress( RimSummaryAddressBase* address )
 {
     if ( !hasDataVector( address->quantityName() ) )
     {
@@ -186,7 +187,7 @@ void RimSummaryAddressCollection::addAddress( RimSummaryAddress* address )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryAddressCollection::addToSubfolder( QString foldername, CollectionContentType folderType, RimSummaryAddress* address )
+void RimSummaryAddressCollection::addToSubfolder( QString foldername, CollectionContentType folderType, RimSummaryAddressBase* address )
 {
     // names with ":" should be split into subfolders
     auto nameSplit = foldername.split( ':' );
@@ -203,7 +204,8 @@ void RimSummaryAddressCollection::addToSubfolder( QString foldername, Collection
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryAddressCollection::addToSubfolderTree( std::vector<std::pair<QString, CollectionContentType>> folders, RimSummaryAddress* address )
+void RimSummaryAddressCollection::addToSubfolderTree( std::vector<std::pair<QString, CollectionContentType>> folders,
+                                                      RimSummaryAddressBase*                                 address )
 {
     RimSummaryAddressCollection* thefolder = this;
     for ( auto& [subfoldername, folderType] : folders )
@@ -267,7 +269,7 @@ void RimSummaryAddressCollection::updateFolderStructure( const std::set<RifEclip
                    return a.vectorName() < b.vectorName();
                } );
 
-    std::vector<RimSummaryAddress*> rimAddresses;
+    std::vector<RimSummaryAddressBase*> rimAddresses;
     rimAddresses.resize( sortedAddresses.size() );
 
     // Make sure that the first object is created in the main thread. This is needed to avoid a race condition related to initialization of
@@ -275,13 +277,13 @@ void RimSummaryAddressCollection::updateFolderStructure( const std::set<RifEclip
     // See CreateObjectInMultipleThreads test in cafPdmBasicTest.cpp
     // This is a workaround until initialization of PDM objects is thread safe.
     {
-        RimSummaryAddress dummyObject;
+        RimSummaryAddressNode dummyObject;
     }
 
 #pragma omp parallel for
     for ( int i = 0; i < static_cast<int>( sortedAddresses.size() ); ++i )
     {
-        rimAddresses[i] = RimSummaryAddress::wrapFileReaderAddress( sortedAddresses[i], caseId, ensembleId );
+        rimAddresses[i] = RimSummaryAddressNode::create( sortedAddresses[i], caseId, ensembleId );
     }
 
     for ( auto rimAdr : rimAddresses )
@@ -420,7 +422,7 @@ void RimSummaryAddressCollection::deleteChildren()
 //--------------------------------------------------------------------------------------------------
 int RimSummaryAddressCollection::deleteCalculatedAddresses()
 {
-    std::vector<RimSummaryAddress*> toDelete;
+    std::vector<RimSummaryAddressBase*> toDelete;
     for ( const auto& a : m_adresses )
     {
         if ( a->address().isCalculated() )

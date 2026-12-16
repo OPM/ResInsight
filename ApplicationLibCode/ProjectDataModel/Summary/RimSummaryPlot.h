@@ -43,7 +43,7 @@
 class PdmUiTreeOrdering;
 class RimAsciiDataCurve;
 class RimGridTimeHistoryCurve;
-class RimSummaryAddress;
+class RimSummaryAddressBase;
 class RimSummaryAddressCollection;
 class RimSummaryCase;
 class RimSummaryEnsemble;
@@ -343,7 +343,7 @@ private:
     CurveInfo handleSummaryCaseDrop( RimSummaryCase* summaryCase );
     CurveInfo handleEnsembleDrop( RimSummaryEnsemble* ensemble );
     CurveInfo handleAddressCollectionDrop( RimSummaryAddressCollection* addrColl );
-    CurveInfo handleSummaryAddressDrop( RimSummaryAddress* summaryAddr );
+    CurveInfo handleSummaryAddressDrop( RimSummaryAddressBase* summaryAddr );
 
     bool isOnlyWaterCutCurvesVisible( RiuPlotAxis plotAxis );
 

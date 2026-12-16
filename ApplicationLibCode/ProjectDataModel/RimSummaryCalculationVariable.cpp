@@ -137,7 +137,7 @@ RimSummaryAddress* RimSummaryCalculationVariable::summaryAddress()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryCalculationVariable::setSummaryAddress( const RimSummaryAddress& address )
+void RimSummaryCalculationVariable::setSummaryAddress( const RimSummaryAddressBase& address )
 {
     m_summaryAddress()->setAddress( address.address() );
 
@@ -164,7 +164,7 @@ void RimSummaryCalculationVariable::handleDroppedMimeData( const QMimeData* data
     auto objects = RiuDragDrop::convertToObjects( data );
     if ( !objects.empty() )
     {
-        auto address = dynamic_cast<RimSummaryAddress*>( objects.front() );
+        auto address = dynamic_cast<RimSummaryAddressBase*>( objects.front() );
         if ( address ) setSummaryAddress( *address );
     }
 }

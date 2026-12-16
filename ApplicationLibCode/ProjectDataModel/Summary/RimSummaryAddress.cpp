@@ -21,10 +21,6 @@
 #include "RiaLogging.h"
 #include "Summary/RiaSummaryDefines.h"
 
-#include "RimCurveStyleRules.h"
-#include "RimCurveStyleSettings.h"
-#include "RimProject.h"
-
 #include <QRegularExpression>
 
 namespace caf
@@ -145,20 +141,7 @@ void RimSummaryAddress::setAddress( const RifEclipseSummaryAddress& addr )
     m_calculationId = addr.id();
     m_percentile    = addr.percentile();
 
-    setUiName( m_vectorName );
-    setUiIconFromResourceString( iconResourceText() );
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Tag showing the global color and symbol assigned to the vector
-//--------------------------------------------------------------------------------------------------
-std::vector<caf::PdmUiTreeViewItemTag> RimSummaryAddress::treeItemTags()
-{
-    auto project = RimProject::current();
-    if ( !project || !project->curveStyleRules() ) return {};
-
-    const auto value = RimCurveStyleSettings::dimensionValue( RimCurveStyleSettings::Dimension::VECTOR, address(), "" );
-    return project->curveStyleRules()->curveStyleRuleTags( RimCurveStyleSettings::Dimension::VECTOR, QString::fromStdString( value ) );
+    updateUiNameAndIcon();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -226,14 +209,6 @@ QString RimSummaryAddress::keywordForCategory( RifEclipseSummaryAddressDefines::
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryAddress::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
-{
-    uiOrdering.skipRemainingFields( true );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 void RimSummaryAddress::setCaseId( int caseId )
 {
     m_caseId = caseId;
@@ -269,24 +244,6 @@ void RimSummaryAddress::setEnsembleId( int ensembleId )
 int RimSummaryAddress::ensembleId() const
 {
     return m_ensembleId;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-bool RimSummaryAddress::isEnsemble() const
-{
-    return m_ensembleId >= 0;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RimSummaryAddress::iconResourceText() const
-{
-    if ( m_calculationId != -1 ) return ":/DataVectorCalculated.svg";
-
-    return ":/DataVector.svg";
 }
 
 //--------------------------------------------------------------------------------------------------

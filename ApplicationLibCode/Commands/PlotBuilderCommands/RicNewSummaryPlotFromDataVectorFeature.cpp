@@ -21,7 +21,7 @@
 #include "Summary/RiaSummaryPlotTools.h"
 #include "Summary/RiaSummaryTools.h"
 
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryPlot.h"
 
 #include "RifEclipseSummaryAddress.h"
@@ -39,8 +39,8 @@ CAF_CMD_SOURCE_INIT( RicNewSummaryPlotFromDataVectorFeature, "RicNewSummaryPlotF
 //--------------------------------------------------------------------------------------------------
 bool RicNewSummaryPlotFromDataVectorFeature::isCommandEnabled() const
 {
-    const auto                      selectedItems        = caf::SelectionManager::instance()->selectedItems();
-    std::vector<RimSummaryAddress*> selectedAddressItems = caf::selectedObjectsByType<RimSummaryAddress*>();
+    const auto                          selectedItems        = caf::SelectionManager::instance()->selectedItems();
+    std::vector<RimSummaryAddressBase*> selectedAddressItems = caf::selectedObjectsByType<RimSummaryAddressBase*>();
 
     unsigned int nEnsembles = 0;
 
@@ -64,12 +64,12 @@ bool RicNewSummaryPlotFromDataVectorFeature::isCommandEnabled() const
 //--------------------------------------------------------------------------------------------------
 void RicNewSummaryPlotFromDataVectorFeature::onActionTriggered( bool isChecked )
 {
-    std::vector<RimSummaryAddress*>    selectedAddressItems = caf::selectedObjectsByType<RimSummaryAddress*>();
-    std::set<int>                      caseIds;
-    std::set<int>                      ensembleIds;
-    std::vector<RimSummaryCase*>       selectedCases;
-    std::set<RifEclipseSummaryAddress> eclipseAddresses;
-    std::vector<RimSummaryEnsemble*>   selectedEnsembles;
+    std::vector<RimSummaryAddressBase*> selectedAddressItems = caf::selectedObjectsByType<RimSummaryAddressBase*>();
+    std::set<int>                       caseIds;
+    std::set<int>                       ensembleIds;
+    std::vector<RimSummaryCase*>        selectedCases;
+    std::set<RifEclipseSummaryAddress>  eclipseAddresses;
+    std::vector<RimSummaryEnsemble*>    selectedEnsembles;
 
     bool isEnsemble = false;
 

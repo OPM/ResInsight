@@ -116,7 +116,7 @@
 #include "RimStimPlanModelTemplate.h"
 #include "RimStimPlanModelTemplateCollection.h"
 #include "RimStreamlineInViewCollection.h"
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryAddressCollection.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryCurve.h"
@@ -1117,7 +1117,7 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder << "Separator";
             menuBuilder << "RicNewSimWellIntersectionFeature";
         }
-        else if ( dynamic_cast<RimSummaryAddress*>( firstUiItem ) )
+        else if ( dynamic_cast<RimSummaryAddressBase*>( firstUiItem ) )
         {
             menuBuilder << "RicNewSummaryMultiPlotFromDataVectorFeature";
             menuBuilder << "RicAppendSummaryCurvesForSummaryAddressesFeature";

@@ -28,7 +28,7 @@
 #include <string>
 #include <vector>
 
-class RimSummaryAddress;
+class RimSummaryAddressBase;
 class RifEclipseSummaryAddress;
 
 class RimSummaryAddressCollection : public RimNamedObject
@@ -103,14 +103,14 @@ private:
     bool hasDataVector( const QString quantityName ) const;
     bool hasDataVector( const std::string quantityName ) const;
 
-    void addAddress( RimSummaryAddress* address );
-    void addToSubfolder( QString foldername, CollectionContentType folderType, RimSummaryAddress* address );
-    void addToSubfolderTree( std::vector<std::pair<QString, CollectionContentType>> folders, RimSummaryAddress* address );
+    void addAddress( RimSummaryAddressBase* address );
+    void addToSubfolder( QString foldername, CollectionContentType folderType, RimSummaryAddressBase* address );
+    void addToSubfolderTree( std::vector<std::pair<QString, CollectionContentType>> folders, RimSummaryAddressBase* address );
 
     QString iconResourceText() const;
 
 private:
-    caf::PdmChildArrayField<RimSummaryAddress*>           m_adresses;
+    caf::PdmChildArrayField<RimSummaryAddressBase*>       m_adresses;
     caf::PdmChildArrayField<RimSummaryAddressCollection*> m_subfolders;
     caf::PdmField<caf::AppEnum<CollectionContentType>>    m_contentType;
     caf::PdmField<int>                                    m_caseId;

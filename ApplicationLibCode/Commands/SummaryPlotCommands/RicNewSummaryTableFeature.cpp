@@ -21,7 +21,7 @@
 #include "Summary/RiaSummaryTools.h"
 
 #include "RimMainPlotCollection.h"
-#include "RimSummaryAddress.h"
+#include "RimSummaryAddressBase.h"
 #include "RimSummaryTable.h"
 #include "RimSummaryTableCollection.h"
 
@@ -49,10 +49,10 @@ bool RicNewSummaryTableFeature::isCommandEnabled() const
     if ( tableColl ) return true;
 
     // Summary Address selection - only for enabled categories
-    RimSummaryAddress* selectedSummaryAddress = nullptr;
+    RimSummaryAddressBase* selectedSummaryAddress = nullptr;
     if ( selObj )
     {
-        selectedSummaryAddress = selObj->firstAncestorOrThisOfType<RimSummaryAddress>();
+        selectedSummaryAddress = selObj->firstAncestorOrThisOfType<RimSummaryAddressBase>();
     }
     if ( selectedSummaryAddress && m_enabledCategories.contains( selectedSummaryAddress->address().category() ) ) return true;
 
@@ -67,11 +67,11 @@ void RicNewSummaryTableFeature::onActionTriggered( bool isChecked )
     RimSummaryTableCollection* summaryTableColl = RimMainPlotCollection::current()->summaryTableCollection();
     if ( !summaryTableColl ) return;
 
-    caf::PdmObject*    selObj                 = dynamic_cast<caf::PdmObject*>( caf::SelectionManager::instance()->selectedItem() );
-    RimSummaryAddress* selectedSummaryAddress = nullptr;
+    caf::PdmObject*        selObj                 = dynamic_cast<caf::PdmObject*>( caf::SelectionManager::instance()->selectedItem() );
+    RimSummaryAddressBase* selectedSummaryAddress = nullptr;
     if ( selObj )
     {
-        selectedSummaryAddress = selObj->firstAncestorOrThisOfType<RimSummaryAddress>();
+        selectedSummaryAddress = selObj->firstAncestorOrThisOfType<RimSummaryAddressBase>();
     }
 
     RimSummaryTable* summaryTable = nullptr;
