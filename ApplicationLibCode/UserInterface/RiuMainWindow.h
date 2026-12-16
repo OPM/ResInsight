@@ -68,6 +68,7 @@ class PdmUiTreeView;
 class AnimationToolBar;
 class PdmObject;
 class PdmUiPropertyView;
+class PdmUiNotesPanel;
 class PdmUiItem;
 } // namespace caf
 
@@ -97,6 +98,7 @@ public:
     void initializeGuiNewProjectLoaded();
     void cleanupGuiCaseClose();
     void cleanupGuiBeforeProjectClose();
+    void commitNotesEdits();
 
     void           onViewerRemoved() override;
     void           initializeViewer( ads::CDockWidget* dockWidget, QWidget* viewer ) override;
@@ -200,6 +202,7 @@ private:
     RiuMohrsCirclePlot*               m_mohrsCirclePlot;
     RiuRelativePermeabilityPlotPanel* m_relPermPlotPanel;
     RiuSeismicHistogramPanel*         m_seismicHistogramPanel;
+    caf::PdmUiNotesPanel*             m_notesPanel;
     RiuPvtPlotPanel*                  m_pvtPlotPanel;
     RiuCellSelectionTool*             m_cellSelectionTool;
 

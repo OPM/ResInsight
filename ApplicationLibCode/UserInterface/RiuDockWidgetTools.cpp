@@ -146,6 +146,22 @@ QString RiuDockWidgetTools::mainWindowSeismicHistogramName()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RiuDockWidgetTools::mainWindowNotesName()
+{
+    return "dockNotes_mainWindow";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiuDockWidgetTools::plotMainWindowNotesName()
+{
+    return "dockNotes_plotMainWindow";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RiuDockWidgetTools::mainWindowMohrsCirclePlotName()
 {
     return "dockMohrsCirclePlot_mainWindow";
@@ -494,6 +510,8 @@ QIcon RiuDockWidgetTools::dockIcon( const QString dockWidgetName )
         return QIcon( ":/pinned.svg" );
     else if ( dockWidgetName == mainWindowBatchQueueMonitorName() )
         return QIcon( ":/BatchMonitor.svg" );
+    else if ( dockWidgetName == mainWindowNotesName() || dockWidgetName == plotMainWindowNotesName() )
+        return QIcon( ":/TextAnnotation16x16.png" );
 
     return QIcon( ":/view.svg" );
 }

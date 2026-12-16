@@ -72,6 +72,7 @@
 #include "cafCmdFeatureManager.h"
 #include "cafCmdFeatureMenuBuilder.h"
 #include "cafPdmObjectHandle.h"
+#include "cafPdmUiNotesPanel.h"
 #include "cafPdmUiPropertyView.h"
 #include "cafPdmUiToolBarEditor.h"
 #include "cafPdmUiTreeView.h"
@@ -255,6 +256,7 @@ void RiuPlotMainWindow::cleanupGuiBeforeProjectClose()
     }
     if ( m_curveStyleRulesView ) m_curveStyleRulesView->showProperties( nullptr );
     if ( m_reportWindow ) m_reportWindow->setProducerObject( nullptr );
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( nullptr );
 
     cleanUpTemporaryWidgets();
 
@@ -279,6 +281,14 @@ void RiuPlotMainWindow::cleanUpTemporaryWidgets()
     }
 
     m_temporaryWidgets.clear();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuPlotMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -645,6 +655,13 @@ void RiuPlotMainWindow::createDockPanels()
         reportDockWidget->setWidget( m_reportWindow, ads::CDockWidget::ForceNoScrollArea );
         dockManager()->addDockWidgetTabToArea( reportDockWidget, dockWidget->dockAreaWidget() );
         reportDockWidget->toggleView( false );
+
+        // the notes dock showing the Markdown notes of the selected object, hidden by default
+        auto notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::plotMainWindowNotesName(), dockManager() );
+        m_notesPanel = new caf::PdmUiNotesPanel( notesDockWidget );
+        notesDockWidget->setWidget( m_notesPanel );
+        dockManager()->addDockWidgetTabToArea( notesDockWidget, dockWidget->dockAreaWidget() );
+        notesDockWidget->toggleView( false );
     }
 
     auto createPropertyView = [this]( const QString& displayName, const QString& internalName, ads::CDockAreaWidget* dockArea )
@@ -980,6 +997,7 @@ void RiuPlotMainWindow::selectedObjectsChanged( caf::PdmUiTreeView* projectTree,
     }
 
     propertyView->showProperties( firstSelectedObject );
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( uiItems.size() == 1 ? firstSelectedObject : nullptr );
 
     if ( m_reportWindow )
     {

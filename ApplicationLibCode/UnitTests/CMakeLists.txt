@@ -89,6 +89,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiaProjectFileTools-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RifElementPropertyTableReader-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimRelocatePath-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimNotes-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigTransmissibilityCondenser-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigPerforationTransmissibilityEquations-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimFractureTemplateNonDarcy-Test.cpp

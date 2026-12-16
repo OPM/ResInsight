@@ -63,6 +63,7 @@ public:
     static QString mainWindowRelPermPlotName();
     static QString mainWindowPvtPlotName();
     static QString mainWindowSeismicHistogramName();
+    static QString mainWindowNotesName();
     static QString mainWindowMessagesName();
     static QString mainWindowMohrsCirclePlotName();
     static QString mainWindowUndoStackName();
@@ -83,6 +84,7 @@ public:
     static QString plotMainWindowPropertyEditorRightName();
     static QString plotMainWindowMessagesName();
     static QString plotMainWindowReportName();
+    static QString plotMainWindowNotesName();
     static QString plotMainWindowUndoStackName();
     static QString plotMainWindowPlotManagerName();
     static QString plotMainWindowCurveAppearanceName();

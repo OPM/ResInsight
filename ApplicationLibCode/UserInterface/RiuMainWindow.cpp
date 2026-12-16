@@ -85,6 +85,7 @@
 #include "cafCmdExecCommandManager.h"
 #include "cafCmdFeatureManager.h"
 #include "cafMemoryInspector.h"
+#include "cafPdmUiNotesPanel.h"
 #include "cafPdmUiPropertyView.h"
 #include "cafPdmUiPropertyViewDialog.h"
 #include "cafPdmUiTreeView.h"
@@ -152,6 +153,7 @@ RiuMainWindow::RiuMainWindow()
     , m_mohrsCirclePlot( nullptr )
     , m_holoLensToolBar( nullptr )
     , m_seismicHistogramPanel( nullptr )
+    , m_notesPanel( nullptr )
 {
     setUpCentralDockWidget();
     createActions();
@@ -288,6 +290,7 @@ void RiuMainWindow::initializeGuiNewProjectLoaded()
             updateUiFieldsFromActiveResult( firstSelectedObject );
             m_pdmUiPropertyView->showProperties( firstSelectedObject );
             m_seismicHistogramPanel->showHistogram( firstSelectedObject );
+            m_notesPanel->showNotesFor( uiItems.size() == 1 ? firstSelectedObject : nullptr );
         }
     }
 }
@@ -307,6 +310,7 @@ void RiuMainWindow::cleanupGuiCaseClose()
     if ( m_pvtPlotPanel ) m_pvtPlotPanel->clearPlot();
     if ( m_mohrsCirclePlot ) m_mohrsCirclePlot->clearPlot();
     if ( m_seismicHistogramPanel ) m_seismicHistogramPanel->clearPlot();
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( nullptr );
 
     if ( m_pdmUiPropertyView )
     {
@@ -337,6 +341,14 @@ void RiuMainWindow::cleanupGuiCaseClose()
     RicShowSummaryCurveCalculatorFeature::hideCurveCalculatorDialog();
 
     if ( m_messagePanel ) m_messagePanel->slotClearMessages();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -945,6 +957,14 @@ void RiuMainWindow::createDockPanels()
 
         m_seismicHistogramPanel = new RiuSeismicHistogramPanel( dockWidget );
         dockWidget->setWidget( m_seismicHistogramPanel );
+        dockManager()->addDockWidgetTabToArea( dockWidget, bottomArea );
+    }
+
+    {
+        auto dockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::mainWindowNotesName(), dockManager() );
+
+        m_notesPanel = new caf::PdmUiNotesPanel( dockWidget );
+        dockWidget->setWidget( m_notesPanel );
         dockManager()->addDockWidgetTabToArea( dockWidget, bottomArea );
     }
 
@@ -1562,6 +1582,7 @@ void RiuMainWindow::selectedObjectsChanged()
     updateUiFieldsFromActiveResult( firstSelectedObject );
     m_pdmUiPropertyView->showProperties( firstSelectedObject );
     m_seismicHistogramPanel->showHistogram( firstSelectedObject );
+    m_notesPanel->showNotesFor( uiItems.size() == 1 ? firstSelectedObject : nullptr );
 
     if ( uiItems.size() == 1 )
     {
