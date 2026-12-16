@@ -47,6 +47,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RigMainGridFaults-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigMainGridSearchTree-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigMainGridImportPerformance-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimLargeProjectPerformance-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaPerformanceTestTools.h
     ${CMAKE_CURRENT_LIST_DIR}/RiaPerformanceTestTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RigResdataGridConverter-Test.cpp
