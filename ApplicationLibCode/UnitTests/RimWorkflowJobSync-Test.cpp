@@ -20,10 +20,12 @@
 
 #include "RiaApplication.h"
 #include "RiaTestDataDirectory.h"
+#include "RimProject.h"
 #include "RimWellPath.h"
 #include "RimWellPathCollection.h"
 #include "RimWorkflow.h"
 #include "RimWorkflowCaseBinding.h"
+#include "RimWorkflowCollection.h"
 #include "RimWorkflowConfigField.h"
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDictBinding.h"
@@ -667,6 +669,40 @@ TEST( RimWorkflowJobSync, dictOfResInsightObjectsAreEditedAsTables )
     EXPECT_EQ( QJsonValue( renamed ), restored->value() );
     restored->setValue( QJsonValue::Null );
     EXPECT_TRUE( restored->value().isNull() );
+    RiaApplication::instance()->closeProject();
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, copiedObjectDictKeepsTheLastKnownWellName )
+{
+    RimWorkflowConfigField field;
+    field.name          = "wells";
+    field.type          = "object";
+    field.dictValueType = "WellPath";
+
+    // The job must be in the project for the well path references to be written and resolved
+    auto* workflow = new RimWorkflow;
+    RimProject::current()->workflowCollection()->addItem( workflow );
+    auto* job = new RimWorkflowJob;
+    workflow->addJob( job );
+    job->syncTaskConfigs( { { "source", "", "", { field } }, { "target", "", "", { field } } } );
+
+    auto* well = new RimWellPath;
+    well->setName( "Original" );
+    RimWellPathCollection::instance()->addWellPath( well );
+
+    auto* source = dynamic_cast<RimWorkflowDictBinding*>( job->taskInput( "source" )->items()[0] );
+    auto* target = dynamic_cast<RimWorkflowDictBinding*>( job->taskInput( "target" )->items()[0] );
+    ASSERT_TRUE( source && target );
+    source->addEntry( "primary", QJsonObject{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Original" } } );
+
+    job->copyTaskInputValues( "source", "target" );
+    ASSERT_EQ( 1u, target->entries().size() );
+    auto* copied = target->entries().front();
+
+    well->setName( "Renamed" );
+    RimWellPathCollection::instance()->deleteWell( well );
+    EXPECT_EQ( QJsonValue( QJsonObject{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Renamed" } } ), copied->value() );
     RiaApplication::instance()->closeProject();
 }
 
