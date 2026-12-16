@@ -659,7 +659,7 @@ TEST( RimWorkflowJobSync, dictOfResInsightObjectsAreEditedAsTables )
     EXPECT_EQ( "Renamed", entry->value().toObject().value( "well_path_name" ).toString() );
     RimWellPathCollection::instance()->deleteWell( well );
     const QJsonObject renamed{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Renamed" } };
-    EXPECT_EQ( renamed, entry->value() );
+    EXPECT_EQ( renamed, entry->value().toObject() );
     EXPECT_EQ( "Unresolved: Renamed", selection->valueOptions().back().optionUiText() );
 
     readThroughProjectFile( read, input );
@@ -668,6 +668,39 @@ TEST( RimWorkflowJobSync, dictOfResInsightObjectsAreEditedAsTables )
     restored->setValue( QJsonValue::Null );
     EXPECT_TRUE( restored->value().isNull() );
     RiaApplication::instance()->closeProject();
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, objectDictRequiresASelectionForEachEffectiveKey )
+{
+    RimWorkflowConfigField field;
+    field.name          = "wells";
+    field.type          = "object";
+    field.dictValueType = "WellPath";
+    field.nullable      = true;
+    field.explicitNull  = true;
+    field.defaultValue  = QJsonValue::Null;
+
+    RimWorkflowJob job;
+    auto*          input = new RimWorkflowTaskInput;
+    input->setTaskName( "load" );
+    job.setTaskInputs( { input } );
+    QMap<QString, QJsonValue> detached;
+    input->syncFromFields( { field }, detached );
+    auto* dict = dynamic_cast<RimWorkflowDictBinding*>( input->items().front() );
+    ASSERT_TRUE( dict );
+    EXPECT_TRUE( job.inputValidationError().isEmpty() );
+
+    auto* draft = dict->addEntryByUi();
+    EXPECT_TRUE( job.inputValidationError().isEmpty() );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( draft->findField( "Key" )->uiCapability(), QString( "primary" ) );
+    EXPECT_EQ( "Select an object for load.wells at key 'primary' or remove the entry.", job.inputValidationError() );
+
+    // An unresolved reference is valid for the runner, and the last row wins.
+    dict->addEntry( "primary", QJsonObject{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Unknown" } } );
+    EXPECT_TRUE( job.inputValidationError().isEmpty() );
+    dict->addEntry( "primary", QJsonValue::Null );
+    EXPECT_FALSE( job.inputValidationError().isEmpty() );
 }
 
 //--------------------------------------------------------------------------------------------------

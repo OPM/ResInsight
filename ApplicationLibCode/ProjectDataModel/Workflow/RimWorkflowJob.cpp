@@ -19,6 +19,7 @@
 #include "RimWorkflowJob.h"
 
 #include "RimWorkflow.h"
+#include "RimWorkflowDictBinding.h"
 #include "RimWorkflowHelperProcess.h"
 
 #include "RiaApplication.h"
@@ -431,6 +432,31 @@ QString RimWorkflowJob::writeInputYaml( const QString& path ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RimWorkflowJob::inputValidationError() const
+{
+    for ( const auto* input : taskInputs() )
+    {
+        for ( const auto* binding : input->items() )
+        {
+            const auto* dict = dynamic_cast<const RimWorkflowDictBinding*>( binding );
+            if ( !dict || !dict->isObjectReference() ) continue;
+
+            // Validate the effective rows: ignore unentered keys and use the last row for duplicate keys.
+            const auto values = dict->toJsonValue().toObject();
+            for ( auto it = values.begin(); it != values.end(); ++it )
+            {
+                if ( it.value().isNull() )
+                    return QString( "Select an object for %1.%2 at key '%3' or remove the entry." )
+                        .arg( input->taskName(), dict->fieldName(), it.key() );
+            }
+        }
+    }
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimWorkflowJob::runJob()
 {
     if ( isRunning() )
@@ -443,6 +469,12 @@ void RimWorkflowJob::runJob()
     if ( !workflow )
     {
         RiaLogging::warning( "Cannot run job: parent workflow not found." );
+        return;
+    }
+
+    if ( const QString error = inputValidationError(); !error.isEmpty() )
+    {
+        RiaLogging::warning( QString( "Cannot run workflow: %1" ).arg( error ).toStdString() );
         return;
     }
 
