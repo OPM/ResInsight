@@ -52,6 +52,7 @@ public:
     QJsonObject                inputValues() const;
     QMap<QString, QJsonObject> literalInputValues() const;
     QString                    writeInputYaml( const QString& path ) const;
+    QString                    inputValidationError() const;
     void                       runJob();
     void                       cancelJob();
     bool                       isRunning() const;
