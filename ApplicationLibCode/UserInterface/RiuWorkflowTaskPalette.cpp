@@ -30,6 +30,8 @@
 #include <QTreeView>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 namespace
 {
 constexpr int taskIdRole     = Qt::UserRole + 1;
@@ -77,12 +79,13 @@ QString portSummary( const std::vector<RimWorkflowPort>& ports )
 }
 
 //--------------------------------------------------------------------------------------------------
-/// "resinsight.load_model" is in the "resinsight" group
+/// "resinsight.surface.load_regular_surface" is in the group path "resinsight" / "surface"
 //--------------------------------------------------------------------------------------------------
-QString groupName( const QString& taskId )
+QStringList groupPath( const QString& taskId )
 {
-    const int dot = taskId.lastIndexOf( '.' );
-    return dot > 0 ? taskId.left( dot ) : QString( "Other" );
+    const int         dot  = taskId.lastIndexOf( '.' );
+    const QStringList path = taskId.left( std::max( 0, dot ) ).split( '.', Qt::SkipEmptyParts );
+    return path.isEmpty() ? QStringList{ "Other" } : path;
 }
 } // namespace
 
@@ -154,15 +157,24 @@ void RiuWorkflowTaskPalette::reload()
         const QString taskId = task.id();
         if ( taskId.isEmpty() ) continue;
 
-        const QString group = groupName( taskId );
-        if ( !groups.contains( group ) )
+        QStandardItem* parent = nullptr;
+        QString        path;
+        for ( const QString& segment : groupPath( taskId ) )
         {
-            auto* groupItem = new QStandardItem( group );
-            groupItem->setData( group, searchTextRole );
-            groupItem->setDragEnabled( false );
-            groupItem->setSelectable( false );
-            m_model->appendRow( groupItem );
-            groups.insert( group, groupItem );
+            path = path.isEmpty() ? segment : path + "." + segment;
+            if ( !groups.contains( path ) )
+            {
+                auto* groupItem = new QStandardItem( segment );
+                groupItem->setData( path, searchTextRole );
+                groupItem->setDragEnabled( false );
+                groupItem->setSelectable( false );
+                if ( parent )
+                    parent->appendRow( groupItem );
+                else
+                    m_model->appendRow( groupItem );
+                groups.insert( path, groupItem );
+            }
+            parent = groups.value( path );
         }
 
         const QString name        = task.name( taskId.mid( taskId.lastIndexOf( '.' ) + 1 ) );
@@ -178,7 +190,7 @@ void RiuWorkflowTaskPalette::reload()
                                     portSummary( RimWorkflowPortCompatibility::inputPorts( task ) ).toHtmlEscaped(),
                                     portSummary( RimWorkflowPortCompatibility::outputPorts( task ) ).toHtmlEscaped() ) );
         item->setDragEnabled( true );
-        groups.value( group )->appendRow( item );
+        if ( parent ) parent->appendRow( item );
     }
 
     m_treeView->expandAll();
