@@ -91,7 +91,15 @@ private:
     QString contentAsString() const;
     void    pasteFromString( const QString& content );
 
+    bool copyContent() const;
+    bool pasteContent();
+
     void trimAndSetValuesToField( const QStringList& stringList );
+
+    void updateContextMenuPolicy() override;
+
+private slots:
+    void customMenuRequested( const QPoint& pos ) override;
 
 private:
     QPointer<QListViewHeightHint> m_listView;
@@ -100,6 +108,7 @@ private:
     bool m_isEditOperationsAvailable;
     int  m_optionItemCount;
     bool m_isScrollToItemAllowed;
+    bool m_useInternalContextMenu;
 };
 
 } // end namespace caf

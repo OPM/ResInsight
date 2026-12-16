@@ -100,7 +100,7 @@ protected:
     bool     isMultiRowEditor() const override;
 
 private slots:
-    void customMenuRequested( const QPoint& pos );
+    void customMenuRequested( const QPoint& pos ) override;
 
     void slotSetSelectedOn();
     void slotSetSelectedOff();
