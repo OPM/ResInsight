@@ -364,6 +364,8 @@ QString caf::PdmMarkdownBuilder::generateDocCommandObjects( std::vector<std::sha
         std::vector<PdmFieldHandle*> fields = object->fields();
         for ( auto field : fields )
         {
+            if ( !field->capability<PdmAbstractFieldScriptingCapability>() ) continue;
+
             QString snake_field_name = PdmPythonGenerator::camelToSnakeCase( field->keyword() );
             QString pythonDataType   = PdmPythonGenerator::dataTypeString( field, true );
 

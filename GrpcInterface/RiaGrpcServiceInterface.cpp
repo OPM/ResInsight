@@ -38,6 +38,14 @@
 #include <QDebug>
 #include <QXmlStreamReader>
 
+namespace
+{
+QString notesParameterKeyword()
+{
+    return "notes";
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -108,6 +116,11 @@ void RiaGrpcServiceInterface::copyPdmObjectFromCafToRips( const caf::PdmObjectHa
                 }
             }
         }
+    }
+
+    if ( auto pdmObject = dynamic_cast<const caf::PdmObject*>( source ); pdmObject && !pdmObject->notes().isEmpty() )
+    {
+        ( *parametersMap )[notesParameterKeyword().toStdString()] = pdmObject->notes().toStdString();
     }
 }
 
@@ -219,6 +232,22 @@ std::expected<void, QString> RiaGrpcServiceInterface::copyPdmObjectFromRipsToCaf
             {
                 // Value changed and validated - save for commit later
                 pendingChanges.push_back( { field, oldValue, newValue } );
+            }
+        }
+    }
+
+    // Notes are available on all objects, but are not scriptable fields as scripting is unavailable in the PDM core
+    if ( auto* pdmObject = dynamic_cast<caf::PdmObject*>( destination ) )
+    {
+        auto it = parametersMap.find( notesParameterKeyword().toStdString() );
+        if ( it != parametersMap.end() )
+        {
+            const QString newText = QString::fromStdString( it->second );
+            const QString oldText = pdmObject->notes();
+            if ( newText != oldText )
+            {
+                pdmObject->setNotes( newText );
+                pendingChanges.push_back( { pdmObject->notesField(), QVariant( oldText ), QVariant( newText ) } );
             }
         }
     }

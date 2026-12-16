@@ -622,8 +622,10 @@ QString caf::PdmPythonGenerator::generate( PdmObjectFactory* factory, std::vecto
                 for ( auto field : arguments )
                 {
                     auto scriptability = field->capability<PdmAbstractFieldScriptingCapability>();
-                    auto argumentName  = camelToSnakeCase( scriptability->scriptFieldName() );
-                    auto dataType      = dataTypeString( field, false );
+                    if ( !scriptability ) continue;
+
+                    auto argumentName = camelToSnakeCase( scriptability->scriptFieldName() );
+                    auto dataType     = dataTypeString( field, false );
 
                     const bool isList          = field->xmlCapability()->isVectorField();
                     const bool isOptionalValue = !isList && dataType.startsWith( "Optional[" );
