@@ -31,8 +31,9 @@ class RicExportGridQCReportFeature : public caf::CmdFeature
     CAF_CMD_HEADER_INIT;
 
 public:
-    static void exportGridQCReport( RimEclipseCase* eCase );
-    static void doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
+    static void                                exportGridQCReport( RimEclipseCase* eCase );
+    static void                                doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
+    static std::pair<QStringList, QStringList> generateReport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
 
 protected:
     void onActionTriggered( bool isChecked ) override;

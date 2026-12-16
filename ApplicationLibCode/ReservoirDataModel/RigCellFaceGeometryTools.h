@@ -58,4 +58,6 @@ public:
     static std::vector<cvf::Vec3f> extractPolygon( std::span<const cvf::Vec3d>    nativeNodes,
                                                    const std::vector<size_t>&     connectionPolygon,
                                                    const std::vector<cvf::Vec3d>& connectionIntersections );
+
+    static QString faceName( cvf::StructGridInterface::FaceType face );
 };

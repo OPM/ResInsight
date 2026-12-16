@@ -91,7 +91,7 @@ public:
 
     bool generateScalarValues( const RigEclipseResultAddress& resVarAddr );
 
-    std::vector<std::pair<size_t, size_t>> inactiveNncs() const;
+    const std::vector<RigConnection> inactiveNncs() const;
 
 private:
     const QString getNNCDataTypeFromScalarResultIndex( const RigEclipseResultAddress& resVarAddr ) const;

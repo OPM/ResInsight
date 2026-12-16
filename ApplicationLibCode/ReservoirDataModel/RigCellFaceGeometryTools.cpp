@@ -376,3 +376,29 @@ std::vector<cvf::Vec3f> RigCellFaceGeometryTools::extractPolygon( std::span<cons
 
     return allPolygonNodes;
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RigCellFaceGeometryTools::faceName( cvf::StructGridInterface::FaceType face )
+{
+    using Face = cvf::StructGridInterface;
+
+    switch ( face )
+    {
+        case Face::POS_I:
+            return "I+";
+        case Face::NEG_I:
+            return "I-";
+        case Face::POS_J:
+            return "J+";
+        case Face::NEG_J:
+            return "J-";
+        case Face::POS_K:
+            return "K+";
+        case Face::NEG_K:
+            return "K-";
+        default:
+            return "Unknown";
+    }
+}

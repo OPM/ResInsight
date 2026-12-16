@@ -55,6 +55,7 @@ public:
                                                           double                  maxPillarDeviation );
 
     static QStringList inactiveNncCellStatistics( RigCaseCellResultsData* data );
+    static QStringList noCommonAreaNNCStatistics( RigCaseCellResultsData* data );
 
 private:
     static int faulted( const RigCell& cell );
