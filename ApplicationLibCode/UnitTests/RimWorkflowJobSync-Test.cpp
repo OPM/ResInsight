@@ -657,6 +657,16 @@ TEST( RimWorkflowJobSync, dictOfResInsightObjectsAreEditedAsTables )
     caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( selection, 1u );
     well->setName( "Renamed" );
     EXPECT_EQ( "Renamed", entry->value().toObject().value( "well_path_name" ).toString() );
+    RimWellPathCollection::instance()->deleteWell( well );
+    const QJsonObject renamed{ { "__resinsight_ref__", "WellPath" }, { "well_path_name", "Renamed" } };
+    EXPECT_EQ( renamed, entry->value() );
+    EXPECT_EQ( "Unresolved: Renamed", selection->valueOptions().back().optionUiText() );
+
+    readThroughProjectFile( read, input );
+    auto* restored = wellPaths->entries().back();
+    EXPECT_EQ( QJsonValue( renamed ), restored->value() );
+    restored->setValue( QJsonValue::Null );
+    EXPECT_TRUE( restored->value().isNull() );
     RiaApplication::instance()->closeProject();
 }
 
