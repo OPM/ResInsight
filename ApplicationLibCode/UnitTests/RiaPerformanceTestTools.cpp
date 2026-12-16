@@ -32,6 +32,7 @@
 #include <psapi.h>
 #pragma comment( lib, "psapi.lib" )
 #else
+#include <ctime>
 #include <unistd.h>
 #endif
 
@@ -108,6 +109,30 @@ size_t RiaPerformanceTestTools::currentResidentBytes()
 size_t RiaPerformanceTestTools::increase( size_t bytes, size_t referenceBytes )
 {
     return bytes - ( std::min )( bytes, referenceBytes );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+double RiaPerformanceTestTools::processCpuSeconds()
+{
+#ifdef _WIN32
+    FILETIME creationTime, exitTime, kernelTime, userTime;
+    if ( !GetProcessTimes( GetCurrentProcess(), &creationTime, &exitTime, &kernelTime, &userTime ) ) return 0.0;
+
+    auto toSeconds = []( const FILETIME& time )
+    {
+        ULARGE_INTEGER value;
+        value.LowPart  = time.dwLowDateTime;
+        value.HighPart = time.dwHighDateTime;
+        return static_cast<double>( value.QuadPart ) * 1.0e-7; // 100 ns units
+    };
+    return toSeconds( kernelTime ) + toSeconds( userTime );
+#else
+    timespec time;
+    if ( clock_gettime( CLOCK_PROCESS_CPUTIME_ID, &time ) != 0 ) return 0.0;
+    return static_cast<double>( time.tv_sec ) + static_cast<double>( time.tv_nsec ) * 1.0e-9;
+#endif
 }
 
 //--------------------------------------------------------------------------------------------------

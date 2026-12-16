@@ -45,6 +45,9 @@ double secondsSince( Clock::time_point start );
 size_t currentResidentBytes();
 size_t increase( size_t bytes, size_t referenceBytes );
 
+// CPU time used by all threads of this process. Differs from wall time when work runs in parallel or waits.
+double processCpuSeconds();
+
 // Writes a regular box grid as a GRDECL file (SPECGRID, COORD, ZCORN, ACTNUM)
 void writeSyntheticGrdecl( const std::string& fileName, size_t ni, size_t nj, size_t nk );
 
