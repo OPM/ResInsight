@@ -712,9 +712,9 @@ bool RigNNCData::isNative( QString nncDataType ) const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<std::pair<size_t, size_t>> RigNNCData::inactiveNncs() const
+const std::vector<RigConnection> RigNNCData::inactiveNncs() const
 {
-    std::vector<std::pair<size_t, size_t>> inactiveNncs;
+    std::vector<RigConnection> inactiveNncs;
 
     if ( m_activeCellInfo == nullptr ) return inactiveNncs;
 
@@ -723,7 +723,7 @@ std::vector<std::pair<size_t, size_t>> RigNNCData::inactiveNncs() const
         if ( !m_activeCellInfo->isActive( ReservoirCellIndex( conn.c1GlobIdx() ) ) &&
              !m_activeCellInfo->isActive( ReservoirCellIndex( conn.c2GlobIdx() ) ) )
         {
-            inactiveNncs.push_back( { conn.c1GlobIdx(), conn.c2GlobIdx() } );
+            inactiveNncs.push_back( conn );
         }
     }
     return inactiveNncs;

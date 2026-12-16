@@ -23,6 +23,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
+#include "RigCellFaceGeometryTools.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
 #include "RigEclipseResultCalculatorRegistry.h"
@@ -449,6 +450,7 @@ QStringList RigGridQualityResultCalculator::inactiveNncCellStatistics( RigCaseCe
 {
     QStringList result;
     if ( !data ) return result;
+
     auto mainGrid = data->mainGrid();
     if ( !mainGrid ) return result;
     if ( !mainGrid->nncData() ) return result;
@@ -456,14 +458,48 @@ QStringList RigGridQualityResultCalculator::inactiveNncCellStatistics( RigCaseCe
     auto inactiveNncs = mainGrid->nncData()->inactiveNncs();
     for ( auto& conn : inactiveNncs )
     {
-        size_t c1GlobIdx = conn.first;
-        size_t c2GlobIdx = conn.second;
+        size_t c1GlobIdx = conn.c1GlobIdx();
+        size_t c2GlobIdx = conn.c2GlobIdx();
         size_t i1, j1, k1;
         size_t i2, j2, k2;
         if ( !mainGrid->ijkFromCellIndex( c1GlobIdx, &i1, &j1, &k1 ) ) continue;
         if ( !mainGrid->ijkFromCellIndex( c2GlobIdx, &i2, &j2, &k2 ) ) continue;
+        auto facename = RigCellFaceGeometryTools::faceName( conn.face() );
+
         // use eclipse cell index for reporting
-        result.append( QString( "%1 %2 %3  to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ) );
+        result.append(
+            QString( "%1 %2 %3 %7  to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ).arg( facename ) );
+    }
+    return result;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QStringList RigGridQualityResultCalculator::noCommonAreaNNCStatistics( RigCaseCellResultsData* data )
+{
+    QStringList result;
+    if ( !data ) return result;
+
+    auto mainGrid = data->mainGrid();
+    if ( !mainGrid ) return result;
+    if ( !mainGrid->nncData() ) return result;
+
+    for ( auto& conn : mainGrid->nncData()->allConnections() )
+    {
+        if ( conn.hasCommonArea() ) continue;
+        {
+            size_t i1, j1, k1;
+            size_t i2, j2, k2;
+            if ( !mainGrid->ijkFromCellIndex( conn.c1GlobIdx(), &i1, &j1, &k1 ) ) continue;
+            if ( !mainGrid->ijkFromCellIndex( conn.c2GlobIdx(), &i2, &j2, &k2 ) ) continue;
+
+            auto facename = RigCellFaceGeometryTools::faceName( conn.face() );
+
+            // use eclipse cell index for reporting
+            result.append(
+                QString( "%1 %2 %3 %7 to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ).arg( facename ) );
+        }
     }
     return result;
 }

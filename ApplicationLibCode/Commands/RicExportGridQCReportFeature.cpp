@@ -167,7 +167,50 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
 //--------------------------------------------------------------------------------------------------
 void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase )
 {
-    if ( exportSettings == nullptr || eCase == nullptr || eCase->eclipseCaseData() == nullptr ) return;
+    auto [report, details] = generateReport( exportSettings, eCase );
+    if ( report.count() == 0 )
+    {
+        RiaLogging::error( "Empty report generated, skipping output to file." );
+        return;
+    }
+
+    // Open file for writing
+    QFile file( exportSettings->exportFileName() );
+    if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
+    {
+        RiaLogging::error( "Error opening file for writing - " + exportSettings->exportFileName().toStdString() );
+        return;
+    }
+
+    // Write list to file
+    QTextStream out( &file );
+    for ( const QString& item : report )
+    {
+        out << item << '\n';
+    }
+
+    if ( !exportSettings->includeOnlySummary() )
+    {
+        for ( const QString& item : details )
+        {
+            out << item << '\n';
+        }
+    }
+
+    out << splitter;
+    out << "\nEND OF REPORT\n";
+
+    file.close();
+
+    RiaLogging::info( "Grid Quality Report exported to: " + exportSettings->exportFileName().toStdString() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::pair<QStringList, QStringList> RicExportGridQCReportFeature::generateReport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase )
+{
+    if ( exportSettings == nullptr || eCase == nullptr || eCase->eclipseCaseData() == nullptr ) return {};
 
     auto [includeSideAngleMax, sideAngleMax]          = exportSettings->includeCellsMaxSideAngleAbove();
     auto [includeSideAngleMin, sideAngleMin]          = exportSettings->includeCellsMinSideAngleBelow();
@@ -179,21 +222,23 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     if ( results == nullptr )
     {
         RiaLogging::error( "No results found for selected case!" );
-        return;
+        return {};
     }
 
     if ( results->activeCellInfo() == nullptr )
     {
         RiaLogging::error( "No active cell information found for selected case!" );
-        return;
+        return {};
     }
 
     auto resultMap =
         RigGridQualityResultCalculator::cellStatistics( results, sideAngleMax, sideAngleMin, topAngleMax, topAngleMin, maxPillarDeviation );
 
-    auto nncList = RigGridQualityResultCalculator::inactiveNncCellStatistics( results );
+    auto nncList          = RigGridQualityResultCalculator::inactiveNncCellStatistics( results );
+    auto nncNoOverlapList = RigGridQualityResultCalculator::noCommonAreaNNCStatistics( results );
 
     QStringList report;
+    QStringList details;
 
     report << splitter;
     report << "RESINSIGHT GRID QUALITY REPORT";
@@ -217,12 +262,13 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     report << "Concave (projected) : " + formatNumber( resultMap[RiaResultNames::qcConcaveProj()].size() );
     report << "Faulted             : " + formatNumber( resultMap[RiaResultNames::qcFaulted()].size() );
     report << "Has NNC             : " + formatNumber( resultMap[RiaResultNames::riNncCells()].size() );
-    report << "Has Inactive NNC    : " + formatNumber( resultMap[RiaResultNames::qcInactiveNnc()].size() );
     report << "";
     report << "";
     report << "Number of NNCs with the following issues:";
     report << splitter;
+    report << "Connection to inactive cell           : " + formatNumber( resultMap[RiaResultNames::qcInactiveNnc()].size() );
     report << "Connection between two inactive cells : " + formatNumber( nncList.count() );
+    report << "No common area                        : " + formatNumber( nncNoOverlapList.count() );
     report << "";
     report << "";
     report << "Number of active cells outside specified angle limits:";
@@ -249,69 +295,55 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
     report << "Maximum pillar deviation      : " + degrees( maxPillarDeviation );
     report << "";
     report << "";
-    report << splitter;
-    report << "REPORT DETAILS";
-    report << splitter;
 
-    report << "";
+    details << splitter;
+    details << "REPORT DETAILS";
+    details << splitter;
 
-    appendReport( report, resultMap[RiaResultNames::qcCollapsed()], "Collapsed cells", exportSettings->includeCollapsedCells() );
-    appendReport( report,
+    details << "";
+
+    appendReport( details, resultMap[RiaResultNames::qcCollapsed()], "Collapsed cells", exportSettings->includeCollapsedCells() );
+    appendReport( details,
                   resultMap[RiaResultNames::qcNegativeThickness()],
                   "Cells with negative thickness",
                   exportSettings->includeCellsWithNegativeThickness() );
-    appendReport( report, resultMap[RiaResultNames::qcIsolated()], "Isolated cells", exportSettings->includeIsolatedCells() );
-    appendReport( report, resultMap[RiaResultNames::qcGapBelow()], "Cells with gap below", exportSettings->includeCellsWithGap() );
-    appendReport( report, resultMap[RiaResultNames::qcConcaveProj()], "Concave cells (projected)", exportSettings->includeConcaveCells() );
-    appendReport( report, resultMap[RiaResultNames::qcFaulted()], "Faulted cells", exportSettings->includeFaultedCells() );
-    appendReport( report, resultMap[RiaResultNames::riNncCells()], "Cells with NNC", exportSettings->includeCellsWithNnc() );
-    appendReport( report, resultMap[RiaResultNames::qcInactiveNnc()], "Cells with inactive NNC", exportSettings->includeCellsWithInactiveNnc() );
+    appendReport( details, resultMap[RiaResultNames::qcIsolated()], "Isolated cells", exportSettings->includeIsolatedCells() );
+    appendReport( details, resultMap[RiaResultNames::qcGapBelow()], "Cells with gap below", exportSettings->includeCellsWithGap() );
+    appendReport( details, resultMap[RiaResultNames::qcConcaveProj()], "Concave cells (projected)", exportSettings->includeConcaveCells() );
+    appendReport( details, resultMap[RiaResultNames::qcFaulted()], "Faulted cells", exportSettings->includeFaultedCells() );
+    appendReport( details, resultMap[RiaResultNames::riNncCells()], "Cells with NNC", exportSettings->includeCellsWithNnc() );
+    appendReport( details, resultMap[RiaResultNames::qcInactiveNnc()], "Cells with inactive NNC", exportSettings->includeCellsWithInactiveNnc() );
 
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMinangleSides()],
                   "Cells with minimum side corner angle below " + degrees( sideAngleMin ),
                   includeSideAngleMin );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMaxangleSides()],
                   "Cells with maximum side corner angle above " + degrees( sideAngleMax ),
                   includeSideAngleMax );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMinangleTopbase()],
                   "Cells with minimum top or base corner angle below " + degrees( topAngleMin ),
                   includeTopAngleMin );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMinangleTopbaseProj()],
                   "Cells with minimum top or base corner angle below " + degrees( topAngleMin ) + " (projected to XY plane)",
                   includeTopAngleMin );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMaxangleTopbase()],
                   "Cells with maximum top or base corner angle above " + degrees( topAngleMax ),
                   includeTopAngleMax );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMaxangleTopbaseProj()],
                   "Cells with maximum top or base corner angle above " + degrees( topAngleMax ) + " (projected to XY plane)",
                   includeTopAngleMax );
-    appendReport( report,
+    appendReport( details,
                   resultMap[RiaResultNames::qcMaxPillarDeviation()],
                   "Cell columns (I,J) with maximum pillar deviation above " + degrees( maxPillarDeviation ),
                   includePillarDeviation );
-    appendReport( report, nncList, "NNCs connecting two inactive cells", exportSettings->includeCellsWithInactiveNnc() );
+    appendReport( details, nncList, "NNCs connecting two inactive cells", exportSettings->includeCellsWithInactiveNnc() );
+    appendReport( details, nncNoOverlapList, "NNCs with no common area", exportSettings->includeNoOverlapNnc() );
 
-    // Open file for writing
-    QFile file( exportSettings->exportFileName() );
-    if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
-    {
-        RiaLogging::error( "Error opening file for writing - " + exportSettings->exportFileName().toStdString() );
-        return;
-    }
-
-    // Write list to file
-    QTextStream out( &file );
-    for ( const QString& item : report )
-    {
-        out << item << '\n';
-    }
-    file.close();
-
-    RiaLogging::info( "Grid Quality Report exported to: " + exportSettings->exportFileName().toStdString() );
+    return { report, details };
 }

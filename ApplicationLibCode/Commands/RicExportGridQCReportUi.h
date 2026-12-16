@@ -40,6 +40,9 @@ public:
     void    setExportFileName( QString fileName );
     QString exportFileName() const;
 
+    bool includeOnlySummary() const;
+    bool showSummaryInDockView() const;
+
     bool includeFaultedCells() const;
     bool includeCellsWithGap() const;
     bool includeIsolatedCells() const;
@@ -48,6 +51,7 @@ public:
     bool includeConcaveCells() const;
     bool includeCellsWithNnc() const;
     bool includeCellsWithInactiveNnc() const;
+    bool includeNoOverlapNnc() const;
 
     std::pair<bool, double> includeCellsMaxSideAngleAbove() const;
     std::pair<bool, double> includeCellsMinSideAngleBelow() const;
@@ -59,6 +63,9 @@ protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
+    caf::PdmField<bool> m_onlyShowSummary;
+    caf::PdmField<bool> m_showSummaryInDock;
+
     caf::PdmField<bool> m_includeFaultedCells;
     caf::PdmField<bool> m_includeCellsWithGap;
     caf::PdmField<bool> m_includeIsolatedCells;
@@ -68,6 +75,7 @@ private:
 
     caf::PdmField<bool> m_includeCellsWithNnc;
     caf::PdmField<bool> m_includeCellsWithInactiveNnc;
+    caf::PdmField<bool> m_includeNoOverlapNnc;
 
     caf::PdmField<std::pair<bool, double>> m_includeCellsMaxSideAngleAbove;
     caf::PdmField<std::pair<bool, double>> m_includeCellsMinSideAngleBelow;

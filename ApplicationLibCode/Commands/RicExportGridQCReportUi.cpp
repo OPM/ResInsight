@@ -35,6 +35,9 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     m_exportFileName.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::FILE_SELECTION_FILTER,
                                                    QString( "Text files (*.txt *.TXT);;All files (*.*)" ) );
 
+    CAF_PDM_InitField( &m_onlyShowSummary, "OnlyShowSummary", false, "Only Export Summary" );
+    CAF_PDM_InitField( &m_showSummaryInDock, "ShowSummaryInDock", true, "Show Summary in a Docked Window" );
+
     CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Gap Below" );
     CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated" );
     CAF_PDM_InitField( &m_includeCellsWithNegativeThickness, "IncludeCellsWithNegativeThickness", true, "Negative Thickness" );
@@ -43,6 +46,7 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     CAF_PDM_InitField( &m_includeConcaveCells, "IncludeConcaveCells", true, "Concave (projected)" );
     CAF_PDM_InitField( &m_includeCellsWithNnc, "IncludeCellsWithNnc", false, "Has NNC" );
     CAF_PDM_InitField( &m_includeCellsWithInactiveNnc, "IncludeCellsWithInactiveNnc", false, "Has Inactive NNC" );
+    CAF_PDM_InitField( &m_includeNoOverlapNnc, "IncludeNoOverlapNnc", false, "Has No Overlap NNC" );
 
     CAF_PDM_InitField( &m_includeCellsMaxSideAngleAbove,
                        "IncludeCellsMaxSideAngleAbove",
@@ -69,6 +73,8 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
                        std::make_pair( true, 20.0 ),
                        "Pillar Deviation Angle Above" );
 
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_onlyShowSummary );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_showSummaryInDock );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeFaultedCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithGap );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeIsolatedCells );
@@ -76,6 +82,8 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCollapsedCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeConcaveCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithNnc );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithInactiveNnc );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeNoOverlapNnc );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -108,6 +116,8 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
 {
     auto genGrp = uiOrdering.addNewGroup( "Grid Quality Report Options" );
     genGrp->add( &m_exportFileName );
+    genGrp->add( &m_onlyShowSummary );
+    genGrp->add( &m_showSummaryInDock );
 
     auto detailGrp = uiOrdering.addNewGroup( "Include Cells with the Following Issues in Details" );
     detailGrp->add( &m_includeIsolatedCells );
@@ -118,6 +128,7 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
     detailGrp->add( &m_includeFaultedCells );
     detailGrp->add( &m_includeCellsWithNnc );
     detailGrp->add( &m_includeCellsWithInactiveNnc );
+    detailGrp->add( &m_includeNoOverlapNnc );
 
     auto angleGrp = uiOrdering.addNewGroup( "Include Cells with the Following Angle Issues in Details" );
     angleGrp->add( &m_includeCellsMaxSideAngleAbove );
@@ -133,6 +144,22 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
 
     columnGrp->add( &m_includeCellsPillarDeviationAbove );
     columnGrp->addNewLabel( "(degrees)", { .newRow = false } );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RicExportGridQCReportUi::includeOnlySummary() const
+{
+    return m_onlyShowSummary;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RicExportGridQCReportUi::showSummaryInDockView() const
+{
+    return m_showSummaryInDock;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -197,6 +224,14 @@ bool RicExportGridQCReportUi::includeCellsWithNnc() const
 bool RicExportGridQCReportUi::includeCellsWithInactiveNnc() const
 {
     return m_includeCellsWithInactiveNnc;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RicExportGridQCReportUi::includeNoOverlapNnc() const
+{
+    return m_includeNoOverlapNnc;
 }
 
 //--------------------------------------------------------------------------------------------------
