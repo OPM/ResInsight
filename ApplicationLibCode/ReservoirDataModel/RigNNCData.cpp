@@ -22,6 +22,7 @@
 #include "RiaLogging.h"
 #include "RiaPreferencesSystem.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigCellFaceGeometryTools.h"
 #include "RigEclipseResultAddress.h"
 #include "RigGeometryTools.h"
@@ -706,4 +707,24 @@ bool RigNNCData::isNative( QString nncDataType ) const
            nncDataType == RiaDefines::propertyNameFluxOil() || nncDataType == RiaDefines::propertyNameFluxWat() ||
            nncDataType == RiaDefines::propertyNameRiCombMult() || nncDataType == RiaDefines::propertyNameRiCombTrans() ||
            nncDataType == RiaDefines::propertyNameRiCombTransByArea();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<std::pair<size_t, size_t>> RigNNCData::inactiveNncs() const
+{
+    std::vector<std::pair<size_t, size_t>> inactiveNncs;
+
+    if ( m_activeCellInfo == nullptr ) return inactiveNncs;
+
+    for ( const auto& conn : m_connections )
+    {
+        if ( !m_activeCellInfo->isActive( ReservoirCellIndex( conn.c1GlobIdx() ) ) &&
+             !m_activeCellInfo->isActive( ReservoirCellIndex( conn.c2GlobIdx() ) ) )
+        {
+            inactiveNncs.push_back( { conn.c1GlobIdx(), conn.c2GlobIdx() } );
+        }
+    }
+    return inactiveNncs;
 }

@@ -54,6 +54,8 @@ public:
                                                           double                  topAngleMin,
                                                           double                  maxPillarDeviation );
 
+    static QStringList inactiveNncCellStatistics( RigCaseCellResultsData* data );
+
 private:
     static int faulted( const RigCell& cell );
     static int negativeThickness( const RigCell& cell );
@@ -61,5 +63,6 @@ private:
     static int hasGapBelow( const RigCell& cell );
 
     static RigEclipseResultAddress createDoubleAddress( QString resultName );
-    static RigEclipseResultAddress createIntegerAddress( QString resultName );
+    static RigEclipseResultAddress createIntegerAddress( QString resultName,
+                                                         RiaDefines::ResultCatType resultType = RiaDefines::ResultCatType::QUALITY_CONTROL );
 };
