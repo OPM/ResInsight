@@ -61,6 +61,7 @@
 #include "RimWellPath.h"
 #include "RimWellPathCompletionSettings.h"
 #include "RimWellPathFracture.h"
+#include "RimWellPathTools.h"
 
 #include "Riu3DMainWindowTools.h"
 
@@ -1250,11 +1251,11 @@ bool RimOpmFlowJob::setupSectorModelIfNeeded()
 
     // generate fluxnum result
 
-    RigWellPath*              wellPathGeo = nullptr;
+    const RigWellPath*        wellPathGeo = nullptr;
     std::optional<RigMdRange> mdRange;
     if ( m_wellPath() != nullptr )
     {
-        wellPathGeo = m_wellPath()->wellPathGeometry();
+        wellPathGeo = RimWellPathTools::wellPathGeometry( m_wellPath(), m_eclipseCase() );
 
         mdRange = m_wellPath->perforationIntervalCollection()->activePerforationMdRange( timeSteps[timeStepIdx] );
     }

@@ -578,6 +578,7 @@ void RimEnsembleJob::fieldChangedByUi( const caf::PdmFieldHandle* changedField, 
 {
     if ( changedField == &m_outputIterationNumber )
     {
-        m_outputEnsembleName = QString::fromStdString( outputIteration() );
+        m_outputEnsembleName    = QString::fromStdString( outputIteration() );
+        m_outputEnsembleFileSet = nullptr;
     }
 }
