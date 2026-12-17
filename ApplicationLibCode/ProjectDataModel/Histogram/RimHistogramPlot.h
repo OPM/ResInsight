@@ -32,14 +32,17 @@
 #include <QPointer>
 
 #include <memory>
+#include <set>
 #include <vector>
 
+class RifEclipseSummaryAddress;
 class RimHistogramCurve;
 class RimHistogramCurveCollection;
 class RimPlotAxisPropertiesInterface;
 class RimPlotAxisProperties;
 class RimPlotTemplateFileItem;
 class RimStackablePlotCurve;
+class RimSummaryEnsemble;
 class RiuDraggableOverlayFrame;
 class RiuTextOverlayContentFrame;
 
@@ -159,6 +162,9 @@ public:
     void scheduleReplotIfVisible();
 
     std::vector<RimHistogramCurve*> histogramCurves() const;
+    bool                            isAffectedByEnsembleData( const RimSummaryEnsemble*                 ensemble,
+                                                              bool                                      parametersArrived,
+                                                              const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const;
 
     static bool isDroppableObject( caf::PdmObjectHandle* object );
     void        handleDroppedObjects( const std::vector<caf::PdmObjectHandle*>& objects ) override;

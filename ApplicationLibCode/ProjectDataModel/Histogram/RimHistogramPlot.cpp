@@ -344,6 +344,27 @@ std::vector<RimHistogramCurve*> RimHistogramPlot::histogramCurves() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimHistogramPlot::isAffectedByEnsembleData( const RimSummaryEnsemble*                 ensemble,
+                                                 bool                                      parametersArrived,
+                                                 const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const
+{
+    if ( !ensemble ) return false;
+
+    for ( auto curve : histogramCurves() )
+    {
+        auto dataSource = curve ? curve->dataSource() : nullptr;
+        if ( dataSource && dataSource->ensemble() == ensemble && dataSource->isAffectedByEnsembleData( parametersArrived, vectorsArrived ) )
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimHistogramPlot::updatePlotTitle()
 {
     if ( m_description().isEmpty() )
@@ -1583,7 +1604,7 @@ RimHistogramPlot::GraphType RimHistogramPlot::graphType() const
 //--------------------------------------------------------------------------------------------------
 bool RimHistogramPlot::isDroppableObject( caf::PdmObjectHandle* object )
 {
-    if ( dynamic_cast<RimSummaryFileSetEnsemble*>( object ) ) return true;
+    if ( auto ensemble = dynamic_cast<RimSummaryEnsemble*>( object ) ) return ensemble->isEnsemble();
 
     if ( auto parameter = dynamic_cast<RimSummaryEnsembleParameter*>( object ) )
     {
@@ -1607,9 +1628,9 @@ void RimHistogramPlot::handleDroppedObjects( const std::vector<caf::PdmObjectHan
     {
         if ( !isDroppableObject( obj ) ) continue;
 
-        if ( auto fileSet = dynamic_cast<RimSummaryFileSetEnsemble*>( obj ) )
+        if ( auto droppedEnsemble = dynamic_cast<RimSummaryEnsemble*>( obj ) )
         {
-            RicHistogramPlotTools::appendEnsembleToHistogram( this, fileSet );
+            RicHistogramPlotTools::appendEnsembleToHistogram( this, droppedEnsemble );
         }
         else if ( auto parameter = dynamic_cast<RimSummaryEnsembleParameter*>( obj ) )
         {

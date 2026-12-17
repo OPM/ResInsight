@@ -32,6 +32,8 @@
 
 #include "Cloud/RimCloudDataSourceCollection.h"
 #include "Cloud/RimSumoDataSource.h"
+#include "Histogram/RimHistogramCurve.h"
+#include "Histogram/RimHistogramPlot.h"
 #include "RimProject.h"
 #include "RimSummaryCaseMainCollection.h"
 #include "RimSummaryCaseSumo.h"
@@ -63,6 +65,19 @@ namespace
 bool hasCurveSamples( const RimSummaryPlot* summaryPlot )
 {
     for ( const RimSummaryCurve* curve : summaryPlot->summaryAndEnsembleCurves() )
+    {
+        if ( curve && curve->plotCurve() && curve->plotCurve()->numSamples() > 0 ) return true;
+    }
+
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool hasCurveSamples( const RimHistogramPlot* histogramPlot )
+{
+    for ( const RimHistogramCurve* curve : histogramPlot->histogramCurves() )
     {
         if ( curve && curve->plotCurve() && curve->plotCurve()->numSamples() > 0 ) return true;
     }
@@ -374,7 +389,10 @@ void RimSummaryEnsembleSumo::onParameterDataReceived( const ParquetKey& parquetK
 
     distributeParametersDataToRealizations( table );
 
-    updatePlotsUsingThisEnsemble();
+    // Show the parameters in the project tree
+    updateConnectedEditors();
+
+    updatePlotsUsingThisEnsemble( { .parameters = true, .vectors = {} } );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -433,6 +451,14 @@ void RimSummaryEnsembleSumo::prefetchSummaryData( const std::vector<RifEclipseSu
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RimSummaryEnsembleSumo::prefetchEnsembleParameters()
+{
+    loadEnsembleParameters();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 bool RimSummaryEnsembleSumo::isSummaryDataPending( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) const
 {
     if ( m_pendingVectors.empty() || !m_sumoDataSource() ) return false;
@@ -474,7 +500,7 @@ void RimSummaryEnsembleSumo::onVectorDataReceived( const ParquetKey& parquetKey,
 
     loadEnsembleParameters();
 
-    updatePlotsUsingThisEnsemble();
+    updatePlotsUsingThisEnsemble( { .parameters = false, .vectors = { resultAddress } } );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -488,21 +514,20 @@ void RimSummaryEnsembleSumo::onVectorDataReceived( const ParquetKey& parquetKey,
 /// Only a plot that is still empty is fitted. A plot that already shows something has a range the user may have
 /// chosen, and loading another vector into it must not throw that away.
 //--------------------------------------------------------------------------------------------------
-void RimSummaryEnsembleSumo::updatePlotsUsingThisEnsemble()
+void RimSummaryEnsembleSumo::updatePlotsUsingThisEnsemble( const ArrivedData& arrived )
 {
+    m_missedArrivals.parameters = m_missedArrivals.parameters || arrived.parameters;
+    m_missedArrivals.vectors.insert( arrived.vectors.begin(), arrived.vectors.end() );
+
     // Loading a plot can bring in the next vector, which asks for this update again. Finish the pass that is
     // running and repeat it afterwards, rather than reloading plots from inside their own load.
-    if ( m_isUpdatingPlots )
-    {
-        m_hasMissedPlotUpdate = true;
-        return;
-    }
+    if ( m_isUpdatingPlots ) return;
 
     m_isUpdatingPlots = true;
 
     do
     {
-        m_hasMissedPlotUpdate = false;
+        const ArrivedData arrivals = std::exchange( m_missedArrivals, ArrivedData{} );
 
         for ( RimSummaryPlot* summaryPlot : RimProject::current()->descendantsOfType<RimSummaryPlot>() )
         {
@@ -521,7 +546,22 @@ void RimSummaryEnsembleSumo::updatePlotsUsingThisEnsemble()
 
             summaryPlot->scheduleReplotIfVisible();
         }
-    } while ( m_hasMissedPlotUpdate );
+
+        // A histogram is computed from the values of all realizations, so it is empty until the data has arrived.
+        // Only the histograms depending on what arrived are reloaded, as computing a histogram is expensive.
+        for ( RimHistogramPlot* histogramPlot : RimProject::current()->descendantsOfType<RimHistogramPlot>() )
+        {
+            if ( !histogramPlot->isAffectedByEnsembleData( this, arrivals.parameters, arrivals.vectors ) ) continue;
+
+            const bool needsInitialFit = !hasCurveSamples( histogramPlot );
+
+            histogramPlot->loadDataAndUpdate();
+
+            if ( needsInitialFit ) histogramPlot->zoomAll();
+
+            histogramPlot->scheduleReplotIfVisible();
+        }
+    } while ( !m_missedArrivals.isEmpty() );
 
     m_isUpdatingPlots = false;
 

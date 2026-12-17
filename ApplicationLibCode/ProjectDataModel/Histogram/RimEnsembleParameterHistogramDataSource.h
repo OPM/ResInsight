@@ -42,6 +42,7 @@ public:
 
     void                setEnsemble( RimSummaryEnsemble* ensemble );
     RimSummaryEnsemble* ensemble() const override;
+    bool isAffectedByEnsembleData( bool parametersArrived, const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const override;
 
     // Select the first valid numeric parameter of the ensemble
     void setDefaultEnsembleParameter();

@@ -81,6 +81,7 @@ public:
     std::pair<std::string, std::string> nameKeys() const override;
     void                                updateName( const std::set<QString>& existingEnsembleNames ) override;
     void                                prefetchSummaryData( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) override;
+    void                                prefetchEnsembleParameters() override;
     bool                                isSummaryDataPending( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) const override;
     std::optional<cvf::Color3f>         customColor() const override;
     void                                editCustomColor() override;
@@ -103,7 +104,17 @@ private:
 
     void onVectorDataReceived( const ParquetKey& parquetKey, const QByteArray& contents );
     void onParameterDataReceived( const ParquetKey& parquetKey, const QByteArray& contents );
-    void updatePlotsUsingThisEnsemble();
+
+    // What has arrived since the plots were last updated, used to reload only the histograms depending on it
+    struct ArrivedData
+    {
+        bool                               parameters = false;
+        std::set<RifEclipseSummaryAddress> vectors;
+
+        bool isEmpty() const { return !parameters && vectors.empty(); }
+    };
+
+    void updatePlotsUsingThisEnsemble( const ArrivedData& arrived );
 
     static std::shared_ptr<arrow::Table> readParquetTable( const QByteArray& contents, const QString& messageTag );
 
@@ -123,6 +134,8 @@ private:
     // reply arriving after the ensemble is gone is dropped instead of writing into freed memory.
     std::shared_ptr<bool> m_lifetimeToken;
 
-    bool m_isUpdatingPlots     = false;
-    bool m_hasMissedPlotUpdate = false;
+    bool m_isUpdatingPlots = false;
+
+    // Arrivals reported while the plots were being updated, handled by another pass
+    ArrivedData m_missedArrivals;
 };

@@ -47,7 +47,7 @@ bool RicAppendCurvesForSummaryCasesFeature::isCommandEnabled() const
 
     if ( !RiaSummaryPlotTools::selectedSummaryMultiPlots().empty() ) return true;
 
-    // Histogram plots accept ensemble file sets and ignore other object types
+    // Histogram plots accept ensembles and ignore other object types
     if ( !RicHistogramPlotTools::selectedHistogramMultiPlots().empty() )
     {
         return std::ranges::any_of( objectsForDrop, []( auto object ) { return RimHistogramPlot::isDroppableObject( object ); } );

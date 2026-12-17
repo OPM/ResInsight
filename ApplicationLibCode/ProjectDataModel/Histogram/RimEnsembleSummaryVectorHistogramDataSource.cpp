@@ -299,6 +299,15 @@ RimSummaryEnsemble* RimEnsembleSummaryVectorHistogramDataSource::ensemble() cons
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimEnsembleSummaryVectorHistogramDataSource::isAffectedByEnsembleData( bool                                      parametersArrived,
+                                                                            const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const
+{
+    return vectorsArrived.contains( summaryAddress() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimEnsembleSummaryVectorHistogramDataSource::setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress )
 {
     m_summaryAddressUiField = summaryAddress;
