@@ -1028,8 +1028,6 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
 
         if ( dynamic_cast<RimSummaryCase*>( firstUiItem ) )
         {
-            menuBuilder << "RicAppendSummaryCurvesForSummaryCasesFeature";
-            menuBuilder << "RicAppendSummaryPlotsForSummaryCasesFeature";
             menuBuilder << "RicCreateMultiPlotFromSelectionFeature";
             menuBuilder << "RicCreatePlotFromTemplateByShortcutFeature";
         }
