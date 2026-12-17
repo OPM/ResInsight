@@ -22,12 +22,14 @@
 #include "Cloud/RiaSumoConnector.h"
 
 #include "cafPdmField.h"
+#include "cafPdmFieldCvfColor.h"
 #include "cafPdmProxyValueField.h"
 #include "cafPdmUiTreeAttributes.h"
 
 #include "cvfColor3.h"
 
 #include <optional>
+#include <utility>
 
 //==================================================================================================
 //
@@ -108,6 +110,7 @@ private:
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
 
     void onRealizationFilterChanged();
+    void onCustomColorChanged();
     void updateGridCaseEnsembles();
 
     QString realizationFilterInfoText() const;
@@ -134,6 +137,6 @@ private:
     caf::PdmField<QString>              m_selectedGridName;
     caf::PdmField<bool>                 m_doComputeMobileVolumeWeightedMean;
 
-    caf::PdmField<cvf::Color3f> m_color;
-    caf::PdmField<bool>         m_useCustomColor;
+    // The check box enables the use of the color in all plots
+    caf::PdmField<std::pair<bool, cvf::Color3f>> m_customColor;
 };

@@ -106,7 +106,7 @@ public:
     bool hasEnsembleParameters() const;
 
     // Color for the curve sets showing the ensemble. Nullopt unless the ensemble gets its color from elsewhere,
-    // as an ensemble made from a Sumo data source does.
+    // as an ensemble made from a Sumo data source or an ensemble file set does.
     virtual std::optional<cvf::Color3f> customColor() const;
 
     // Asks the user for a color and applies it, for ensembles that get their color from elsewhere

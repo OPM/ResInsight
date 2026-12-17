@@ -180,6 +180,23 @@ void RimSummaryFileSetEnsemble::reloadCases()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+std::optional<cvf::Color3f> RimSummaryFileSetEnsemble::customColor() const
+{
+    if ( auto fileSet = m_ensembleFileSet() ) return fileSet->customColor();
+    return std::nullopt;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimSummaryFileSetEnsemble::editCustomColor()
+{
+    if ( auto fileSet = m_ensembleFileSet() ) fileSet->editCustomColor();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimSummaryFileSetEnsemble::onFileSetChanged( const caf::SignalEmitter* emitter )
 {
     bool notifyChange = true;
