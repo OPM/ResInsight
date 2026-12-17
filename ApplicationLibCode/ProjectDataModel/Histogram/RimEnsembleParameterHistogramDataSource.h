@@ -41,7 +41,10 @@ public:
     QString ensembleParameter() const;
 
     void                setEnsemble( RimSummaryEnsemble* ensemble );
-    RimSummaryEnsemble* ensemble() const;
+    RimSummaryEnsemble* ensemble() const override;
+
+    // Select the first valid numeric parameter of the ensemble
+    void setDefaultEnsembleParameter();
 
     std::string unitNameX() const override;
     std::string unitNameY() const override;

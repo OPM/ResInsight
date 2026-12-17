@@ -131,6 +131,14 @@ std::vector<QString> RimHistogramDataSource::filterDescriptions() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+RimSummaryEnsemble* RimHistogramDataSource::ensemble() const
+{
+    return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RimHistogramDataSource::userDefinedRangeFilterText( double min, double max )
 {
     return QString( "Filter: User defined x-range [%1..%2]" ).arg( min ).arg( max );

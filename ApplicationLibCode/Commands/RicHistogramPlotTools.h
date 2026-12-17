@@ -61,6 +61,7 @@ public:
     static RimHistogramPlot*      addNewHistogramPlot( RimHistogramMultiPlot* histogramMultiPlot );
 
     static void appendEnsembleToHistogram( RimHistogramPlot* plot, RimSummaryEnsemble* ensemble );
+    static void appendPlotsForEnsembles( RimHistogramMultiPlot* multiPlot, const std::vector<RimSummaryEnsemble*>& ensembles );
 
     // Histogram multi plots with selected items in the plot tree. Used when appending data selected in another tree.
     static std::set<RimHistogramMultiPlot*> selectedHistogramMultiPlots();
@@ -70,4 +71,9 @@ public:
 
 private:
     static std::vector<RimHistogramDataSource*> existingDataSources( RimHistogramPlot* plot );
+
+    static void appendEnsembleCurves( RimHistogramPlot*                                               plot,
+                                      RimSummaryEnsemble*                                             ensemble,
+                                      const std::set<QString>&                                        parameters,
+                                      const std::set<std::pair<RifEclipseSummaryAddress, QDateTime>>& summaryVectors );
 };

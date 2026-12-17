@@ -324,19 +324,103 @@ void RicHistogramPlotTools::appendEnsembleToHistogram( RimHistogramPlot* plot, R
 {
     if ( !plot || !ensemble ) return;
 
-    auto currentParameters = existingEnsembleParameters( plot );
-    auto currentVectors    = existingSummaryVectors( plot );
+    appendEnsembleCurves( plot, ensemble, existingEnsembleParameters( plot ), existingSummaryVectors( plot ) );
+}
 
-    if ( currentParameters.empty() && currentVectors.empty() )
+//--------------------------------------------------------------------------------------------------
+/// Create a new plot in the multi plot for each existing plot, showing the same ensemble parameters and summary vectors for the
+/// given ensemble. A plot is not created if the ensemble already has a plot of its own with the same content.
+//--------------------------------------------------------------------------------------------------
+void RicHistogramPlotTools::appendPlotsForEnsembles( RimHistogramMultiPlot* multiPlot, const std::vector<RimSummaryEnsemble*>& ensembles )
+{
+    if ( !multiPlot ) return;
+
+    using PlotContent = std::pair<std::set<QString>, std::set<std::pair<RifEclipseSummaryAddress, QDateTime>>>;
+
+    auto ensemblesInPlot = []( RimHistogramPlot* plot )
+    {
+        std::set<RimSummaryEnsemble*> plotEnsembles;
+        for ( auto source : existingDataSources( plot ) )
+        {
+            if ( source->ensemble() ) plotEnsembles.insert( source->ensemble() );
+        }
+        return plotEnsembles;
+    };
+
+    auto contentOf = []( RimHistogramPlot* plot ) -> PlotContent
+    { return { existingEnsembleParameters( plot ), existingSummaryVectors( plot ) }; };
+
+    const auto sourcePlots = multiPlot->histogramPlots();
+
+    bool isPlotAdded = false;
+
+    for ( auto ensemble : ensembles )
+    {
+        if ( !ensemble || !ensemble->isEnsemble() ) continue;
+
+        // Content already shown for this ensemble alone is not duplicated
+        std::set<PlotContent> existingContent;
+        bool                  hasEnsembleContent = false;
+        for ( auto sourcePlot : sourcePlots )
+        {
+            const auto plotEnsembles = ensemblesInPlot( sourcePlot );
+
+            hasEnsembleContent = hasEnsembleContent || !plotEnsembles.empty();
+            if ( plotEnsembles == std::set<RimSummaryEnsemble*>{ ensemble } )
+            {
+                existingContent.insert( contentOf( sourcePlot ) );
+            }
+        }
+
+        if ( !hasEnsembleContent )
+        {
+            appendEnsembleCurves( addNewHistogramPlot( multiPlot ), ensemble, {}, {} );
+            isPlotAdded = true;
+        }
+        else
+        {
+            for ( auto sourcePlot : sourcePlots )
+            {
+                const auto content   = contentOf( sourcePlot );
+                const bool hasData   = !content.first.empty() || !content.second.empty();
+                const bool isNewPlot = hasData && existingContent.insert( content ).second;
+
+                if ( isNewPlot )
+                {
+                    appendEnsembleCurves( addNewHistogramPlot( multiPlot ), ensemble, content.first, content.second );
+                    isPlotAdded = true;
+                }
+            }
+        }
+    }
+
+    if ( !isPlotAdded ) return;
+
+    // The sub plots are added before their curves are created, so the layout must be updated when all curves are in place
+    multiPlot->loadDataAndUpdate();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Create curves for the given ensemble parameters and summary vectors. A curve for the default ensemble parameter is created if
+/// both are empty.
+//--------------------------------------------------------------------------------------------------
+void RicHistogramPlotTools::appendEnsembleCurves( RimHistogramPlot*                                               plot,
+                                                  RimSummaryEnsemble*                                             ensemble,
+                                                  const std::set<QString>&                                        parameters,
+                                                  const std::set<std::pair<RifEclipseSummaryAddress, QDateTime>>& summaryVectors )
+{
+    if ( !plot || !ensemble ) return;
+
+    if ( parameters.empty() && summaryVectors.empty() )
     {
         auto newDataSource = new RimEnsembleParameterHistogramDataSource();
-        newDataSource->setDefaults();
         newDataSource->setEnsemble( ensemble );
+        newDataSource->setDefaultEnsembleParameter();
         appendEnsembleParameterHistogramCurve( plot, newDataSource );
         return;
     }
 
-    for ( auto& parameter : currentParameters )
+    for ( auto& parameter : parameters )
     {
         auto newDataSource = new RimEnsembleParameterHistogramDataSource();
         newDataSource->setEnsemble( ensemble );
@@ -344,7 +428,7 @@ void RicHistogramPlotTools::appendEnsembleToHistogram( RimHistogramPlot* plot, R
         appendEnsembleParameterHistogramCurve( plot, newDataSource );
     }
 
-    for ( const auto& [address, timeStep] : currentVectors )
+    for ( const auto& [address, timeStep] : summaryVectors )
     {
         auto newDataSource = new RimEnsembleSummaryVectorHistogramDataSource();
         newDataSource->setEnsemble( ensemble );

@@ -38,6 +38,8 @@
 ///
 ///
 //==================================================================================================
+class RimSummaryEnsemble;
+
 class RimHistogramDataSource : public caf::PdmObject
 {
     CAF_PDM_HEADER_INIT;
@@ -92,6 +94,9 @@ public:
     static QString               userDefinedRangeFilterText( double min, double max );
 
     virtual void setDefaults() = 0;
+
+    // The summary ensemble the values are read from, nullptr for data sources not based on a summary ensemble
+    virtual RimSummaryEnsemble* ensemble() const;
 
     virtual std::string name() const = 0;
 
