@@ -291,6 +291,14 @@ void RimEnsembleSummaryVectorHistogramDataSource::setEnsemble( RimSummaryEnsembl
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+RimSummaryEnsemble* RimEnsembleSummaryVectorHistogramDataSource::ensemble() const
+{
+    return m_ensemble;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimEnsembleSummaryVectorHistogramDataSource::setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress )
 {
     m_summaryAddressUiField = summaryAddress;

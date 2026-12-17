@@ -29,7 +29,7 @@ class RimSummaryEnsemble;
 //==================================================================================================
 ///
 //==================================================================================================
-class RicAppendSummaryPlotsForSummaryCasesFeature : public caf::CmdFeature
+class RicAppendPlotsForSummaryCasesFeature : public caf::CmdFeature
 {
     CAF_CMD_HEADER_INIT;
 

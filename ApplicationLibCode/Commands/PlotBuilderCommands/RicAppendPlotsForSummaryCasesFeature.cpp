@@ -16,11 +16,12 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "RicAppendSummaryPlotsForSummaryCasesFeature.h"
+#include "RicAppendPlotsForSummaryCasesFeature.h"
 
 #include "Summary/RiaSummaryPlotTools.h"
 
 #include "RicAppendSummaryPlotsForObjectsFeature.h"
+#include "RicHistogramPlotTools.h"
 
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsemble.h"
@@ -30,26 +31,35 @@
 
 #include <QAction>
 
-CAF_CMD_SOURCE_INIT( RicAppendSummaryPlotsForSummaryCasesFeature, "RicAppendSummaryPlotsForSummaryCasesFeature" );
+#include <algorithm>
+
+CAF_CMD_SOURCE_INIT( RicAppendPlotsForSummaryCasesFeature, "RicAppendPlotsForSummaryCasesFeature" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicAppendSummaryPlotsForSummaryCasesFeature::isCommandEnabled() const
+bool RicAppendPlotsForSummaryCasesFeature::isCommandEnabled() const
 {
     auto cases     = selectedCases();
     auto ensembles = selectedEnsembles();
 
     if ( cases.empty() && ensembles.empty() ) return false;
 
-    // New summary plots can only be appended to summary multi plots, not to other plot types like histogram
-    return !RiaSummaryPlotTools::selectedSummaryMultiPlots().empty();
+    if ( !RiaSummaryPlotTools::selectedSummaryMultiPlots().empty() ) return true;
+
+    // Histogram plots are created for ensembles only
+    if ( !RicHistogramPlotTools::selectedHistogramMultiPlots().empty() )
+    {
+        return std::ranges::any_of( ensembles, []( auto ensemble ) { return ensemble->isEnsemble(); } );
+    }
+
+    return false;
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicAppendSummaryPlotsForSummaryCasesFeature::onActionTriggered( bool isChecked )
+void RicAppendPlotsForSummaryCasesFeature::onActionTriggered( bool isChecked )
 {
     auto cases     = selectedCases();
     auto ensembles = selectedEnsembles();
@@ -59,12 +69,17 @@ void RicAppendSummaryPlotsForSummaryCasesFeature::onActionTriggered( bool isChec
     {
         RicAppendSummaryPlotsForObjectsFeature::appendPlots( summaryMultiPlot, cases, ensembles );
     }
+
+    for ( auto histogramMultiPlot : RicHistogramPlotTools::selectedHistogramMultiPlots() )
+    {
+        RicHistogramPlotTools::appendPlotsForEnsembles( histogramMultiPlot, ensembles );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicAppendSummaryPlotsForSummaryCasesFeature::setupActionLook( QAction* actionToSetup )
+void RicAppendPlotsForSummaryCasesFeature::setupActionLook( QAction* actionToSetup )
 {
     auto text = QString( "Append as New Plot(s)" );
     actionToSetup->setText( text );
@@ -74,7 +89,7 @@ void RicAppendSummaryPlotsForSummaryCasesFeature::setupActionLook( QAction* acti
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RimSummaryCase*> RicAppendSummaryPlotsForSummaryCasesFeature::selectedCases()
+std::vector<RimSummaryCase*> RicAppendPlotsForSummaryCasesFeature::selectedCases()
 {
     return caf::SelectionManager::instance()->objectsByType<RimSummaryCase>();
 }
@@ -82,7 +97,7 @@ std::vector<RimSummaryCase*> RicAppendSummaryPlotsForSummaryCasesFeature::select
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RimSummaryEnsemble*> RicAppendSummaryPlotsForSummaryCasesFeature::selectedEnsembles()
+std::vector<RimSummaryEnsemble*> RicAppendPlotsForSummaryCasesFeature::selectedEnsembles()
 {
     return caf::SelectionManager::instance()->objectsByType<RimSummaryEnsemble>();
 }

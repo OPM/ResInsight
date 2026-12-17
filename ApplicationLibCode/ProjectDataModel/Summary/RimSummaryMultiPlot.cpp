@@ -32,9 +32,9 @@
 #include "Summary/RiaSummaryPlotTools.h"
 #include "Summary/RiaSummaryStringTools.h"
 
+#include "PlotBuilderCommands/RicAppendPlotsForSummaryCasesFeature.h"
 #include "PlotBuilderCommands/RicAppendSummaryPlotsForObjectsFeature.h"
 #include "PlotBuilderCommands/RicAppendSummaryPlotsForSummaryAddressesFeature.h"
-#include "PlotBuilderCommands/RicAppendSummaryPlotsForSummaryCasesFeature.h"
 
 #include "RifEclEclipseSummary.h"
 #include "RifEclipseRftAddress.h"

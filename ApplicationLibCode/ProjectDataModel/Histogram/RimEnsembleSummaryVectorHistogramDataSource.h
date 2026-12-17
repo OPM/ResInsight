@@ -41,9 +41,10 @@ public:
     RimEnsembleSummaryVectorHistogramDataSource();
     ~RimEnsembleSummaryVectorHistogramDataSource() override;
 
-    void setEnsemble( RimSummaryEnsemble* ensemble );
-    void setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress );
-    void setTimeStep( const QDateTime& timeStep );
+    void                setEnsemble( RimSummaryEnsemble* ensemble );
+    RimSummaryEnsemble* ensemble() const override;
+    void                setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress );
+    void                setTimeStep( const QDateTime& timeStep );
 
     RifEclipseSummaryAddress summaryAddress() const;
     QDateTime                timeStep() const;
