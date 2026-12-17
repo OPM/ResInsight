@@ -219,13 +219,27 @@ void RimHistogramMultiPlot::updatePlotTitles()
 //--------------------------------------------------------------------------------------------------
 void RimHistogramMultiPlot::handleDroppedObjects( const std::vector<caf::PdmObjectHandle*>& objects )
 {
+    std::vector<RimHistogramPlot*> addedPlots;
+
     for ( auto obj : objects )
     {
         if ( !RimHistogramPlot::isDroppableObject( obj ) ) continue;
 
         auto* plot = RicHistogramPlotTools::addNewHistogramPlot( this );
         plot->handleDroppedObjects( { obj } );
+        addedPlots.push_back( plot );
     }
+
+    if ( addedPlots.empty() ) return;
+
+    // The sub plots are added before their curves are created. Load the new plots only, and update the layout when all curves
+    // are in place.
+    for ( auto plot : addedPlots )
+    {
+        plot->loadDataAndUpdate();
+    }
+
+    updateLayout();
 }
 
 //--------------------------------------------------------------------------------------------------
