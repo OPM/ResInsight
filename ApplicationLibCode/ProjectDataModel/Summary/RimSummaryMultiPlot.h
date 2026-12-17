@@ -69,9 +69,6 @@ public:
 
     const RimSummaryNameHelper* nameHelper() const;
 
-    void setLayoutInfo( RimSummaryPlot* summaryPlot, int row, int col );
-    void clearLayoutInfo();
-
     void setAutoPlotTitle( bool enable );
     void setAutoSubPlotTitle( bool enable );
 
@@ -105,8 +102,6 @@ public:
     bool isSubPlotAxesLinked() const;
     void setTimeAxisLinked( bool enable );
     bool isTimeAxisLinked() const;
-
-    std::pair<int, int> gridLayoutInfoForSubPlot( RimSummaryPlot* summaryPlot ) const;
 
     void zoomAll() override;
 
@@ -202,6 +197,4 @@ private:
     caf::PdmChildField<RimSummaryPlotSourceStepping*> m_sourceStepping;
 
     std::unique_ptr<RimSummaryPlotNameHelper> m_nameHelper;
-
-    std::map<RimSummaryPlot*, std::pair<int, int>> m_gridLayoutInfo;
 };

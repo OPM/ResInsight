@@ -19,24 +19,23 @@
 
 #include "RiuMultiPlotBook.h"
 
-class RimSummaryMultiPlot;
-class RiuSummaryMultiPlotPage;
+class RimMultiPlot;
+class RiuFixedGridMultiPlotPage;
 
 //==================================================================================================
-//
-//
+/// A book where all pages have the same rows x columns grid. Used together with RiuFixedGridMultiPlotPage.
 //==================================================================================================
-class RiuSummaryMultiPlotBook : public RiuMultiPlotBook
+class RiuFixedGridMultiPlotBook : public RiuMultiPlotBook
 {
     Q_OBJECT
 
 public:
-    RiuSummaryMultiPlotBook( RimSummaryMultiPlot* plotDefinition, QWidget* parent = nullptr );
-    ~RiuSummaryMultiPlotBook() override;
+    RiuFixedGridMultiPlotBook( RimMultiPlot* plotDefinition, QWidget* parent = nullptr );
+    ~RiuFixedGridMultiPlotBook() override;
 
 protected:
     void createPages() override;
 
 private:
-    RiuSummaryMultiPlotPage* createSummaryPage();
+    RiuFixedGridMultiPlotPage* createFixedGridPage();
 };

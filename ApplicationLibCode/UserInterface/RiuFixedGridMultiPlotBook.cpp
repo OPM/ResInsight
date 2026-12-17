@@ -15,11 +15,12 @@
 //  for more details.
 //
 /////////////////////////////////////////////////////////////////////////////////
-#include "RiuSummaryMultiPlotBook.h"
+#include "RiuFixedGridMultiPlotBook.h"
 
-#include "RimSummaryMultiPlot.h"
+#include "RimMultiPlot.h"
 
-#include "RiuSummaryMultiPlotPage.h"
+#include "RiuFixedGridMultiPlotPage.h"
+#include "RiuFixedGridPlacement.h"
 
 #include "RiuPlotWidget.h"
 
@@ -31,7 +32,7 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RiuSummaryMultiPlotBook::RiuSummaryMultiPlotBook( RimSummaryMultiPlot* plotDefinition, QWidget* parent )
+RiuFixedGridMultiPlotBook::RiuFixedGridMultiPlotBook( RimMultiPlot* plotDefinition, QWidget* parent )
     : RiuMultiPlotBook( plotDefinition, parent )
 {
 }
@@ -39,49 +40,39 @@ RiuSummaryMultiPlotBook::RiuSummaryMultiPlotBook( RimSummaryMultiPlot* plotDefin
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RiuSummaryMultiPlotBook::~RiuSummaryMultiPlotBook()
+RiuFixedGridMultiPlotBook::~RiuFixedGridMultiPlotBook()
 {
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuSummaryMultiPlotBook::createPages()
+void RiuFixedGridMultiPlotBook::createPages()
 {
     CAF_ASSERT( m_plotDefinition );
 
     QList<QPointer<RiuPlotWidget>> plotWidgets = visiblePlotWidgets();
 
-    int columns     = std::max( 1, m_plotDefinition->columnCount() );
-    int rowsPerPage = m_plotDefinition->rowsPerPage();
+    std::vector<int> colSpans;
+    for ( const auto& plotWidget : plotWidgets )
+    {
+        colSpans.push_back( plotWidget->colSpan() );
+    }
 
-    int row = 0;
-    int col = 0;
+    auto cells = RiuFixedGridPlacement::place( colSpans, m_plotDefinition->columnCount(), m_plotDefinition->rowsPerPage() );
 
-    auto summaryMultiPlot = dynamic_cast<RimSummaryMultiPlot*>( m_plotDefinition.p() );
-    if ( summaryMultiPlot ) summaryMultiPlot->clearLayoutInfo();
+    m_plotDefinition->clearLayoutInfo();
 
-    RiuSummaryMultiPlotPage* page = createSummaryPage();
+    RiuFixedGridMultiPlotPage* page = createFixedGridPage();
 
     for ( int visibleIndex = 0; visibleIndex < plotWidgets.size(); ++visibleIndex )
     {
-        int expectedColSpan = static_cast<int>( plotWidgets[visibleIndex]->colSpan() );
-        int colSpan         = std::min( expectedColSpan, columns );
-
-        if ( row >= rowsPerPage )
+        while ( static_cast<int>( m_pages.size() ) <= cells[visibleIndex].page )
         {
-            row  = 0;
-            page = createSummaryPage();
+            page = createFixedGridPage();
         }
 
         page->addPlot( plotWidgets[visibleIndex] );
-
-        col += colSpan;
-        if ( col >= columns )
-        {
-            row++;
-            col = 0;
-        }
     }
 
     // Set page numbers in title when there's more than one page
@@ -92,10 +83,9 @@ void RiuSummaryMultiPlotBook::createPages()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-RiuSummaryMultiPlotPage* RiuSummaryMultiPlotBook::createSummaryPage()
+RiuFixedGridMultiPlotPage* RiuFixedGridMultiPlotBook::createFixedGridPage()
 {
-    RimSummaryMultiPlot*     sumMultPlot = dynamic_cast<RimSummaryMultiPlot*>( m_plotDefinition.p() );
-    RiuSummaryMultiPlotPage* page        = new RiuSummaryMultiPlotPage( sumMultPlot, this );
+    auto page = new RiuFixedGridMultiPlotPage( m_plotDefinition, this );
     page->setHostsCommonLegend( m_pages.isEmpty() );
 
     applyPageSettings( page );

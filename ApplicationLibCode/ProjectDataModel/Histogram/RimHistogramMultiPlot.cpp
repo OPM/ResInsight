@@ -29,6 +29,7 @@
 #include "RimMultiPlotCollection.h"
 #include "RimPlotAxisProperties.h"
 
+#include "RiuFixedGridMultiPlotBook.h"
 #include "RiuPlotMainWindowTools.h"
 #include "RiuQwtPlotWidget.h"
 
@@ -510,33 +511,6 @@ void RimHistogramMultiPlot::makeSureIsVisible( RimHistogramPlot* histogramPlot )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::pair<int, int> RimHistogramMultiPlot::gridLayoutInfoForSubPlot( RimHistogramPlot* histogramPlot ) const
-{
-    auto it = m_gridLayoutInfo.find( histogramPlot );
-    if ( it != m_gridLayoutInfo.end() ) return it->second;
-
-    return { -1, -1 };
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimHistogramMultiPlot::setLayoutInfo( RimHistogramPlot* histogramPlot, int row, int col )
-{
-    m_gridLayoutInfo[histogramPlot] = std::make_pair( row, col );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimHistogramMultiPlot::clearLayoutInfo()
-{
-    m_gridLayoutInfo.clear();
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 void RimHistogramMultiPlot::onSubPlotChanged( const caf::SignalEmitter* emitter )
 {
     updatePlotTitles();
@@ -596,7 +570,7 @@ QWidget* RimHistogramMultiPlot::createViewWidget( QWidget* mainWindowParent )
 {
     if ( m_viewer.isNull() )
     {
-        m_viewer = new RiuMultiPlotBook( this, mainWindowParent );
+        m_viewer = new RiuFixedGridMultiPlotBook( this, mainWindowParent );
     }
     recreatePlotWidgets();
 

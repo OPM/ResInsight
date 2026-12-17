@@ -19,19 +19,23 @@
 
 #include "RiuMultiPlotPage.h"
 
-class RimSummaryMultiPlot;
+class RimMultiPlot;
 
 #include <QList>
 #include <QPointer>
 #include <QWidget>
 
-class RiuSummaryMultiPlotPage : public RiuMultiPlotPage
+//==================================================================================================
+/// A page that always fills the full rows x columns grid, using placeholders for unused cells. This
+/// keeps the size of the sub plots independent of the number of plots on the page.
+//==================================================================================================
+class RiuFixedGridMultiPlotPage : public RiuMultiPlotPage
 {
     Q_OBJECT
 
 public:
-    RiuSummaryMultiPlotPage( RimSummaryMultiPlot* plotDefinition, QWidget* parent = nullptr );
-    ~RiuSummaryMultiPlotPage() override;
+    RiuFixedGridMultiPlotPage( RimMultiPlot* plotDefinition, QWidget* parent = nullptr );
+    ~RiuFixedGridMultiPlotPage() override;
 
 protected:
     void reinsertPlotWidgets() override;
@@ -39,6 +43,6 @@ protected:
     void reservePlaceholders( int count );
 
 private:
-    RimSummaryMultiPlot*     m_summaryMultiPlot;
+    RimMultiPlot*            m_multiPlot;
     QList<QPointer<QWidget>> m_placeholderWidgets;
 };
