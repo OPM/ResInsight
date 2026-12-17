@@ -37,12 +37,10 @@
 #include "RimCurveStyleRule.h"
 #include "RimCurveStyleRules.h"
 #include "RimDeltaSummaryEnsemble.h"
-#include "RimEnsembleCurveSet.h"
 #include "RimProject.h"
 #include "RimSummaryAddressCollection.h"
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsembleTools.h"
-#include "RimSummaryPlot.h"
 
 #include "cafCmdFeatureMenuBuilder.h"
 #include "cafPdmFieldScriptingCapability.h"
@@ -68,6 +66,8 @@ RimSummaryEnsemble::RimSummaryEnsemble()
     : caseNameChanged( this )
     , caseRemoved( this )
     , customColorChanged( this )
+    , dataChanged( this )
+    , casesDeleted( this )
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "Summary Case Group",
                                                     ":/SummaryGroup16x16.png",
@@ -132,8 +132,8 @@ RimSummaryEnsemble::~RimSummaryEnsemble()
 {
     m_cases.deleteChildren();
 
-    // The cases are gone at this point, so the referring curve sets are cleared and their plots redrawn without data.
-    clearReferringCurveSets();
+    // The cases are gone at this point. Objects showing the ensemble clear their curves, as there is nothing to read.
+    casesDeleted.send();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -152,7 +152,7 @@ void RimSummaryEnsemble::removeCase( RimSummaryCase* summaryCase, bool notifyCha
 
     if ( notifyChange )
     {
-        updateReferringCurveSetsZoomAll();
+        notifyDataChangedZoomAll();
     }
 
     if ( m_isEnsemble && m_cases.size() != caseCountBeforeRemove )
@@ -177,7 +177,7 @@ void RimSummaryEnsemble::addCase( RimSummaryCase* summaryCase, bool notifyChange
         if ( !derivedEnsemble ) continue;
 
         derivedEnsemble->createDerivedEnsembleCases();
-        if ( notifyChange ) derivedEnsemble->updateReferringCurveSetsZoomAll();
+        if ( notifyChange ) derivedEnsemble->notifyDataChangedZoomAll();
     }
 
     if ( m_isEnsemble )
@@ -186,7 +186,7 @@ void RimSummaryEnsemble::addCase( RimSummaryCase* summaryCase, bool notifyChange
         calculateEnsembleParametersIntersectionHash();
     }
 
-    if ( notifyChange ) updateReferringCurveSetsZoomAll();
+    if ( notifyChange ) notifyDataChangedZoomAll();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -789,78 +789,19 @@ void RimSummaryEnsemble::onLoadDataAndUpdate()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryEnsemble::updateReferringCurveSets( bool doZoomAll )
+void RimSummaryEnsemble::notifyDataChanged()
 {
-    // Update curve set referring to this group
-    std::vector<caf::PdmObject*> referringObjects = objectsWithReferringPtrFieldsOfType<PdmObject>();
-
-    for ( auto object : referringObjects )
-    {
-        RimEnsembleCurveSet* curveSet = dynamic_cast<RimEnsembleCurveSet*>( object );
-
-        bool updateParentPlot = true;
-        if ( curveSet )
-        {
-            curveSet->loadDataAndUpdate( updateParentPlot );
-
-            if ( doZoomAll )
-            {
-                if ( auto parentPlot = curveSet->firstAncestorOrThisOfType<RimSummaryPlot>() )
-                {
-                    // If the ensemble name has changed, make sure the name in the project tree is updated
-                    parentPlot->updateConnectedEditors();
-                    parentPlot->zoomAll();
-                }
-            }
-        }
-    }
+    const bool doZoomAll = false;
+    dataChanged.send( doZoomAll );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RimSummaryEnsemble::updateReferringCurveSets()
+void RimSummaryEnsemble::notifyDataChangedZoomAll()
 {
-    updateReferringCurveSets( false );
-}
-
-//--------------------------------------------------------------------------------------------------
-/// Clear the curves of the curve sets referring to this ensemble, and redraw the affected plots.
-///
-/// Used when the summary cases have been deleted. Reloading the curve data has nothing to read at that point, so this
-/// deletes the curves directly instead of going through loadDataAndUpdate(). Each plot is updated once, even when it
-/// holds several curve sets referring to this ensemble.
-//--------------------------------------------------------------------------------------------------
-void RimSummaryEnsemble::clearReferringCurveSets()
-{
-    std::set<RimSummaryPlot*> plotsToUpdate;
-
-    for ( auto curveSet : objectsWithReferringPtrFieldsOfType<RimEnsembleCurveSet>() )
-    {
-        if ( !curveSet ) continue;
-
-        curveSet->deleteEnsembleCurves();
-        curveSet->deleteStatisticsCurves();
-        curveSet->filterChanged.send();
-
-        if ( auto parentPlot = curveSet->firstAncestorOrThisOfType<RimSummaryPlot>() )
-        {
-            plotsToUpdate.insert( parentPlot );
-        }
-    }
-
-    for ( auto plot : plotsToUpdate )
-    {
-        plot->updateAll();
-    }
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryEnsemble::updateReferringCurveSetsZoomAll()
-{
-    updateReferringCurveSets( true );
+    const bool doZoomAll = true;
+    dataChanged.send( doZoomAll );
 }
 
 //--------------------------------------------------------------------------------------------------

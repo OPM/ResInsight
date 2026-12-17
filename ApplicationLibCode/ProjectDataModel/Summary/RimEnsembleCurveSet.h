@@ -241,6 +241,8 @@ private:
     void applyEnsembleCustomColor();
     void connectEnsembleSignals();
     void onEnsembleCustomColorChanged( const caf::SignalEmitter* emitter );
+    void onEnsembleDataChanged( const caf::SignalEmitter* emitter, bool doZoomAll );
+    void onEnsembleCasesDeleted( const caf::SignalEmitter* emitter );
     void updateTimeAnnotations();
     void updateAddressesUiField();
 

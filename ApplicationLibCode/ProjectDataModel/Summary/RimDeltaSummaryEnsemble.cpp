@@ -145,7 +145,7 @@ void RimDeltaSummaryEnsemble::onSourceEnsembleChanged()
 {
     createDerivedEnsembleCases();
     buildMetaData();
-    updateReferringCurveSets();
+    notifyDataChanged();
     updateConnectedEditors();
 }
 
@@ -335,7 +335,7 @@ bool RimDeltaSummaryEnsemble::hasCaseReference( const RimSummaryCase* sumCase ) 
 void RimDeltaSummaryEnsemble::onLoadDataAndUpdate()
 {
     updateDerivedEnsembleCases();
-    updateReferringCurveSets();
+    notifyDataChanged();
     updateConnectedEditors();
 }
 
@@ -454,12 +454,12 @@ void RimDeltaSummaryEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* chang
             }
         }
 
-        updateReferringCurveSetsZoomAll();
+        notifyDataChangedZoomAll();
 
         // If other derived ensembles are referring to this ensemble, update their cases as well
         for ( auto referring : RimSummaryEnsembleTools::dependentDeltaEnsembles( this ) )
         {
-            referring->updateReferringCurveSetsZoomAll();
+            referring->notifyDataChangedZoomAll();
         }
     }
 }
@@ -573,10 +573,10 @@ void RimDeltaSummaryEnsemble::onSwapEnsemblesButtonClicked()
     RiaSummaryTools::updateSummaryEnsembleNames();
     createDerivedEnsembleCases();
     updateConnectedEditors();
-    updateReferringCurveSetsZoomAll();
+    notifyDataChangedZoomAll();
 
     for ( auto referring : RimSummaryEnsembleTools::dependentDeltaEnsembles( this ) )
     {
-        referring->updateReferringCurveSetsZoomAll();
+        referring->notifyDataChangedZoomAll();
     }
 }
