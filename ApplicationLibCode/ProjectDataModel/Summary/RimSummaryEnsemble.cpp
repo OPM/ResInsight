@@ -67,6 +67,7 @@ CAF_PDM_SOURCE_INIT( RimSummaryEnsemble, "SummaryCaseSubCollection" );
 RimSummaryEnsemble::RimSummaryEnsemble()
     : caseNameChanged( this )
     , caseRemoved( this )
+    , customColorChanged( this )
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "Summary Case Group",
                                                     ":/SummaryGroup16x16.png",
@@ -1014,26 +1015,7 @@ void RimSummaryEnsemble::onCustomColorChanged()
 {
     updateConnectedEditors();
 
-    auto color = customColor();
-
-    for ( auto curveSet : objectsWithReferringPtrFieldsOfType<RimEnsembleCurveSet>() )
-    {
-        if ( curveSet->summaryEnsemble() != this || curveSet->summaryAddressY().isHistoryVector() ) continue;
-
-        if ( color )
-        {
-            curveSet->setColorAndUpdateCurves( *color );
-        }
-        else if ( auto plot = curveSet->firstAncestorOrThisOfType<RimSummaryPlot>() )
-        {
-            // Without a custom color the curve set gets a color of its own, as it would when added to the plot
-            if ( RimEnsembleCurveSetColorManager::hasSameColorForAllRealizationCurves( curveSet->colorMode() ) )
-            {
-                plot->applyDefaultCurveAppearances( std::vector<RimEnsembleCurveSet*>{ curveSet } );
-                curveSet->setColorAndUpdateCurves( curveSet->color() );
-            }
-        }
-    }
+    customColorChanged.send();
 }
 
 //--------------------------------------------------------------------------------------------------

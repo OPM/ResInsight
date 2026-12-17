@@ -24,6 +24,7 @@
 #include "cafPdmChildField.h"
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
+#include "cafPdmPointer.h"
 #include "cafPdmPtrField.h"
 
 #include "RimHistogramPlot.h"
@@ -31,6 +32,7 @@
 
 class RimPlotAxisPropertiesInterface;
 class RimHistogramDataSource;
+class RimSummaryEnsemble;
 
 //==================================================================================================
 ///
@@ -97,6 +99,8 @@ protected:
 
     void               updateCumulativeCurve();
     void               connectReferencedDataSourceSignals();
+    void               connectEnsembleSignals();
+    void               onEnsembleCustomColorChanged( const caf::SignalEmitter* emitter );
     RimHistogramCurve* counterpartCurve() const;
     bool               isStatisticsVisible() const;
 
@@ -117,4 +121,8 @@ private:
     caf::PdmField<bool> m_showValue;
 
     std::unique_ptr<RiuPlotAnnotationTool> m_annotationTool;
+
+    // The ensemble connected in connectEnsembleSignals(), used to detect that the curve is changed to show another ensemble
+    caf::PdmPointer<RimSummaryEnsemble> m_connectedEnsemble;
+    bool                                m_isEnsembleConnectionEstablished = false;
 };

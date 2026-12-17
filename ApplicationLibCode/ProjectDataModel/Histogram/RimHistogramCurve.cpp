@@ -18,6 +18,7 @@
 
 #include "RimHistogramCurve.h"
 
+#include "RiaColorTables.h"
 #include "RiaColorTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaPlotDefines.h"
@@ -27,6 +28,7 @@
 #include "RimHistogramPlot.h"
 #include "RimPlotAxisProperties.h"
 #include "RimProject.h"
+#include "RimSummaryEnsemble.h"
 #include "RimTools.h"
 
 #include "RiuGuiTheme.h"
@@ -39,6 +41,8 @@
 #include "cafAssert.h"
 #include "cafPdmUiTreeOrdering.h"
 
+#include <algorithm>
+#include <iterator>
 #include <memory>
 
 CAF_PDM_SOURCE_INIT( RimHistogramCurve, "HistogramCurve" );
@@ -142,6 +146,64 @@ void RimHistogramCurve::connectReferencedDataSourceSignals()
         m_dataSourceReference()->dataSourceChanged.connect( this, &RimHistogramCurve::onDataSourceChanged );
         m_dataSourceReference()->zoomAllRequested.connect( this, &RimHistogramCurve::onZoomAllRequested );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The ensemble of the data source can be changed in several ways, and is also assigned when a project file is read. Called
+/// every time the curve is loaded to make sure the current ensemble is connected.
+//--------------------------------------------------------------------------------------------------
+void RimHistogramCurve::connectEnsembleSignals()
+{
+    if ( !dataSource() ) return;
+
+    auto ensemble = dataSource()->ensemble();
+
+    // The color of the ensemble is applied when the curve is changed to show another ensemble. The color is not applied the
+    // first time, as the curve then has the color it was created with or the color read from the project file.
+    const bool isEnsembleChanged = m_isEnsembleConnectionEstablished && ensemble != m_connectedEnsemble;
+
+    m_isEnsembleConnectionEstablished = true;
+    m_connectedEnsemble               = ensemble;
+
+    if ( !ensemble ) return;
+
+    // Connecting an already connected observer is a no-op
+    ensemble->customColorChanged.connect( this, &RimHistogramCurve::onEnsembleCustomColorChanged );
+
+    if ( isEnsembleChanged )
+    {
+        if ( auto ensembleColor = ensemble->customColor() ) setColor( *ensembleColor );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimHistogramCurve::onEnsembleCustomColorChanged( const caf::SignalEmitter* emitter )
+{
+    // The curve stays connected to an ensemble it no longer shows
+    if ( !dataSource() || !dataSource()->ensemble() || emitter != dataSource()->ensemble() ) return;
+
+    if ( auto ensembleColor = dataSource()->ensemble()->customColor() )
+    {
+        setColor( *ensembleColor );
+    }
+    else if ( auto plot = firstAncestorOrThisOfType<RimHistogramPlot>() )
+    {
+        // Without an ensemble color the curve gets a color of its own, as it would when added to the plot. A cumulative
+        // curve has the color of its non-cumulative counterpart.
+        const RimHistogramCurve* referenceCurve = this;
+        if ( isCumulative() )
+        {
+            if ( auto counterpart = counterpartCurve() ) referenceCurve = counterpart;
+        }
+
+        const auto curves     = plot->histogramCurves();
+        const auto curveIndex = static_cast<size_t>( std::distance( curves.begin(), std::ranges::find( curves, referenceCurve ) ) );
+        setColor( RiaColorTables::summaryCurveDefaultPaletteColors().cycledColor3f( curveIndex ) );
+    }
+
+    loadDataAndUpdate( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -351,6 +413,9 @@ void RimHistogramCurve::updateZoomInParentPlot()
 //--------------------------------------------------------------------------------------------------
 void RimHistogramCurve::onLoadDataAndUpdate( bool updateParentPlot )
 {
+    // Can change the color of the curve, so must be called before the presentation of the curve is updated
+    connectEnsembleSignals();
+
     RimPlotCurve::updateCurvePresentation( updateParentPlot );
 
     updateConnectedEditors();

@@ -239,6 +239,8 @@ private:
     void updateMaxMinAndDefaultValues();
     void updateCurveColors();
     void applyEnsembleCustomColor();
+    void connectEnsembleSignals();
+    void onEnsembleCustomColorChanged( const caf::SignalEmitter* emitter );
     void updateTimeAnnotations();
     void updateAddressesUiField();
 
