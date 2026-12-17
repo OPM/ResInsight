@@ -57,6 +57,10 @@ public:
     caf::Signal<>                caseNameChanged;
     caf::Signal<RimSummaryCase*> caseRemoved;
 
+    // Sent when the custom color of the ensemble is changed, enabled or disabled. Objects showing the ensemble connect to
+    // this signal to update their color, see customColor().
+    caf::Signal<> customColorChanged;
+
 public:
     RimSummaryEnsemble();
     ~RimSummaryEnsemble() override;
@@ -112,7 +116,7 @@ public:
     // Asks the user for a color and applies it, for ensembles that get their color from elsewhere
     virtual void editCustomColor();
 
-    // Refreshes the editors and the curve sets showing the ensemble after its custom color changed
+    // Refreshes the editors and notifies the objects showing the ensemble after its custom color changed
     void onCustomColorChanged();
 
     std::vector<RigEnsembleParameter> variationSortedEnsembleParameters( bool excludeNoVariation = false ) const;

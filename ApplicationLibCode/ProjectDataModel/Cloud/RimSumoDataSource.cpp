@@ -99,7 +99,8 @@ RimSumoDataSource::RimSumoDataSource()
                        std::make_pair( false, RiaColorTools::textColor3f() ),
                        "Use Color in All Plots",
                        "",
-                       "Use the color of this data source for its ensemble in all summary plots. When off, each plot picks its own "
+                       "Use the color of this data source for its ensemble in all summary and histogram plots. When off, each plot picks "
+                       "its own "
                        "color." );
     m_customColor.uiCapability()->setUiEditorTypeName( caf::PdmUiCheckBoxAndColorEditor::uiEditorTypeName() );
 

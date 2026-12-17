@@ -114,6 +114,12 @@ void RicHistogramPlotTools::createHistogramCurve( RimHistogramPlot* plot, RimHis
     newCurve->setAppearanceFromGraphType( plot->graphType() );
 
     cvf::Color3f curveColor = RiaColorTables::summaryCurveDefaultPaletteColors().cycledColor3f( plot->curveCount() );
+
+    // Use the color of the ensemble if the ensemble defines a color to be used in all plots
+    if ( auto ensemble = dataSource->ensemble() )
+    {
+        if ( auto ensembleColor = ensemble->customColor() ) curveColor = *ensembleColor;
+    }
     newCurve->setColor( curveColor );
     newCurve->setFillColor( curveColor );
 

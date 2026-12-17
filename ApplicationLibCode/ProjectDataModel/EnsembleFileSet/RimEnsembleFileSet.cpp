@@ -91,7 +91,7 @@ RimEnsembleFileSet::RimEnsembleFileSet()
                        std::make_pair( false, RiaColorTables::ensemblePaletteColors().cycledColor3f( 0 ) ),
                        "Use Color in All Plots",
                        "",
-                       "Use the color of this ensemble in all summary plots. When off, each plot picks its own color." );
+                       "Use the color of this ensemble in all summary and histogram plots. When off, each plot picks its own color." );
     m_customColor.uiCapability()->setUiEditorTypeName( caf::PdmUiCheckBoxAndColorEditor::uiEditorTypeName() );
 
     nameField()->uiCapability()->setUiReadOnly( true );

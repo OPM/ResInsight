@@ -381,6 +381,8 @@ void RimEnsembleCurveSet::loadDataAndUpdate( bool updateParentPlot )
 {
     m_yValuesSummaryAddressUiField = m_yValuesSummaryAddress->address();
 
+    connectEnsembleSignals();
+
     m_curveFilters->loadDataAndUpdate();
 
     updateAddressesUiField();
@@ -888,7 +890,47 @@ void RimEnsembleCurveSet::setSummaryEnsemble( RimSummaryEnsemble* sumCaseCollect
     m_yValuesSummaryEnsemble = sumCaseCollection;
     m_xAddressSelector->setEnsemble( sumCaseCollection );
 
+    connectEnsembleSignals();
     applyEnsembleCustomColor();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The ensemble can be changed in several ways, and is also assigned when a project file is read. Called every time the
+/// curve set is loaded to make sure the current ensemble is connected.
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::connectEnsembleSignals()
+{
+    if ( m_yValuesSummaryEnsemble() )
+    {
+        // Connecting an already connected observer is a no-op
+        m_yValuesSummaryEnsemble()->customColorChanged.connect( this, &RimEnsembleCurveSet::onEnsembleCustomColorChanged );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::onEnsembleCustomColorChanged( const caf::SignalEmitter* emitter )
+{
+    // The curve set stays connected to an ensemble it no longer shows
+    if ( !m_yValuesSummaryEnsemble() || emitter != m_yValuesSummaryEnsemble() ) return;
+
+    // History vectors keep the history contrast color
+    if ( summaryAddressY().isHistoryVector() ) return;
+
+    if ( auto ensembleColor = m_yValuesSummaryEnsemble()->customColor() )
+    {
+        setColorAndUpdateCurves( *ensembleColor );
+    }
+    else if ( auto plot = firstAncestorOrThisOfType<RimSummaryPlot>() )
+    {
+        // Without a custom color the curve set gets a color of its own, as it would when added to the plot
+        if ( RimEnsembleCurveSetColorManager::hasSameColorForAllRealizationCurves( colorMode() ) )
+        {
+            plot->applyDefaultCurveAppearances( std::vector<RimEnsembleCurveSet*>{ this } );
+            setColorAndUpdateCurves( color() );
+        }
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1080,6 +1122,7 @@ void RimEnsembleCurveSet::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
     }
     else if ( changedField == &m_yValuesSummaryEnsemble )
     {
+        connectEnsembleSignals();
         applyEnsembleCustomColor();
         updateAllCurves();
 
