@@ -1,10 +1,18 @@
 import sys
 import os
 
+import pytest
+
 sys.path.insert(1, os.path.join(sys.path[0], "../../"))
 import rips
+from rips.exception import RipsError
+from rips.pdmobject import PdmObjectBase
 
 import dataroot
+
+# RimSummaryCurve is not exposed as a dedicated scriptable class in
+# generated_classes.py, so look it up generically by its PDM class keyword.
+SummaryCurve = type("SummaryCurve", (PdmObjectBase,), {})
 
 
 def _create_summary_multi_plot(rips_instance):
@@ -118,3 +126,30 @@ def test_update_scriptable_field_with_lowercase_keyword(rips_instance, initializ
 
     refetched = rips_instance.project.descendants(rips.SummaryPlot)[0]
     assert refetched.normalize_curve_y_values is True
+
+
+def test_notes_rejected_on_child_of_notes_holder(rips_instance, initialize_test):
+    """Summary plots and multi plots are notes holders. Notes can be written to a
+    holder, but writing notes to a child of a holder raises an error."""
+    case_path = dataroot.PATH + "/flow_diagnostics_test/SIMPLE_SUMMARY2.SMSPEC"
+    summary_case = rips_instance.project.import_summary_case(case_path)
+
+    collection = rips_instance.project.descendants(rips.SummaryPlotCollection)[0]
+    collection.new_summary_plot(summary_cases=[summary_case], address="FOPT")
+
+    multi_plot = rips_instance.project.descendants(rips.MultiSummaryPlot)[0]
+    summary_plot = rips_instance.project.descendants(rips.SummaryPlot)[0]
+    curve = summary_plot.descendants(SummaryCurve)[0]
+
+    with pytest.raises(RipsError):
+        curve.notes = "curve notes"
+    assert summary_plot.descendants(SummaryCurve)[0].notes == ""
+
+    # The plot is a holder in its own right, and so is the multi plot
+    summary_plot.notes = "plot notes"
+    multi_plot.notes = "multi plot notes"
+    assert rips_instance.project.descendants(rips.SummaryPlot)[0].notes == "plot notes"
+    assert (
+        rips_instance.project.descendants(rips.MultiSummaryPlot)[0].notes
+        == "multi plot notes"
+    )

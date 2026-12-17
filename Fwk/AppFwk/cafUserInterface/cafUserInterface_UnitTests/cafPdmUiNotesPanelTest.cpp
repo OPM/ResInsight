@@ -22,6 +22,7 @@ public:
     {
         CAF_PDM_InitObject( "NotesPanelTestObj" );
         CAF_PDM_InitFieldNoDefault( &m_child, "Child", "" );
+        setNotesHolder( true );
     }
 
     void setChild( NotesPanelTestObj* child ) { m_child = child; }
@@ -35,13 +36,15 @@ CAF_PDM_SOURCE_INIT( NotesPanelTestObj, "NotesPanelTestObj" );
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-TEST( PdmUiNotesPanelTest, ShowsNotesOfFirstParentWithNotesAndLinksToIt )
+TEST( PdmUiNotesPanelTest, ShowsNotesOfClosestNotesHolderAndLinksToIt )
 {
     NotesPanelTestObj root;
     auto*             middle = new NotesPanelTestObj;
     auto*             leaf   = new NotesPanelTestObj;
     root.setChild( middle );
     middle->setChild( leaf );
+    middle->setNotesHolder( false );
+    leaf->setNotesHolder( false );
 
     PdmUiNotesPanel panel;
     PdmObject*      clicked = nullptr;
@@ -53,15 +56,17 @@ TEST( PdmUiNotesPanelTest, ShowsNotesOfFirstParentWithNotesAndLinksToIt )
     EXPECT_EQ( &root, panel.currentObject() );
     EXPECT_TRUE( panel.renderedHtml().contains( "root notes" ) );
 
-    // The closest parent with notes wins
+    // The closest notes holder wins
+    middle->setNotesHolder( true );
     middle->setNotes( "middle notes" );
     panel.showNotesFor( leaf );
     EXPECT_EQ( middle, panel.currentObject() );
     EXPECT_TRUE( panel.renderedHtml().contains( "middle notes" ) );
 
-    // The object's own notes win over notes of parents
+    // The object itself wins when it is a notes holder
+    leaf->setNotesHolder( true );
     leaf->setNotes( "leaf notes" );
-    leaf->uiCapability()->updateConnectedEditors();
+    panel.showNotesFor( leaf );
     EXPECT_EQ( leaf, panel.currentObject() );
     EXPECT_TRUE( panel.renderedHtml().contains( "leaf notes" ) );
 
@@ -70,8 +75,9 @@ TEST( PdmUiNotesPanelTest, ShowsNotesOfFirstParentWithNotesAndLinksToIt )
     QMetaObject::invokeMethod( header, "linkActivated", Q_ARG( QString, "object" ) );
     EXPECT_EQ( leaf, clicked );
 
-    // Without any notes the panel shows the selected object, ready for adding notes
+    // Without a notes holder, the notes are attached to the selected object itself
     NotesPanelTestObj lone;
+    lone.setNotesHolder( false );
     panel.showNotesFor( &lone );
     EXPECT_EQ( &lone, panel.currentObject() );
 }

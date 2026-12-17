@@ -56,6 +56,39 @@ caf::PdmFieldHandle* caf::PdmObject::notesField()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool caf::PdmObject::isNotesHolder() const
+{
+    return m_isNotesHolder;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void caf::PdmObject::setNotesHolder( bool enable )
+{
+    m_isNotesHolder = enable;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmObject* caf::PdmObject::notesHolder() const
+{
+    for ( PdmObjectHandle* candidate = const_cast<PdmObject*>( this ); candidate; )
+    {
+        auto* pdmObject = dynamic_cast<PdmObject*>( candidate );
+        if ( pdmObject && pdmObject->isNotesHolder() ) return pdmObject;
+
+        auto* parentField = candidate->parentField();
+        candidate         = parentField ? parentField->ownerObject() : nullptr;
+    }
+
+    return const_cast<PdmObject*>( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 caf::PdmFieldHandle* caf::PdmObject::createFieldOnDemand( const QString& keyword )
 {
     if ( keyword == "Notes" ) return notesField();

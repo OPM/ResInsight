@@ -227,6 +227,7 @@ RimSummaryPlot::RimSummaryPlot()
     , m_legendPosition( RiuPlotWidget::Legend::BOTTOM )
 {
     CAF_PDM_InitScriptableObject( "Summary Plot", ":/SummaryPlotLight16x16.png", "", "A Summary Plot" );
+    setNotesHolder( true );
 
     CAF_PDM_InitScriptableField( &m_useAutoPlotTitle, "IsUsingAutoName", true, "Auto Title" );
     CAF_PDM_InitScriptableField( &m_description, "PlotDescription", QString( "Summary Plot" ), "Name" );

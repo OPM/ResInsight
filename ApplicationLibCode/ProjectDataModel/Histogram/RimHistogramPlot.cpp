@@ -150,6 +150,7 @@ RimHistogramPlot::RimHistogramPlot()
     , m_legendPosition( RiuPlotWidget::Legend::BOTTOM )
 {
     CAF_PDM_InitScriptableObject( "Histogram Plot", ":/HistogramPlotLight16x16.png", "", "A Histogram Plot" );
+    setNotesHolder( true );
 
     CAF_PDM_InitScriptableField( &m_useAutoPlotTitle, "IsUsingAutoName", true, "Auto Title" );
     CAF_PDM_InitScriptableField( &m_description, "PlotDescription", QString( "Histogram Plot" ), "Name" );

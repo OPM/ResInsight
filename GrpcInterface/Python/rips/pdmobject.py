@@ -228,7 +228,14 @@ class PdmObjectBase:
 
     @property
     def notes(self) -> str:
-        """Markdown notes stored with the object. Empty if no notes are set.
+        """Markdown notes of the object. Empty if no notes are set.
+
+        Notes are stored on notes holders, for example a summary plot, a summary
+        multi plot, a histogram plot or a histogram multi plot. This property reads
+        the notes stored on this object itself. Notes can be written to a notes
+        holder, or to an object that has no notes holder as ancestor. Writing notes
+        to a child of a notes holder (for example a curve in a summary plot)
+        raises RipsError, as the notes are shown and edited on the holder.
 
         Assigning a value stores the notes in ResInsight immediately, there is
         no need to call update(). If ResInsight rejects the value, RipsError is
@@ -241,9 +248,10 @@ class PdmObjectBase:
         self.set_notes(value)
 
     def set_notes(self, value: str) -> None:
-        """Store Markdown notes on the object in ResInsight immediately.
+        """Store Markdown notes in ResInsight immediately.
 
-        Equivalent to assigning to the notes property. Other locally modified
+        Equivalent to assigning to the notes property. Raises RipsError if the object
+        is a child of a notes holder. Other locally modified
         fields are not sent, so update() is not needed.
         """
         if self._pdm_object_stub is None:

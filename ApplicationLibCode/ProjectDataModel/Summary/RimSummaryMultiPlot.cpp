@@ -170,6 +170,7 @@ void RimSummaryMultiPlot::clearLayoutInfo()
 RimSummaryMultiPlot::RimSummaryMultiPlot()
 {
     CAF_PDM_InitScriptableObject( "Multi Summary Plot", ":/SummaryPlotLight16x16.png" );
+    setNotesHolder( true );
     setDeletable( true );
 
     CAF_PDM_InitField( &m_autoPlotTitle, "AutoPlotTitle", true, "Auto Plot Title" );

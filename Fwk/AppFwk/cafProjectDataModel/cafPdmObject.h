@@ -169,6 +169,16 @@ public:
     void            setNotes( const QString& notes );
     PdmFieldHandle* notesField();
 
+    /// An object marked as notes holder holds the notes written for itself and for all objects below it
+    /// that are not notes holders themselves. Notes holders can be nested, the closest one wins.
+    /// The setting is not persisted, it is configured by the class (typically in the constructor).
+    /// notesHolder() returns the object that holds the notes for this object: the closest object among this
+    /// and its ancestors that is a notes holder, or this object if there is none. The notes panel and the
+    /// scripting interface use it to decide which object to read notes from and write notes to.
+    bool       isNotesHolder() const;
+    void       setNotesHolder( bool enable );
+    PdmObject* notesHolder() const;
+
     /// Returns _this_ if _this_ has requested class keyword
     /// Traverses parents recursively and returns first parent of the requested
     /// type.
@@ -222,6 +232,7 @@ protected:
 
 private:
     std::unique_ptr<PdmField<QString>> m_notes;
+    bool                               m_isNotesHolder = false;
 };
 
 } // End of namespace caf

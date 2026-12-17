@@ -14,10 +14,11 @@ class PdmObject;
 class PdmObjectHandle;
 
 //==================================================================================================
-/// Panel that shows the notes of a PdmObject rendered as Markdown. If the object has no notes, the notes
-/// of the closest parent object that has notes are shown. The header links to the object the displayed
-/// notes are attached to. The raw Markdown can be edited by toggling edit mode, and the edits apply to
-/// the object the displayed notes are attached to. Edits are committed to the object when leaving edit
+/// Panel that shows the notes of a PdmObject rendered as Markdown. The notes are attached to the closest
+/// notes holder, which is the object itself or the closest parent with PdmObject::isNotesHolder() set. If
+/// there is no notes holder, the notes are attached to the object itself. The header links to the object
+/// holding the notes. The raw Markdown can be edited by toggling edit mode, and the edits apply to the
+/// object holding the notes. Edits are committed to the object when leaving edit
 /// mode, when the panel loses focus, or when another object is shown. If the notes change from outside
 /// while editing, the editor follows the change as long as the user has not typed; typed text is kept
 /// and wins on commit.
@@ -30,11 +31,11 @@ public:
     explicit PdmUiNotesPanel( QWidget* parent = nullptr );
     ~PdmUiNotesPanel() override;
 
-    // Shows the notes of the object, or of its closest parent with notes. Passing nullptr, or an object
+    // Shows the notes of the closest notes holder of the object. Passing nullptr, or an object
     // that is not a PdmObject, clears the panel.
     void showNotesFor( PdmObjectHandle* object );
 
-    // The object the displayed notes are attached to
+    // The object holding the displayed notes
     PdmObject* currentObject() const;
 
     // The object passed to showNotesFor

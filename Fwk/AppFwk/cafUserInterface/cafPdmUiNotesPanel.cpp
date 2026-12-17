@@ -6,7 +6,6 @@
 #include "cafPdmUiObjectEditorHandle.h"
 #include "cafPdmUiObjectHandle.h"
 
-#include <QDesktopServices>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -98,13 +97,8 @@ PdmUiNotesPanel::PdmUiNotesPanel( QWidget* parent )
 
     m_browser = new NotesBrowser( this );
     m_browser->setOpenLinks( false );
+    m_browser->setOpenExternalLinks( false );
     m_browser->setReadOnly( true );
-    connect( m_browser,
-             &QTextBrowser::anchorClicked,
-             []( const QUrl& url )
-             {
-                 if ( url.scheme() == "http" || url.scheme() == "https" ) QDesktopServices::openUrl( url );
-             } );
 
     m_plainTextEdit = new QPlainTextEdit( this );
     m_plainTextEdit->setPlaceholderText( "Write notes using Markdown" );
@@ -266,21 +260,9 @@ void PdmUiNotesPanel::refreshFromObject()
 
     if ( !m_isEditing )
     {
-        PdmObject* notesObject = selected;
-        for ( PdmObjectHandle* candidate = selected; candidate; )
-        {
-            auto* pdmObject = dynamic_cast<PdmObject*>( candidate );
-            if ( pdmObject && !pdmObject->notes().isEmpty() )
-            {
-                notesObject = pdmObject;
-                break;
-            }
-
-            auto* parentField = candidate->parentField();
-            candidate         = parentField ? parentField->ownerObject() : nullptr;
-        }
-
-        if ( notesObject != currentObject() ) m_notesEditor->setPdmObject( notesObject );
+        // Without a notes holder, the notes are attached to the selected object itself
+        PdmObject* holder = selected ? selected->notesHolder() : nullptr;
+        if ( holder != currentObject() ) m_notesEditor->setPdmObject( holder );
     }
 
     auto* object = currentObject();

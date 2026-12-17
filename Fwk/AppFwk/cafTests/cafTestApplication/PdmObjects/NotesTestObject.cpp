@@ -11,6 +11,7 @@ CAF_PDM_SOURCE_INIT( NotesTestObjectCustomOrdering, "NotesTestObjectCustomOrderi
 NotesTestObject::NotesTestObject()
 {
     CAF_PDM_InitObject( "Notes Test Object" );
+    setNotesHolder( true );
 
     CAF_PDM_InitField( &m_name, "Name", QString( "Object with notes" ), "Name" );
     CAF_PDM_InitField( &m_value, "Value", 1, "Value" );
@@ -22,6 +23,7 @@ NotesTestObject::NotesTestObject()
 NotesTestObjectCustomOrdering::NotesTestObjectCustomOrdering()
 {
     CAF_PDM_InitObject( "Notes Test Object (custom ordering)" );
+    setNotesHolder( true );
 
     CAF_PDM_InitField( &m_name, "Name", QString( "Object with notes and custom ordering" ), "Name" );
     CAF_PDM_InitField( &m_value, "Value", 2, "Value" );

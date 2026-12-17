@@ -118,9 +118,11 @@ void RiaGrpcServiceInterface::copyPdmObjectFromCafToRips( const caf::PdmObjectHa
         }
     }
 
-    if ( auto pdmObject = dynamic_cast<const caf::PdmObject*>( source ); pdmObject && !pdmObject->notes().isEmpty() )
+    // Notes are not scriptable fields, as scripting is unavailable in the PDM core
+    if ( auto pdmObject = dynamic_cast<const caf::PdmObject*>( source ) )
     {
-        ( *parametersMap )[notesParameterKeyword().toStdString()] = pdmObject->notes().toStdString();
+        const QString notes = pdmObject->notes();
+        if ( !notes.isEmpty() ) ( *parametersMap )[notesParameterKeyword().toStdString()] = notes.toStdString();
     }
 }
 
@@ -236,7 +238,9 @@ std::expected<void, QString> RiaGrpcServiceInterface::copyPdmObjectFromRipsToCaf
         }
     }
 
-    // Notes are available on all objects, but are not scriptable fields as scripting is unavailable in the PDM core
+    // Notes are available on all objects, but are not scriptable fields as scripting is unavailable in the PDM core.
+    // Notes can only be written to an object that is a notes holder, or to an object without a notes holder ancestor.
+    // Writing notes to a child of a notes holder is rejected, as the notes of the child would never be shown.
     if ( auto* pdmObject = dynamic_cast<caf::PdmObject*>( destination ) )
     {
         auto it = parametersMap.find( notesParameterKeyword().toStdString() );
@@ -246,8 +250,20 @@ std::expected<void, QString> RiaGrpcServiceInterface::copyPdmObjectFromRipsToCaf
             const QString oldText = pdmObject->notes();
             if ( newText != oldText )
             {
-                pdmObject->setNotes( newText );
-                pendingChanges.push_back( { pdmObject->notesField(), QVariant( oldText ), QVariant( newText ) } );
+                auto* holder = pdmObject->notesHolder();
+                if ( holder != pdmObject )
+                {
+                    const QString holderClass = holder->xmlCapability() ? holder->xmlCapability()->classKeyword()
+                                                                        : "PdmObject";
+                    fieldErrors.append( QString( "%1: Notes can not be set on a child of a notes holder. Set the notes "
+                                                 "on the parent object of type %2 instead." )
+                                            .arg( notesParameterKeyword(), holderClass ) );
+                }
+                else
+                {
+                    pdmObject->setNotes( newText );
+                    pendingChanges.push_back( { pdmObject->notesField(), QVariant( oldText ), QVariant( newText ) } );
+                }
             }
         }
     }
