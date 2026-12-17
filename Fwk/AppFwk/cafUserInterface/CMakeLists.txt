@@ -69,6 +69,8 @@ set(PROJECT_FILES
     cafPdmUiLabelEditor.cpp
     cafPdmUiCheckBoxAndTextEditor.h
     cafPdmUiCheckBoxAndTextEditor.cpp
+    cafPdmUiCheckBoxAndColorEditor.h
+    cafPdmUiCheckBoxAndColorEditor.cpp
     cafPdmUiNumberFormat.h
     cafPdmUiNumberFormat.cpp
     cafPdmUiValueRangeEditor.h
