@@ -58,8 +58,9 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiuPickItemInfo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuWellLogTrack.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuWellLogPlot.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/RiuSummaryMultiPlotPage.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/RiuSummaryMultiPlotBook.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuFixedGridPlacement.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuFixedGridMultiPlotPage.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuFixedGridMultiPlotBook.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuMultiPlotPage.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuMultiPlotBook.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuPlotWidget.cpp

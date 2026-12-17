@@ -33,7 +33,6 @@
 #include "RiuPlotMainWindow.h"
 #include "RiuPlotObjectPicker.h"
 #include "RiuPlotWidget.h"
-#include "RiuSummaryMultiPlotPage.h"
 
 #include "cafCmdFeatureMenuBuilder.h"
 #include "cafSelectionManager.h"
@@ -510,6 +509,16 @@ void RiuMultiPlotBook::performUpdate( RiaDefines::MultiPlotPageUpdateType whatTo
     {
         deleteAllPages();
         createPages();
+
+        // The number of pages can change when the layout changes. Resize the book to match the new page count.
+        if ( m_previewMode )
+        {
+            applyPagePreviewBookSize( width() );
+        }
+        else
+        {
+            applyBookSize( width(), height() );
+        }
     }
     else if ( RiaDefines::isTitleUpdate( whatToUpdate ) )
     {

@@ -61,10 +61,10 @@
 #include "RimSummaryPlotSourceStepping.h"
 #include "RimSummaryTimeAxisProperties.h"
 
+#include "RiuFixedGridMultiPlotBook.h"
 #include "RiuPlotMainWindow.h"
 #include "RiuPlotMainWindowTools.h"
 #include "RiuQwtPlotWidget.h"
-#include "RiuSummaryMultiPlotBook.h"
 #include "RiuSummaryVectorSelectionUi.h"
 
 #include "cafPdmObjectScriptingCapability.h"
@@ -146,22 +146,6 @@ bool RimSummaryMultiPlot::isGlobalAppearanceActive() const
 {
     return m_globalAppearance() == GlobalAppearance::GLOBAL &&
            RiaPreferencesSystem::current()->isFeatureEnabled( RiaExperimentalFeatures::curveAppearanceKeyword );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryMultiPlot::setLayoutInfo( RimSummaryPlot* summaryPlot, int row, int col )
-{
-    m_gridLayoutInfo[summaryPlot] = std::make_pair( row, col );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RimSummaryMultiPlot::clearLayoutInfo()
-{
-    m_gridLayoutInfo.clear();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1491,17 +1475,6 @@ bool RimSummaryMultiPlot::isTimeAxisLinked() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::pair<int, int> RimSummaryMultiPlot::gridLayoutInfoForSubPlot( RimSummaryPlot* summaryPlot ) const
-{
-    auto it = m_gridLayoutInfo.find( summaryPlot );
-    if ( it != m_gridLayoutInfo.end() ) return it->second;
-
-    return { -1, -1 };
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
 void RimSummaryMultiPlot::onSubPlotChanged( const caf::SignalEmitter* emitter )
 {
     updatePlotTitles();
@@ -1652,7 +1625,7 @@ QWidget* RimSummaryMultiPlot::createViewWidget( QWidget* mainWindowParent )
 {
     if ( m_viewer.isNull() )
     {
-        m_viewer = new RiuSummaryMultiPlotBook( this, mainWindowParent );
+        m_viewer = new RiuFixedGridMultiPlotBook( this, mainWindowParent );
     }
     recreatePlotWidgets();
 

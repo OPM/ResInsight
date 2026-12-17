@@ -41,9 +41,6 @@ public:
     RimHistogramMultiPlot();
     ~RimHistogramMultiPlot() override;
 
-    void setLayoutInfo( RimHistogramPlot* histogramPlot, int row, int col );
-    void clearLayoutInfo();
-
     void setAutoPlotTitle( bool enable );
     void setAutoSubPlotTitle( bool enable );
 
@@ -63,8 +60,6 @@ public:
     std::vector<RimHistogramPlot*> visibleHistogramPlots() const;
 
     void makeSureIsVisible( RimHistogramPlot* plot );
-
-    std::pair<int, int> gridLayoutInfoForSubPlot( RimHistogramPlot* histogramPlot ) const;
 
     void zoomAll() override;
 
@@ -101,6 +96,4 @@ private:
     caf::PdmField<bool> m_autoSubPlotTitle;
     caf::PdmField<bool> m_disableWheelZoom;
     caf::PdmField<bool> m_autoAdjustAppearance;
-
-    std::map<RimHistogramPlot*, std::pair<int, int>> m_gridLayoutInfo;
 };

@@ -37,6 +37,8 @@
 #include <QPointer>
 #include <QString>
 
+#include <map>
+#include <utility>
 #include <vector>
 
 class RimPlot;
@@ -121,6 +123,9 @@ public:
 
     bool isValid() const;
 
+    void setLayoutInfo( RimPlot* plot, int row, int col );
+    void clearLayoutInfo();
+
 protected:
     QImage snapshotWindowContent() override;
     QImage captureSnapshot( int width, int height ) override;
@@ -151,6 +156,8 @@ protected:
     virtual void prefetchPlotData() {}
 
     bool isMouseCursorInsidePlot();
+
+    std::pair<int, int> gridLayoutInfoForSubPlot( RimPlot* plot ) const;
 
 private:
     void cleanupBeforeClose();
@@ -187,4 +194,7 @@ private:
     caf::PdmChildArrayField<RimPlot*> m_plots;
 
     bool m_isValid;
+
+    // Row and column of the sub plots, set by the viewer when the sub plots are placed in a fixed grid
+    std::map<RimPlot*, std::pair<int, int>> m_gridLayoutInfo;
 };
