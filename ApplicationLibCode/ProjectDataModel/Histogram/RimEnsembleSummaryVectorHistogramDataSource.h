@@ -43,8 +43,9 @@ public:
 
     void                setEnsemble( RimSummaryEnsemble* ensemble );
     RimSummaryEnsemble* ensemble() const override;
-    void                setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress );
-    void                setTimeStep( const QDateTime& timeStep );
+    bool isAffectedByEnsembleData( bool parametersArrived, const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const override;
+    void setSummaryAddress( const RifEclipseSummaryAddress& summaryAddress );
+    void setTimeStep( const QDateTime& timeStep );
 
     RifEclipseSummaryAddress summaryAddress() const;
     QDateTime                timeStep() const;

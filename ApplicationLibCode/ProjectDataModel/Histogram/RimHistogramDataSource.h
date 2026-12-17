@@ -31,15 +31,17 @@
 
 #include <limits>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
-//==================================================================================================
-///
-///
-//==================================================================================================
+class RifEclipseSummaryAddress;
 class RimSummaryEnsemble;
 
+//==================================================================================================
+///
+///
+//==================================================================================================
 class RimHistogramDataSource : public caf::PdmObject
 {
     CAF_PDM_HEADER_INIT;
@@ -97,6 +99,10 @@ public:
 
     // The summary ensemble the values are read from, nullptr for data sources not based on a summary ensemble
     virtual RimSummaryEnsemble* ensemble() const;
+
+    // True if the values change when the given ensemble parameters or summary vectors have been loaded. Data sources not
+    // based on ensemble data are not affected.
+    virtual bool isAffectedByEnsembleData( bool parametersArrived, const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const;
 
     virtual std::string name() const = 0;
 

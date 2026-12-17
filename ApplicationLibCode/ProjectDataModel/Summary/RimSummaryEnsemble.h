@@ -93,6 +93,10 @@ public:
     // Data is still loaded on demand, so this is an optimization only: not calling it changes nothing but speed.
     virtual void prefetchSummaryData( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) {}
 
+    // Hint that the ensemble parameters are about to be read. Sources that fetch the parameters remotely start
+    // loading them without waiting, and the parameters are empty until they have arrived.
+    virtual void prefetchEnsembleParameters() {}
+
     // Whether any of these addresses is being loaded right now, for sources that load without waiting. A plot
     // asks about the addresses of its own curves, so it can say it is still waiting for data.
     virtual bool isSummaryDataPending( const std::vector<RifEclipseSummaryAddress>& resultAddresses ) const { return false; }

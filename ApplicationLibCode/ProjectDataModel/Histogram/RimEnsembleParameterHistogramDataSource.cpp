@@ -72,6 +72,8 @@ QList<caf::PdmOptionItemInfo> RimEnsembleParameterHistogramDataSource::calculate
     {
         if ( m_ensemble )
         {
+            m_ensemble->prefetchEnsembleParameters();
+
             for ( const RigEnsembleParameter& p : m_ensemble->variationSortedEnsembleParameters() )
             {
                 if ( p.isNumeric() )
@@ -149,6 +151,9 @@ RimHistogramDataSource::HistogramResult RimEnsembleParameterHistogramDataSource:
     RimHistogramDataSource::HistogramResult result;
 
     if ( !m_ensemble ) return result;
+
+    // Parameters fetched remotely are not available until they have arrived, and the plot is updated when they do
+    m_ensemble->prefetchEnsembleParameters();
 
     auto parameter = m_ensemble->ensembleParameter( m_parameter );
     if ( !parameter.isNumeric() || !parameter.isValid() ) return result;
@@ -230,6 +235,15 @@ RimSummaryEnsemble* RimEnsembleParameterHistogramDataSource::ensemble() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimEnsembleParameterHistogramDataSource::isAffectedByEnsembleData( bool                                      parametersArrived,
+                                                                        const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const
+{
+    return parametersArrived;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RimEnsembleParameterHistogramDataSource::setDefaults()
 {
     std::vector<RimSummaryEnsemble*> ensembles = RimProject::current()->summaryEnsembles();
@@ -246,6 +260,8 @@ void RimEnsembleParameterHistogramDataSource::setDefaults()
 void RimEnsembleParameterHistogramDataSource::setDefaultEnsembleParameter()
 {
     if ( !m_ensemble ) return;
+
+    m_ensemble->prefetchEnsembleParameters();
 
     for ( const RigEnsembleParameter& p : m_ensemble->variationSortedEnsembleParameters() )
     {

@@ -217,6 +217,10 @@ void RimCloudDataSourceCollection::createEnsemblesFromSelectedDataSources( const
         sumCaseMainColl->addEnsemble( ensemble );
         ensemble->loadDataAndUpdate();
 
+        // Request the ensemble parameters when the ensemble is created, so the parameters in the project tree do not depend
+        // on a plot reading data from the ensemble. Requested without waiting, and the tree is updated when they arrive.
+        ensemble->prefetchEnsembleParameters();
+
         RiaSummaryPlotTools::createAndAppendDefaultSummaryMultiPlot( {}, { ensemble } );
     }
 

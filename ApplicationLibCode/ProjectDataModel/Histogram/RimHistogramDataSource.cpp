@@ -139,6 +139,14 @@ RimSummaryEnsemble* RimHistogramDataSource::ensemble() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RimHistogramDataSource::isAffectedByEnsembleData( bool parametersArrived, const std::set<RifEclipseSummaryAddress>& vectorsArrived ) const
+{
+    return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RimHistogramDataSource::userDefinedRangeFilterText( double min, double max )
 {
     return QString( "Filter: User defined x-range [%1..%2]" ).arg( min ).arg( max );
