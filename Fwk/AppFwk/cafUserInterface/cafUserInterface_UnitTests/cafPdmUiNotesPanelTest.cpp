@@ -5,6 +5,7 @@
 #include "cafPdmUiFieldHandle.h"
 #include "cafPdmUiNotesPanel.h"
 
+#include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
 
@@ -17,10 +18,63 @@ class NotesPanelTestObj : public caf::PdmObject
     CAF_PDM_HEADER_INIT;
 
 public:
-    NotesPanelTestObj() { CAF_PDM_InitObject( "NotesPanelTestObj" ); }
+    NotesPanelTestObj()
+    {
+        CAF_PDM_InitObject( "NotesPanelTestObj" );
+        CAF_PDM_InitFieldNoDefault( &m_child, "Child", "" );
+    }
+
+    void setChild( NotesPanelTestObj* child ) { m_child = child; }
+
+private:
+    caf::PdmChildField<NotesPanelTestObj*> m_child;
 };
 CAF_PDM_SOURCE_INIT( NotesPanelTestObj, "NotesPanelTestObj" );
 } // namespace
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( PdmUiNotesPanelTest, ShowsNotesOfFirstParentWithNotesAndLinksToIt )
+{
+    NotesPanelTestObj root;
+    auto*             middle = new NotesPanelTestObj;
+    auto*             leaf   = new NotesPanelTestObj;
+    root.setChild( middle );
+    middle->setChild( leaf );
+
+    PdmUiNotesPanel panel;
+    PdmObject*      clicked = nullptr;
+    QObject::connect( &panel, &PdmUiNotesPanel::objectLinkClicked, [&clicked]( PdmObject* object ) { clicked = object; } );
+
+    root.setNotes( "root notes" );
+    panel.showNotesFor( leaf );
+    EXPECT_EQ( leaf, panel.selectedObject() );
+    EXPECT_EQ( &root, panel.currentObject() );
+    EXPECT_TRUE( panel.renderedHtml().contains( "root notes" ) );
+
+    // The closest parent with notes wins
+    middle->setNotes( "middle notes" );
+    panel.showNotesFor( leaf );
+    EXPECT_EQ( middle, panel.currentObject() );
+    EXPECT_TRUE( panel.renderedHtml().contains( "middle notes" ) );
+
+    // The object's own notes win over notes of parents
+    leaf->setNotes( "leaf notes" );
+    leaf->uiCapability()->updateConnectedEditors();
+    EXPECT_EQ( leaf, panel.currentObject() );
+    EXPECT_TRUE( panel.renderedHtml().contains( "leaf notes" ) );
+
+    auto* header = panel.findChild<QLabel*>();
+    ASSERT_TRUE( header != nullptr );
+    QMetaObject::invokeMethod( header, "linkActivated", Q_ARG( QString, "object" ) );
+    EXPECT_EQ( leaf, clicked );
+
+    // Without any notes the panel shows the selected object, ready for adding notes
+    NotesPanelTestObj lone;
+    panel.showNotesFor( &lone );
+    EXPECT_EQ( &lone, panel.currentObject() );
+}
 
 //--------------------------------------------------------------------------------------------------
 ///

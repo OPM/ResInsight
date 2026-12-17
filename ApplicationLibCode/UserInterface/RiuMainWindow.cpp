@@ -964,6 +964,7 @@ void RiuMainWindow::createDockPanels()
         auto dockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::mainWindowNotesName(), dockManager() );
 
         m_notesPanel = new caf::PdmUiNotesPanel( dockWidget );
+        connect( m_notesPanel, &caf::PdmUiNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
         dockWidget->setWidget( m_notesPanel );
         dockManager()->addDockWidgetTabToArea( dockWidget, bottomArea );
     }

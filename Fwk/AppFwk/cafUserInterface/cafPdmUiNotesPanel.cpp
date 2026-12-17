@@ -37,6 +37,24 @@ protected:
 };
 
 //--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+static QString objectTitle( PdmObject* object )
+{
+    QString title;
+    if ( auto* uiObject = object->uiCapability() )
+    {
+        if ( auto* descriptionField = uiObject->userDescriptionField() )
+        {
+            if ( auto* uiField = descriptionField->uiCapability() ) title = uiField->uiValue().toString();
+        }
+        if ( title.isEmpty() ) title = uiObject->uiName();
+    }
+    if ( title.isEmpty() ) title = object->classKeyword();
+    return title;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Connects the panel to the object, so that the panel is refreshed when the object is updated
 //--------------------------------------------------------------------------------------------------
 class PdmUiNotesPanel::NotesEditor : public PdmUiObjectEditorHandle
@@ -62,10 +80,18 @@ PdmUiNotesPanel::PdmUiNotesPanel( QWidget* parent )
     : QWidget( parent )
     , m_isEditing( false )
 {
-    m_notesEditor = new NotesEditor( this );
+    m_selectedEditor = new NotesEditor( this );
+    m_notesEditor    = new NotesEditor( this );
 
     m_headerLabel = new QLabel( this );
-    m_headerLabel->setTextInteractionFlags( Qt::TextSelectableByMouse );
+    m_headerLabel->setTextInteractionFlags( Qt::TextBrowserInteraction );
+    m_headerLabel->setTextFormat( Qt::RichText );
+    connect( m_headerLabel,
+             &QLabel::linkActivated,
+             [this]()
+             {
+                 if ( auto* object = currentObject() ) emit objectLinkClicked( object );
+             } );
 
     m_toggleButton = new QPushButton( this );
     connect( m_toggleButton, &QPushButton::clicked, this, &PdmUiNotesPanel::onToggleEditClicked );
@@ -106,6 +132,7 @@ PdmUiNotesPanel::PdmUiNotesPanel( QWidget* parent )
 PdmUiNotesPanel::~PdmUiNotesPanel()
 {
     delete m_notesEditor;
+    delete m_selectedEditor;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -116,8 +143,16 @@ void PdmUiNotesPanel::showNotesFor( PdmObjectHandle* object )
     commitEdits();
     m_isEditing = false;
 
-    m_notesEditor->setPdmObject( dynamic_cast<PdmObject*>( object ) );
+    m_selectedEditor->setPdmObject( dynamic_cast<PdmObject*>( object ) );
     refreshFromObject();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+PdmObject* PdmUiNotesPanel::selectedObject() const
+{
+    return dynamic_cast<PdmObject*>( const_cast<PdmObjectHandle*>( m_selectedEditor->pdmObject() ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -224,6 +259,30 @@ void PdmUiNotesPanel::onToggleEditClicked()
 //--------------------------------------------------------------------------------------------------
 void PdmUiNotesPanel::refreshFromObject()
 {
+    auto* selected = selectedObject();
+
+    // The object holding the notes is kept while editing, so that typed text is not moved to another object
+    if ( m_isEditing && !currentObject() ) m_isEditing = false;
+
+    if ( !m_isEditing )
+    {
+        PdmObject* notesObject = selected;
+        for ( PdmObjectHandle* candidate = selected; candidate; )
+        {
+            auto* pdmObject = dynamic_cast<PdmObject*>( candidate );
+            if ( pdmObject && !pdmObject->notes().isEmpty() )
+            {
+                notesObject = pdmObject;
+                break;
+            }
+
+            auto* parentField = candidate->parentField();
+            candidate         = parentField ? parentField->ownerObject() : nullptr;
+        }
+
+        if ( notesObject != currentObject() ) m_notesEditor->setPdmObject( notesObject );
+    }
+
     auto* object = currentObject();
     if ( !object )
     {
@@ -235,17 +294,16 @@ void PdmUiNotesPanel::refreshFromObject()
         return;
     }
 
-    QString title;
-    if ( auto* uiObject = object->uiCapability() )
+    const QString title = objectTitle( object );
+    if ( selected && selected != object )
     {
-        if ( auto* descriptionField = uiObject->userDescriptionField() )
-        {
-            if ( auto* uiField = descriptionField->uiCapability() ) title = uiField->uiValue().toString();
-        }
-        if ( title.isEmpty() ) title = uiObject->uiName();
+        m_headerLabel->setText( QString( "<b>%1</b>: notes from <a href=\"object\">%2</a>" )
+                                    .arg( objectTitle( selected ).toHtmlEscaped(), title.toHtmlEscaped() ) );
     }
-    if ( title.isEmpty() ) title = object->classKeyword();
-    m_headerLabel->setText( QString( "<b>%1</b>" ).arg( title.toHtmlEscaped() ) );
+    else
+    {
+        m_headerLabel->setText( QString( "<a href=\"object\"><b>%1</b></a>" ).arg( title.toHtmlEscaped() ) );
+    }
 
     // While editing, text the user has typed is kept. An unmodified editor follows changes made from outside
     // (scripting, undo). The typed text is committed when editing ends.

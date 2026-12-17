@@ -659,6 +659,7 @@ void RiuPlotMainWindow::createDockPanels()
         // the notes dock showing the Markdown notes of the selected object, hidden by default
         auto notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::plotMainWindowNotesName(), dockManager() );
         m_notesPanel = new caf::PdmUiNotesPanel( notesDockWidget );
+        connect( m_notesPanel, &caf::PdmUiNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
         notesDockWidget->setWidget( m_notesPanel );
         dockManager()->addDockWidgetTabToArea( notesDockWidget, dockWidget->dockAreaWidget() );
         notesDockWidget->toggleView( false );
