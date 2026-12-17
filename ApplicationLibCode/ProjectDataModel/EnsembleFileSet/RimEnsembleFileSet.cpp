@@ -17,18 +17,21 @@
 /////////////////////////////////////////////////////////////////////////////////
 
 #include "RimEnsembleFileSet.h"
-
+#include "Cloud/RimCloudDataSourceCollection.h"
+#include "Cloud/RimSumoDataSource.h"
 #include "Ensemble/RiaEnsembleImportTools.h"
+#include "RiaColorTables.h"
 #include "RiaEnsembleNameTools.h"
 #include "RiaFilePathTools.h"
 #include "RiaStdStringTools.h"
 #include "RiaTextStringTools.h"
-
 #include "RimEnsembleFileSetCollection.h"
 #include "RimProject.h"
-
+#include "Summary/Ensemble/RimSummaryFileSetEnsemble.h"
+#include "Summary/RimEnsembleColorTools.h"
 #include "cafCmdFeatureMenuBuilder.h"
 #include "cafPdmFieldScriptingCapability.h"
+#include "cafPdmUiCheckBoxAndColorEditor.h"
 #include "cafPdmUiComboBoxEditor.h"
 #include "cafPdmUiLineEditor.h"
 #include "cafPdmUiTextEditor.h"
@@ -82,6 +85,14 @@ RimEnsembleFileSet::RimEnsembleFileSet()
     QString defaultText = RiaDefines::key1VariableName() + "-" + RiaDefines::key2VariableName();
     QString tooltipText = QString( "Variables in template is supported, and will be replaced to create name. Example '%1'" ).arg( defaultText );
     CAF_PDM_InitField( &m_nameTemplateString, "NameTemplateString", defaultText, "Name Template", "", tooltipText );
+
+    CAF_PDM_InitField( &m_customColor,
+                       "CustomColor",
+                       std::make_pair( false, RiaColorTables::ensemblePaletteColors().cycledColor3f( 0 ) ),
+                       "Use Color in All Plots",
+                       "",
+                       "Use the color of this ensemble in all summary plots. When off, each plot picks its own color." );
+    m_customColor.uiCapability()->setUiEditorTypeName( caf::PdmUiCheckBoxAndColorEditor::uiEditorTypeName() );
 
     nameField()->uiCapability()->setUiReadOnly( true );
     nameField()->xmlCapability()->disableIO();
@@ -283,6 +294,8 @@ void RimEnsembleFileSet::defineUiOrdering( QString uiConfigName, caf::PdmUiOrder
     uiOrdering.add( &m_realizationSubSet );
     uiOrdering.add( &m_ensembleInfo );
 
+    uiOrdering.add( &m_customColor );
+
     uiOrdering.skipRemainingFields( true );
 }
 
@@ -303,7 +316,111 @@ void RimEnsembleFileSet::fieldChangedByUi( const caf::PdmFieldHandle* changedFie
         RimProject::current()->ensembleFileSetCollection()->updateFileSetNames();
     }
 
+    if ( changedField == &m_customColor )
+    {
+        // The value is a list holding the state of the check box and the color
+        const auto oldValues  = oldValue.toList();
+        const bool wasEnabled = !oldValues.empty() && oldValues.front().toBool();
+
+        // Enabling the color applies it to the plots. Disabling it gives the ensembles in the plots a color of their own.
+        if ( m_customColor().first && !wasEnabled )
+        {
+            setCustomColor( unusedEnsembleColor() );
+        }
+        else
+        {
+            onCustomColorChanged();
+        }
+        return;
+    }
+
     sendFileSetChangedSignal();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::optional<cvf::Color3f> RimEnsembleFileSet::customColor() const
+{
+    return RimEnsembleColorTools::customColor( m_customColor() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleFileSet::setCustomColor( const cvf::Color3f& color )
+{
+    m_customColor = std::make_pair( true, color );
+
+    onCustomColorChanged();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleFileSet::editCustomColor()
+{
+    if ( auto newColor = RimEnsembleColorTools::editColor( m_customColor().second ) ) setCustomColor( *newColor );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Refresh the color tag in the project tree and the plots showing the ensembles created from this file set
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleFileSet::onCustomColorChanged()
+{
+    updateConnectedEditors();
+    if ( auto collection = firstAncestorOrThisOfType<RimEnsembleFileSetCollection>() )
+    {
+        collection->updateConnectedEditors();
+    }
+
+    for ( auto ensemble : objectsWithReferringPtrFieldsOfType<RimSummaryFileSetEnsemble>() )
+    {
+        ensemble->onCustomColorChanged();
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The color to use when the custom color is enabled. The default color is replaced by a palette color not used by another file
+/// set or Sumo data source, so the ensembles get different colors.
+//--------------------------------------------------------------------------------------------------
+cvf::Color3f RimEnsembleFileSet::unusedEnsembleColor() const
+{
+    std::vector<cvf::Color3f> usedColors;
+
+    if ( auto collection = firstAncestorOrThisOfType<RimEnsembleFileSetCollection>() )
+    {
+        for ( auto fileSet : collection->fileSets() )
+        {
+            if ( fileSet == this ) continue;
+            if ( auto color = fileSet->customColor() ) usedColors.push_back( *color );
+        }
+    }
+
+    if ( auto cloudCollection = RimCloudDataSourceCollection::instance() )
+    {
+        for ( auto dataSource : cloudCollection->sumoDataSources() )
+        {
+            if ( auto color = dataSource->customColor() ) usedColors.push_back( *color );
+        }
+    }
+
+    return RimEnsembleColorTools::unusedEnsembleColor( m_customColor().second, usedColors );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<caf::PdmUiTreeViewItemTag> RimEnsembleFileSet::treeItemTags()
+{
+    std::vector<caf::PdmUiTreeViewItemTag> tags;
+
+    if ( auto color = customColor() )
+    {
+        tags.push_back( RimEnsembleColorTools::colorTag( *color, [this]( size_t ) { editCustomColor(); } ) );
+    }
+
+    return tags;
 }
 
 //--------------------------------------------------------------------------------------------------

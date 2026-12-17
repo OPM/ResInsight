@@ -25,15 +25,14 @@
 #include "Cloud/RimCloudDataSourceCollection.h"
 #include "Cloud/RimSummaryEnsembleSumo.h"
 #include "Rim3dOverlayInfoConfig.h"
-#include "RimCurveStyleRule.h"
 #include "RimEclipseView.h"
 #include "RimEclipseViewCollection.h"
 #include "RimProject.h"
 #include "RimReservoirGridEnsembleSumo.h"
 #include "RimRoffCaseSumo.h"
-
+#include "Summary/RimEnsembleColorTools.h"
 #include "cafCmdFeatureMenuBuilder.h"
-#include "cafPdmUiColorEditor.h"
+#include "cafPdmUiCheckBoxAndColorEditor.h"
 #include "cafPdmUiLineEditor.h"
 #include "cafPdmUiTextEditor.h"
 
@@ -93,16 +92,16 @@ RimSumoDataSource::RimSumoDataSource()
                        "Show the mobile volume weighted mean in the 3D info box. This downloads the PORV and SWCR grid "
                        "properties for every realization." );
 
-    CAF_PDM_InitField( &m_color, "EnsembleColor", RiaColorTools::textColor3f(), "Ensemble Color" );
     // Off for data sources read from older project files, which have no color. Data sources added to the collection
     // get a palette color and enable it, see RimCloudDataSourceCollection::addDataSource
-    CAF_PDM_InitField( &m_useCustomColor,
-                       "UseCustomColor",
-                       false,
+    CAF_PDM_InitField( &m_customColor,
+                       "CustomColor",
+                       std::make_pair( false, RiaColorTools::textColor3f() ),
                        "Use Color in All Plots",
                        "",
                        "Use the color of this data source for its ensemble in all summary plots. When off, each plot picks its own "
                        "color." );
+    m_customColor.uiCapability()->setUiEditorTypeName( caf::PdmUiCheckBoxAndColorEditor::uiEditorTypeName() );
 
     setDeletable( true );
 }
@@ -311,7 +310,7 @@ bool RimSumoDataSource::doComputeMobileVolumeWeightedMean() const
 //--------------------------------------------------------------------------------------------------
 cvf::Color3f RimSumoDataSource::color() const
 {
-    return m_color();
+    return m_customColor().second;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -319,8 +318,7 @@ cvf::Color3f RimSumoDataSource::color() const
 //--------------------------------------------------------------------------------------------------
 std::optional<cvf::Color3f> RimSumoDataSource::customColor() const
 {
-    if ( !m_useCustomColor() ) return std::nullopt;
-    return m_color();
+    return RimEnsembleColorTools::customColor( m_customColor() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -328,9 +326,16 @@ std::optional<cvf::Color3f> RimSumoDataSource::customColor() const
 //--------------------------------------------------------------------------------------------------
 void RimSumoDataSource::setCustomColor( const cvf::Color3f& color )
 {
-    m_color          = color;
-    m_useCustomColor = true;
+    m_customColor = std::make_pair( true, color );
 
+    onCustomColorChanged();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Refresh the color tag in the project tree and the plots showing the ensembles created from this data source
+//--------------------------------------------------------------------------------------------------
+void RimSumoDataSource::onCustomColorChanged()
+{
     updateConnectedEditors();
     if ( auto collection = firstAncestorOrThisOfType<RimCloudDataSourceCollection>() )
     {
@@ -348,13 +353,7 @@ void RimSumoDataSource::setCustomColor( const cvf::Color3f& color )
 //--------------------------------------------------------------------------------------------------
 void RimSumoDataSource::editCustomColor()
 {
-    const QColor sourceColor = RiaColorTools::toQColor( m_color() );
-    const QColor newColor    = caf::PdmUiColorEditor::getColor( sourceColor );
-
-    if ( newColor.isValid() && newColor != sourceColor )
-    {
-        setCustomColor( RiaColorTools::fromQColorTo3f( newColor ) );
-    }
+    if ( auto newColor = RimEnsembleColorTools::editColor( m_customColor().second ) ) setCustomColor( *newColor );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -382,12 +381,7 @@ std::vector<caf::PdmUiTreeViewItemTag> RimSumoDataSource::treeItemTags()
 
     if ( auto color = customColor() )
     {
-        auto tag     = caf::PdmUiTreeViewItemTag::create();
-        tag.icon     = RimCurveStyleRule::swatchIcon( *color );
-        tag.position = caf::PdmUiTreeViewItemTag::Position::AT_END;
-        tag.toolTip  = "Ensemble color. Click to change";
-        tag.clicked  = [this]( size_t ) { editCustomColor(); };
-        tags.push_back( tag );
+        tags.push_back( RimEnsembleColorTools::colorTag( *color, [this]( size_t ) { editCustomColor(); } ) );
     }
 
     return tags;
@@ -425,8 +419,7 @@ void RimSumoDataSource::defineUiOrdering( QString uiConfigName, caf::PdmUiOrderi
     m_ensembleName.uiCapability()->setUiReadOnly( true );
 
     group->add( &m_customName );
-    group->add( &m_useCustomColor );
-    if ( m_useCustomColor() ) group->add( &m_color );
+    group->add( &m_customColor );
 
     auto ensembleGroup = uiOrdering.addNewGroup( "Ensemble Selection" );
     ensembleGroup->add( &m_realizationFilter );
@@ -472,30 +465,10 @@ void RimSumoDataSource::fieldChangedByUi( const caf::PdmFieldHandle* changedFiel
     {
         updateGridCaseEnsembles();
     }
-    else if ( changedField == &m_color )
-    {
-        setCustomColor( m_color() );
-    }
-    else if ( changedField == &m_useCustomColor )
+    else if ( changedField == &m_customColor )
     {
         // Enabling the color applies it to the plots. Disabling it gives the ensembles in the plots a color of their own.
-        if ( m_useCustomColor() )
-        {
-            setCustomColor( m_color() );
-        }
-        else
-        {
-            updateConnectedEditors();
-            if ( auto collection = firstAncestorOrThisOfType<RimCloudDataSourceCollection>() )
-            {
-                collection->updateConnectedEditors();
-            }
-
-            for ( auto ensemble : objectsWithReferringPtrFieldsOfType<RimSummaryEnsembleSumo>() )
-            {
-                ensemble->onCustomColorChanged();
-            }
-        }
+        onCustomColorChanged();
     }
 }
 

@@ -23,9 +23,16 @@
 #include "Summary/RiaSummaryDefines.h"
 
 #include "cafPdmField.h"
+#include "cafPdmFieldCvfColor.h"
 #include "cafPdmObject.h"
 #include "cafPdmPointer.h"
 #include "cafPdmProxyValueField.h"
+#include "cafPdmUiTreeAttributes.h"
+
+#include "cvfColor3.h"
+
+#include <optional>
+#include <utility>
 
 //==================================================================================================
 ///
@@ -63,10 +70,19 @@ public:
 
     void reload();
 
+    // The color, only when the custom color is enabled. This is the color the summary plots use for the ensemble.
+    std::optional<cvf::Color3f> customColor() const;
+    void                        setCustomColor( const cvf::Color3f& color );
+    void                        editCustomColor();
+
 private:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
     void appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const override;
+    std::vector<caf::PdmUiTreeViewItemTag> treeItemTags() override;
+
+    void         onCustomColorChanged();
+    cvf::Color3f unusedEnsembleColor() const;
 
     void setRangeString( const QString& rangeString );
 
@@ -83,6 +99,9 @@ private:
     caf::PdmField<bool>    m_autoName;
 
     caf::PdmField<caf::AppEnum<RiaDefines::EnsembleGroupingMode>> m_groupingMode;
+
+    // The check box enables the use of the color in all plots
+    caf::PdmField<std::pair<bool, cvf::Color3f>> m_customColor;
 
     bool m_useKey1;
     bool m_useKey2;

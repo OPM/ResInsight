@@ -45,6 +45,9 @@ public:
     void reloadCases() override;
     void onProjectBeingSaved();
 
+    std::optional<cvf::Color3f> customColor() const override;
+    void                        editCustomColor() override;
+
 private:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     void createDerivedObjects() override;
