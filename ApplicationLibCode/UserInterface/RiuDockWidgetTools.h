@@ -104,6 +104,11 @@ public:
 
     static void showDockWidget( const ads::CDockManager* dockManager, const QString& dockWidgetName );
 
+    // A dock widget missing in a restored dock layout is not assigned to any area, and is shown floating when enabled.
+    // Hidden, tabbed next to the anchor dock widget, is used as default location for such widgets.
+    static void
+        assignUnassignedDockWidgetNextTo( ads::CDockManager* dockManager, ads::CDockWidget* dockWidget, const QString& anchorDockWidgetName );
+
     static QByteArray defaultDockState( const QString& layoutName );
     static QByteArray hideAllDocking3DState();
     static QByteArray hideAllDockingPlotState();

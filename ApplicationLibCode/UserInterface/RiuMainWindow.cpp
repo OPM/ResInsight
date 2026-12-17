@@ -899,6 +899,15 @@ void RiuMainWindow::createDockPanels()
         rightWidgets.push_back( dockWidget );
     }
 
+    ads::CDockWidget* notesDockWidget = nullptr;
+    {
+        notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::mainWindowNotesName(), dockManager() );
+
+        m_notesPanel = new caf::PdmUiNotesPanel( notesDockWidget );
+        connect( m_notesPanel, &caf::PdmUiNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
+        notesDockWidget->setWidget( m_notesPanel );
+    }
+
     ads::CDockAreaWidget* leftArea  = addTabbedWidgets( leftWidgets, ads::DockWidgetArea::LeftDockWidgetArea );
     ads::CDockAreaWidget* rightArea = addTabbedWidgets( rightWidgets, ads::DockWidgetArea::RightDockWidgetArea );
     ads::CDockAreaWidget* bottomArea =
@@ -961,15 +970,6 @@ void RiuMainWindow::createDockPanels()
     }
 
     {
-        auto dockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::mainWindowNotesName(), dockManager() );
-
-        m_notesPanel = new caf::PdmUiNotesPanel( dockWidget );
-        connect( m_notesPanel, &caf::PdmUiNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
-        dockWidget->setWidget( m_notesPanel );
-        dockManager()->addDockWidgetTabToArea( dockWidget, bottomArea );
-    }
-
-    {
         auto dockWidget = RiuDockWidgetTools::createDockWidget( "Result Info", RiuDockWidgetTools::mainWindowResultInfoName(), dockManager() );
 
         m_resultInfoPanel = new RiuResultInfoPanel( dockWidget );
@@ -1016,6 +1016,14 @@ void RiuMainWindow::createDockPanels()
     if ( leftArea ) leftArea->setCurrentIndex( 0 );
     if ( rightArea ) rightArea->setCurrentIndex( 0 );
     if ( bottomArea ) bottomArea->setCurrentIndex( 0 );
+
+    // Notes is placed next to Quick Access, also in dock layouts not containing it
+    auto assignNotesDock = [this, notesDockWidget]()
+    {
+        RiuDockWidgetTools::assignUnassignedDockWidgetNextTo( dockManager(), notesDockWidget, RiuDockWidgetTools::mainWindowQuickAccessName() );
+    };
+    connect( dockManager(), &ads::CDockManager::stateRestored, this, assignNotesDock );
+    assignNotesDock();
 
     auto widgets = dockManager()->dockWidgetsMap().values();
     for ( ads::CDockWidget* dock : widgets )

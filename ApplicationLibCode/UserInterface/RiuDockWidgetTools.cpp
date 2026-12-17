@@ -448,6 +448,23 @@ void RiuDockWidgetTools::showDockWidget( const ads::CDockManager* dockManager, c
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+void RiuDockWidgetTools::assignUnassignedDockWidgetNextTo( ads::CDockManager* dockManager,
+                                                           ads::CDockWidget*  dockWidget,
+                                                           const QString&     anchorDockWidgetName )
+{
+    auto anchor = findDockWidget( dockManager, anchorDockWidgetName );
+    if ( !dockWidget || !anchor ) return;
+
+    if ( dockWidget->dockAreaWidget() || !anchor->dockAreaWidget() ) return;
+
+    // Also registers the dock widget in the dock manager, making it available in the Windows menu
+    dockManager->addDockWidgetTabToArea( dockWidget, anchor->dockAreaWidget() );
+    dockWidget->toggleView( false );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QIcon RiuDockWidgetTools::dockIcon( const QString dockWidgetName )
 {
     if ( dockWidgetName == plotMainWindowPlotsTreeName() )

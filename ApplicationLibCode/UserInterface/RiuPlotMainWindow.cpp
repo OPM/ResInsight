@@ -641,6 +641,7 @@ void RiuPlotMainWindow::createDockPanels()
         addTabbedWidgets( bottomWidgets, ads::DockWidgetArea::BottomDockWidgetArea, dockManager()->centralWidget()->dockAreaWidget() );
 
     // the log message view
+    ads::CDockWidget* notesDockWidget = nullptr;
     {
         auto dockWidget = RiuDockWidgetTools::createDockWidget( "Messages", RiuDockWidgetTools::plotMainWindowMessagesName(), dockManager() );
 
@@ -657,12 +658,10 @@ void RiuPlotMainWindow::createDockPanels()
         reportDockWidget->toggleView( false );
 
         // the notes dock showing the Markdown notes of the selected object, hidden by default
-        auto notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::plotMainWindowNotesName(), dockManager() );
-        m_notesPanel = new caf::PdmUiNotesPanel( notesDockWidget );
+        notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::plotMainWindowNotesName(), dockManager() );
+        m_notesPanel    = new caf::PdmUiNotesPanel( notesDockWidget );
         connect( m_notesPanel, &caf::PdmUiNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
         notesDockWidget->setWidget( m_notesPanel );
-        dockManager()->addDockWidgetTabToArea( notesDockWidget, dockWidget->dockAreaWidget() );
-        notesDockWidget->toggleView( false );
     }
 
     auto createPropertyView = [this]( const QString& displayName, const QString& internalName, ads::CDockAreaWidget* dockArea )
@@ -695,6 +694,16 @@ void RiuPlotMainWindow::createDockPanels()
     if ( leftArea ) leftArea->setCurrentIndex( 0 );
     if ( rightArea ) rightArea->setCurrentIndex( 0 );
     if ( bottomArea ) bottomArea->setCurrentIndex( 0 );
+
+    // Notes is placed next to Data Sources, also in dock layouts not containing it
+    auto assignNotesDock = [this, notesDockWidget]()
+    {
+        RiuDockWidgetTools::assignUnassignedDockWidgetNextTo( dockManager(),
+                                                              notesDockWidget,
+                                                              RiuDockWidgetTools::plotMainWindowDataSourceTreeName() );
+    };
+    connect( dockManager(), &ads::CDockManager::stateRestored, this, assignNotesDock );
+    assignNotesDock();
 
     auto widgets = dockManager()->dockWidgetsMap().values();
     for ( ads::CDockWidget* dock : widgets )
