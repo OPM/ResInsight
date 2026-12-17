@@ -95,8 +95,8 @@ void RimHistogramCurve::initAfterRead()
 {
     setDataSource( m_dataSource );
 
-    // NB: m_dataSourceReference is not resolved yet. The signal connection for referenced data
-    // sources is established in onLoadDataAndUpdate().
+    // NB: m_dataSourceReference and the ensemble of the data source are not resolved yet. The signal connection for the ensemble
+    // is established in onLoadDataAndUpdate().
 }
 
 //--------------------------------------------------------------------------------------------------

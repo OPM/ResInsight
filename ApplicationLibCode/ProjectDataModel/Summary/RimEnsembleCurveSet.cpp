@@ -904,6 +904,48 @@ void RimEnsembleCurveSet::connectEnsembleSignals()
     {
         // Connecting an already connected observer is a no-op
         m_yValuesSummaryEnsemble()->customColorChanged.connect( this, &RimEnsembleCurveSet::onEnsembleCustomColorChanged );
+        m_yValuesSummaryEnsemble()->dataChanged.connect( this, &RimEnsembleCurveSet::onEnsembleDataChanged );
+        m_yValuesSummaryEnsemble()->casesDeleted.connect( this, &RimEnsembleCurveSet::onEnsembleCasesDeleted );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::onEnsembleDataChanged( const caf::SignalEmitter* emitter, bool doZoomAll )
+{
+    // The curve set stays connected to an ensemble it no longer shows
+    if ( !m_yValuesSummaryEnsemble() || emitter != m_yValuesSummaryEnsemble() ) return;
+
+    loadDataAndUpdate( true );
+
+    if ( doZoomAll )
+    {
+        if ( auto parentPlot = firstAncestorOrThisOfType<RimSummaryPlot>() )
+        {
+            // If the ensemble name has changed, make sure the name in the project tree is updated
+            parentPlot->updateConnectedEditors();
+            parentPlot->zoomAll();
+        }
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The summary cases of the ensemble have been deleted. Reloading the curve data has nothing to read at that point, so the
+/// curves are deleted directly instead of going through loadDataAndUpdate().
+//--------------------------------------------------------------------------------------------------
+void RimEnsembleCurveSet::onEnsembleCasesDeleted( const caf::SignalEmitter* emitter )
+{
+    // The curve set stays connected to an ensemble it no longer shows
+    if ( !m_yValuesSummaryEnsemble() || emitter != m_yValuesSummaryEnsemble() ) return;
+
+    deleteEnsembleCurves();
+    deleteStatisticsCurves();
+    filterChanged.send();
+
+    if ( auto parentPlot = firstAncestorOrThisOfType<RimSummaryPlot>() )
+    {
+        parentPlot->updateAll();
     }
 }
 
@@ -2959,6 +3001,8 @@ void RimEnsembleCurveSet::initAfterRead()
     }
 
     computeRealizationColor();
+
+    connectEnsembleSignals();
 }
 
 //--------------------------------------------------------------------------------------------------

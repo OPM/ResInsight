@@ -243,7 +243,7 @@ void RimSummaryCaseMainCollection::removeCases( const std::vector<RimSummaryCase
 
     for ( RimSummaryEnsemble* ensemble : m_ensembles )
     {
-        ensemble->updateReferringCurveSetsZoomAll();
+        ensemble->notifyDataChangedZoomAll();
     }
 
     dataSourceHasChanged.send();

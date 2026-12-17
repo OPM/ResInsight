@@ -61,6 +61,15 @@ public:
     // this signal to update their color, see customColor().
     caf::Signal<> customColorChanged;
 
+    // Sent when the data of the ensemble has changed, for instance when cases are added, removed or recomputed. Objects
+    // showing the ensemble connect to this signal to reload their data. The argument is true if the plot showing the
+    // data should be zoomed to fit the new data.
+    caf::Signal<bool> dataChanged;
+
+    // Sent when the cases of the ensemble have been deleted. There is nothing to read at that point, so objects showing
+    // the ensemble clear their curves and do not reload.
+    caf::Signal<> casesDeleted;
+
 public:
     RimSummaryEnsemble();
     ~RimSummaryEnsemble() override;
@@ -144,9 +153,9 @@ public:
     void onCalculationUpdated();
     void onSummaryVectorsChanged();
 
-    void updateReferringCurveSets();
-    void updateReferringCurveSetsZoomAll();
-    void clearReferringCurveSets();
+    // Notify the objects showing the ensemble that the data has changed, see dataChanged
+    void notifyDataChanged();
+    void notifyDataChangedZoomAll();
 
     RiaSummaryAddressAnalyzer* addressAnalyzer();
 
@@ -182,8 +191,6 @@ private:
 
     QString nameAndItemCount() const;
     void    updateIcon();
-
-    void updateReferringCurveSets( bool doZoomAll );
 
     void onCaseNameChanged( const SignalEmitter* emitter );
 
