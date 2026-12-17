@@ -256,7 +256,7 @@ void RimSummaryCase::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder, b
     menuBuilder.addSeparator();
     menuBuilder << "RicNewSummaryMultiPlotFeature";
     menuBuilder << "RicOpenSummaryPlotEditorFeature";
-    menuBuilder << "RicAppendSummaryCurvesForSummaryCasesFeature";
+    menuBuilder << "RicAppendCurvesForSummaryCasesFeature";
     menuBuilder << "RicAppendSummaryPlotsForSummaryCasesFeature";
     menuBuilder.addSeparator();
     menuBuilder << "RicImportGridModelFromSummaryCaseFeature";

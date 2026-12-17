@@ -1058,11 +1058,10 @@ void RimSummaryEnsemble::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilde
     menuBuilder << "RicNewSummaryMultiPlotFeature";
     menuBuilder << "RicNewDerivedEnsembleFeature";
     menuBuilder << "RicOpenSummaryPlotEditorFeature";
-    menuBuilder << "RicAppendSummaryCurvesForSummaryCasesFeature";
+    menuBuilder.addSeparator();
+    menuBuilder << "RicAppendCurvesForSummaryCasesFeature";
     menuBuilder << "RicAppendSummaryPlotsForSummaryCasesFeature";
     menuBuilder.addSeparator();
-    menuBuilder << "RicAppendSummaryCurvesForSummaryCasesFeature";
-    menuBuilder << "RicAppendSummaryPlotsForSummaryCasesFeature";
     menuBuilder << "RicCreateMultiPlotFromSelectionFeature";
     menuBuilder << "RicCreatePlotFromTemplateByShortcutFeature";
     menuBuilder.addSeparator();

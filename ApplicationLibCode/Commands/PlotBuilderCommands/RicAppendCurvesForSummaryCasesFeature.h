@@ -30,7 +30,7 @@ class PdmObjectHandle;
 //==================================================================================================
 ///
 //==================================================================================================
-class RicAppendSummaryCurvesForSummaryCasesFeature : public caf::CmdFeature
+class RicAppendCurvesForSummaryCasesFeature : public caf::CmdFeature
 {
     CAF_CMD_HEADER_INIT;
 

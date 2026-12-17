@@ -16,7 +16,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
-#include "RicAppendSummaryCurvesForSummaryCasesFeature.h"
+#include "RicAppendCurvesForSummaryCasesFeature.h"
 
 #include "RicHistogramPlotTools.h"
 
@@ -35,12 +35,12 @@
 
 #include <algorithm>
 
-CAF_CMD_SOURCE_INIT( RicAppendSummaryCurvesForSummaryCasesFeature, "RicAppendSummaryCurvesForSummaryCasesFeature" );
+CAF_CMD_SOURCE_INIT( RicAppendCurvesForSummaryCasesFeature, "RicAppendCurvesForSummaryCasesFeature" );
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicAppendSummaryCurvesForSummaryCasesFeature::isCommandEnabled() const
+bool RicAppendCurvesForSummaryCasesFeature::isCommandEnabled() const
 {
     auto objectsForDrop = dragDropObjects();
     if ( objectsForDrop.empty() ) return false;
@@ -59,7 +59,7 @@ bool RicAppendSummaryCurvesForSummaryCasesFeature::isCommandEnabled() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicAppendSummaryCurvesForSummaryCasesFeature::onActionTriggered( bool isChecked )
+void RicAppendCurvesForSummaryCasesFeature::onActionTriggered( bool isChecked )
 {
     auto objectsForDrop = dragDropObjects();
     if ( objectsForDrop.empty() ) return;
@@ -85,7 +85,7 @@ void RicAppendSummaryCurvesForSummaryCasesFeature::onActionTriggered( bool isChe
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicAppendSummaryCurvesForSummaryCasesFeature::setupActionLook( QAction* actionToSetup )
+void RicAppendCurvesForSummaryCasesFeature::setupActionLook( QAction* actionToSetup )
 {
     auto text = QString( "Append to Current Plot(s)" );
     actionToSetup->setText( text );
@@ -95,7 +95,7 @@ void RicAppendSummaryCurvesForSummaryCasesFeature::setupActionLook( QAction* act
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<caf::PdmObjectHandle*> RicAppendSummaryCurvesForSummaryCasesFeature::dragDropObjects()
+std::vector<caf::PdmObjectHandle*> RicAppendCurvesForSummaryCasesFeature::dragDropObjects()
 {
     // Make the object type general to match the expected type for handleDroppedObjects();
     std::vector<caf::PdmObjectHandle*> objects;
