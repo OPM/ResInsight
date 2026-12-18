@@ -535,3 +535,60 @@ TEST( RifRoffFileTools, CreateInputPropertiesRejectsDuplicateDimensions )
     EXPECT_TRUE( keywordMapping.empty() );
     EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
 }
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsArrayDeclaredDimensions )
+{
+    // Axes declared as arrays are not valid scalar dimensions and must not fall back to the cell-count check.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "array int nX 1\n"
+                                                                                        "  2\n"
+                                                                                        "array int nY 1\n"
+                                                                                        "  2\n"
+                                                                                        "array int nZ 1\n"
+                                                                                        "  2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsScalarAndArrayDuplicateDimension )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "array int nX 1\n"
+                                                                                        "  4\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesAcceptsPropertyNamedLikeDimensionAxis )
+{
+    // The parser names a property array after the property, so this must not count as a dimensions declaration.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::string content = propertyRoffWithDimensions( "" );
+    const auto  pos     = content.find( "\"SWAT\"" );
+    ASSERT_NE( std::string::npos, pos );
+    content.replace( pos, 6, "\"dimensions.nX\"" );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( content, caseData.p() );
+
+    EXPECT_TRUE( isOk );
+    EXPECT_EQ( 1u, keywordMapping.size() );
+}

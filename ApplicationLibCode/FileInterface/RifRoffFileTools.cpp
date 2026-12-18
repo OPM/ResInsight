@@ -46,6 +46,8 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include <set>
+#include <string>
 #include <variant>
 #include <vector>
 
@@ -557,6 +559,18 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
         // Files without dimensions keep the legacy total-count check below. A partial dimensions tag is
         // malformed, so it is rejected rather than silently falling back to the count check.
         const auto scalarValues = reader.scalarNamedValues();
+        const auto arrayTypes   = reader.getNamedArrayTypes();
+
+        // The parser names a property array after its parameter name, so a property that happens to be called
+        // like a dimensions axis must not be mistaken for a dimensions declaration.
+        std::set<std::string> propertyNames;
+        for ( const auto& [name, value] : scalarValues )
+        {
+            if ( name == "parameter.name" )
+            {
+                if ( const auto* propertyName = std::get_if<std::string>( &value ) ) propertyNames.insert( *propertyName );
+            }
+        }
 
         const std::array<std::string, 3>  dimensionNames = { "dimensions.nX", "dimensions.nY", "dimensions.nZ" };
         std::array<std::optional<int>, 3> fileDimensions;
@@ -565,7 +579,11 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
         {
             const auto matchesName = [&dimensionNames, i]( const auto& arg ) { return arg.first == dimensionNames[i]; };
 
-            const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName );
+            // An axis declared as an array counts as present, so it cannot bypass the check or duplicate a scalar axis.
+            const auto isDimensionsArray = [&]( const auto& arg ) { return matchesName( arg ) && !propertyNames.contains( arg.first ); };
+
+            const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName ) +
+                                     std::count_if( arrayTypes.begin(), arrayTypes.end(), isDimensionsArray );
             if ( occurrences > 1 )
             {
                 RiaLogging::error( std::format( "Roff property file {} declares {} more than once. No properties were imported.",
@@ -577,10 +595,14 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
             if ( occurrences == 1 )
             {
                 dimensionCount++;
+                // An axis declared as an array has no scalar value and is rejected below as non-integer.
                 auto it = std::find_if( scalarValues.begin(), scalarValues.end(), matchesName );
-                if ( const int* value = std::get_if<int>( &it->second ) )
+                if ( it != scalarValues.end() )
                 {
-                    fileDimensions[i] = *value;
+                    if ( const int* value = std::get_if<int>( &it->second ) )
+                    {
+                        fileDimensions[i] = *value;
+                    }
                 }
             }
         }
@@ -620,8 +642,6 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
                 return std::make_pair( false, std::map<QString, QString>{} );
             }
         }
-
-        std::vector<std::pair<std::string, roff::Token::Kind>> arrayTypes = reader.getNamedArrayTypes();
 
         for ( auto [keyword, kind] : arrayTypes )
         {
