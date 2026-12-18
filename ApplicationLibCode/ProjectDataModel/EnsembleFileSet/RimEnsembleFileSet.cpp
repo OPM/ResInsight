@@ -297,6 +297,12 @@ void RimEnsembleFileSet::fieldChangedByUi( const caf::PdmFieldHandle* changedFie
         return;
     }
 
+    if ( changedField == &m_pathPattern )
+    {
+        // The name keys are derived from the path pattern
+        RimProject::current()->ensembleFileSetCollection()->updateFileSetNames();
+    }
+
     sendFileSetChangedSignal();
 }
 
