@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="24" height="24"
+     viewBox="0 0 24 24"
+     fill="none"
+     stroke="#606060"
+     stroke-width="1.6"
+     stroke-linecap="round"
+     stroke-linejoin="round">
+
+  <!-- Document -->
+  <path d="M5 2.5h9l5 5V21.5H5z"/>
+  <path d="M14 2.5v5h5"/>
+
+  <!-- Report text -->
+  <path d="M8 10h7M8 13h5"/>
+
+  <!-- Report chart -->
+  <path d="M8.5 19v-2M11.5 19v-4M14.5 19v-3"/>
+
+</svg>

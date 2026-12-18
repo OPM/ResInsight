@@ -40,8 +40,8 @@ public:
     void    setExportFileName( QString fileName );
     QString exportFileName() const;
 
-    bool includeOnlySummary() const;
-    bool showSummaryInDockView() const;
+    bool exportToFile() const;
+    bool showInDockView() const;
 
     bool includeFaultedCells() const;
     bool includeCellsWithGap() const;
@@ -63,8 +63,8 @@ protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
-    caf::PdmField<bool> m_onlyShowSummary;
-    caf::PdmField<bool> m_showSummaryInDock;
+    caf::PdmField<bool> m_exportToFile;
+    caf::PdmField<bool> m_showInDock;
 
     caf::PdmField<bool> m_includeFaultedCells;
     caf::PdmField<bool> m_includeCellsWithGap;
