@@ -167,6 +167,7 @@ RimWorkflowDefinitionNode nodeFromJson( const QJsonObject& json )
 {
     RimWorkflowDefinitionNode node;
     node.name                 = json.value( "name" ).toString();
+    node.displayName          = json.value( "display_name" ).toString();
     node.taskId               = json.value( "task" ).toString();
     node.configFields         = stringList( json.value( "config_fields" ) );
     node.explicitConfigFields = json.contains( explicitConfigKey ) ? stringList( json.value( explicitConfigKey ) ) : node.configFields;
@@ -181,7 +182,7 @@ RimWorkflowDefinitionNode nodeFromJson( const QJsonObject& json )
     node.when = guardFromJson( json.value( "when" ) );
     for ( auto it = json.begin(); it != json.end(); ++it )
     {
-        static const QStringList modeled{ "name", "task", "config_fields", explicitConfigKey, "map", "when" };
+        static const QStringList modeled{ "name", "display_name", "task", "config_fields", explicitConfigKey, "map", "when" };
         if ( !modeled.contains( it.key() ) ) node.extra.insert( it.key(), it.value() );
     }
     return node;
@@ -205,6 +206,7 @@ QJsonObject nodeToJson( const RimWorkflowDefinitionNode& node )
     json["task"]            = node.taskId;
     json["config_fields"]   = QJsonArray::fromStringList( node.configFields );
     json[explicitConfigKey] = QJsonArray::fromStringList( node.explicitConfigFields );
+    if ( !node.displayName.isEmpty() ) json["display_name"] = node.displayName;
     if ( node.map ) json["map"] = mapToJson( *node.map );
     if ( node.when ) json["when"] = guardToJson( *node.when );
     return json;
@@ -238,6 +240,7 @@ std::expected<RimWorkflowDefinition, QString> RimWorkflowDefinitionTools::fromJs
 
     RimWorkflowDefinition definition;
     definition.name            = json.value( "name" ).toString();
+    definition.displayName     = json.value( "display_name" ).toString();
     definition.resultTask      = json.value( "result_task" ).toString();
     definition.headerComment   = json.value( "header_comment" ).toString();
     definition.passthrough     = json.value( "passthrough" ).toObject();
@@ -295,20 +298,22 @@ QJsonObject RimWorkflowDefinitionTools::toJson( const RimWorkflowDefinition& def
     for ( auto it = definition.taskTypes.begin(); it != definition.taskTypes.end(); ++it )
         taskTypes.insert( it.key(), it.value().json() );
 
-    return QJsonObject{ { "format", definition.format },
-                        { "name", definition.name },
-                        { "result_task", nullIfEmpty( definition.resultTask ) },
-                        { "editable", definition.editable },
-                        { "readonly_reasons", QJsonArray::fromStringList( definition.readOnlyReasons ) },
-                        { "warnings", QJsonArray::fromStringList( definition.warnings ) },
-                        { "source", definition.source },
-                        { "header_comment", definition.headerComment },
-                        { "passthrough", definition.passthrough },
-                        { "nodes", nodes },
-                        { "edges", edges },
-                        { "inputs", inputs },
-                        { "task_types", taskTypes },
-                        { "describe", definition.describe.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describe ) },
-                        { "describe_error",
-                          definition.describeError.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describeError ) } };
+    QJsonObject json{ { "format", definition.format },
+                      { "name", definition.name },
+                      { "result_task", nullIfEmpty( definition.resultTask ) },
+                      { "editable", definition.editable },
+                      { "readonly_reasons", QJsonArray::fromStringList( definition.readOnlyReasons ) },
+                      { "warnings", QJsonArray::fromStringList( definition.warnings ) },
+                      { "source", definition.source },
+                      { "header_comment", definition.headerComment },
+                      { "passthrough", definition.passthrough },
+                      { "nodes", nodes },
+                      { "edges", edges },
+                      { "inputs", inputs },
+                      { "task_types", taskTypes },
+                      { "describe", definition.describe.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describe ) },
+                      { "describe_error",
+                        definition.describeError.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describeError ) } };
+    if ( !definition.displayName.isEmpty() ) json["display_name"] = definition.displayName;
+    return json;
 }

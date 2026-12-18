@@ -53,7 +53,9 @@ RimWorkflowGraphTask graphTask( const RimWorkflowDefinition&         definition,
     const auto values   = definition.inputs.value( node.name );
 
     RimWorkflowGraphTask task;
-    task.config.name        = node.name;
+    task.config.name = node.name;
+    task.displayName =
+        RimWorkflowTaskType::resolveDisplayName( node.displayName.isEmpty() ? type.explicitDisplayName() : node.displayName, node.name );
     task.config.taskId      = node.taskId;
     task.config.description = type.description();
     task.taskName           = type.name();
@@ -151,6 +153,7 @@ RimWorkflowGraph
     RimWorkflowGraph graph;
     graph.source      = Source::Definition;
     graph.name        = definition.name;
+    graph.displayName = RimWorkflowTaskType::resolveDisplayName( definition.displayName, definition.name );
     graph.description = definition.headerComment;
     graph.editable    = editMode && definition.editable;
     graph.resultTask  = RimWorkflowDefinitionTools::effectiveResultTask( definition );

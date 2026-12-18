@@ -120,6 +120,7 @@ QJsonObject taskToJson( const RimWorkflowGraphTask& task, bool definition )
     for ( const auto& field : task.config.fields )
         fields.append( field.toJson() );
     QJsonObject json{ { "name", task.config.name },
+                      { "display_name", task.displayName },
                       { "inputs", QJsonArray::fromStringList( task.inputs ) },
                       { "outputs", QJsonArray::fromStringList( task.outputs ) },
                       { "config_fields", fields },
@@ -158,6 +159,7 @@ RimWorkflowGraphTask taskFromJson( const QJsonObject& json )
 {
     RimWorkflowGraphTask task;
     task.config.name        = json.value( "name" ).toString();
+    task.displayName        = json.value( "display_name" ).toString();
     task.config.taskId      = json.value( "task_id" ).toString();
     task.config.description = json.value( "description" ).toString();
     task.config.fields      = RimWorkflowConfigField::fromJsonArray( json.value( "config_fields" ).toArray() );
@@ -238,7 +240,11 @@ QJsonObject RimWorkflowGraph::toJson() const
         if ( edge.control || collected ) json["label"] = edge.label;
         edgeArray.append( json );
     }
-    QJsonObject json{ { "name", name }, { "description", description }, { "tasks", taskArray }, { "edges", edgeArray } };
+    QJsonObject json{ { "name", name },
+                      { "display_name", displayName },
+                      { "description", description },
+                      { "tasks", taskArray },
+                      { "edges", edgeArray } };
     if ( editable ) json["editable"] = *editable;
     if ( source == Source::Definition )
     {
@@ -254,6 +260,7 @@ RimWorkflowGraph RimWorkflowGraph::fromJson( const QJsonObject& json )
     if ( json.isEmpty() ) return graph;
     graph.source      = json.contains( "result_task" ) ? Source::Definition : Source::Describe;
     graph.name        = json.value( "name" ).toString();
+    graph.displayName = json.value( "display_name" ).toString();
     graph.description = json.value( "description" ).toString();
     graph.resultTask  = json.value( "result_task" ).toString();
     if ( json.contains( "editable" ) ) graph.editable = json.value( "editable" ).toBool();

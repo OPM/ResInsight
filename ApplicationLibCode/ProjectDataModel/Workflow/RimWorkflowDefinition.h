@@ -85,6 +85,7 @@ struct RimWorkflowTaskGuard
 struct RimWorkflowDefinitionNode
 {
     QString     name{};
+    QString     displayName{}; // Explicit `display_name` of the instance; empty when not set
     QString     taskId{};
     QStringList configFields{};
 
@@ -160,6 +161,7 @@ struct RimWorkflowDefinition
 {
     int         format = 1;
     QString     name;
+    QString     displayName; // Explicit `display_name`; empty when not set
     QString     resultTask;
     QString     headerComment;
     QJsonObject passthrough;

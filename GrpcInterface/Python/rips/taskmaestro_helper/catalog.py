@@ -41,6 +41,8 @@ def _workflow_entry(
     return {
         "id": workflow_id,
         "name": workflow.name,
+        # Explicit display name only (taskmaestro > 0.5); ResInsight derives one from the name otherwise
+        "display_name": getattr(workflow, "display_name", None),
         "definition": definition,
         "describe": definition["describe"],
         "editable": definition["editable"],

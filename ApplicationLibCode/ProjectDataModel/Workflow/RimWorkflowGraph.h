@@ -56,6 +56,7 @@ struct RimWorkflowGraphEdge
 struct RimWorkflowGraphTask
 {
     RimWorkflowTaskConfig             config;
+    QString                           displayName;
     QString                           taskName;
     QStringList                       inputs;
     QStringList                       outputs;
@@ -91,6 +92,7 @@ struct RimWorkflowGraph
     };
     Source                            source = Source::Empty;
     QString                           name;
+    QString                           displayName;
     QString                           description;
     QString                           resultTask;
     std::optional<bool>               editable;

@@ -18,6 +18,8 @@
 
 #include "RimWorkflowDefinitionTools.h"
 
+#include "RiaTextStringTools.h"
+
 #include "RimWorkflowDefinitionInternal.h"
 #include "RimWorkflowDependencies.h"
 #include "RimWorkflowPortCompatibility.h"
@@ -63,6 +65,17 @@ RimWorkflowDefinition withoutInvalidReferences( RimWorkflowDefinition definition
     definition.inputs = inputs;
     return definition;
 }
+
+//--------------------------------------------------------------------------------------------------
+/// Label a renamed or copied task by its own name. A task without a display name is shown by the
+/// label of its class, so a display name is needed when the class has one.
+//--------------------------------------------------------------------------------------------------
+void labelByName( RimWorkflowDefinition& definition, const QString& nodeName )
+{
+    const bool hasClassLabel = !definition.taskTypeForNode( nodeName ).explicitDisplayName().isEmpty();
+
+    definition.findNode( nodeName )->displayName = hasClassLabel ? RiaTextStringTools::identifierToDisplayName( nodeName ) : QString();
+}
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -78,13 +91,15 @@ RimWorkflowDefinition RimWorkflowDefinitionTools::createEmpty( const QString& na
 
 //--------------------------------------------------------------------------------------------------
 /// A copy that is saved as a new workflow. The source folder is kept for workflow-local modules.
+/// The display name is not copied, so the copy is labelled by its own name.
 //--------------------------------------------------------------------------------------------------
 RimWorkflowDefinition RimWorkflowDefinitionTools::editableCopy( const RimWorkflowDefinition& definition, const QString& name )
 {
     RimWorkflowDefinition copy = definition;
     copy.name                  = name;
-    copy.describe              = {};
-    copy.describeError         = {};
+    copy.displayName.clear();
+    copy.describe      = {};
+    copy.describeError = {};
     copy.warnings.clear();
     if ( copy.headerComment.isEmpty() ) copy.headerComment = QString( "# Copy of %1, created in ResInsight" ).arg( definition.name );
     return copy;
@@ -307,6 +322,7 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::removeTask( c
 //--------------------------------------------------------------------------------------------------
 /// A copy of a task with its config values, map, condition and incoming connections. The copy has
 /// no downstream tasks. It is named like the task with the next free number, e.g. load_grid_2.
+/// The display name is not copied, so the copy is labelled by its own name.
 //--------------------------------------------------------------------------------------------------
 RimWorkflowDefinitionTools::EditResult
     RimWorkflowDefinitionTools::duplicateTask( const RimWorkflowDefinition& definition, const QString& nodeName, QString* duplicateName )
@@ -330,6 +346,7 @@ RimWorkflowDefinitionTools::EditResult
     RimWorkflowDefinitionNode copy   = *source;
     copy.name                        = name;
     result.nodes.insert( result.nodes.begin() + ( source - definition.nodes.begin() ) + 1, copy );
+    labelByName( result, name );
     result.inputs.insert( name, definition.inputs.value( nodeName ) );
 
     for ( RimWorkflowDefinitionEdge edge : definition.incomingEdges( nodeName ) )
@@ -534,7 +551,8 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::setTaskMap( c
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Rename a task instance, updating connections, run conditions, the result task and the input values
+/// Rename a task instance, updating connections, run conditions, the result task and the input values.
+/// The old display name is dropped, so the task is labelled by its new name.
 //--------------------------------------------------------------------------------------------------
 RimWorkflowDefinitionTools::EditResult
     RimWorkflowDefinitionTools::renameTask( const RimWorkflowDefinition& definition, const QString& oldName, const QString& newName )
@@ -546,6 +564,7 @@ RimWorkflowDefinitionTools::EditResult
 
     RimWorkflowDefinition result     = definition;
     result.findNode( oldName )->name = newName;
+    labelByName( result, newName );
     for ( auto& edge : result.edges )
     {
         if ( edge.from == oldName ) edge.from = newName;
@@ -562,7 +581,7 @@ RimWorkflowDefinitionTools::EditResult
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// The display name is cleared when the name changes, so the workflow is labelled by its new name
 //--------------------------------------------------------------------------------------------------
 RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::renameWorkflow( const RimWorkflowDefinition& definition,
                                                                                    const QString&               newName )
@@ -573,6 +592,7 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::renameWorkflo
 
     RimWorkflowDefinition result = definition;
     result.name                  = newName;
+    if ( newName != definition.name ) result.displayName.clear();
     return result;
 }
 

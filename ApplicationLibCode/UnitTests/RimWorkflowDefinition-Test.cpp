@@ -19,12 +19,14 @@
 #include "gtest/gtest.h"
 
 #include "RiaTestDataDirectory.h"
+#include "RiaTextStringTools.h"
 #include "RimWorkflowDefinitionTools.h"
 #include "RimWorkflowDescribeTools.h"
 #include "RimWorkflowGraph.h"
 #include "RimWorkflowPortCompatibility.h"
 #include "RimWorkflowSchemaTools.h"
 #include "RimWorkflowTaskCatalog.h"
+#include "RimWorkflowTaskType.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -1274,4 +1276,122 @@ TEST( RimWorkflowNested, markNestedWorkflows )
     const QJsonObject load = definitionTaskByName( marked, "load" );
     EXPECT_FALSE( load.contains( "nested_workflow" ) );
     EXPECT_EQ( "Load", load.value( "description" ).toString() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, fromIdentifier )
+{
+    EXPECT_EQ( "Load Case", RiaTextStringTools::identifierToDisplayName( "load_case" ) );
+    EXPECT_EQ( "Well 1", RiaTextStringTools::identifierToDisplayName( "well_1" ) );
+    EXPECT_EQ( "Load RFT Data", RiaTextStringTools::identifierToDisplayName( "load_RFT_data" ) );
+    EXPECT_EQ( "Private Name", RiaTextStringTools::identifierToDisplayName( "_private__name_" ) );
+    EXPECT_EQ( "", RiaTextStringTools::identifierToDisplayName( "" ) );
+    EXPECT_EQ( "_", RiaTextStringTools::identifierToDisplayName( "_" ) );
+    EXPECT_EQ( "__", RiaTextStringTools::identifierToDisplayName( "__" ) );
+
+    // taskmaestro reports the name as display name when none is set
+    EXPECT_EQ( "Load well A", RimWorkflowTaskType::resolveDisplayName( "Load well A", "well_1" ) );
+    EXPECT_EQ( "Well 1", RimWorkflowTaskType::resolveDisplayName( "well_1", "well_1" ) );
+    EXPECT_EQ( "Well 1", RimWorkflowTaskType::resolveDisplayName( "  ", "well_1" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, taskTypeWithoutName )
+{
+    const RimWorkflowTaskType repeatsId( { { "id", "group.load_case" }, { "display_name", "load_case" } } );
+    EXPECT_EQ( "Load Case", repeatsId.displayName() );
+    EXPECT_EQ( "", repeatsId.explicitDisplayName() );
+
+    const RimWorkflowTaskType labelled( { { "id", "group.load_case" }, { "display_name", "Open case" } } );
+    EXPECT_EQ( "Open case", labelled.displayName() );
+    EXPECT_EQ( "Open case", labelled.explicitDisplayName() );
+
+    // The label is never blank
+    EXPECT_EQ( "__", RimWorkflowTaskType( { { "id", "group.__" } } ).displayName() );
+    EXPECT_EQ( "Load Case", RimWorkflowTaskType( { { "id", "group.load_case" }, { "name", "" } } ).displayName() );
+    EXPECT_EQ( "Group.", RimWorkflowTaskType( { { "id", "group." } } ).displayName() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, jsonRoundTrip )
+{
+    auto definition = definitionFixture( "load_data" );
+    EXPECT_FALSE( RimWorkflowDefinitionTools::toJson( definition ).contains( "display_name" ) );
+
+    definition.displayName                           = "Load data";
+    definition.findNode( "load_model" )->displayName = "Load model";
+
+    const QJsonObject json = RimWorkflowDefinitionTools::toJson( definition );
+    EXPECT_EQ( "Load data", json.value( "display_name" ).toString() );
+    EXPECT_EQ( "Load model",
+               definitionTaskByName( QJsonObject{ { "tasks", json.value( "nodes" ) } }, "load_model" ).value( "display_name" ).toString() );
+
+    const auto roundTrip = RimWorkflowDefinitionTools::fromJson( json );
+    ASSERT_TRUE( roundTrip.has_value() );
+    EXPECT_EQ( definition, roundTrip.value() );
+    // A display name is modelled, so it does not make the workflow read-only
+    EXPECT_TRUE( roundTrip->findNode( "load_model" )->extra.isEmpty() );
+    EXPECT_TRUE( RimWorkflowDefinitionTools::structuralReadOnlyReasons( roundTrip.value() ).isEmpty() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, graphFromDefinition )
+{
+    RimWorkflowDefinition definition;
+    definition.name                 = "parallel_wells";
+    definition.taskTypes["t.load"]  = RimWorkflowTaskType( { { "id", "t.load" }, { "name", "load" }, { "display_name", "Load well" } } );
+    definition.taskTypes["t.plain"] = RimWorkflowTaskType( { { "id", "t.plain" }, { "name", "plain" }, { "display_name", "plain" } } );
+    definition.nodes.push_back( { .name = "well_1", .displayName = "Load well A", .taskId = "t.load" } );
+    definition.nodes.push_back( { .name = "well_2", .taskId = "t.load" } );
+    definition.nodes.push_back( { .name = "plain_task", .taskId = "t.plain" } );
+
+    // Instance display name, then class display name, then the instance name made readable
+    auto graph = RimWorkflowGraph::fromDefinition( definition, true );
+    EXPECT_EQ( "Parallel Wells", graph.displayName );
+    ASSERT_EQ( 3u, graph.tasks.size() );
+    EXPECT_EQ( "Load well A", graph.tasks[0].displayName );
+    EXPECT_EQ( "Load well", graph.tasks[1].displayName );
+    EXPECT_EQ( "Plain Task", graph.tasks[2].displayName );
+    EXPECT_EQ( graph.toJson(), RimWorkflowGraph::fromJson( graph.toJson() ).toJson() );
+
+    definition.displayName = "Parallel wells";
+    EXPECT_EQ( "Parallel wells", RimWorkflowGraph::fromDefinition( definition, true ).displayName );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, graphFromDescribe )
+{
+    const QJsonObject describe{ { "workflow", "text_statistics" },
+                                { "display_name", "text_statistics" },
+                                { "tasks",
+                                  QJsonArray{ QJsonObject{ { "name", "load_text" }, { "display_name", "load_text" } },
+                                              QJsonObject{ { "name", "count" }, { "display_name", "Count words" } },
+                                              QJsonObject{ { "name", "report_1" } } } } };
+
+    const auto graph = RimWorkflowGraph::fromDescribe( describe );
+    EXPECT_EQ( "Text Statistics", graph.displayName );
+    ASSERT_EQ( 3u, graph.tasks.size() );
+    EXPECT_EQ( "Load Text", graph.tasks[0].displayName );
+    EXPECT_EQ( "Count words", graph.tasks[1].displayName );
+    EXPECT_EQ( "Report 1", graph.tasks[2].displayName );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, renamesAndCopiesUseTheirOwnName )
+{
+    auto definition                                  = definitionFixture( "load_data" );
+    definition.displayName                           = "Load data";
+    definition.findNode( "load_model" )->displayName = "Load model";
+
+    const auto renamed = edited( RimWorkflowDefinitionTools::renameTask( definition, "load_model", "load_grid" ) );
+    EXPECT_TRUE( renamed.findNode( "load_grid" )->displayName.isEmpty() );
+
+    QString    duplicateName;
+    const auto duplicated = edited( RimWorkflowDefinitionTools::duplicateTask( definition, "load_model", &duplicateName ) );
+    EXPECT_EQ( "Load model", duplicated.findNode( "load_model" )->displayName );
+    EXPECT_TRUE( duplicated.findNode( duplicateName )->displayName.isEmpty() );
+
+    EXPECT_TRUE( edited( RimWorkflowDefinitionTools::renameWorkflow( definition, "renamed" ) ).displayName.isEmpty() );
+    EXPECT_EQ( "Load data", edited( RimWorkflowDefinitionTools::renameWorkflow( definition, definition.name ) ).displayName );
+    EXPECT_TRUE( RimWorkflowDefinitionTools::editableCopy( definition, "copy" ).displayName.isEmpty() );
 }

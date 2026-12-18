@@ -35,6 +35,7 @@ QString trimAndRemoveDoubleSpaces( const QString& s );
 QString commonRoot( const QStringList& stringList );
 QString commonSuffix( const QStringList& stringList );
 QString trimNonAlphaNumericCharacters( const QString& s );
+QString identifierToDisplayName( const QString& identifier );
 
 QStringList splitSkipEmptyParts( const QString& text, const QString& sep = " " );
 QStringList splitSkipEmptyParts( const QString& text, const QRegularExpression& regularExpression );

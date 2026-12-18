@@ -91,6 +91,13 @@ with the list of installed workflows below it, and a status line with validation
 for Undo, Redo, Save, Save As, and Duplicate as Editable. Undo and Redo also
 have the shortcuts Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z).
 
+Tasks and workflows are shown by their display name. A task or workflow can
+set `display_name` in taskmaestro (in Python or YAML); otherwise ResInsight
+derives the name from the identifier, e.g. `load_case` is shown as
+*Load Case*. Tooltips show the identifier, which is what references, input
+values and result files use. Renaming a task or workflow in ResInsight
+replaces its display name, so it is shown by its new name.
+
 - **New workflow:** right-click **Workflows** and choose **New Workflow**.
 - **Copy a workflow:** choose **Duplicate as Editable** on any workflow,
   including installed ones (double-click an installed workflow to show it,

@@ -18,6 +18,8 @@
 
 #include "RiuWorkflowEditorWidget.h"
 
+#include "RiaTextStringTools.h"
+
 #include "RiuMainWindow.h"
 #include "RiuWorkflowInstalledList.h"
 #include "RiuWorkflowTaskPalette.h"
@@ -84,6 +86,34 @@ QAction* addMenuAction( QMenu* menu, const QString& text, std::function<void()> 
     QAction* action = menu->addAction( icon.isEmpty() ? QIcon() : QIcon( icon ), text );
     QObject::connect( action, &QAction::triggered, menu, std::move( slot ) );
     return action;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The title of a tab. Tabs with the same title get the end of their task path added, as short as
+/// possible: "Completion (well_a)" and "Completion (well_b)".
+//--------------------------------------------------------------------------------------------------
+QString uniqueTabTitle( const QStringList& titles, const std::vector<QStringList>& taskPaths, int index )
+{
+    const QString&     title = titles[index];
+    const QStringList& path  = taskPaths[index];
+    if ( path.isEmpty() || titles.count( title ) == 1 ) return title;
+
+    auto pathEnd = []( const QStringList& taskPath, qsizetype length )
+    { return taskPath.mid( std::max<qsizetype>( 0, taskPath.size() - length ) ); };
+
+    auto isUnique = [&]( const QStringList& end )
+    {
+        for ( int i = 0; i < titles.size(); ++i )
+        {
+            if ( i != index && titles[i] == title && pathEnd( taskPaths[i], end.size() ) == end ) return false;
+        }
+        return true;
+    };
+
+    qsizetype length = 1;
+    while ( length < path.size() && !isUnique( pathEnd( path, length ) ) )
+        ++length;
+    return QString( "%1 (%2)" ).arg( title, pathEnd( path, length ).join( QString( " > " ) ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -606,15 +636,25 @@ void RiuWorkflowEditorWidget::updateTabBar()
     while ( m_tabBar->count() < count )
         m_tabBar->addTab( QString() );
 
+    QStringList              titles;
+    std::vector<QStringList> taskPaths;
+    for ( const Tab& tab : m_tabs )
+    {
+        const QString fallback = tab.taskPath.isEmpty() ? QString() : RiaTextStringTools::identifierToDisplayName( tab.taskPath.last() );
+        titles.append( tab.workflow ? tab.workflow->displayName() : fallback );
+        taskPaths.push_back( tab.taskPath );
+    }
+
     RimWorkflow*  root     = m_tabs.front().workflow.p();
     const QString rootName = root ? root->name() : QString();
     for ( int i = 0; i < count; ++i )
     {
         const Tab&   tab      = m_tabs[i];
         RimWorkflow* workflow = tab.workflow.p();
+        // QTabBar shows a single & as a keyboard shortcut
+        m_tabBar->setTabText( i, uniqueTabTitle( titles, taskPaths, i ).replace( "&", "&&" ) );
         if ( i == 0 )
         {
-            m_tabBar->setTabText( i, rootName );
             m_tabBar->setTabToolTip( i, QString( "Workflow '%1'" ).arg( rootName ) );
             for ( auto side : { QTabBar::LeftSide, QTabBar::RightSide } )
             {
@@ -622,7 +662,6 @@ void RiuWorkflowEditorWidget::updateTabBar()
             }
             continue;
         }
-        m_tabBar->setTabText( i, tab.taskPath.last() );
         m_tabBar->setTabToolTip( i,
                                  QString( "Nested workflow '%1' of task %2" )
                                      .arg( workflow ? workflow->name() : QString(),

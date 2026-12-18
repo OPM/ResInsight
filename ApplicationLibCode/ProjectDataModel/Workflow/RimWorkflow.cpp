@@ -21,6 +21,7 @@
 #include "RimWorkflowFiles.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
+#include "RimWorkflowTaskType.h"
 #include "RimWorkflowValidationTools.h"
 
 #include "RiaLogging.h"
@@ -109,6 +110,17 @@ RimWorkflow::~RimWorkflow() = default;
 QString RimWorkflow::name() const
 {
     return m_name();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The label shown for the workflow: its `display_name`, or its name made readable. A read-only
+/// workflow also uses the display name from its description (inherited by nested workflows).
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflow::displayName() const
+{
+    QString displayName = m_definition.displayName;
+    if ( displayName.isEmpty() && !isEditable() ) displayName = m_definition.describe.value( "display_name" ).toString();
+    return RimWorkflowTaskType::resolveDisplayName( displayName, m_name() );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -585,6 +597,7 @@ bool RimWorkflow::loadFromRegistered( const QJsonObject& catalogEntry, QString* 
         definition.name     = m_name();
         definition.editable = false;
     }
+    if ( definition.displayName.isEmpty() ) definition.displayName = catalogEntry.value( "display_name" ).toString();
 
     // `definition.editable` tells whether an editable copy is possible; the installed workflow
     // itself is always read-only (see isEditable())
@@ -882,7 +895,7 @@ void RimWorkflow::rebuildGraph()
 //--------------------------------------------------------------------------------------------------
 void RimWorkflow::updateUiName()
 {
-    setUiName( isDirty() && isEditable() ? m_name() + " *" : m_name() );
+    setUiName( isDirty() && isEditable() ? displayName() + " *" : displayName() );
 }
 
 //--------------------------------------------------------------------------------------------------
