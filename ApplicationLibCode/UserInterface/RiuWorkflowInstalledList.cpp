@@ -72,7 +72,7 @@ void RiuWorkflowInstalledList::reload()
 
     for ( RimWorkflow* workflow : project->workflowCollection()->installedWorkflows() )
     {
-        auto* item = new QListWidgetItem( workflow->displayName(), m_listWidget );
+        auto* item = new QListWidgetItem( QIcon( ":/codicons/type-hierarchy-sub.svg" ), workflow->displayName(), m_listWidget );
         item->setData( Qt::UserRole, static_cast<int>( m_workflows.size() ) );
         item->setToolTip( workflow->registeredId() );
         m_workflows.push_back( workflow );

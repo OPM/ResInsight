@@ -35,7 +35,7 @@ CAF_PDM_ABSTRACT_SOURCE_INIT( RimWorkflowFieldBinding, "WorkflowFieldBinding" );
 //--------------------------------------------------------------------------------------------------
 RimWorkflowFieldBinding::RimWorkflowFieldBinding()
 {
-    CAF_PDM_InitObject( "Field", ":/Bullet.png" );
+    CAF_PDM_InitObject( "Field", ":/codicons/symbol-field.svg" );
 
     CAF_PDM_InitFieldNoDefault( &m_fieldName, "FieldName", "Field" );
     m_fieldName.uiCapability()->setUiReadOnly( true );

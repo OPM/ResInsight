@@ -48,7 +48,7 @@ CAF_PDM_SOURCE_INIT( RimWorkflowTaskInput, "WorkflowTaskInput" );
 //--------------------------------------------------------------------------------------------------
 RimWorkflowTaskInput::RimWorkflowTaskInput()
 {
-    CAF_PDM_InitObject( "Task", ":/Bullet.png" );
+    CAF_PDM_InitObject( "Task", ":/codicons/symbol-method.svg" );
     CAF_PDM_InitFieldNoDefault( &m_items, "Bindings", "" );
 
     CAF_PDM_InitFieldNoDefault( &m_taskName, "TaskName", "Task" );

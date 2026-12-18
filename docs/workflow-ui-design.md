@@ -184,6 +184,11 @@ directory.
 These are Codicons (CC BY 4.0), kept with their licence and source in
 `ApplicationExeCode/Resources/codicons`.
 
+Workflows, job configurations, tasks and fields use Codicons too, in the
+project tree, the installed workflow list and the task palette (where module
+groups get a folder library icon). Installed workflows use the same icon as
+the editable ones.
+
 `RiuWorkflowGraphLayout` computes the layout: topological ranks with a Kahn
 sort and longest-path ranks, then one barycenter pass to order nodes. It
 tolerates cycles. The layout is always automatic; nodes moved by hand keep
