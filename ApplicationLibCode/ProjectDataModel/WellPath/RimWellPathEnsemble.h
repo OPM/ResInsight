@@ -35,6 +35,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <vector>
 
 class RigEclipseCaseData;
 class RigMainGrid;
@@ -99,16 +100,19 @@ private:
     using ZAdjuster = std::function<std::expected<double, QString>( const cvf::Vec3d& point )>;
     std::expected<ZAdjuster, QString> createZAdjuster( const RimEclipseCase* eclipseCase ) const;
     std::expected<void, QString>      loadSurfaces() const;
+    std::vector<RimSurface*>          placementSurfaces() const;
 
     bool                     usesCellFilter() const;
     bool                     isRealization( const RimEclipseCase* eclipseCase ) const;
     bool                     isFilterInEnsemble( RimCellFilter* filter ) const;
+    bool                     isSurfaceInProject( RimSurface* surface ) const;
     RimDataFilterCollection* dataFilterCollection() const;
 
     void storeRealizationGeometry( const RimEclipseCase* eclipseCase, cvf::ref<RigWellPath> geometry, const QString& error = {} ) const;
     void connectPlacementSignals();
     void onCellFilterChanged( const caf::SignalEmitter* emitter );
     void onDataFiltersChanged( const caf::SignalEmitter* emitter );
+    void onSurfacesDeleted();
 
     void updatePerforationInterval();
     void includeInPerforationInterval( const RigWellPath& geometry ) const;

@@ -586,6 +586,35 @@ def test_cell_filter_edit_ignored_in_surface_placement(rips_instance, initialize
     _assert_realization_depths(well_path, ensemble, 6000.0)
 
 
+def test_deleting_placement_surface_invalidates_ensemble(
+    rips_instance, initialize_test
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface = _add_flat_surface(rips_instance, "Surface", 5950.0)
+    other = _add_flat_surface(rips_instance, "Other", 5900.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = surface
+    well_path.depth_offset = 100.0
+    well_path.update()
+    well_path.compute()
+    _assert_realization_depths(well_path, ensemble, 6000.0)
+
+    # Deleting a surface that is not used for the placement keeps the trajectories
+    other.delete()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+
+    # The trajectories placed relative to a deleted surface are no longer valid
+    surface.delete()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert not well_path.is_computed
+    with pytest.raises(rips.RipsError, match="No surface selected"):
+        well_path.compute()
+
+
 def test_surface_placement_save_and_reopen(rips_instance, initialize_test):
     ensemble = _create_ensemble(rips_instance)
     zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
