@@ -37,6 +37,9 @@
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
 
+#include <algorithm>
+#include <iterator>
+
 CAF_PDM_SOURCE_INIT( RimEnsembleSurface, "EnsembleSurface" );
 
 //--------------------------------------------------------------------------------------------------
@@ -104,18 +107,31 @@ std::vector<RimSurface*> RimEnsembleSurface::sourceFileSurfaces() const
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Load the source surfaces that are not loaded, and compute the statistics of the source surfaces included by the
+/// filter. A new filter does not change the source surfaces, so loaded source surfaces are not loaded again.
 //--------------------------------------------------------------------------------------------------
 void RimEnsembleSurface::loadDataAndUpdate()
 {
     {
-        auto fileSurfaces = sourceFileSurfaces();
-        auto surfaceCount = static_cast<int>( fileSurfaces.size() );
+        const auto fileSurfaces = sourceFileSurfaces();
+
+        // Reading the files is the expensive part of the first load, and the first load does not report a geometry
+        // change, so it can run in parallel
+        std::vector<RimSurface*> neverLoaded;
+        std::ranges::copy_if( fileSurfaces, std::back_inserter( neverLoaded ), []( RimSurface* surface ) { return !surface->isDataLoaded(); } );
+
+        const auto surfaceCount = static_cast<int>( neverLoaded.size() );
 #pragma omp parallel for
         for ( int i = 0; i < surfaceCount; i++ )
         {
-            auto surf = fileSurfaces[i];
-            surf->onLoadData();
+            neverLoaded[i]->loadDataIfRequired();
+        }
+
+        // A surface getting data after a failed load reports a geometry change, and the observers of the signal
+        // require the main thread
+        for ( auto surface : fileSurfaces )
+        {
+            surface->loadDataIfRequired();
         }
     }
 

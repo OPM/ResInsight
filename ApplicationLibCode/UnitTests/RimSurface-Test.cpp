@@ -25,24 +25,32 @@
 
 #include "cafSignal.h"
 
+#include <QCoreApplication>
 #include <QTemporaryDir>
+#include <QThread>
 
 #include <memory>
 
 namespace
 {
 //--------------------------------------------------------------------------------------------------
-/// Counts the geometry changes reported by a surface
+/// Counts the geometry changes reported by a surface, and the changes reported outside the main thread
 //--------------------------------------------------------------------------------------------------
 class GeometryChangedCounter : public caf::SignalObserver
 {
 public:
     explicit GeometryChangedCounter( RimSurface* surface )
     {
-        surface->geometryChanged.connect( this, [this]( const caf::SignalEmitter* ) { count++; } );
+        surface->geometryChanged.connect( this,
+                                          [this]( const caf::SignalEmitter* )
+                                          {
+                                              count++;
+                                              if ( QThread::currentThread() != QCoreApplication::instance()->thread() ) workerThreadCount++;
+                                          } );
     }
 
-    int count = 0;
+    int count             = 0;
+    int workerThreadCount = 0;
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -52,6 +60,28 @@ bool writeFlatSurface( const QString& fileName, double z )
 {
     const std::vector<cvf::Vec3d> vertices = { { 0.0, 0.0, z }, { 100.0, 0.0, z }, { 0.0, 100.0, z }, { 100.0, 100.0, z } };
     return RifSurfaceExporter::writeGocadTSurfFile( fileName, "surface", vertices, { 0, 1, 3, 0, 3, 2 } );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Ensemble of flat file surfaces, one for each elevation
+//--------------------------------------------------------------------------------------------------
+std::unique_ptr<RimEnsembleSurface> createEnsemble( const QTemporaryDir&          tempDir,
+                                                    const std::vector<double>&    elevations,
+                                                    std::vector<RimFileSurface*>* sourceSurfaces = nullptr )
+{
+    auto ensemble = std::make_unique<RimEnsembleSurface>();
+    for ( size_t i = 0; i < elevations.size(); i++ )
+    {
+        const QString fileName = tempDir.filePath( QString( "surface_%1.ts" ).arg( i ) );
+        if ( !writeFlatSurface( fileName, elevations[i] ) ) return nullptr;
+
+        auto fileSurface = new RimFileSurface;
+        fileSurface->setFilePath( fileName );
+        ensemble->addFileSurface( fileSurface );
+        if ( sourceSurfaces ) sourceSurfaces->push_back( fileSurface );
+    }
+
+    return ensemble;
 }
 } // namespace
 
@@ -63,16 +93,8 @@ TEST( RimSurface, EnsembleStatisticsSurfaceReportsRecomputedGeometry )
     QTemporaryDir tempDir;
     ASSERT_TRUE( tempDir.isValid() );
 
-    auto ensemble = std::make_unique<RimEnsembleSurface>();
-    for ( int i = 0; i < 2; i++ )
-    {
-        const QString fileName = tempDir.filePath( QString( "surface_%1.ts" ).arg( i ) );
-        ASSERT_TRUE( writeFlatSurface( fileName, -1000.0 - 10.0 * i ) );
-
-        auto fileSurface = new RimFileSurface;
-        fileSurface->setFilePath( fileName );
-        ensemble->addFileSurface( fileSurface );
-    }
+    auto ensemble = createEnsemble( tempDir, { -1000.0, -1010.0 } );
+    ASSERT_NE( nullptr, ensemble );
 
     ensemble->loadDataAndUpdate();
 
@@ -83,6 +105,41 @@ TEST( RimSurface, EnsembleStatisticsSurfaceReportsRecomputedGeometry )
     GeometryChangedCounter counter( mean );
     ensemble->loadDataAndUpdate();
     EXPECT_EQ( 1, counter.count );
+    EXPECT_EQ( 0, counter.workerThreadCount );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The source surfaces are loaded in parallel. A new statistics filter does not change them, so the source surfaces
+/// are not loaded again and do not report a geometry change, which would be outside the main thread.
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, EnsembleSourceSurfacesAreLoadedOnce )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    std::vector<RimFileSurface*> sourceSurfaces;
+    auto                         ensemble = createEnsemble( tempDir, { -1000.0, -1010.0, -1020.0, -1030.0 }, &sourceSurfaces );
+    ASSERT_NE( nullptr, ensemble );
+
+    ensemble->loadDataAndUpdate();
+
+    std::vector<std::unique_ptr<GeometryChangedCounter>> counters;
+    std::vector<const RigSurface*>                       loadedData;
+    for ( auto surface : sourceSurfaces )
+    {
+        ASSERT_TRUE( surface->isDataLoaded() );
+        ASSERT_NE( nullptr, surface->surfaceData() );
+        counters.push_back( std::make_unique<GeometryChangedCounter>( surface ) );
+        loadedData.push_back( surface->surfaceData() );
+    }
+
+    ensemble->loadDataAndUpdate();
+
+    for ( size_t i = 0; i < sourceSurfaces.size(); i++ )
+    {
+        EXPECT_EQ( loadedData[i], sourceSurfaces[i]->surfaceData() );
+        EXPECT_EQ( 0, counters[i]->count );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------
