@@ -125,6 +125,19 @@ QString RiaTextStringTools::trimNonAlphaNumericCharacters( const QString& s )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// "load_case" -> "Load Case". Each word gets an upper case first letter; the rest is kept, so
+/// "load_RFT_data" -> "Load RFT Data". An identifier without words, like "_", is returned as it is.
+//--------------------------------------------------------------------------------------------------
+QString RiaTextStringTools::identifierToDisplayName( const QString& identifier )
+{
+    QStringList words = identifier.split( '_', Qt::SkipEmptyParts );
+    if ( words.isEmpty() ) return identifier;
+    for ( QString& word : words )
+        word[0] = word[0].toUpper();
+    return words.join( ' ' );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 QStringList RiaTextStringTools::splitSkipEmptyParts( const QString& text, const QString& sep /*= " " */ )

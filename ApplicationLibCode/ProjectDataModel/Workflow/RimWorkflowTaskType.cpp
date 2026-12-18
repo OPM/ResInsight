@@ -20,6 +20,8 @@
 
 #include "RimWorkflowSchemaTools.h"
 
+#include "RiaTextStringTools.h"
+
 const QString RimWorkflowTaskType::branchField = "branch";
 
 //--------------------------------------------------------------------------------------------------
@@ -52,6 +54,46 @@ QString RimWorkflowTaskType::id() const
 QString RimWorkflowTaskType::name( const QString& fallback ) const
 {
     return m_descriptor.value( "name" ).toString( fallback );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The name, or the last part of the id when the descriptor has no name. Only empty without an id.
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowTaskType::nameOrId() const
+{
+    if ( const QString taskName = name(); !taskName.isEmpty() ) return taskName;
+
+    const QString taskId   = id();
+    const QString lastPart = taskId.mid( taskId.lastIndexOf( '.' ) + 1 );
+    return lastPart.isEmpty() ? taskId : lastPart;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The label of the task class: its `display_name`, or its name made readable
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowTaskType::displayName() const
+{
+    return resolveDisplayName( m_descriptor.value( "display_name" ).toString(), nameOrId() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The `display_name` set on the task class, or empty when the descriptor only repeats the name
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowTaskType::explicitDisplayName() const
+{
+    const QString displayName = m_descriptor.value( "display_name" ).toString().trimmed();
+    return displayName == nameOrId() ? QString() : displayName;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The label of a task or workflow: an explicit display name, or the identifier made readable.
+/// taskmaestro reports the identifier as display name when none is set, so that counts as unset.
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowTaskType::resolveDisplayName( const QString& displayName, const QString& identifier )
+{
+    const QString trimmed = displayName.trimmed();
+    if ( !trimmed.isEmpty() && trimmed != identifier ) return trimmed;
+    return RiaTextStringTools::identifierToDisplayName( identifier );
 }
 
 //--------------------------------------------------------------------------------------------------

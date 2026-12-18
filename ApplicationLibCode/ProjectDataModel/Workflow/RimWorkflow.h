@@ -66,6 +66,7 @@ public:
     ~RimWorkflow() override;
 
     QString                 name() const;
+    QString                 displayName() const;
     void                    setWorkflowDirectory( const QString& directory );
     QString                 workflowDirectory() const;
     const RimWorkflowGraph& editorGraph() const;

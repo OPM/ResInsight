@@ -34,6 +34,8 @@ public:
     bool                isEmpty() const;
     QString             id() const;
     QString             name( const QString& fallback = {} ) const;
+    QString             displayName() const;
+    QString             explicitDisplayName() const;
     QString             pythonType() const;
     QString             description() const;
     QJsonObject         inputSchema() const;
@@ -44,6 +46,11 @@ public:
     QJsonObject         json() const;
 
     static const QString branchField;
+
+    static QString resolveDisplayName( const QString& displayName, const QString& identifier );
+
+private:
+    QString nameOrId() const;
 
 private:
     QJsonObject m_descriptor;

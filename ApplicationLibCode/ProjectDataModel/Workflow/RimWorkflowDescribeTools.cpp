@@ -138,6 +138,7 @@ RimWorkflowGraphTask taskFromDescribe( const QJsonObject& task )
     const auto                outputSchema = type.outputSchema();
     RimWorkflowGraphTask      result;
     result.config.name = type.name();
+    result.displayName = type.displayName();
     result.inputs      = inputSchema.value( "properties" ).toObject().keys();
 
     // ObjectModel wraps its object in an opaque `value` field, which is not a routable output
@@ -185,8 +186,9 @@ RimWorkflowGraph RimWorkflowGraph::fromDescribe( const QJsonObject& describe )
     }
 
     RimWorkflowGraph graph;
-    graph.source = Source::Describe;
-    graph.name   = describe.value( "workflow" ).toString();
+    graph.source      = Source::Describe;
+    graph.name        = describe.value( "workflow" ).toString();
+    graph.displayName = RimWorkflowTaskType::resolveDisplayName( describe.value( "display_name" ).toString(), graph.name );
     for ( const QJsonValue& value : describe.value( "tasks" ).toArray() )
     {
         const QJsonObject task = value.toObject();

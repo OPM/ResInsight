@@ -2225,7 +2225,7 @@ void RiuWorkflowGraphView::showEditorGraph( const RimWorkflowGraph& graph, const
         }
         const QString taskId      = data.config.taskId;
         const QString description = data.config.description;
-        QStringList   toolTip{ name };
+        QStringList   toolTip{ data.displayName.isEmpty() ? name : QString( "%1 (%2)" ).arg( data.displayName, name ) };
         if ( !taskId.isEmpty() ) toolTip << taskId;
         if ( !description.isEmpty() ) toolTip << description;
         const bool unknownType = !data.knownType.value_or( true );
@@ -2237,7 +2237,8 @@ void RiuWorkflowGraphView::showEditorGraph( const RimWorkflowGraph& graph, const
                            .arg( nestedFile.isEmpty() ? QString() : QString( " (%1)" ).arg( nestedFile ) );
         if ( hiddenConditions.contains( name ) )
             toolTip << QString( "Run condition on hidden task: %1" ).arg( hiddenConditions.value( name ).join( ", " ) );
-        node->setTitle( name == result ? QString::fromUtf8( "\u2605 " ) + name : name, toolTip.join( "\n" ) );
+        const QString title = data.displayName.isEmpty() ? name : data.displayName;
+        node->setTitle( name == result ? QString::fromUtf8( "\u2605 " ) + title : title, toolTip.join( "\n" ) );
         node->setUnknownType( unknownType );
         node->setIssues( data.issues );
         m_scene->addItem( node );

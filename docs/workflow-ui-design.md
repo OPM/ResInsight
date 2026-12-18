@@ -162,6 +162,16 @@ in a central dock tab:
 - a status line for load errors, read-only reasons, validation results and
   unsaved changes.
 
+Tasks and workflows are labelled by their taskmaestro `display_name`:
+instance, then task class, then the name in Title Case
+(`RimWorkflowTaskType::resolveDisplayName`). taskmaestro reports the name as
+display name when none is set, which counts as unset. Display names are
+labels only: graph nodes, edges, selections and edits use the instance
+names. Explicit values round-trip through the definition (`display_name` on
+the workflow and on nodes); rename, duplicate and editable copies clear them.
+A renamed or duplicated task whose class has a display name gets one made from
+its new name instead, as the class label would otherwise be shown.
+
 Each port shows its name with its type below it in smaller text (from the
 task schemas, as `input_types`/`output_types` in the graph JSON). The
 tooltip also shows the description. Ports that hold a ResInsight object
