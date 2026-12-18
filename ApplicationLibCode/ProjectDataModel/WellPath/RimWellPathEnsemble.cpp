@@ -228,7 +228,7 @@ void RimWellPathEnsemble::setDefaults()
         }
     }
 
-    connectFilterSignals();
+    connectPlacementSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -240,7 +240,7 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
 
     m_recomputeTimer.stop();
     m_perforationIntervalExtendedTimer.stop();
-    connectFilterSignals();
+    connectPlacementSignals();
 
     m_gridEnsemble()->ensureAllCasesAreOpen();
     if ( auto loaded = loadSurfaces(); !loaded ) return loaded;
@@ -445,16 +445,29 @@ void RimWellPathEnsemble::storeRealizationGeometry( const RimEclipseCase* eclips
 void RimWellPathEnsemble::initAfterRead()
 {
     RimModeledWellPath::initAfterRead();
-    connectFilterSignals();
+    connectPlacementSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Editing the cell filter changes the zone, so the realization geometries must be computed again. The data filter
+/// Editing a placement surface or cell filter requires recomputing the realization geometries. The data filter
 /// collection of the grid ensemble reports deleted and combined filters, which change the cell filter reference
 /// without a field change notification.
 //--------------------------------------------------------------------------------------------------
-void RimWellPathEnsemble::connectFilterSignals()
+void RimWellPathEnsemble::connectPlacementSignals()
 {
+    // Reassigning a PDM pointer can disconnect its owner even when the value is unchanged.
+    // Keep the surface subscriptions on a separate observer.
+    for ( auto signal : m_surfaceObserver.observedSignals() )
+        signal->disconnect( &m_surfaceObserver );
+
+    if ( !usesCellFilter() )
+    {
+        auto recompute = [this]( const caf::SignalEmitter* ) { scheduleRecompute(); };
+        if ( m_topSurface() ) m_topSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+        if ( m_placementType() == PlacementType::TWO_SURFACES && m_bottomSurface() && m_bottomSurface() != m_topSurface() )
+            m_bottomSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+    }
+
     if ( m_connectedCellFilter.p() != m_cellFilter() )
     {
         if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.disconnect( this );
@@ -563,7 +576,6 @@ void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
         }
 
         if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
-        connectFilterSignals();
         scheduleRecompute();
         return;
     }
@@ -970,7 +982,7 @@ void RimWellPathEnsemble::scheduleRecompute()
 {
     clearRealizationGeometries();
     m_isComputed = false;
-    connectFilterSignals();
+    connectPlacementSignals();
 
     // Coalesce field notifications from the same edit before opening cases and rebuilding every realization.
     m_recomputeTimer.start( 0 );
