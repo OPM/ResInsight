@@ -22,6 +22,7 @@
 #include "RiaFeatureTestModelBuilder.h"
 #include "RiaImportEclipseCaseTools.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigCell.h"
 #include "RigEclipseCaseData.h"
@@ -205,7 +206,7 @@ TEST_F( RivWellPathPartMgrTest, OnlyRendersAcceptedPerforationSegmentsWhenEnable
     EXPECT_EQ( unfiltered.size(), perforationBounds( model, perforation, false ).size() );
 }
 
-TEST_F( RivWellPathPartMgrTest, KeepsPerforationPartsOutsideGrid )
+TEST_F( RivWellPathPartMgrTest, HidesPerforationPartsOutsideGrid )
 {
     const auto model = RiaFeatureTestModelBuilder::combinedModel();
     ASSERT_TRUE( model.eclipseCase );
@@ -213,13 +214,48 @@ TEST_F( RivWellPathPartMgrTest, KeepsPerforationPartsOutsideGrid )
     ASSERT_TRUE( model.wellPath );
 
     auto [perforation, filter, middleCell] = createPerforationWithFilter( model, model.eclipseCase, true );
+
+    const double gridTop    = model.eclipseCase->mainGrid()->boundingBox().max().z();
+    const auto   isAbove    = [&]( const cvf::BoundingBox& bounds ) { return bounds.max().z() > gridTop + 1.0; };
+    const auto   unfiltered = perforationBounds( model, perforation, false );
+    EXPECT_TRUE( std::ranges::any_of( unfiltered, isAbove ) );
+
     setShowOnlyFilteredParts( perforation, true );
 
     const auto filtered = perforationBounds( model, perforation, false );
     expectPartsAboveAndBelowOnly( filtered, middleCell );
+    EXPECT_TRUE( std::ranges::none_of( filtered, isAbove ) );
+}
 
-    const double gridTop = model.eclipseCase->mainGrid()->boundingBox().max().z();
-    EXPECT_TRUE( std::ranges::any_of( filtered, [&]( const cvf::BoundingBox& bounds ) { return bounds.max().z() > gridTop + 1.0; } ) );
+TEST_F( RivWellPathPartMgrTest, HidesPerforationPartsInInactiveCells )
+{
+    const auto model = RiaFeatureTestModelBuilder::combinedModel();
+    ASSERT_TRUE( model.eclipseCase );
+    ASSERT_TRUE( model.eclipseView );
+    ASSERT_TRUE( model.wellPath );
+
+    auto [perforation, filter, middleCell] = createPerforationWithFilter( model, model.eclipseCase, false );
+
+    const auto* grid           = model.eclipseCase->mainGrid();
+    auto*       activeCellInfo = model.eclipseCase->eclipseCaseData()->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    ASSERT_TRUE( activeCellInfo );
+    const ReservoirCellIndex lastCellIndex( grid->cellIndexFromIJK( 2, 5, 13 ) );
+    ASSERT_TRUE( activeCellInfo->isActive( lastCellIndex ) );
+    activeCellInfo->setCellResultIndex( lastCellIndex, ActiveCellIndex( cvf::UNDEFINED_SIZE_T ) );
+
+    // The inactive cell is still drawn without "Show Only Filtered Parts"
+    const auto unfiltered = perforationBounds( model, perforation, false );
+    ASSERT_FALSE( unfiltered.empty() );
+    EXPECT_LT( unfiltered.front().min().z(), middleCell.min().z() );
+
+    // With it, only the part in the first cell remains, above the excluded middle cell
+    setShowOnlyFilteredParts( perforation, true );
+    const auto filtered = perforationBounds( model, perforation, false );
+    ASSERT_FALSE( filtered.empty() );
+    for ( const auto& bounds : filtered )
+    {
+        EXPECT_GE( bounds.min().z(), middleCell.max().z() - 1e-5 );
+    }
 }
 
 TEST_F( RivWellPathPartMgrTest, AppliesFilterFromAnotherCase )
