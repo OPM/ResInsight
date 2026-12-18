@@ -30,6 +30,7 @@
 #include <vector>
 
 class RigEclipseCaseData;
+class RigSurface;
 struct WellPathCellIntersectionInfo;
 
 //==================================================================================================
@@ -67,4 +68,17 @@ public:
                                                             const cvf::UByteArray&    reservoirCellVisibility,
                                                             const cvf::Vec3d&         point,
                                                             double                    fraction );
+
+    // Elevation where the vertical line through xy intersects the surface, or nullopt if it does not
+    static std::optional<double> surfaceZ( RigSurface* surface, const cvf::Vec2d& xy );
+
+    // Adjusted elevation of the point, placed at the fraction of the interval between two surfaces. The surfaces
+    // are ordered by elevation, so the interval is the same if top and bottom are swapped.
+    static std::expected<double, QString>
+        computeAdjustedZBetweenSurfaces( RigSurface* topSurface, RigSurface* bottomSurface, const cvf::Vec3d& point, double fraction );
+
+    // Adjusted elevation of the point, placed at the fraction of the interval between the surface and the surface
+    // moved by the depth offset. A positive depth offset is below the surface.
+    static std::expected<double, QString>
+        computeAdjustedZFromSurface( RigSurface* surface, double depthOffset, const cvf::Vec3d& point, double fraction );
 };
