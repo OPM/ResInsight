@@ -112,8 +112,11 @@ bool RimEnsembleStatisticsSurface::updateSurfaceData()
             const auto indices = surface->triangleIndices();
             const auto verts   = extractStatisticalDepthForVertices( surface );
 
-            m_surfaceData = new RigSurface;
-            m_surfaceData->setTriangleData( indices, verts );
+            auto surfaceData = cvf::make_ref<RigSurface>();
+            surfaceData->setTriangleData( indices, verts );
+
+            // Notify observers, e.g. a well path ensemble placed relative to this surface
+            setSurfaceData( surfaceData.p() );
 
             return true;
         }

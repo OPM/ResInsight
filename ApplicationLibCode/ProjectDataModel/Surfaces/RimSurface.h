@@ -23,6 +23,7 @@
 #include "cafPdmFieldCvfColor.h"
 #include "cafPdmObject.h"
 #include "cafPdmProxyValueField.h"
+#include "cafSignal.h"
 
 #include "cvfObject.h"
 #include "cvfVector3.h"
@@ -50,6 +51,8 @@ public:
     RimSurface();
     ~RimSurface() override;
 
+    caf::Signal<> geometryChanged;
+
     void         setColor( const cvf::Color3f& color );
     cvf::Color3f color() const;
 
@@ -71,6 +74,9 @@ public:
 
     void loadDataIfRequired();
     void reloadData();
+
+    // True after the data is set the first time, or after loadDataIfRequired() failed to load it
+    bool isDataLoaded() const;
 
     // File-based surface interface (override in subclasses that load from files)
     virtual bool    isFileBased() const { return false; }
@@ -115,4 +121,7 @@ protected:
 
 private:
     caf::PdmProxyValueField<QString> m_nameProxy;
+
+    // Set by the first load of the data, see setSurfaceData()
+    bool m_isDataLoaded = false;
 };

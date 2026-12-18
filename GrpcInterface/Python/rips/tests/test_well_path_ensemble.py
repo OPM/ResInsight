@@ -461,3 +461,182 @@ def test_well_path_ensemble_cannot_have_laterals(rips_instance, initialize_test)
 
     with pytest.raises(rips.RipsError, match="cannot have laterals"):
         well_path.append_lateral(tie_in_depth=100.0)
+
+
+def _add_flat_surface(rips_instance, name, depth):
+    surface_collection = rips_instance.project.descendants(rips.SurfaceCollection)[0]
+    # Covers the targets with a margin
+    return surface_collection.new_regular_surface(
+        name=name,
+        origin_x=-15000.0,
+        origin_y=14000.0,
+        depth=depth,
+        nx=2,
+        ny=2,
+        increment_x=12000.0,
+        increment_y=8000.0,
+        rotation=0.0,
+    )
+
+
+def _assert_realization_depths(well_path, ensemble, expected_depth):
+    for case in ensemble.descendants(rips.EclipseCase):
+        for depth in _depths_at_targets(well_path, case):
+            assert depth == pytest.approx(expected_depth, abs=1.0)
+
+
+def test_two_surfaces_placement(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    top = _add_flat_surface(rips_instance, "Top", 5960.0)
+    bottom = _add_flat_surface(rips_instance, "Bottom", 6080.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.TWO_SURFACES
+    well_path.top_surface = top
+    well_path.bottom_surface = bottom
+    well_path.fraction = 0.25
+    well_path.update()
+    well_path.compute()
+
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    _assert_realization_depths(well_path, ensemble, 6050.0)
+
+    # Swapped surfaces define the same zone
+    well_path.top_surface = bottom
+    well_path.bottom_surface = top
+    well_path.update()
+    well_path.compute()
+    _assert_realization_depths(well_path, ensemble, 6050.0)
+
+    # Both references must remain connected after swapping their roles.
+    top.depth = 6000.0
+    top.update()
+    _assert_realization_depths(well_path, ensemble, 6060.0)
+    bottom.depth = 6040.0
+    bottom.update()
+    _assert_realization_depths(well_path, ensemble, 6030.0)
+
+
+def test_surface_and_depth_offset_placement(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface = _add_flat_surface(rips_instance, "Surface", 5950.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = surface
+    well_path.depth_offset = 100.0
+    well_path.fraction = 0.0
+    well_path.update()
+    well_path.compute()
+
+    # A positive offset is below the surface, and fraction 0 is the bottom of the zone
+    _assert_realization_depths(well_path, ensemble, 6050.0)
+
+    # A negative offset is above the surface
+    well_path.depth_offset = -100.0
+    well_path.fraction = 1.0
+    well_path.update()
+    well_path.compute()
+    _assert_realization_depths(well_path, ensemble, 5850.0)
+
+    # Editing the referenced surface must invalidate cached trajectories without compute().
+    surface.depth_offset = -50.0
+    surface.update()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    _assert_realization_depths(well_path, ensemble, 5900.0)
+
+
+def test_surface_placement_missing_surface_fails(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    top = _add_flat_surface(rips_instance, "Top", 5960.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.TWO_SURFACES
+    well_path.top_surface = top
+    well_path.update()
+
+    with pytest.raises(rips.RipsError, match="No bottom surface selected"):
+        well_path.compute()
+
+
+def test_cell_filter_edit_ignored_in_surface_placement(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface = _add_flat_surface(rips_instance, "Surface", 5950.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = surface
+    well_path.depth_offset = 100.0
+    well_path.update()
+    well_path.compute()
+    _assert_realization_depths(well_path, ensemble, 6000.0)
+
+    range_filter = rips_instance.project.descendants(rips.CellRangeFilter)[0]
+    range_filter.start_index_k = 5
+    range_filter.update()
+
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    _assert_realization_depths(well_path, ensemble, 6000.0)
+
+
+def test_deleting_placement_surface_invalidates_ensemble(
+    rips_instance, initialize_test
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface = _add_flat_surface(rips_instance, "Surface", 5950.0)
+    other = _add_flat_surface(rips_instance, "Other", 5900.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = surface
+    well_path.depth_offset = 100.0
+    well_path.update()
+    well_path.compute()
+    _assert_realization_depths(well_path, ensemble, 6000.0)
+
+    # Deleting a surface that is not used for the placement keeps the trajectories
+    other.delete()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+
+    # The trajectories placed relative to a deleted surface are no longer valid
+    surface.delete()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert not well_path.is_computed
+    with pytest.raises(rips.RipsError, match="No surface selected"):
+        well_path.compute()
+
+
+def test_surface_placement_save_and_reopen(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    top = _add_flat_surface(rips_instance, "Top", 5960.0)
+    bottom = _add_flat_surface(rips_instance, "Bottom", 6080.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.TWO_SURFACES
+    well_path.top_surface = top
+    well_path.bottom_surface = bottom
+    well_path.fraction = 0.25
+    well_path.update()
+    well_path.compute()
+
+    with tempfile.TemporaryDirectory(prefix="rips") as tmpdirname:
+        project_file = os.path.join(tmpdirname, "well_path_ensemble.rsp")
+        rips_instance.project.save(project_file)
+        project = rips_instance.project.open(project_file)
+
+        # The realization geometries are computed on demand, which loads the surfaces
+        well_path = project.well_path_by_name("Ensemble Well")
+        assert well_path.is_computed
+        assert well_path.placement_type == rips.PlacementType.TWO_SURFACES
+        ensemble = project.descendants(rips.ReservoirGridEnsemble)[0]
+        _assert_realization_depths(well_path, ensemble, 6050.0)

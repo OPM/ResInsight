@@ -36,6 +36,9 @@
 
 #include "cvfBoundingBox.h"
 
+#include <QCoreApplication>
+#include <QThread>
+
 #include <algorithm>
 #include <cmath>
 
@@ -55,6 +58,7 @@ void caf::AppEnum<RimSurface::SurfaceType>::setUp()
 ///
 //--------------------------------------------------------------------------------------------------
 RimSurface::RimSurface()
+    : geometryChanged( this )
 {
     CAF_PDM_InitScriptableObject( "Surface", ":/ReservoirSurface16x16.png" );
 
@@ -152,7 +156,18 @@ void RimSurface::loadDataIfRequired()
     if ( m_surfaceData.isNull() )
     {
         onLoadData();
+
+        // A load that fails without setting the data is also the first load
+        m_isDataLoaded = true;
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimSurface::isDataLoaded() const
+{
+    return m_isDataLoaded;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -168,7 +183,18 @@ void RimSurface::setUserDescription( const QString& description )
 //--------------------------------------------------------------------------------------------------
 void RimSurface::setSurfaceData( RigSurface* surface )
 {
-    m_surfaceData = surface;
+    // The first load creates the data from the definition of the surface, and may be part of computing a dependent well
+    // trajectory. Later loads change the geometry, also when a surface without data, e.g. after a failed load, gets data.
+    const bool isGeometryChange = m_isDataLoaded && ( m_surfaceData.notNull() || surface != nullptr );
+
+    // The observers of the signal, and the project data model in general, require the main thread. Surfaces are only
+    // loaded in parallel for the first load.
+    CAF_ASSERT( !isGeometryChange || !QCoreApplication::instance() || QThread::currentThread() == QCoreApplication::instance()->thread() );
+
+    m_surfaceData  = surface;
+    m_isDataLoaded = true;
+
+    if ( isGeometryChange ) geometryChanged.send();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -35,6 +35,8 @@
 #include "RimPerforationInterval.h"
 #include "RimProject.h"
 #include "RimReservoirGridEnsemble.h"
+#include "RimSurface.h"
+#include "RimSurfaceCollection.h"
 #include "RimTools.h"
 #include "RimWellLogPlotCollection.h"
 #include "RimWellPathGeometryDef.h"
@@ -47,14 +49,29 @@
 #include "cvfBoundingBox.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 CAF_PDM_SOURCE_INIT( RimWellPathEnsemble, "WellPathEnsemble" );
+
+namespace caf
+{
+template <>
+void caf::AppEnum<RimWellPathEnsemble::PlacementType>::setUp()
+{
+    addItem( RimWellPathEnsemble::PlacementType::CELL_FILTER, "CELL_FILTER", "Cell Filter" );
+    addItem( RimWellPathEnsemble::PlacementType::TWO_SURFACES, "TWO_SURFACES", "Two Surfaces" );
+    addItem( RimWellPathEnsemble::PlacementType::SURFACE_AND_OFFSET, "SURFACE_AND_OFFSET", "Surface and Depth Offset" );
+    setDefault( RimWellPathEnsemble::PlacementType::CELL_FILTER );
+}
+} // namespace caf
 
 namespace
 {
 // Delay before all realizations are recomputed after a partial update, e.g. while a target is dragged in 3D
 constexpr int partialUpdateRecomputeDelayMs = 500;
+
+constexpr double maxDepthOffset = 1000.0;
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -70,10 +87,17 @@ RimWellPathEnsemble::RimWellPathEnsemble()
                                                     "A modeled well path where the trajectory is geo-guided for each realization of a "
                                                     "reservoir grid ensemble. The well targets define the default trajectory. Only targets "
                                                     "located inside the bounding box of the grid, including depth, are moved into the "
-                                                    "zone. "
+                                                    "zone defined by the placement type. "
                                                     "Changes to the configuration or targets recompute the ensemble automatically." );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_gridEnsemble, "GridEnsemble", "Grid Ensemble" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_placementType,
+                                          "PlacementType",
+                                          "Placement",
+                                          "",
+                                          "Defines the zone the well targets are moved into: a cell filter, two surfaces, or one "
+                                          "surface and a depth offset",
+                                          "" );
     CAF_PDM_InitScriptableFieldNoDefault( &m_cellFilter,
                                           "CellFilter",
                                           "Cell Filter",
@@ -81,6 +105,33 @@ RimWellPathEnsemble::RimWellPathEnsemble()
                                           "The zone the well targets are moved into. Only targets inside the bounding box of the grid, "
                                           "including depth, are moved",
                                           "" );
+
+    CAF_PDM_InitScriptableFieldNoDefault( &m_topSurface,
+                                          "TopSurface",
+                                          "Top Surface",
+                                          "",
+                                          "Top of the zone for two surfaces placement, or the surface for surface and depth "
+                                          "offset placement",
+                                          "" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_bottomSurface,
+                                          "BottomSurface",
+                                          "Bottom Surface",
+                                          "",
+                                          "Bottom of the zone for two surfaces placement",
+                                          "" );
+
+    CAF_PDM_InitScriptableField( &m_depthOffset,
+                                 "DepthOffset",
+                                 100.0,
+                                 "Depth Offset",
+                                 "",
+                                 "Depth offset from the surface to the other limit of the zone. A positive offset is below the "
+                                 "surface",
+                                 "" );
+    m_depthOffset.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
+    m_depthOffset.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MINIMUM, -maxDepthOffset );
+    m_depthOffset.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::MAXIMUM, maxDepthOffset );
+    m_depthOffset.uiCapability()->setAttribute( caf::PdmUiDoubleSliderEditor::Keys::DELAY_SLIDER_UPDATE_UNTIL_RELEASE, true );
 
     CAF_PDM_InitScriptableField( &m_fraction, "Fraction", 0.5, "Fraction", "", "0 is the bottom of the zone, 1 is the top", "" );
     m_fraction.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
@@ -177,7 +228,7 @@ void RimWellPathEnsemble::setDefaults()
         }
     }
 
-    connectFilterSignals();
+    connectPlacementSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -189,9 +240,13 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
 
     m_recomputeTimer.stop();
     m_perforationIntervalExtendedTimer.stop();
-    connectFilterSignals();
+    connectPlacementSignals();
 
     m_gridEnsemble()->ensureAllCasesAreOpen();
+    if ( auto loaded = loadSurfaces(); !loaded ) return loaded;
+
+    // Loading a surface without data reports a geometry change, which is included in this computation
+    m_recomputeTimer.stop();
 
     // The realizations of an ensemble are opened lazily, so the unit system may be unknown when the well is created
     for ( auto eclipseCase : m_gridEnsemble()->cases() )
@@ -393,16 +448,32 @@ void RimWellPathEnsemble::storeRealizationGeometry( const RimEclipseCase* eclips
 void RimWellPathEnsemble::initAfterRead()
 {
     RimModeledWellPath::initAfterRead();
-    connectFilterSignals();
+    connectPlacementSignals();
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Editing the cell filter changes the zone, so the realization geometries must be computed again. The data filter
+/// Editing a placement surface or cell filter requires recomputing the realization geometries. The data filter
 /// collection of the grid ensemble reports deleted and combined filters, which change the cell filter reference
-/// without a field change notification.
+/// without a field change notification. The surface collection reports deleted surfaces in the same way.
 //--------------------------------------------------------------------------------------------------
-void RimWellPathEnsemble::connectFilterSignals()
+void RimWellPathEnsemble::connectPlacementSignals()
 {
+    // Reassigning a PDM pointer can disconnect its owner even when the value is unchanged.
+    // Keep the surface subscriptions on a separate observer.
+    for ( auto signal : m_surfaceObserver.observedSignals() )
+        signal->disconnect( &m_surfaceObserver );
+
+    if ( !usesCellFilter() )
+    {
+        auto recompute = [this]( const caf::SignalEmitter* ) { scheduleRecompute(); };
+        if ( m_topSurface() ) m_topSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+        if ( m_placementType() == PlacementType::TWO_SURFACES && m_bottomSurface() && m_bottomSurface() != m_topSurface() )
+            m_bottomSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+
+        if ( auto collection = RimTools::surfaceCollection() )
+            collection->surfacesDeleted.connect( &m_surfaceObserver, [this]( const caf::SignalEmitter* ) { onSurfacesDeleted(); } );
+    }
+
     if ( m_connectedCellFilter.p() != m_cellFilter() )
     {
         if ( m_connectedCellFilter ) m_connectedCellFilter->filterChanged.disconnect( this );
@@ -424,6 +495,8 @@ void RimWellPathEnsemble::connectFilterSignals()
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::onCellFilterChanged( const caf::SignalEmitter* emitter )
 {
+    if ( !usesCellFilter() ) return;
+
     scheduleRecompute();
 }
 
@@ -434,9 +507,27 @@ void RimWellPathEnsemble::onCellFilterChanged( const caf::SignalEmitter* emitter
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::onDataFiltersChanged( const caf::SignalEmitter* emitter )
 {
+    if ( !usesCellFilter() ) return;
+
     const bool replaced = m_cellFilter() != m_connectedCellFilter.p();
     const bool removed  = m_cellFilter() ? !isFilterInEnsemble( m_cellFilter() ) : m_isComputed();
     if ( !replaced && !removed ) return;
+
+    scheduleRecompute();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Recompute when a placement surface was deleted. A surface deleted from the UI is already cleared from the
+/// reference, while a surface deleted through gRPC is removed from its collection before it is deleted.
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onSurfacesDeleted()
+{
+    if ( usesCellFilter() ) return;
+
+    const auto surfaces = placementSurfaces();
+    const bool removed =
+        std::ranges::any_of( surfaces, [this]( RimSurface* surface ) { return surface ? !isSurfaceInProject( surface ) : m_isComputed(); } );
+    if ( !removed ) return;
 
     scheduleRecompute();
 }
@@ -483,13 +574,21 @@ void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
         return;
     }
 
-    if ( changedField == &m_timeStep && !( m_cellFilter() && m_cellFilter()->isDynamic() ) )
+    if ( changedField == &m_timeStep && !( usesCellFilter() && m_cellFilter() && m_cellFilter()->isDynamic() ) )
     {
         // A static cell filter does not depend on the time step, and the time step is hidden in the UI
         return;
     }
 
-    if ( changedField == &m_gridEnsemble || changedField == &m_cellFilter || changedField == &m_fraction || changedField == &m_timeStep )
+    // Fields that are not used by the current placement type do not change the trajectories
+    const bool isUnusedField = ( changedField == &m_cellFilter && !usesCellFilter() ) ||
+                               ( ( changedField == &m_topSurface ) && usesCellFilter() ) ||
+                               ( changedField == &m_bottomSurface && m_placementType() != PlacementType::TWO_SURFACES ) ||
+                               ( changedField == &m_depthOffset && m_placementType() != PlacementType::SURFACE_AND_OFFSET );
+    if ( isUnusedField ) return;
+
+    if ( changedField == &m_gridEnsemble || changedField == &m_placementType || changedField == &m_cellFilter || changedField == &m_topSurface ||
+         changedField == &m_bottomSurface || changedField == &m_depthOffset || changedField == &m_fraction || changedField == &m_timeStep )
     {
         if ( changedField == &m_gridEnsemble )
         {
@@ -499,7 +598,6 @@ void RimWellPathEnsemble::fieldChangedByUi( const caf::PdmFieldHandle* changedFi
         }
 
         if ( m_perforationInterval() ) m_perforationInterval()->setCellFilter( m_perforationFilter() );
-        connectFilterSignals();
         scheduleRecompute();
         return;
     }
@@ -516,10 +614,26 @@ void RimWellPathEnsemble::defineUiOrdering( QString uiConfigName, caf::PdmUiOrde
 
     auto ensembleGroup = uiOrdering.addNewGroup( "Well Path Ensemble" );
     ensembleGroup->add( &m_gridEnsemble );
-    ensembleGroup->add( &m_cellFilter );
+    ensembleGroup->add( &m_placementType );
+    switch ( m_placementType() )
+    {
+        case PlacementType::CELL_FILTER:
+            ensembleGroup->add( &m_cellFilter );
+            break;
+        case PlacementType::TWO_SURFACES:
+            m_topSurface.uiCapability()->setUiName( "Top Surface" );
+            ensembleGroup->add( &m_topSurface );
+            ensembleGroup->add( &m_bottomSurface );
+            break;
+        case PlacementType::SURFACE_AND_OFFSET:
+            m_topSurface.uiCapability()->setUiName( "Surface" );
+            ensembleGroup->add( &m_topSurface );
+            ensembleGroup->add( &m_depthOffset );
+            break;
+    }
     ensembleGroup->add( &m_fraction );
     // The perforation filter is evaluated at the export date or the view time step, so only the cell filter uses this time step
-    if ( m_cellFilter() && m_cellFilter()->isDynamic() )
+    if ( usesCellFilter() && m_cellFilter() && m_cellFilter()->isDynamic() )
     {
         ensembleGroup->add( &m_timeStep );
     }
@@ -558,6 +672,17 @@ QList<caf::PdmOptionItemInfo> RimWellPathEnsemble::calculateValueOptions( const 
             }
         }
     }
+    else if ( fieldNeedingOptions == &m_topSurface || fieldNeedingOptions == &m_bottomSurface )
+    {
+        options.push_back( caf::PdmOptionItemInfo( "None", nullptr ) );
+        if ( auto collection = RimTools::surfaceCollection() )
+        {
+            for ( auto surface : collection->descendantsOfType<RimSurface>() )
+            {
+                options.push_back( caf::PdmOptionItemInfo( surface->fullName(), surface ) );
+            }
+        }
+    }
     else if ( fieldNeedingOptions == &m_timeStep )
     {
         if ( m_gridEnsemble() && m_gridEnsemble()->mainCase() )
@@ -579,12 +704,30 @@ QList<caf::PdmOptionItemInfo> RimWellPathEnsemble::calculateValueOptions( const 
 std::expected<void, QString> RimWellPathEnsemble::validateInput() const
 {
     if ( !m_gridEnsemble() ) return std::unexpected( "No grid ensemble selected" );
-    if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
-    if ( !isFilterInEnsemble( m_cellFilter() ) ) return std::unexpected( "The cell filter must be a data filter of the grid ensemble" );
+    switch ( m_placementType() )
+    {
+        case PlacementType::CELL_FILTER:
+            if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
+            if ( !isFilterInEnsemble( m_cellFilter() ) )
+                return std::unexpected( "The cell filter must be a data filter of the grid ensemble" );
+            if ( m_cellFilter()->isDynamic() && m_timeStep() < 0 ) return std::unexpected( "The time step must be zero or positive" );
+            break;
+        case PlacementType::TWO_SURFACES:
+            if ( !m_topSurface() ) return std::unexpected( "No top surface selected" );
+            if ( !m_bottomSurface() ) return std::unexpected( "No bottom surface selected" );
+            if ( m_topSurface() == m_bottomSurface() ) return std::unexpected( "The top and bottom surfaces must be different" );
+            break;
+        case PlacementType::SURFACE_AND_OFFSET:
+            if ( !m_topSurface() ) return std::unexpected( "No surface selected" );
+            if ( m_depthOffset() == 0.0 ) return std::unexpected( "The depth offset must be different from zero" );
+            if ( std::abs( m_depthOffset() ) > maxDepthOffset )
+                return std::unexpected(
+                    QString( "The depth offset must be in the range [%1, %2]" ).arg( -maxDepthOffset ).arg( maxDepthOffset ) );
+            break;
+    }
     if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
         return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );
     if ( m_fraction() < 0.0 || m_fraction() > 1.0 ) return std::unexpected( "The fraction must be in the range [0, 1]" );
-    if ( m_cellFilter()->isDynamic() && m_timeStep() < 0 ) return std::unexpected( "The time step must be zero or positive" );
     if ( geometryDefinition()->activeWellTargets( false ).size() < 2 )
         return std::unexpected( "The well path needs at least two well targets" );
 
@@ -592,32 +735,18 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Move the targets inside the grid of the realization vertically into the zone of the cell filter
+/// Move the targets inside the grid of the realization vertically into the zone defined by the placement type
 //--------------------------------------------------------------------------------------------------
 std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeometryForRealization( const RimEclipseCase* eclipseCase ) const
 {
-    if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
-
     const RigEclipseCaseData* caseData = eclipseCase->eclipseCaseData();
     if ( !caseData || !caseData->mainGrid() ) return std::unexpected( "Grid is not loaded" );
 
-    // A static filter does not depend on the time step, and the time step is hidden in the UI
-    size_t timeStep = 0;
-    if ( m_cellFilter()->isDynamic() )
-    {
-        const size_t timeStepCount = static_cast<size_t>( std::max( eclipseCase->timeStepStrings().size(), qsizetype( 1 ) ) );
-        if ( m_timeStep() < 0 || static_cast<size_t>( m_timeStep() ) >= timeStepCount )
-            return std::unexpected( QString( "Time step %1 is out of range" ).arg( m_timeStep() ) );
-        timeStep = static_cast<size_t>( m_timeStep() );
-    }
+    auto adjustedZ = createZAdjuster( eclipseCase );
+    if ( !adjustedZ ) return std::unexpected( adjustedZ.error() );
 
-    // Evaluating the filter can load results into the case, which is not part of the observable state of the case
-    auto visibility = m_cellFilter()->computeReservoirCellVisibility( const_cast<RimEclipseCase*>( eclipseCase ), timeStep );
-    if ( visibility.isNull() ) return std::unexpected( "Could not evaluate the cell filter" );
-
-    const auto             anchor   = geometryDefinition()->anchorPointXyz();
-    const cvf::BoundingBox gridBox  = caseData->mainGrid()->boundingBox();
-    const double           fraction = m_fraction();
+    const auto             anchor  = geometryDefinition()->anchorPointXyz();
+    const cvf::BoundingBox gridBox = caseData->mainGrid()->boundingBox();
 
     size_t      adjustedCount = 0;
     QStringList skippedTargets;
@@ -629,7 +758,7 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
         cvf::Vec3d point = relativePoint + anchor;
         if ( !gridBox.contains( point ) ) return relativePoint;
 
-        auto z = RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction );
+        auto z = adjustedZ.value()( point );
         if ( !z )
         {
             skippedTargets.push_back( z.error() );
@@ -666,6 +795,110 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The function placing a point at the fraction of the zone for the realization, given by the placement type
+//--------------------------------------------------------------------------------------------------
+std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::createZAdjuster( const RimEclipseCase* eclipseCase ) const
+{
+    // The surfaces are not loaded when the ensemble is computed on demand after the project is opened
+    if ( auto loaded = loadSurfaces(); !loaded ) return std::unexpected( loaded.error() );
+
+    const double fraction = m_fraction();
+
+    switch ( m_placementType() )
+    {
+        case PlacementType::CELL_FILTER:
+        {
+            if ( !m_cellFilter() ) return std::unexpected( "No cell filter selected" );
+
+            // A static filter does not depend on the time step, and the time step is hidden in the UI
+            size_t timeStep = 0;
+            if ( m_cellFilter()->isDynamic() )
+            {
+                const size_t timeStepCount = static_cast<size_t>( std::max( eclipseCase->timeStepStrings().size(), qsizetype( 1 ) ) );
+                if ( m_timeStep() < 0 || static_cast<size_t>( m_timeStep() ) >= timeStepCount )
+                    return std::unexpected( QString( "Time step %1 is out of range" ).arg( m_timeStep() ) );
+                timeStep = static_cast<size_t>( m_timeStep() );
+            }
+
+            // Evaluating the filter can load results into the case, which is not part of the observable state of the case
+            auto visibility = m_cellFilter()->computeReservoirCellVisibility( const_cast<RimEclipseCase*>( eclipseCase ), timeStep );
+            if ( visibility.isNull() ) return std::unexpected( "Could not evaluate the cell filter" );
+
+            const RigEclipseCaseData* caseData = eclipseCase->eclipseCaseData();
+            return [caseData, visibility, fraction]( const cvf::Vec3d& point )
+            { return RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction ); };
+        }
+        case PlacementType::TWO_SURFACES:
+        {
+            RigSurface* top    = m_topSurface() ? m_topSurface()->surfaceData() : nullptr;
+            RigSurface* bottom = m_bottomSurface() ? m_bottomSurface()->surfaceData() : nullptr;
+            if ( !top ) return std::unexpected( "The top surface has no data" );
+            if ( !bottom ) return std::unexpected( "The bottom surface has no data" );
+
+            return [top, bottom, fraction]( const cvf::Vec3d& point )
+            { return RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( top, bottom, point, fraction ); };
+        }
+        case PlacementType::SURFACE_AND_OFFSET:
+        {
+            RigSurface* surface = m_topSurface() ? m_topSurface()->surfaceData() : nullptr;
+            if ( !surface ) return std::unexpected( "The surface has no data" );
+
+            const double depthOffset = m_depthOffset();
+            return [surface, depthOffset, fraction]( const cvf::Vec3d& point )
+            { return RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface, depthOffset, point, fraction ); };
+        }
+    }
+
+    return std::unexpected( "Unknown placement type" );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The surfaces are shared by all realizations, and are loaded once before the realizations are computed
+//--------------------------------------------------------------------------------------------------
+std::expected<void, QString> RimWellPathEnsemble::loadSurfaces() const
+{
+    for ( auto surface : placementSurfaces() )
+    {
+        if ( !surface ) continue;
+
+        surface->loadDataIfRequired();
+        if ( !surface->surfaceData() )
+        {
+            return std::unexpected(
+                QString( "Well path ensemble %1: Could not load the data of surface %2" ).arg( name(), surface->fullName() ) );
+        }
+    }
+
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The surfaces used by the placement type, including unselected surfaces as nullptr
+//--------------------------------------------------------------------------------------------------
+std::vector<RimSurface*> RimWellPathEnsemble::placementSurfaces() const
+{
+    switch ( m_placementType() )
+    {
+        case PlacementType::TWO_SURFACES:
+            return { m_topSurface(), m_bottomSurface() };
+        case PlacementType::SURFACE_AND_OFFSET:
+            return { m_topSurface() };
+        case PlacementType::CELL_FILTER:
+            break;
+    }
+
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::usesCellFilter() const
+{
+    return m_placementType() == PlacementType::CELL_FILTER;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 bool RimWellPathEnsemble::isRealization( const RimEclipseCase* eclipseCase ) const
@@ -686,6 +919,17 @@ bool RimWellPathEnsemble::isFilterInEnsemble( RimCellFilter* filter ) const
 
     auto filters = collection->filters();
     return std::find( filters.begin(), filters.end(), filter ) != filters.end();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::isSurfaceInProject( RimSurface* surface ) const
+{
+    auto collection = RimTools::surfaceCollection();
+    if ( !surface || !collection ) return false;
+
+    return std::ranges::contains( collection->descendantsOfType<RimSurface>(), surface );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -784,7 +1028,7 @@ void RimWellPathEnsemble::scheduleRecompute()
 {
     clearRealizationGeometries();
     m_isComputed = false;
-    connectFilterSignals();
+    connectPlacementSignals();
 
     // Coalesce field notifications from the same edit before opening cases and rebuilding every realization.
     m_recomputeTimer.start( 0 );

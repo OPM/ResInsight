@@ -52,6 +52,7 @@ CAF_PDM_SOURCE_INIT( RimSurfaceCollection, "SurfaceCollection" );
 ///
 //--------------------------------------------------------------------------------------------------
 RimSurfaceCollection::RimSurfaceCollection()
+    : surfacesDeleted( this )
 {
     CAF_PDM_InitScriptableObject( "Surfaces", ":/Folder.png" );
 
@@ -429,6 +430,15 @@ void RimSurfaceCollection::updateViews()
 void RimSurfaceCollection::onChildDeleted( caf::PdmChildArrayFieldHandle* childArray, std::vector<caf::PdmObjectHandle*>& referringObjects )
 {
     updateViews();
+
+    // Deleting a folder also deletes its surfaces. Report the deletion from the topmost collection, so an observer of
+    // surfaces in any folder only connects to one collection.
+    RimSurfaceCollection* topmost = this;
+    while ( auto parent = topmost->firstAncestorOfType<RimSurfaceCollection>() )
+    {
+        topmost = parent;
+    }
+    topmost->surfacesDeleted.send();
 }
 
 //--------------------------------------------------------------------------------------------------

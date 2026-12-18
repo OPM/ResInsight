@@ -20,6 +20,7 @@
 
 #include "RiaLogging.h"
 #include "RiaOptionItemFactory.h"
+#include "RiaQStringFormatter.h"
 
 #include "Surface/RigSurfaceResampler.h"
 #include "Surface/RigSurfaceStatisticsCalculator.h"
@@ -36,6 +37,10 @@
 
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
+
+#include <algorithm>
+#include <format>
+#include <iterator>
 
 CAF_PDM_SOURCE_INIT( RimEnsembleSurface, "EnsembleSurface" );
 
@@ -104,18 +109,31 @@ std::vector<RimSurface*> RimEnsembleSurface::sourceFileSurfaces() const
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Load the source surfaces that are not loaded, and compute the statistics of the source surfaces included by the
+/// filter. A new filter does not change the source surfaces, so loaded source surfaces are not loaded again.
 //--------------------------------------------------------------------------------------------------
 void RimEnsembleSurface::loadDataAndUpdate()
 {
     {
-        auto fileSurfaces = sourceFileSurfaces();
-        auto surfaceCount = static_cast<int>( fileSurfaces.size() );
+        const auto fileSurfaces = sourceFileSurfaces();
+
+        // Reading the files is the expensive part of the first load, and the first load does not report a geometry
+        // change, so it can run in parallel
+        std::vector<RimSurface*> neverLoaded;
+        std::ranges::copy_if( fileSurfaces, std::back_inserter( neverLoaded ), []( RimSurface* surface ) { return !surface->isDataLoaded(); } );
+
+        const auto surfaceCount = static_cast<int>( neverLoaded.size() );
 #pragma omp parallel for
         for ( int i = 0; i < surfaceCount; i++ )
         {
-            auto surf = fileSurfaces[i];
-            surf->onLoadData();
+            neverLoaded[i]->loadDataIfRequired();
+        }
+
+        // A surface getting data after a failed load reports a geometry change, and the observers of the signal
+        // require the main thread
+        for ( auto surface : fileSurfaces )
+        {
+            surface->loadDataIfRequired();
         }
     }
 
@@ -123,6 +141,20 @@ void RimEnsembleSurface::loadDataAndUpdate()
     if ( m_ensembleCurveSet != nullptr )
     {
         sourceSurfaceForStatistics = filterByEnsembleCurveSet( sourceSurfaceForStatistics );
+    }
+
+    // A source surface without geometry, e.g. where the file could not be read, can not be resampled
+    const auto excludedCount = std::erase_if( sourceSurfaceForStatistics,
+                                              []( RimSurface* surface )
+                                              {
+                                                  const RigSurface* data = surface->surfaceData();
+                                                  return !data || data->triangleIndices().empty();
+                                              } );
+    if ( excludedCount > 0 )
+    {
+        RiaLogging::warning( std::format( "Ensemble surface '{}': {} source surface(s) without data are not included in the statistics.",
+                                          collectionName(),
+                                          excludedCount ) );
     }
 
     if ( !sourceSurfaceForStatistics.empty() )
