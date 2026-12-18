@@ -118,4 +118,7 @@ protected:
 
 private:
     caf::PdmProxyValueField<QString> m_nameProxy;
+
+    // Set by the first load of the data, see setSurfaceData()
+    bool m_isDataLoaded = false;
 };

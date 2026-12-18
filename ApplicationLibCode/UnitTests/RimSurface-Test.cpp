@@ -21,6 +21,7 @@
 #include "RifSurfaceExporter.h"
 #include "RimEnsembleSurface.h"
 #include "RimFileSurface.h"
+#include "RimRegularSurface.h"
 
 #include "cafSignal.h"
 
@@ -82,4 +83,56 @@ TEST( RimSurface, EnsembleStatisticsSurfaceReportsRecomputedGeometry )
     GeometryChangedCounter counter( mean );
     ensemble->loadDataAndUpdate();
     EXPECT_EQ( 1, counter.count );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The first load creates the data from the definition of the surface, and is not a geometry change
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, FirstLoadIsNotGeometryChange )
+{
+    RimRegularSurface surface;
+    surface.setNx( 2 );
+    surface.setNy( 2 );
+
+    GeometryChangedCounter counter( &surface );
+
+    surface.loadDataIfRequired();
+    ASSERT_NE( nullptr, surface.surfaceData() );
+    EXPECT_EQ( 0, counter.count );
+
+    surface.onLoadData();
+    EXPECT_EQ( 1, counter.count );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A surface where the first load failed reports the geometry when a later load succeeds
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, LoadAfterFailedFirstLoadIsGeometryChange )
+{
+    RimRegularSurface surface;
+    surface.setNx( 2 );
+    surface.setNy( 2 );
+    surface.setPropertyAsDepth( "Depth" );
+
+    GeometryChangedCounter counter( &surface );
+
+    // The depth property is missing
+    surface.loadDataIfRequired();
+    ASSERT_EQ( nullptr, surface.surfaceData() );
+    EXPECT_EQ( 0, counter.count );
+
+    // Still no data, so the geometry is unchanged
+    surface.loadDataIfRequired();
+    EXPECT_EQ( 0, counter.count );
+
+    surface.setProperty( "Depth", { 1000.0f, 1000.0f, 1000.0f, 1000.0f } );
+    surface.onLoadData();
+    ASSERT_NE( nullptr, surface.surfaceData() );
+    EXPECT_EQ( 1, counter.count );
+
+    // Losing the data is also a change
+    surface.setPropertyAsDepth( "Missing" );
+    surface.onLoadData();
+    EXPECT_EQ( nullptr, surface.surfaceData() );
+    EXPECT_EQ( 2, counter.count );
 }
