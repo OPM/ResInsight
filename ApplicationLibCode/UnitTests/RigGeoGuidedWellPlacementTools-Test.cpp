@@ -18,6 +18,7 @@
 
 #include "gtest/gtest.h"
 
+#include "Surface/RigSurface.h"
 #include "Well/RigGeoGuidedWellPlacementTools.h"
 #include "Well/RigWellLogExtractor.h"
 
@@ -40,6 +41,23 @@ std::vector<WellPathCellIntersectionInfo> layeredRay()
         intersections.push_back( info );
     }
     return intersections;
+}
+
+// Plane z = z0 + slope * x covering [0, 100] x [0, 100]
+cvf::ref<RigSurface> planeSurface( double z0, double slope = 0.0 )
+{
+    std::vector<cvf::Vec3d> vertices;
+    for ( double y : { 0.0, 100.0 } )
+    {
+        for ( double x : { 0.0, 100.0 } )
+        {
+            vertices.push_back( { x, y, z0 + slope * x } );
+        }
+    }
+
+    auto surface = cvf::make_ref<RigSurface>();
+    surface->setTriangleData( { 0, 1, 3, 0, 3, 2 }, vertices );
+    return surface;
 }
 
 std::function<bool( size_t )> includeCells( std::set<size_t> cells )
@@ -167,4 +185,68 @@ TEST( RigGeoGuidedWellPlacementTools, ZeroLengthExcludedIntersectionDoesNotSplit
     ASSERT_EQ( 1u, intervals.size() );
     EXPECT_DOUBLE_EQ( -20.0, intervals[0].top );
     EXPECT_DOUBLE_EQ( -40.0, intervals[0].bottom );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGeoGuidedWellPlacementTools, SurfaceZ )
+{
+    auto surface = planeSurface( -1000.0, 0.5 );
+
+    auto z = RigGeoGuidedWellPlacementTools::surfaceZ( surface.p(), { 20.0, 50.0 } );
+    ASSERT_TRUE( z.has_value() );
+    EXPECT_NEAR( -990.0, *z, 1e-9 );
+
+    EXPECT_FALSE( RigGeoGuidedWellPlacementTools::surfaceZ( surface.p(), { 200.0, 50.0 } ).has_value() );
+    EXPECT_FALSE( RigGeoGuidedWellPlacementTools::surfaceZ( nullptr, { 20.0, 50.0 } ).has_value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGeoGuidedWellPlacementTools, AdjustedZBetweenSurfaces )
+{
+    auto top    = planeSurface( -1000.0 );
+    auto bottom = planeSurface( -1100.0 );
+
+    const cvf::Vec3d point( 30.0, 60.0, -500.0 );
+
+    auto z = RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( top.p(), bottom.p(), point, 0.25 );
+    ASSERT_TRUE( z.has_value() );
+    EXPECT_NEAR( -1075.0, z.value(), 1e-9 );
+
+    // Swapped surfaces give the same zone
+    auto swapped = RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( bottom.p(), top.p(), point, 0.25 );
+    ASSERT_TRUE( swapped.has_value() );
+    EXPECT_NEAR( -1075.0, swapped.value(), 1e-9 );
+
+    // Outside the surfaces
+    EXPECT_FALSE( RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( top.p(), bottom.p(), { 200.0, 50.0, -500.0 }, 0.5 ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RigGeoGuidedWellPlacementTools, AdjustedZFromSurfaceAndDepthOffset )
+{
+    auto surface = planeSurface( -1000.0 );
+
+    const cvf::Vec3d point( 30.0, 60.0, -500.0 );
+
+    // A positive depth offset is below the surface
+    auto below = RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface.p(), 200.0, point, 0.0 );
+    ASSERT_TRUE( below.has_value() );
+    EXPECT_NEAR( -1200.0, below.value(), 1e-9 );
+
+    auto belowTop = RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface.p(), 200.0, point, 1.0 );
+    ASSERT_TRUE( belowTop.has_value() );
+    EXPECT_NEAR( -1000.0, belowTop.value(), 1e-9 );
+
+    // A negative depth offset is above the surface
+    auto above = RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface.p(), -200.0, point, 0.75 );
+    ASSERT_TRUE( above.has_value() );
+    EXPECT_NEAR( -850.0, above.value(), 1e-9 );
+
+    EXPECT_FALSE( RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface.p(), 200.0, { 200.0, 50.0, -500.0 }, 0.5 ) );
 }

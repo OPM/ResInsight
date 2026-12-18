@@ -22,9 +22,12 @@
 #include "RigMainGrid.h"
 #include "RigWellLogExtractor.h"
 #include "RigWellPathIntersectionTools.h"
+#include "Surface/RigSurface.h"
+#include "Surface/RigSurfaceResampler.h"
 
 #include "cvfBoundingBox.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -153,4 +156,65 @@ std::expected<double, QString> RigGeoGuidedWellPlacementTools::computeAdjustedZ(
     }
 
     return zAtFraction( *interval, fraction );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::optional<double> RigGeoGuidedWellPlacementTools::surfaceZ( RigSurface* surface, const cvf::Vec2d& xy )
+{
+    if ( !surface ) return std::nullopt;
+
+    // Covers any reservoir depth, and the search tree only returns the triangles around xy
+    const double maxElevation = 1.0e5;
+
+    cvf::Vec3d intersection;
+    if ( !RigSurfaceResampler::computeIntersectionWithLine( surface, { xy.x(), xy.y(), maxElevation }, { xy.x(), xy.y(), -maxElevation }, intersection ) )
+    {
+        return std::nullopt;
+    }
+
+    return intersection.z();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<double, QString> RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( RigSurface*       topSurface,
+                                                                                                RigSurface*       bottomSurface,
+                                                                                                const cvf::Vec3d& point,
+                                                                                                double            fraction )
+{
+    auto notHit = [&point]( const QString& surfaceName )
+    {
+        return std::unexpected( QString( "The vertical line through (%1, %2) does not intersect the %3 surface" )
+                                    .arg( point.x(), 0, 'f', 1 )
+                                    .arg( point.y(), 0, 'f', 1 )
+                                    .arg( surfaceName ) );
+    };
+
+    const auto zTop = surfaceZ( topSurface, { point.x(), point.y() } );
+    if ( !zTop ) return notHit( "top" );
+
+    const auto zBottom = surfaceZ( bottomSurface, { point.x(), point.y() } );
+    if ( !zBottom ) return notHit( "bottom" );
+
+    return zAtFraction( { std::max( *zTop, *zBottom ), std::min( *zTop, *zBottom ) }, fraction );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::expected<double, QString>
+    RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( RigSurface* surface, double depthOffset, const cvf::Vec3d& point, double fraction )
+{
+    const auto z = surfaceZ( surface, { point.x(), point.y() } );
+    if ( !z )
+    {
+        return std::unexpected(
+            QString( "The vertical line through (%1, %2) does not intersect the surface" ).arg( point.x(), 0, 'f', 1 ).arg( point.y(), 0, 'f', 1 ) );
+    }
+
+    const double zOffset = *z - depthOffset;
+    return zAtFraction( { std::max( *z, zOffset ), std::min( *z, zOffset ) }, fraction );
 }
