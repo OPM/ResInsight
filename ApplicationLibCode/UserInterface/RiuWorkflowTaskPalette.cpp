@@ -164,7 +164,7 @@ void RiuWorkflowTaskPalette::reload()
             path = path.isEmpty() ? segment : path + "." + segment;
             if ( !groups.contains( path ) )
             {
-                auto* groupItem = new QStandardItem( segment );
+                auto* groupItem = new QStandardItem( QIcon( ":/codicons/folder-library.svg" ), segment );
                 groupItem->setData( path, searchTextRole );
                 groupItem->setDragEnabled( false );
                 groupItem->setSelectable( false );
@@ -181,7 +181,7 @@ void RiuWorkflowTaskPalette::reload()
         const QString displayName = task.displayName();
         const QString description = task.description();
 
-        auto* item = new QStandardItem( displayName );
+        auto* item = new QStandardItem( QIcon( ":/codicons/symbol-method.svg" ), displayName );
         item->setData( taskId, taskIdRole );
         item->setData( QStringList{ taskId, name, displayName, description }.join( "\n" ), searchTextRole );
         item->setToolTip( QString( "<b>%1</b> (%2)<p>%3</p><pre>Inputs:\n%4\nOutputs:\n%5</pre>" )

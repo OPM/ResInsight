@@ -361,8 +361,13 @@
         <file alias="check.svg">codicons/check.svg</file>
         <file alias="file.svg">codicons/file.svg</file>
         <file alias="folder.svg">codicons/folder.svg</file>
+        <file alias="folder-library.svg">codicons/folder-library.svg</file>
         <file alias="note.svg">codicons/note.svg</file>
+        <file alias="settings.svg">codicons/settings.svg</file>
+        <file alias="symbol-field.svg">codicons/symbol-field.svg</file>
+        <file alias="symbol-method.svg">codicons/symbol-method.svg</file>
         <file alias="symbol-numeric.svg">codicons/symbol-numeric.svg</file>
         <file alias="symbol-string.svg">codicons/symbol-string.svg</file>
+        <file alias="type-hierarchy-sub.svg">codicons/type-hierarchy-sub.svg</file>
     </qresource>
 </RCC>

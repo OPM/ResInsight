@@ -54,7 +54,7 @@ constexpr size_t maxUndoSteps = 100;
 //--------------------------------------------------------------------------------------------------
 RimWorkflow::RimWorkflow()
 {
-    CAF_PDM_InitObject( "Workflow", ":/Folder.png" );
+    CAF_PDM_InitObject( "Workflow", ":/codicons/type-hierarchy-sub.svg" );
 
     CAF_PDM_InitFieldNoDefault( &m_name, "Name", "Name" );
     m_name.uiCapability()->setUiReadOnly( true );

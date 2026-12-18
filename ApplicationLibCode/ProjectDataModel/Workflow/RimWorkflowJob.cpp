@@ -47,7 +47,7 @@ CAF_PDM_SOURCE_INIT( RimWorkflowJob, "WorkflowJob" );
 //--------------------------------------------------------------------------------------------------
 RimWorkflowJob::RimWorkflowJob()
 {
-    CAF_PDM_InitObject( "Job", ":/Bullet.png" );
+    CAF_PDM_InitObject( "Job", ":/codicons/settings.svg" );
 
     CAF_PDM_InitFieldNoDefault( &m_name, "Name", "Name" );
 
