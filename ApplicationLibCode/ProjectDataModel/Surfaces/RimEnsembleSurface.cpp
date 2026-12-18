@@ -20,6 +20,7 @@
 
 #include "RiaLogging.h"
 #include "RiaOptionItemFactory.h"
+#include "RiaQStringFormatter.h"
 
 #include "Surface/RigSurfaceResampler.h"
 #include "Surface/RigSurfaceStatisticsCalculator.h"
@@ -38,6 +39,7 @@
 #include "cafPdmObjectScriptingCapability.h"
 
 #include <algorithm>
+#include <format>
 #include <iterator>
 
 CAF_PDM_SOURCE_INIT( RimEnsembleSurface, "EnsembleSurface" );
@@ -139,6 +141,20 @@ void RimEnsembleSurface::loadDataAndUpdate()
     if ( m_ensembleCurveSet != nullptr )
     {
         sourceSurfaceForStatistics = filterByEnsembleCurveSet( sourceSurfaceForStatistics );
+    }
+
+    // A source surface without geometry, e.g. where the file could not be read, can not be resampled
+    const auto excludedCount = std::erase_if( sourceSurfaceForStatistics,
+                                              []( RimSurface* surface )
+                                              {
+                                                  const RigSurface* data = surface->surfaceData();
+                                                  return !data || data->triangleIndices().empty();
+                                              } );
+    if ( excludedCount > 0 )
+    {
+        RiaLogging::warning( std::format( "Ensemble surface '{}': {} source surface(s) without data are not included in the statistics.",
+                                          collectionName(),
+                                          excludedCount ) );
     }
 
     if ( !sourceSurfaceForStatistics.empty() )
