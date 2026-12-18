@@ -451,7 +451,7 @@ void RimWellPathEnsemble::initAfterRead()
 //--------------------------------------------------------------------------------------------------
 /// Editing a placement surface or cell filter requires recomputing the realization geometries. The data filter
 /// collection of the grid ensemble reports deleted and combined filters, which change the cell filter reference
-/// without a field change notification.
+/// without a field change notification. The surface collection reports deleted surfaces in the same way.
 //--------------------------------------------------------------------------------------------------
 void RimWellPathEnsemble::connectPlacementSignals()
 {
@@ -466,6 +466,9 @@ void RimWellPathEnsemble::connectPlacementSignals()
         if ( m_topSurface() ) m_topSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
         if ( m_placementType() == PlacementType::TWO_SURFACES && m_bottomSurface() && m_bottomSurface() != m_topSurface() )
             m_bottomSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+
+        if ( auto collection = RimTools::surfaceCollection() )
+            collection->surfacesDeleted.connect( &m_surfaceObserver, [this]( const caf::SignalEmitter* ) { onSurfacesDeleted(); } );
     }
 
     if ( m_connectedCellFilter.p() != m_cellFilter() )
@@ -506,6 +509,22 @@ void RimWellPathEnsemble::onDataFiltersChanged( const caf::SignalEmitter* emitte
     const bool replaced = m_cellFilter() != m_connectedCellFilter.p();
     const bool removed  = m_cellFilter() ? !isFilterInEnsemble( m_cellFilter() ) : m_isComputed();
     if ( !replaced && !removed ) return;
+
+    scheduleRecompute();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Recompute when a placement surface was deleted. A surface deleted from the UI is already cleared from the
+/// reference, while a surface deleted through gRPC is removed from its collection before it is deleted.
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::onSurfacesDeleted()
+{
+    if ( usesCellFilter() ) return;
+
+    const auto surfaces = placementSurfaces();
+    const bool removed =
+        std::ranges::any_of( surfaces, [this]( RimSurface* surface ) { return surface ? !isSurfaceInProject( surface ) : m_isComputed(); } );
+    if ( !removed ) return;
 
     scheduleRecompute();
 }
@@ -835,12 +854,7 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
 //--------------------------------------------------------------------------------------------------
 std::expected<void, QString> RimWellPathEnsemble::loadSurfaces() const
 {
-    if ( usesCellFilter() ) return {};
-
-    std::vector<RimSurface*> surfaces = { m_topSurface() };
-    if ( m_placementType() == PlacementType::TWO_SURFACES ) surfaces.push_back( m_bottomSurface() );
-
-    for ( auto surface : surfaces )
+    for ( auto surface : placementSurfaces() )
     {
         if ( !surface ) continue;
 
@@ -850,6 +864,24 @@ std::expected<void, QString> RimWellPathEnsemble::loadSurfaces() const
             return std::unexpected(
                 QString( "Well path ensemble %1: Could not load the data of surface %2" ).arg( name(), surface->fullName() ) );
         }
+    }
+
+    return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The surfaces used by the placement type, including unselected surfaces as nullptr
+//--------------------------------------------------------------------------------------------------
+std::vector<RimSurface*> RimWellPathEnsemble::placementSurfaces() const
+{
+    switch ( m_placementType() )
+    {
+        case PlacementType::TWO_SURFACES:
+            return { m_topSurface(), m_bottomSurface() };
+        case PlacementType::SURFACE_AND_OFFSET:
+            return { m_topSurface() };
+        case PlacementType::CELL_FILTER:
+            break;
     }
 
     return {};
@@ -884,6 +916,17 @@ bool RimWellPathEnsemble::isFilterInEnsemble( RimCellFilter* filter ) const
 
     auto filters = collection->filters();
     return std::find( filters.begin(), filters.end(), filter ) != filters.end();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimWellPathEnsemble::isSurfaceInProject( RimSurface* surface ) const
+{
+    auto collection = RimTools::surfaceCollection();
+    if ( !surface || !collection ) return false;
+
+    return std::ranges::contains( collection->descendantsOfType<RimSurface>(), surface );
 }
 
 //--------------------------------------------------------------------------------------------------

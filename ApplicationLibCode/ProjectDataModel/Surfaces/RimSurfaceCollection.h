@@ -18,6 +18,7 @@
 #pragma once
 
 #include "cafPdmNestedCollection.h"
+#include "cafSignal.h"
 
 #include <expected>
 
@@ -32,6 +33,9 @@ class RimSurfaceCollection : public caf::PdmNestedCollection<RimSurfaceCollectio
 public:
     RimSurfaceCollection();
     ~RimSurfaceCollection() override;
+
+    // Sent by the topmost collection when surfaces or folders are deleted from it or from any of its folders
+    caf::Signal<> surfacesDeleted;
 
     // Construct the single top-level surface collection. Marks the instance as the topmost folder
     // and applies the branded surface icon. Sub-folders use the default folder icon from the
