@@ -75,6 +75,9 @@ public:
     void loadDataIfRequired();
     void reloadData();
 
+    // True after the data is set the first time, or after loadDataIfRequired() failed to load it
+    bool isDataLoaded() const;
+
     // File-based surface interface (override in subclasses that load from files)
     virtual bool    isFileBased() const { return false; }
     virtual QString filePath() const { return QString(); }
