@@ -55,6 +55,7 @@ void caf::AppEnum<RimSurface::SurfaceType>::setUp()
 ///
 //--------------------------------------------------------------------------------------------------
 RimSurface::RimSurface()
+    : geometryChanged( this )
 {
     CAF_PDM_InitScriptableObject( "Surface", ":/ReservoirSurface16x16.png" );
 
@@ -168,7 +169,10 @@ void RimSurface::setUserDescription( const QString& description )
 //--------------------------------------------------------------------------------------------------
 void RimSurface::setSurfaceData( RigSurface* surface )
 {
-    m_surfaceData = surface;
+    // The initial lazy load may be part of computing a dependent well trajectory.
+    const bool replacingGeometry = m_surfaceData.notNull();
+    m_surfaceData                = surface;
+    if ( replacingGeometry ) geometryChanged.send();
 }
 
 //--------------------------------------------------------------------------------------------------
