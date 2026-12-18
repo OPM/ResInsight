@@ -19,6 +19,7 @@
 #include "RicExportGridQCReportFeature.h"
 
 #include "RiaApplication.h"
+#include "RiaGuiApplication.h"
 #include "RiaLogging.h"
 #include "RiaResultNames.h"
 
@@ -33,11 +34,11 @@
 
 #include "RimDialogData.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
 #include "RimProject.h"
 
 #include "Riu3DMainWindowTools.h"
 #include "RiuFileDialogTools.h"
+#include "RiuMainWindow.h"
 
 #include "cafPdmUiPropertyViewDialog.h"
 #include "cafSelectionManager.h"
@@ -52,7 +53,7 @@ CAF_CMD_SOURCE_INIT( RicExportGridQCReportFeature, "RicExportGridQCReportFeature
 namespace
 {
 const QString exportDialogName = "GRID_QC_REPORT_EXPORT";
-const QString featureTitle     = "Export Grid Quality Report";
+const QString featureTitle     = "Grid Quality Report";
 const QString splitter         = "-----------------------------------------------------------------------------------------";
 
 QString formatNumber( size_t number )
@@ -117,10 +118,10 @@ void appendReport( QStringList& report, QStringList& result, const QString& desc
 //--------------------------------------------------------------------------------------------------
 void RicExportGridQCReportFeature::onActionTriggered( bool isChecked )
 {
-    auto results = dynamic_cast<RimEclipseCellColors*>( caf::SelectionManager::instance()->selectedItem() );
-    if ( results == nullptr ) return;
+    auto eCase = dynamic_cast<RimEclipseCase*>( caf::SelectionManager::instance()->selectedItem() );
+    if ( eCase == nullptr ) return;
 
-    exportGridQCReport( results->eclipseCase() );
+    exportGridQCReport( eCase );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -154,7 +155,7 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
     }
 
     caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), exportSettings, featureTitle, "" );
-    RicExportFeatureImpl::configureForExport( propertyDialog.dialogButtonBox() );
+    // RicExportFeatureImpl::configureForExport( propertyDialog.dialogButtonBox() );
     if ( propertyDialog.exec() != QDialog::Accepted ) return;
 
     app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( exportSettings->exportFileName() ).absolutePath() );
@@ -174,35 +175,40 @@ void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSett
         return;
     }
 
-    // Open file for writing
-    QFile file( exportSettings->exportFileName() );
-    if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
+    if ( exportSettings->exportToFile() && !exportSettings->exportFileName().isEmpty() )
     {
-        RiaLogging::error( "Error opening file for writing - " + exportSettings->exportFileName().toStdString() );
-        return;
-    }
+        // Open file for writing
+        QFile file( exportSettings->exportFileName() );
+        if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
+        {
+            RiaLogging::error( "Error opening file for writing - " + exportSettings->exportFileName().toStdString() );
+            return;
+        }
 
-    // Write list to file
-    QTextStream out( &file );
-    for ( const QString& item : report )
-    {
-        out << item << '\n';
-    }
+        // Write list to file
+        QTextStream out( &file );
+        for ( const QString& item : report )
+        {
+            out << item << '\n';
+        }
 
-    if ( !exportSettings->includeOnlySummary() )
-    {
         for ( const QString& item : details )
         {
             out << item << '\n';
         }
+
+        out << splitter;
+        out << "\nEND OF REPORT\n";
+
+        file.close();
+
+        RiaLogging::info( "Grid Quality Report exported to: " + exportSettings->exportFileName().toStdString() );
     }
 
-    out << splitter;
-    out << "\nEND OF REPORT\n";
-
-    file.close();
-
-    RiaLogging::info( "Grid Quality Report exported to: " + exportSettings->exportFileName().toStdString() );
+    if ( exportSettings->showInDockView() )
+    {
+        RiaGuiApplication::instance()->getOrCreateAndShowMainWindow()->showTextReportWindow( report, details );
+    }
 }
 
 //--------------------------------------------------------------------------------------------------

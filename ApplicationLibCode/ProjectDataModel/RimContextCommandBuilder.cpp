@@ -253,6 +253,8 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder << "Separator";
             menuBuilder << "RicCopyReferencesToClipboardFeature";
             menuBuilder << "Separator";
+            menuBuilder << "RicExportGridQCReportFeature";
+            menuBuilder.addSeparator();
         }
         else if ( dynamic_cast<RimGridInfoCollection*>( firstUiItem ) )
         {
@@ -296,8 +298,6 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
             menuBuilder.addSeparator();
             menuBuilder << "RicAddEclipseInputPropertyFeature";
             menuBuilder << "RicShowGridCalculatorFeature";
-            menuBuilder.addSeparator();
-            menuBuilder << "RicExportGridQCReportFeature";
         }
         else if ( dynamic_cast<RimEclipseInputProperty*>( firstUiItem ) )
         {

@@ -35,8 +35,8 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     m_exportFileName.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::FILE_SELECTION_FILTER,
                                                    QString( "Text files (*.txt *.TXT);;All files (*.*)" ) );
 
-    CAF_PDM_InitField( &m_onlyShowSummary, "OnlyShowSummary", false, "Only Export Summary" );
-    CAF_PDM_InitField( &m_showSummaryInDock, "ShowSummaryInDock", true, "Show Summary in a Docked Window" );
+    CAF_PDM_InitField( &m_exportToFile, "exportToFile", false, "Export Report to a File" );
+    CAF_PDM_InitField( &m_showInDock, "showInDock", true, "Show Report in a Dockable Window" );
 
     CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Gap Below" );
     CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated" );
@@ -73,8 +73,8 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
                        std::make_pair( true, 20.0 ),
                        "Pillar Deviation Angle Above" );
 
-    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_onlyShowSummary );
-    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_showSummaryInDock );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_exportToFile );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_showInDock );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeFaultedCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithGap );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeIsolatedCells );
@@ -115,9 +115,9 @@ QString RicExportGridQCReportUi::exportFileName() const
 void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
     auto genGrp = uiOrdering.addNewGroup( "Grid Quality Report Options" );
-    genGrp->add( &m_exportFileName );
-    genGrp->add( &m_onlyShowSummary );
-    genGrp->add( &m_showSummaryInDock );
+    genGrp->add( &m_showInDock );
+    genGrp->add( &m_exportToFile );
+    if ( m_exportToFile() ) genGrp->add( &m_exportFileName );
 
     auto detailGrp = uiOrdering.addNewGroup( "Include Cells with the Following Issues in Details" );
     detailGrp->add( &m_includeIsolatedCells );
@@ -144,22 +144,24 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
 
     columnGrp->add( &m_includeCellsPillarDeviationAbove );
     columnGrp->addNewLabel( "(degrees)", { .newRow = false } );
+
+    uiOrdering.skipRemainingFields( true );
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicExportGridQCReportUi::includeOnlySummary() const
+bool RicExportGridQCReportUi::exportToFile() const
 {
-    return m_onlyShowSummary;
+    return m_exportToFile;
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RicExportGridQCReportUi::showSummaryInDockView() const
+bool RicExportGridQCReportUi::showInDockView() const
 {
-    return m_showSummaryInDock;
+    return m_showInDock;
 }
 
 //--------------------------------------------------------------------------------------------------
