@@ -245,6 +245,9 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     m_gridEnsemble()->ensureAllCasesAreOpen();
     if ( auto loaded = loadSurfaces(); !loaded ) return loaded;
 
+    // Loading a surface without data reports a geometry change, which is included in this computation
+    m_recomputeTimer.stop();
+
     // The realizations of an ensemble are opened lazily, so the unit system may be unknown when the well is created
     for ( auto eclipseCase : m_gridEnsemble()->cases() )
     {
