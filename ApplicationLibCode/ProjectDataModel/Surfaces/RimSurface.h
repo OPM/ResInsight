@@ -23,6 +23,7 @@
 #include "cafPdmFieldCvfColor.h"
 #include "cafPdmObject.h"
 #include "cafPdmProxyValueField.h"
+#include "cafSignal.h"
 
 #include "cvfObject.h"
 #include "cvfVector3.h"
@@ -49,6 +50,8 @@ public:
 public:
     RimSurface();
     ~RimSurface() override;
+
+    caf::Signal<> geometryChanged;
 
     void         setColor( const cvf::Color3f& color );
     cvf::Color3f color() const;

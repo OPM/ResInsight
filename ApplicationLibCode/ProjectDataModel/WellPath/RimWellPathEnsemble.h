@@ -106,7 +106,7 @@ private:
     RimDataFilterCollection* dataFilterCollection() const;
 
     void storeRealizationGeometry( const RimEclipseCase* eclipseCase, cvf::ref<RigWellPath> geometry, const QString& error = {} ) const;
-    void connectFilterSignals();
+    void connectPlacementSignals();
     void onCellFilterChanged( const caf::SignalEmitter* emitter );
     void onDataFiltersChanged( const caf::SignalEmitter* emitter );
 
@@ -129,6 +129,7 @@ private:
     caf::PdmPtrField<RimPerforationInterval*>   m_perforationInterval;
     caf::PdmField<bool>                         m_isComputed;
 
+    caf::SignalObserver                      m_surfaceObserver;
     caf::PdmPointer<RimCellFilter>           m_connectedCellFilter;
     caf::PdmPointer<RimDataFilterCollection> m_connectedFilterCollection;
     QTimer                                   m_recomputeTimer;

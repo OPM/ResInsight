@@ -510,6 +510,14 @@ def test_two_surfaces_placement(rips_instance, initialize_test):
     well_path.compute()
     _assert_realization_depths(well_path, ensemble, 6050.0)
 
+    # Both references must remain connected after swapping their roles.
+    top.depth = 6000.0
+    top.update()
+    _assert_realization_depths(well_path, ensemble, 6060.0)
+    bottom.depth = 6040.0
+    bottom.update()
+    _assert_realization_depths(well_path, ensemble, 6030.0)
+
 
 def test_surface_and_depth_offset_placement(rips_instance, initialize_test):
     ensemble = _create_ensemble(rips_instance)
@@ -533,6 +541,13 @@ def test_surface_and_depth_offset_placement(rips_instance, initialize_test):
     well_path.update()
     well_path.compute()
     _assert_realization_depths(well_path, ensemble, 5850.0)
+
+    # Editing the referenced surface must invalidate cached trajectories without compute().
+    surface.depth_offset = -50.0
+    surface.update()
+    well_path = rips_instance.project.well_path_by_name("Ensemble Well")
+    assert well_path.is_computed
+    _assert_realization_depths(well_path, ensemble, 5900.0)
 
 
 def test_surface_placement_missing_surface_fails(rips_instance, initialize_test):
