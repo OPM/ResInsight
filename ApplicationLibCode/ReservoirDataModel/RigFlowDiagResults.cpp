@@ -193,6 +193,7 @@ RigFlowDiagResultFrames* RigFlowDiagResults::findScalarResult( const RigFlowDiag
 std::vector<double>* RigFlowDiagResults::calculateDerivedResult( const RigFlowDiagResultAddress& resVarAddr, size_t timeStepIndex )
 {
     if ( resVarAddr.isNativeResult() ) return nullptr;
+    if ( timeStepIndex >= m_timeStepCount ) return nullptr;
 
     auto variableName = QString::fromStdString( resVarAddr.variableName );
 
@@ -708,6 +709,8 @@ void RigFlowDiagResults::mobileVolumeWeightedMean( const RigFlowDiagResultAddres
 std::pair<double, double>
     RigFlowDiagResults::injectorProducerPairFluxes( const std::string& injTracername, const std::string& prodTracerName, int timeStepIndex )
 {
+    if ( (size_t)timeStepIndex >= m_injProdPairFluxCommunicationTimesteps.size() ) return std::make_pair( 0.0, 0.0 );
+
     calculateNativeResultsIfNotPreviouslyAttempted( timeStepIndex, RigFlowDiagResultAddress::PHASE_ALL );
 
     auto commPair = m_injProdPairFluxCommunicationTimesteps[timeStepIndex][RigFlowDiagResultAddress::PHASE_ALL].find(
