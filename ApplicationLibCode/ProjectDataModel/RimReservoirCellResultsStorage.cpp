@@ -120,8 +120,8 @@ void RimReservoirCellResultsStorage::setupBeforeSave()
         {
             // If there is no data, we do not store anything for the current result variable
             // (Even not the metadata, of cause)
-            size_t                      timestepCount = m_cellResults->cellScalarResults( resAddrs[rIdx] ).size();
             const RigEclipseResultInfo* resInfo       = m_cellResults->resultInfo( resAddrs[rIdx] );
+            size_t                      timestepCount = resInfo ? m_cellResults->cellScalarResults( resAddrs[rIdx] ).size() : 0;
 
             if ( timestepCount && resInfo->needsToBeStored() )
             {

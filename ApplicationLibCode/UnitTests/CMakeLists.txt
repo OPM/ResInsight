@@ -221,6 +221,7 @@ set(SOURCE_UNITTEST_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimPolygonInViewCollection-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimPolygonInView-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimcNestedCollectionBase-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimReservoirCellResultsStorage-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimSurfaceInViewCollection-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimTriangulatedSurface-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimViewController-Test.cpp
