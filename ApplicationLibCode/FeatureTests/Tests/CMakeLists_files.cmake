@@ -14,6 +14,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicCreatePolygonFeature-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicNewCellIndexFilterFeature-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicExportScheduleFeature-Test.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuNotesPanel-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuQwtPlotWidget-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuQwtPlotCurve-Test.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RivWellPathPartMgr-Test.cpp

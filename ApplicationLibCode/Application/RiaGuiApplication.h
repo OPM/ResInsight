@@ -157,6 +157,7 @@ protected:
 
 private:
     void setWindowCaptionFromAppState();
+    void commitPendingNotesEdits();
 
     void createMainWindow();
     void createMainPlotWindow();

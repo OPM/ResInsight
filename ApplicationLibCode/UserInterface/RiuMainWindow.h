@@ -61,6 +61,7 @@ class RiuSeismicHistogramPanel;
 class RiuCellSelectionTool;
 class RiuWorkflowEditorWidget;
 class RiuTextReportWindow;
+class RiuNotesPanel;
 
 class RicGridCalculatorDialog;
 
@@ -99,6 +100,7 @@ public:
     void initializeGuiNewProjectLoaded();
     void cleanupGuiCaseClose();
     void cleanupGuiBeforeProjectClose();
+    void commitNotesEdits();
 
     void           onViewerRemoved() override;
     void           initializeViewer( ads::CDockWidget* dockWidget, QWidget* viewer ) override;
@@ -205,6 +207,7 @@ private:
     RiuMohrsCirclePlot*               m_mohrsCirclePlot;
     RiuRelativePermeabilityPlotPanel* m_relPermPlotPanel;
     RiuSeismicHistogramPanel*         m_seismicHistogramPanel;
+    RiuNotesPanel*                    m_notesPanel;
     RiuPvtPlotPanel*                  m_pvtPlotPanel;
     RiuCellSelectionTool*             m_cellSelectionTool;
 

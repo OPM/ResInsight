@@ -307,6 +307,9 @@ bool RiaGuiApplication::askUserToSaveModifiedProject()
     // A modal dialog would hang a headless batch run
     if ( isHeadless() ) return true;
 
+    // Pending notes edits count as project changes
+    commitPendingNotesEdits();
+
     if ( RiaPreferencesSystem::current()->showProjectChangedDialog() && caf::PdmUiModelChangeDetector::instance()->isModelChanged() )
     {
         QMessageBox msgBox( activeMainWindow() );
@@ -1643,9 +1646,21 @@ void RiaGuiApplication::onProjectClosed()
 //--------------------------------------------------------------------------------------------------
 void RiaGuiApplication::onProjectBeingSaved()
 {
+    // The notes editor might still have focus and unsaved text
+    commitPendingNotesEdits();
+
     setLastUsedDialogDirectory( "BINARY_GRID", QFileInfo( m_project->fileName() ).absolutePath() );
     storeTreeViewState();
     storeDockState();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiaGuiApplication::commitPendingNotesEdits()
+{
+    if ( m_mainWindow ) m_mainWindow->commitNotesEdits();
+    if ( m_mainPlotWindow ) m_mainPlotWindow->commitNotesEdits();
 }
 
 //--------------------------------------------------------------------------------------------------

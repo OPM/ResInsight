@@ -33,6 +33,7 @@ class RicSummaryPlotEditorDialog;
 class RicSummaryCurveCalculatorDialog;
 class RiuMessagePanel;
 class RiuReportWindow;
+class RiuNotesPanel;
 
 namespace caf
 {
@@ -65,6 +66,7 @@ public:
     void initializeGuiNewProjectLoaded();
     void cleanupGuiBeforeProjectClose();
     void cleanUpTemporaryWidgets();
+    void commitNotesEdits();
 
     void                        onViewerRemoved() override;
     void                        initializeViewer( ads::CDockWidget* dockWidget, QWidget* viewer ) override;
@@ -131,6 +133,7 @@ private:
     caf::PdmPointer<RimViewWindow> m_activePlotViewWindow;
     QPointer<RiuMessagePanel>      m_messagePanel;
     QPointer<RiuReportWindow>      m_reportWindow;
+    QPointer<RiuNotesPanel>        m_notesPanel;
 
     std::unique_ptr<caf::PdmUiToolBarEditor> m_wellLogPlotToolBarEditor;
     std::unique_ptr<caf::PdmUiToolBarEditor> m_multiPlotToolBarEditor;

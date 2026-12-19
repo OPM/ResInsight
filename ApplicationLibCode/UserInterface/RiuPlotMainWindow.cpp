@@ -61,6 +61,7 @@
 #include "RiuMessagePanel.h"
 #include "RiuMultiPlotBook.h"
 #include "RiuMultiPlotPage.h"
+#include "RiuNotesPanel.h"
 #include "RiuPlotMainWindowTools.h"
 #include "RiuReportWindow.h"
 #include "RiuToolTipMenu.h"
@@ -229,6 +230,7 @@ void RiuPlotMainWindow::initializeGuiNewProjectLoaded()
         {
             auto firstSelectedObject = dynamic_cast<caf::PdmObjectHandle*>( uiItems.front() );
             if ( i < (int)m_propertyViews.size() ) m_propertyViews[i]->showProperties( firstSelectedObject );
+            if ( m_notesPanel ) m_notesPanel->showNotesFor( RiuNotesPanel::objectForSelection( uiItems ) );
         }
     }
 }
@@ -255,6 +257,7 @@ void RiuPlotMainWindow::cleanupGuiBeforeProjectClose()
     }
     if ( m_curveStyleRulesView ) m_curveStyleRulesView->showProperties( nullptr );
     if ( m_reportWindow ) m_reportWindow->setProducerObject( nullptr );
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( nullptr );
 
     cleanUpTemporaryWidgets();
 
@@ -279,6 +282,14 @@ void RiuPlotMainWindow::cleanUpTemporaryWidgets()
     }
 
     m_temporaryWidgets.clear();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuPlotMainWindow::commitNotesEdits()
+{
+    if ( m_notesPanel ) m_notesPanel->commitEdits();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -631,6 +642,7 @@ void RiuPlotMainWindow::createDockPanels()
         addTabbedWidgets( bottomWidgets, ads::DockWidgetArea::BottomDockWidgetArea, dockManager()->centralWidget()->dockAreaWidget() );
 
     // the log message view
+    ads::CDockWidget* notesDockWidget = nullptr;
     {
         auto dockWidget = RiuDockWidgetTools::createDockWidget( "Messages", RiuDockWidgetTools::plotMainWindowMessagesName(), dockManager() );
 
@@ -645,6 +657,12 @@ void RiuPlotMainWindow::createDockPanels()
         reportDockWidget->setWidget( m_reportWindow, ads::CDockWidget::ForceNoScrollArea );
         dockManager()->addDockWidgetTabToArea( reportDockWidget, dockWidget->dockAreaWidget() );
         reportDockWidget->toggleView( false );
+
+        // the notes dock showing the Markdown notes of the selected object, hidden by default
+        notesDockWidget = RiuDockWidgetTools::createDockWidget( "Notes", RiuDockWidgetTools::plotMainWindowNotesName(), dockManager() );
+        m_notesPanel    = new RiuNotesPanel( notesDockWidget );
+        connect( m_notesPanel, &RiuNotesPanel::objectLinkClicked, [this]( caf::PdmObject* object ) { selectAsCurrentItem( object ); } );
+        notesDockWidget->setWidget( m_notesPanel );
     }
 
     auto createPropertyView = [this]( const QString& displayName, const QString& internalName, ads::CDockAreaWidget* dockArea )
@@ -677,6 +695,16 @@ void RiuPlotMainWindow::createDockPanels()
     if ( leftArea ) leftArea->setCurrentIndex( 0 );
     if ( rightArea ) rightArea->setCurrentIndex( 0 );
     if ( bottomArea ) bottomArea->setCurrentIndex( 0 );
+
+    // Notes is placed next to Data Sources, also in dock layouts not containing it
+    auto assignNotesDock = [this, notesDockWidget]()
+    {
+        RiuDockWidgetTools::assignUnassignedDockWidgetNextTo( dockManager(),
+                                                              notesDockWidget,
+                                                              RiuDockWidgetTools::plotMainWindowDataSourceTreeName() );
+    };
+    connect( dockManager(), &ads::CDockManager::stateRestored, this, assignNotesDock );
+    assignNotesDock();
 
     auto widgets = dockManager()->dockWidgetsMap().values();
     for ( ads::CDockWidget* dock : widgets )
@@ -980,6 +1008,7 @@ void RiuPlotMainWindow::selectedObjectsChanged( caf::PdmUiTreeView* projectTree,
     }
 
     propertyView->showProperties( firstSelectedObject );
+    if ( m_notesPanel ) m_notesPanel->showNotesFor( RiuNotesPanel::objectForSelection( uiItems ) );
 
     if ( m_reportWindow )
     {

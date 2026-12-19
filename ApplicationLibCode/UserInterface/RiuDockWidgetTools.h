@@ -63,6 +63,7 @@ public:
     static QString mainWindowRelPermPlotName();
     static QString mainWindowPvtPlotName();
     static QString mainWindowSeismicHistogramName();
+    static QString mainWindowNotesName();
     static QString mainWindowMessagesName();
     static QString mainWindowReportName();
     static QString mainWindowMohrsCirclePlotName();
@@ -84,6 +85,7 @@ public:
     static QString plotMainWindowPropertyEditorRightName();
     static QString plotMainWindowMessagesName();
     static QString plotMainWindowReportName();
+    static QString plotMainWindowNotesName();
     static QString plotMainWindowUndoStackName();
     static QString plotMainWindowPlotManagerName();
     static QString plotMainWindowCurveAppearanceName();
@@ -102,6 +104,11 @@ public:
     static ads::CDockWidget* findDockWidget( const ads::CDockManager* dockManager, const QString& dockWidgetName );
 
     static void showDockWidget( const ads::CDockManager* dockManager, const QString& dockWidgetName );
+
+    // A dock widget missing in a restored dock layout is not assigned to any area, and is shown floating when enabled.
+    // Hidden, tabbed next to the anchor dock widget, is used as default location for such widgets.
+    static void
+        assignUnassignedDockWidgetNextTo( ads::CDockManager* dockManager, ads::CDockWidget* dockWidget, const QString& anchorDockWidgetName );
 
     static QByteArray defaultDockState( const QString& layoutName );
     static QByteArray hideAllDocking3DState();

@@ -521,10 +521,16 @@ PdmUiItem::~PdmUiItem()
 {
     UpdateEditorsScheduler::unscheduleDeletedItem( this );
 
-    std::set<PdmUiEditorHandle*>::iterator it;
-    for ( it = m_editors.begin(); it != m_editors.end(); ++it )
+    std::vector<QPointer<PdmUiEditorHandle>> editors( m_editors.begin(), m_editors.end() );
+    for ( const auto& editor : editors )
     {
-        ( *it )->m_pdmItem = nullptr;
+        editor->m_pdmItem = nullptr;
+    }
+
+    for ( const auto& editor : editors )
+    {
+        // An earlier callback can have bound the editor to another item. It is then no longer ours to notify.
+        if ( editor && !editor->m_pdmItem ) editor->onPdmItemDeleted();
     }
 }
 
