@@ -2148,8 +2148,18 @@ static void ecl_grid_install_lgr_common(ecl_grid_type * host_grid , ecl_grid_typ
 
 
 
-static void ecl_grid_install_lgr_EGRID(ecl_grid_type * host_grid , ecl_grid_type * lgr_grid , const int * hostnum) {
+static bool ecl_grid_install_lgr_EGRID(ecl_grid_type * host_grid , ecl_grid_type * lgr_grid , const int * hostnum , int hostnum_size) {
   int global_lgr_index;
+
+  /* A corrupt file can have too few HOSTNUM values or host cell numbers outside the host grid. */
+  if (!hostnum || hostnum_size < lgr_grid->size)
+    return false;
+
+  for (global_lgr_index = 0; global_lgr_index < lgr_grid->size; global_lgr_index++) {
+    int host_number = hostnum[ global_lgr_index ];
+    if (host_number < 1 || host_number > host_grid->size)
+      return false;
+  }
 
   for (global_lgr_index = 0; global_lgr_index < lgr_grid->size; global_lgr_index++) {
     int host_index = hostnum[ global_lgr_index ] - 1;
@@ -2160,14 +2170,22 @@ static void ecl_grid_install_lgr_EGRID(ecl_grid_type * host_grid , ecl_grid_type
     lgr_cell->host_cell = host_index;
   }
   ecl_grid_install_lgr_common( host_grid , lgr_grid );
+  return true;
 }
 
 
 /**
    similar to ecl_grid_install_lgr_egrid for grid based instances.
 */
-static void ecl_grid_install_lgr_GRID(ecl_grid_type * host_grid , ecl_grid_type * lgr_grid) {
+static bool ecl_grid_install_lgr_GRID(ecl_grid_type * host_grid , ecl_grid_type * lgr_grid) {
   int global_lgr_index;
+
+  /* A corrupt file can have host cell numbers outside the host grid. */
+  for (global_lgr_index = 0; global_lgr_index < lgr_grid->size; global_lgr_index++) {
+    ecl_cell_type * lgr_cell = ecl_grid_get_cell( lgr_grid , global_lgr_index);
+    if (lgr_cell->host_cell < 0 || lgr_cell->host_cell >= host_grid->size)
+      return false;
+  }
 
   for (global_lgr_index = 0; global_lgr_index < lgr_grid->size; global_lgr_index++) {
     ecl_cell_type * lgr_cell = ecl_grid_get_cell( lgr_grid , global_lgr_index);
@@ -2175,6 +2193,7 @@ static void ecl_grid_install_lgr_GRID(ecl_grid_type * host_grid , ecl_grid_type 
     ecl_cell_install_lgr( host_cell , lgr_grid );
   }
   ecl_grid_install_lgr_common( host_grid , lgr_grid );
+  return true;
 }
 
 
@@ -3190,10 +3209,29 @@ static ecl_grid_type * ecl_grid_alloc_EGRID_all_grids(const char * grid_file, bo
       }
       int grid_nr;
 
+      /* A corrupt file can have fewer HOSTNUM keywords than LGRs, or HOSTNUM keywords that are not integers. */
+      {
+        int num_hostnum = ecl_file_get_num_named_kw( ecl_file , HOSTNUM_KW );
+        bool valid_hostnum = (num_hostnum >= num_grid - 1);
+        for (grid_nr = 0; valid_hostnum && grid_nr < num_grid - 1; grid_nr++)
+          valid_hostnum = ecl_type_is_int( ecl_file_iget_named_data_type( ecl_file , HOSTNUM_KW , grid_nr ));
+
+        if (!valid_hostnum) {
+          ecl_grid_free( main_grid );
+          ecl_file_close( ecl_file );
+          return NULL;
+        }
+      }
+
       for ( grid_nr = 1; grid_nr < num_grid; grid_nr++) {
         // The apply_mapaxes argument is ignored for LGR - 
         //   it inherits from parent anyway.
         ecl_grid_type * lgr_grid = ecl_grid_alloc_EGRID__( main_grid , ecl_file , grid_nr , false, NULL );
+        if (!lgr_grid) {
+          ecl_grid_free( main_grid );
+          ecl_file_close( ecl_file );
+          return NULL;
+        }
         ecl_grid_add_lgr( main_grid , lgr_grid );
         {
           ecl_grid_type * host_grid;
@@ -3203,7 +3241,11 @@ static ecl_grid_type * ecl_grid_alloc_EGRID_all_grids(const char * grid_file, bo
           else
             host_grid = ecl_grid_get_lgr( main_grid , lgr_grid->parent_name );
 
-          ecl_grid_install_lgr_EGRID( host_grid , lgr_grid , ecl_kw_get_int_ptr( hostnum_kw) );
+          if (!hostnum_kw || !ecl_grid_install_lgr_EGRID( host_grid , lgr_grid , ecl_kw_get_int_ptr( hostnum_kw) , ecl_kw_get_size( hostnum_kw ))) {
+            ecl_grid_free( main_grid );
+            ecl_file_close( ecl_file );
+            return NULL;
+          }
         }
       }
       main_grid->name = util_alloc_string_copy( grid_file );
@@ -3481,7 +3523,11 @@ ecl_grid_type * ecl_grid_alloc_GRID(const char * grid_file, bool apply_mapaxes) 
         else
           host_grid = ecl_grid_get_lgr( main_grid , lgr_grid->parent_name );
 
-        ecl_grid_install_lgr_GRID( host_grid , lgr_grid );
+        if (!ecl_grid_install_lgr_GRID( host_grid , lgr_grid )) {
+          ecl_grid_free( main_grid );
+          ecl_file_close( ecl_file );
+          return NULL;
+        }
       }
     }
     main_grid->name = util_alloc_string_copy( grid_file );
