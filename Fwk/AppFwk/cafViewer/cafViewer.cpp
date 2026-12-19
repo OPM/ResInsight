@@ -1754,6 +1754,11 @@ void caf::Viewer::updateParallelProjectionHeightFromMoveZoom( const cvf::Vec3d& 
 
     double orthoHeight = calculateOrthoHeight( m_cameraFieldOfViewYDeg, distToFocusPlane );
 
+    // The height is zero, infinite or NaN when the point of interest is in the camera plane, the coordinates are
+    // out of range or the view direction is undefined, for instance in a view that has not been positioned yet.
+    // Keep the current height.
+    if ( !std::isfinite( orthoHeight ) || orthoHeight <= 0.0 ) return;
+
     camera->setProjectionAsOrtho( orthoHeight, camera->nearPlane(), camera->farPlane() );
 }
 
