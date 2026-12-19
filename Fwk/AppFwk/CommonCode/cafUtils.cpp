@@ -174,10 +174,16 @@ QString Utils::indentString( int numSpacesToIndent, const QString& str )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool Utils::getSaveDirectoryAndCheckOverwriteFiles( const QString& defaultDir, std::vector<QString> fileNames, QString* saveDir )
+bool Utils::getSaveDirectoryAndCheckOverwriteFiles( const QString&       defaultDir,
+                                                    std::vector<QString> fileNames,
+                                                    QString*             saveDir,
+                                                    bool                 useNativeDialog )
 {
     bool overWriteFiles = false;
-    ( *saveDir )        = QFileDialog::getExistingDirectory( nullptr, "Select save directory", defaultDir );
+
+    QFileDialog::Options options = QFileDialog::ShowDirsOnly;
+    if ( !useNativeDialog ) options |= QFileDialog::DontUseNativeDialog;
+    ( *saveDir ) = QFileDialog::getExistingDirectory( nullptr, "Select save directory", defaultDir, options );
 
     std::vector<QString> filesToOverwrite;
     for ( QString fileName : fileNames )
