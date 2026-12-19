@@ -74,6 +74,8 @@ private:
     void                 initAfterRead() override;
 
     void updatePlot( const SignalEmitter* emitter );
+    void connectEnsembleSignals();
+    void onEnsembleCustomColorChanged( const SignalEmitter* emitter );
 
 private:
     caf::PdmPtrField<RimEclipseCase*>          m_eclipseCase;

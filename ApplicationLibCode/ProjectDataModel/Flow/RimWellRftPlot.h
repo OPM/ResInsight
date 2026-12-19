@@ -174,7 +174,9 @@ private:
     cvf::Color3f findCurveColor( RimWellLogCurve* curve );
     void         defineCurveColorsAndSymbols( const std::set<RiaRftPltCurveDefinition>& allCurveDefs );
 
-    void createEnsembleCurveSets();
+    void         createEnsembleCurveSets();
+    cvf::Color3f defaultEnsembleCurveSetColor( const RimWellRftEnsembleCurveSet* curveSet ) const;
+    cvf::Color3f defaultEnsembleCurveSetColor( size_t index ) const;
 
     void detachAndDeleteLegendCurves();
 
