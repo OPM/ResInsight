@@ -59,3 +59,27 @@ TEST( PdmUiTableViewQModelTest, InvalidModelIndex )
     EXPECT_EQ( nullptr, model.getField( invalidIndex ) );
     EXPECT_EQ( nullptr, model.pdmObjectForRow( invalidIndex.row() ) );
 }
+
+//--------------------------------------------------------------------------------------------------
+/// A view can hold on to a model index for a row whose object is deleted before the model is reset,
+/// and asks for the data of that index when committing an open editor
+//--------------------------------------------------------------------------------------------------
+TEST( PdmUiTableViewQModelTest, DataForDeletedRow )
+{
+    TableContainerObject container;
+    container.m_rows.push_back( new TableRowObject );
+
+    PdmUiTableViewQModel model( nullptr );
+    model.setArrayFieldAndBuildEditors( &container.m_rows, "" );
+
+    QModelIndex index = model.index( 0, 0 );
+    ASSERT_TRUE( index.isValid() );
+    EXPECT_TRUE( model.data( index, Qt::EditRole ).isValid() );
+
+    container.m_rows.deleteChildren();
+
+    for ( int role : { Qt::DisplayRole, Qt::EditRole, Qt::ForegroundRole, Qt::CheckStateRole, Qt::ToolTipRole } )
+    {
+        EXPECT_FALSE( model.data( index, role ).isValid() );
+    }
+}
