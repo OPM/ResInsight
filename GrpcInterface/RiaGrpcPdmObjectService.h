@@ -100,6 +100,13 @@ public:
                                           const rips::PdmObject* request,
                                           rips::Empty*           response ) override;
 
+    grpc::Status
+        GetObjectNotes( grpc::ServerContext* context, const rips::PdmObject* request, rips::ObjectNotes* reply ) override;
+
+    grpc::Status SetObjectNotes( grpc::ServerContext*               context,
+                                 const rips::SetObjectNotesRequest* request,
+                                 rips::Empty*                       response ) override;
+
     grpc::Status CallPdmObjectGetter( grpc::ServerContext*                context,
                                       const rips::PdmObjectGetterRequest* request,
                                       rips::PdmObjectGetterReply*         reply,

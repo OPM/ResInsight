@@ -117,6 +117,61 @@ class PdmObjectBase:
 
     __custom_init__ = None
 
+    def __identity(self) -> PdmObject_pb2.PdmObject:
+        return PdmObject_pb2.PdmObject(
+            class_keyword=self._pb2_object.class_keyword,
+            address=self._pb2_object.address,
+            persistent=self._pb2_object.persistent,
+        )
+
+    @property
+    def notes(self) -> str:
+        """Notes of the object, as Markdown text.
+
+        Works for any object. Objects with a notes field keep the notes in the field, other objects
+        keep them in the notes of the project. Assigning is sent to ResInsight immediately,
+        without calling update().
+        """
+        if not self.__dict__.get("_auto_update_enabled", False):
+            return self.__dict__.get("_local_notes", "")
+
+        try:
+            return self._pdm_object_stub.GetObjectNotes(self.__identity()).notes
+        except grpc.RpcError as exc:
+            raise _rips_error_from_rpc_error(exc) from None
+        except ValueError as exc:
+            if _is_closed_channel_error(exc):
+                raise RipsError(
+                    "ResInsight gRPC channel is closed "
+                    "(server may have crashed or been shut down)"
+                ) from exc
+            raise
+
+    @notes.setter
+    def notes(self, value: str) -> None:
+        if not self.__dict__.get("_auto_update_enabled", False):
+            self.__dict__["_local_notes"] = value
+            return
+
+        request = PdmObject_pb2.SetObjectNotesRequest(
+            object=self.__identity(), notes=value
+        )
+        try:
+            self._pdm_object_stub.SetObjectNotes(request)
+        except grpc.RpcError as exc:
+            raise _rips_error_from_rpc_error(exc) from None
+        except ValueError as exc:
+            if _is_closed_channel_error(exc):
+                raise RipsError(
+                    "ResInsight gRPC channel is closed "
+                    "(server may have crashed or been shut down)"
+                ) from exc
+            raise
+
+    # Python name of the notes property. It matches the "Notes" keyword sent by ResInsight, which is
+    # not handled as a generic parameter.
+    _NOTES_PROPERTY_NAME = "notes"
+
     def _execute_command(self, **command_params) -> Any:
         self.__warnings = []
         response, call = self._commands.Execute.with_call(
@@ -149,9 +204,22 @@ class PdmObjectBase:
         if pb2_object is not None:
             # Copy parameters from ResInsight
             assert isinstance(pb2_object, PdmObject_pb2.PdmObject)
-            self._pb2_object = pb2_object
-            for camel_keyword in self._pb2_object.parameters:
+            # The notes are removed from the parameters below. Keep the message of the caller as is,
+            # so that it can be used to create more than one wrapper.
+            self._pb2_object = PdmObject_pb2.PdmObject()
+            self._pb2_object.CopyFrom(pb2_object)
+            for camel_keyword in list(self._pb2_object.parameters):
                 snake_keyword = camel_to_snake(camel_keyword)
+                if snake_keyword == self._NOTES_PROPERTY_NAME:
+                    # The notes are read from and written to ResInsight directly. Keeping them in the
+                    # parameters would let update() overwrite newer notes with the value received here.
+                    # The text is kept as is for wrappers without a connection to ResInsight.
+                    text = self._pb2_object.parameters[camel_keyword]
+                    if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+                        text = text[1:-1]
+                    self.__dict__["_local_notes"] = self.__unescape_string(text)
+                    del self._pb2_object.parameters[camel_keyword]
+                    continue
                 setattr(self, snake_keyword, self.__get_grpc_value(camel_keyword))
         else:
             # Copy parameters from PdmObject defaults
@@ -159,6 +227,11 @@ class PdmObjectBase:
                 class_keyword=self.__class__.__name__
             )
             self.__copy_to_pb2()
+
+        # Only objects living in ResInsight are updated when an attribute is assigned
+        self._auto_update_enabled = (
+            self._channel is not None and self._pb2_object.address != 0
+        )
 
     def copy_from(self, obj: object) -> None:
         """Copy attribute values from object to self"""
@@ -186,7 +259,10 @@ class PdmObjectBase:
                 camel_to_snake(kw): kw for kw in self._pb2_object.parameters
             }
             for snake_kw in dir(self):
-                if not snake_kw.startswith("_"):
+                if (
+                    not snake_kw.startswith("_")
+                    and snake_kw != self._NOTES_PROPERTY_NAME
+                ):
                     value = getattr(self, snake_kw)
                     # This is crucial to avoid overwriting methods
                     if not callable(value):
@@ -732,7 +808,7 @@ class PdmObjectBase:
                 value = self.__convert_from_grpc_value(
                     pb2_snapshot.parameters[camel_keyword]
                 )
-                setattr(self, snake_keyword, value)
+                object.__setattr__(self, snake_keyword, value)
             if isinstance(exc, grpc.RpcError):
                 raise _rips_error_from_rpc_error(exc) from None
             if _is_closed_channel_error(exc):
