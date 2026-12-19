@@ -211,12 +211,12 @@ void RimGridCrossPlotDataSet::setParentPlotNoReplot( RiuPlotWidget* parent )
 {
     for ( auto& curve : m_crossPlotCurves() )
     {
-        curve->setParentPlotNoReplot( m_isChecked() ? parent : nullptr );
+        curve->setParentPlotNoReplot( isChecked() ? parent : nullptr );
     }
 
     for ( auto& curve : m_crossPlotRegressionCurves() )
     {
-        curve->setParentPlotNoReplot( m_isChecked() ? parent : nullptr );
+        curve->setParentPlotNoReplot( isChecked() ? parent : nullptr );
     }
 }
 
@@ -1108,7 +1108,7 @@ void RimGridCrossPlotDataSet::fieldChangedByUi( const caf::PdmFieldHandle* chang
 
         loadDataAndUpdate( true );
     }
-    else if ( changedField == &m_isChecked )
+    else if ( changedField == isCheckedField() )
     {
         updateLegendRange();
         triggerPlotNameUpdateAndReplot();

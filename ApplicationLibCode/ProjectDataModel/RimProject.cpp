@@ -33,6 +33,7 @@
 #include "RigEclipseCaseData.h"
 
 #include "Cloud/RimCloudDataSourceCollection.h"
+#include "Components/RimObjectNotesCollection.h"
 #include "ContourMap/RimEclipseContourMapViewCollection.h"
 #include "EnsembleFileSet/RimEnsembleFileSetCollection.h"
 #include "Formations/RimFormationNamesCollection.h"
@@ -215,6 +216,10 @@ RimProject::RimProject()
     m_pinnedFieldCollection = new RimQuickAccessCollection();
     m_jobCollection         = new RimJobCollection();
 
+    CAF_PDM_InitFieldNoDefault( &m_objectNotesCollection, "ObjectNotesCollection", "Object Notes" );
+    m_objectNotesCollection = new RimObjectNotesCollection();
+    m_objectNotesCollection.uiCapability()->setUiTreeHidden( true );
+
     CAF_PDM_InitFieldNoDefault( &m_plotTemplateTopFolder, "PlotTemplateCollection", "Plot Templates" );
     m_plotTemplateTopFolder = new RimPlotTemplateFolderItem();
     m_plotTemplateTopFolder.xmlCapability()->disableIO();
@@ -267,6 +272,7 @@ void RimProject::close()
     multiSnapshotDefinitions.deleteChildren();
 
     m_dialogData->clearProjectSpecificData();
+    m_objectNotesCollection->deleteAllNotes();
 
     calculationCollection->deleteAllContainedObjects();
     gridCalculationCollection->deleteAllContainedObjects();
@@ -371,6 +377,14 @@ RimJobCollection* RimProject::jobCollection() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+RimObjectNotesCollection* RimProject::objectNotesCollection() const
+{
+    return m_objectNotesCollection();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 RimAutomationSettings* RimProject::automationSettings() const
 {
     return m_automationSettings();
@@ -415,6 +429,8 @@ void RimProject::setupBeforeSave()
     }
 
     m_projectFileVersionString = STRPRODUCTVER;
+
+    m_objectNotesCollection->removeOrphanedNotes();
 }
 
 //--------------------------------------------------------------------------------------------------

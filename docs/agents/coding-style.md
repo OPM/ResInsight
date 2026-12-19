@@ -230,6 +230,26 @@ void RimFoo::appendMenuItems( caf::CmdFeatureMenuBuilder& menuBuilder ) const
 }
 ```
 
+### Name, Check Box and Notes Fields
+
+To give a new PDM object a name or a project tree check box, hold `RimNameComponent` and/or `RimCheckComponent` as members instead of inheriting `RimNamedObject`, `RimCheckableObject` or `RimCheckableNamedObject`. The components register the fields `Name` and `IsChecked` on the owner. `RimNotesComponent` adds a free text `Notes` field in the same way, returned from `notesField()`. The notes field is scriptable but hidden in the UI.
+
+```cpp
+class RimFoo : public caf::PdmObject
+{
+    ...
+protected:
+    caf::PdmFieldHandle* userDescriptionField() override { return m_name.field(); }
+    caf::PdmFieldHandle* objectToggleField() override { return m_check.field(); }
+    caf::PdmFieldHandle* notesField() override { return m_notes.field(); }
+
+private:
+    RimNameComponent  m_name{ this };
+    RimCheckComponent m_check{ this };
+    RimNotesComponent m_notes{ this };
+};
+```
+
 ## OpenMP
 
 ResInsight builds with MSVC `/openmp`, which is **OpenMP 2.0**. Loop indices must be a signed

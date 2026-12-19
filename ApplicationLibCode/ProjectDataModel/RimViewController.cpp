@@ -64,8 +64,8 @@ RimViewController::RimViewController()
     CAF_PDM_InitObject( "View Link" );
 
     // Register keyword alias for backward compatibility (old keyword was "Active", base uses "IsChecked")
-    m_isChecked.registerKeywordAlias( "Active" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "Active" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     // Set default name
     QString defaultName = "View Config: Empty view";

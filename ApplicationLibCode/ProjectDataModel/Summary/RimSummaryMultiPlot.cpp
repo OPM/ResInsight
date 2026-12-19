@@ -152,6 +152,7 @@ bool RimSummaryMultiPlot::isGlobalAppearanceActive() const
 ///
 //--------------------------------------------------------------------------------------------------
 RimSummaryMultiPlot::RimSummaryMultiPlot()
+    : m_notes( this )
 {
     CAF_PDM_InitScriptableObject( "Multi Summary Plot", ":/SummaryPlotLight16x16.png" );
     setDeletable( true );
@@ -237,6 +238,14 @@ RimSummaryMultiPlot::RimSummaryMultiPlot()
 //--------------------------------------------------------------------------------------------------
 RimSummaryMultiPlot::~RimSummaryMultiPlot()
 {
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* RimSummaryMultiPlot::notesField()
+{
+    return m_notes.field();
 }
 
 //--------------------------------------------------------------------------------------------------

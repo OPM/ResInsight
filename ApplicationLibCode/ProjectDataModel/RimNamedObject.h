@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include "Components/RimNameComponent.h"
+
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
 
@@ -43,5 +45,5 @@ protected:
     caf::PdmFieldHandle* nameField();
 
 private:
-    caf::PdmField<QString> m_name;
+    RimNameComponent m_name;
 };

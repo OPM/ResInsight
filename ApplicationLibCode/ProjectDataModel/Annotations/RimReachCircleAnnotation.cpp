@@ -40,8 +40,8 @@ RimReachCircleAnnotation::RimReachCircleAnnotation()
 {
     CAF_PDM_InitObject( "CircleAnnotation", ":/ReachCircle16x16.png" );
 
-    m_isChecked.registerKeywordAlias( "IsActive" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "IsActive" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     nameField()->registerKeywordAlias( "Name" );
     setName( "Circle Annotation" );

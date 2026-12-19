@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "Components/RimCheckComponent.h"
 #include "RimNamedObject.h"
 
 //==================================================================================================
@@ -38,6 +39,9 @@ public:
 protected:
     caf::PdmFieldHandle* objectToggleField() override;
 
-protected:
-    caf::PdmField<bool> m_isChecked;
+    // To be used from derived objects when manipulating visibility and ui ordering
+    caf::PdmFieldHandle* isCheckedField();
+
+private:
+    RimCheckComponent m_checkComponent;
 };

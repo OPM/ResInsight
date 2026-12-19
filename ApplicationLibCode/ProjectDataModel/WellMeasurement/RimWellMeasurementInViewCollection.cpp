@@ -49,7 +49,7 @@ RimWellMeasurementInViewCollection::RimWellMeasurementInViewCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_measurementsInView, "MeasurementKinds", "Measurement Kinds" );
 
-    m_isChecked = false;
+    setCheckState( false );
 
     setName( "Well Measurements" );
 

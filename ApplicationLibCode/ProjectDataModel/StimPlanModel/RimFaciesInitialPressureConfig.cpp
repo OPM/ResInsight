@@ -33,7 +33,7 @@ RimFaciesInitialPressureConfig::RimFaciesInitialPressureConfig()
 {
     CAF_PDM_InitScriptableObject( "Facies Initial Pressure Config" );
 
-    m_isChecked.uiCapability()->setUiHidden( false );
+    isCheckedField()->uiCapability()->setUiHidden( false );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_faciesName, "FaciesName", "Facies" );
     m_faciesName.uiCapability()->setUiReadOnly( true );
@@ -63,7 +63,7 @@ RimFaciesInitialPressureConfig::~RimFaciesInitialPressureConfig()
 //--------------------------------------------------------------------------------------------------
 void RimFaciesInitialPressureConfig::setEnabled( bool enable )
 {
-    m_isChecked = enable;
+    setCheckState( enable );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -71,7 +71,7 @@ void RimFaciesInitialPressureConfig::setEnabled( bool enable )
 //--------------------------------------------------------------------------------------------------
 bool RimFaciesInitialPressureConfig::isEnabled() const
 {
-    return m_isChecked;
+    return isChecked();
 }
 
 //--------------------------------------------------------------------------------------------------

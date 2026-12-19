@@ -22,6 +22,7 @@
 #include "RiaPlotDefines.h"
 #include "RiaReportDataProducer.h"
 
+#include "Components/RimNotesComponent.h"
 #include "RimPlot.h"
 #include "RimPlotAxisProperties.h"
 #include "RimSummaryDataSourceStepping.h"
@@ -251,6 +252,7 @@ public:
     void handleDroppedObjects( const std::vector<caf::PdmObjectHandle*>& objects ) override;
 
     caf::PdmFieldHandle* userDescriptionField() override;
+    caf::PdmFieldHandle* notesField() override;
 
     void zoomAllForMultiPlot() override;
 
@@ -354,6 +356,7 @@ private:
     caf::PdmField<bool>    m_useAutoPlotTitle;
     caf::PdmField<QString> m_description;
     caf::PdmField<QString> m_fallbackPlotName;
+    RimNotesComponent      m_notes;
 
     caf::PdmChildArrayField<RimGridTimeHistoryCurve*>  m_gridTimeHistoryCurves;
     caf::PdmChildField<RimSummaryCurveCollection*>     m_summaryCurveCollection;

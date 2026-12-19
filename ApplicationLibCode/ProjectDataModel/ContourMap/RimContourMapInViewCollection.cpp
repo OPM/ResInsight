@@ -263,7 +263,7 @@ void RimContourMapInViewCollection::fieldChangedByUi( const caf::PdmFieldHandle*
 {
     RimCheckableNamedObject::fieldChangedByUi( changedField, oldValue, newValue );
 
-    if ( changedField == &m_isChecked )
+    if ( changedField == isCheckedField() )
     {
         if ( auto view = firstAncestorOfType<Rim3dView>() )
         {

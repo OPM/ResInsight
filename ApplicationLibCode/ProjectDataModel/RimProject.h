@@ -74,6 +74,7 @@ class RimQuickAccessCollection;
 class RimCurveStyleRules;
 class RimAutomationSettings;
 class RimJobCollection;
+class RimObjectNotesCollection;
 class RimEnsembleFileSetCollection;
 
 namespace caf
@@ -199,6 +200,7 @@ public:
     RimAutomationSettings*        automationSettings() const;
     RimEnsembleFileSetCollection* ensembleFileSetCollection() const;
     RimJobCollection*             jobCollection() const;
+    RimObjectNotesCollection*     objectNotesCollection() const;
 
 protected:
     void                              initAfterRead() override;
@@ -214,6 +216,7 @@ private:
     caf::PdmChildField<RimAutomationSettings*>        m_automationSettings;
     caf::PdmChildField<RimEnsembleFileSetCollection*> m_ensembleFileSetCollection;
     caf::PdmChildField<RimJobCollection*>             m_jobCollection;
+    caf::PdmChildField<RimObjectNotesCollection*>     m_objectNotesCollection;
 
     caf::PdmField<QString> m_globalPathList;
     caf::PdmField<QString> m_projectFileVersionString;

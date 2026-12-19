@@ -224,6 +224,7 @@ RimSummaryPlot::RimSummaryPlot()
     , m_isValid( true )
     , axisChangedReloadRequired( this )
     , autoTitleChanged( this )
+    , m_notes( this )
     , m_legendPosition( RiuPlotWidget::Legend::BOTTOM )
 {
     CAF_PDM_InitScriptableObject( "Summary Plot", ":/SummaryPlotLight16x16.png", "", "A Summary Plot" );
@@ -2162,6 +2163,14 @@ void RimSummaryPlot::addAsciiDataCruve( RimAsciiDataCurve* curve )
     {
         curve->setParentPlotAndReplot( plotWidget() );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* RimSummaryPlot::notesField()
+{
+    return m_notes.field();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -861,7 +861,7 @@ void RimSeismicSection::onLegendConfigChanged( const caf::SignalEmitter* emitter
 
     texturedSection()->setWhatToUpdate( updateType );
 
-    if ( m_isChecked() ) scheduleViewUpdate();
+    if ( isChecked() ) scheduleViewUpdate();
 }
 
 //--------------------------------------------------------------------------------------------------

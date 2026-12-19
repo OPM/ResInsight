@@ -48,9 +48,9 @@ RimMswSegmentCollection::RimMswSegmentCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_segments, "Segments", "Segments" );
 
-    // m_isChecked field is defined in the base class RimCheckableNamedObject. Update its UI properties here.
-    m_isChecked.uiCapability()->setUiHidden( false );
-    m_isChecked.uiCapability()->setUiName( "Show MSW Segments" );
+    // The check field is defined in the base class RimCheckableNamedObject. Update its UI properties here.
+    isCheckedField()->uiCapability()->setUiHidden( false );
+    isCheckedField()->uiCapability()->setUiName( "Show MSW Segments" );
 
     setName( "MSW Segments" );
 }

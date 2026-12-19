@@ -43,8 +43,8 @@ RimPlotAxisAnnotation::RimPlotAxisAnnotation()
     CAF_PDM_InitObject( "Plot Axis Annotation", ":/LeftAxis16x16.png" );
 
     // Register keyword alias for backward compatibility (old keyword was "Active", base uses "IsChecked")
-    m_isChecked.registerKeywordAlias( "Active" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "Active" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitFieldNoDefault( &m_value, "Value", "Value" );
 

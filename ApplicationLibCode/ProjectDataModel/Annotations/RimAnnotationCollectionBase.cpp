@@ -38,8 +38,8 @@ RimAnnotationCollectionBase::RimAnnotationCollectionBase()
 {
     CAF_PDM_InitObject( "Annotations", ":/WellCollection.png" );
 
-    m_isChecked.registerKeywordAlias( "IsActive" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "IsActive" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitFieldNoDefault( &m_textAnnotations, "TextAnnotations", "Text Annotations" );
 
