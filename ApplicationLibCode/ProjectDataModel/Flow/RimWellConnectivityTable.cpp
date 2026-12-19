@@ -818,7 +818,7 @@ int RimWellConnectivityTable::valueLabelFontSize() const
 //--------------------------------------------------------------------------------------------------
 std::vector<QString> RimWellConnectivityTable::getProductionWellNames() const
 {
-    if ( !m_flowDiagSolution ) return {};
+    if ( !m_case || !m_flowDiagSolution ) return {};
 
     std::vector<QString> productionWellNames;
     if ( m_timeStepSelection == TimeStepSelection::SINGLE_TIME_STEP )
@@ -840,7 +840,7 @@ std::vector<QString> RimWellConnectivityTable::getProductionWellNames() const
 //--------------------------------------------------------------------------------------------------
 std::vector<QString> RimWellConnectivityTable::getProductionWellNamesAtTimeSteps( const std::set<QDateTime>& timeSteps ) const
 {
-    if ( !m_flowDiagSolution ) return {};
+    if ( !m_case || !m_flowDiagSolution ) return {};
 
     std::set<QString> productionWellNames;
     const auto        allTimeSteps = m_case->timeStepDates();
@@ -1073,6 +1073,8 @@ void RimWellConnectivityTable::setSelectedProducersAndInjectorsForTimeStepRange(
 //--------------------------------------------------------------------------------------------------
 void RimWellConnectivityTable::syncSelectedInjectorsFromProducerSelection()
 {
+    if ( !m_case ) return;
+
     std::vector<QString> injectors;
     if ( m_timeStepSelection == TimeStepSelection::SINGLE_TIME_STEP )
     {
@@ -1114,6 +1116,8 @@ void RimWellConnectivityTable::syncSelectedInjectorsFromProducerSelection()
 //--------------------------------------------------------------------------------------------------
 void RimWellConnectivityTable::syncSelectedProducersFromInjectorSelection()
 {
+    if ( !m_case ) return;
+
     std::vector<QString> producers;
     if ( m_timeStepSelection == TimeStepSelection::SINGLE_TIME_STEP )
     {

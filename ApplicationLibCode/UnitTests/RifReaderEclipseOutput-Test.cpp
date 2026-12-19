@@ -54,6 +54,7 @@
 #include <QFile>
 #include <QTemporaryDir>
 
+#include <functional>
 #include <limits>
 #include <memory>
 #include <set>
@@ -506,6 +507,99 @@ TEST( RigReservoirTest, OpenEgridWithInvalidGridHeader )
 
         fortio_fclose( fortio );
     }
+
+    EXPECT_EQ( nullptr, ecl_grid_alloc( RiaStringEncodingTools::toNativeEncoded( gridFileName ).data() ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Copy an EGRID file with three LGRs. Each HOSTNUM keyword is passed to modifyHostNum with its occurrence
+/// index. The returned keyword is written instead; nullptr leaves the keyword out of the copy.
+//--------------------------------------------------------------------------------------------------
+static bool copyLgrEgridWithModifiedHostNum( const QString& gridFileName, const std::function<ecl_kw_type*( ecl_kw_type*, int )>& modifyHostNum )
+{
+    QDir baseFolder( TEST_MODEL_DIR );
+    baseFolder.cd( "lgr-msw-export" );
+    const QString sourceFileName = baseFolder.absoluteFilePath( "ECL_7_HYSTERESIS_NESTEDLGR_DEBUG_MODEL2.EGRID" );
+
+    ecl_file_type* sourceFile = ecl_file_open( RiaStringEncodingTools::toNativeEncoded( sourceFileName ).data(), ECL_FILE_CLOSE_STREAM );
+    if ( !sourceFile ) return false;
+
+    fortio_type* fortio = fortio_open_writer( RiaStringEncodingTools::toNativeEncoded( gridFileName ).data(), false, ECL_ENDIAN_FLIP );
+    if ( !fortio )
+    {
+        ecl_file_close( sourceFile );
+        return false;
+    }
+
+    int hostNumCount = 0;
+    for ( int kwIdx = 0; kwIdx < ecl_file_get_size( sourceFile ); kwIdx++ )
+    {
+        ecl_kw_type* kw = ecl_file_iget_kw( sourceFile, kwIdx );
+        if ( std::string( ecl_kw_get_header( kw ) ) == "HOSTNUM" )
+        {
+            ecl_kw_type* modifiedKw = modifyHostNum( kw, hostNumCount++ );
+            if ( modifiedKw ) ecl_kw_fwrite( modifiedKw, fortio );
+            if ( modifiedKw && modifiedKw != kw ) ecl_kw_free( modifiedKw );
+        }
+        else
+        {
+            ecl_kw_fwrite( kw, fortio );
+        }
+    }
+
+    fortio_fclose( fortio );
+    ecl_file_close( sourceFile );
+    return hostNumCount == 3;
+}
+
+TEST( RigReservoirTest, OpenEgridWithLgrHostCellOutsideHostGrid )
+{
+    // A HOSTNUM value outside the host grid made the LGR installation write through an invalid host cell pointer.
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    for ( int hostNum : { 0, std::numeric_limits<int>::min(), std::numeric_limits<int>::max() } )
+    {
+        const QString gridFileName = QDir( tempDir.path() ).filePath( QString( "TEST_%1.EGRID" ).arg( hostNum ) );
+        ASSERT_TRUE( copyLgrEgridWithModifiedHostNum( gridFileName,
+                                                      [hostNum]( ecl_kw_type* kw, int occurrence )
+                                                      {
+                                                          if ( occurrence == 0 ) ecl_kw_iset_int( kw, 0, hostNum );
+                                                          return kw;
+                                                      } ) );
+
+        EXPECT_EQ( nullptr, ecl_grid_alloc( RiaStringEncodingTools::toNativeEncoded( gridFileName ).data() ) );
+    }
+}
+
+TEST( RigReservoirTest, OpenEgridWithFewerHostNumThanLgrs )
+{
+    // The HOSTNUM keyword of the last LGR was read with an out-of-range keyword index.
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const QString gridFileName = QDir( tempDir.path() ).filePath( "TEST.EGRID" );
+
+    ASSERT_TRUE(
+        copyLgrEgridWithModifiedHostNum( gridFileName, []( ecl_kw_type* kw, int occurrence ) { return occurrence == 2 ? nullptr : kw; } ) );
+
+    EXPECT_EQ( nullptr, ecl_grid_alloc( RiaStringEncodingTools::toNativeEncoded( gridFileName ).data() ) );
+}
+
+TEST( RigReservoirTest, OpenEgridWithNonIntegerHostNum )
+{
+    // Reading a HOSTNUM keyword that is not an integer keyword aborted the application.
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+    const QString gridFileName = QDir( tempDir.path() ).filePath( "TEST.EGRID" );
+
+    ASSERT_TRUE( copyLgrEgridWithModifiedHostNum( gridFileName,
+                                                  []( ecl_kw_type* kw, int occurrence )
+                                                  {
+                                                      if ( occurrence != 0 ) return kw;
+
+                                                      std::vector<float> values( ecl_kw_get_size( kw ), 1.0f );
+                                                      return ecl_kw_alloc_new( "HOSTNUM", (int)values.size(), ECL_FLOAT, values.data() );
+                                                  } ) );
 
     EXPECT_EQ( nullptr, ecl_grid_alloc( RiaStringEncodingTools::toNativeEncoded( gridFileName ).data() ) );
 }

@@ -83,6 +83,9 @@ bool RivSurfacePartMgr::isNativePartMgr() const
 //--------------------------------------------------------------------------------------------------
 void RivSurfacePartMgr::appendNativeGeometryPartsToModel( cvf::ModelBasicList* model, cvf::Transform* scaleTransform )
 {
+    // The surface reference is null if the surface was deleted before the view is synchronized
+    if ( !m_surfaceInView->surface() ) return;
+
     bool surfaceDataChanged = m_surfaceInView->surface()->surfaceData() != m_usedSurfaceData.p();
     if ( m_nativeTrianglesPart.isNull() || surfaceDataChanged )
     {

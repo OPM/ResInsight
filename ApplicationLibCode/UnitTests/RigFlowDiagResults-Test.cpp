@@ -18,13 +18,18 @@
 
 #include "gtest/gtest.h"
 
+#include "RiaTestDataDirectory.h"
+
 #include "RigFlowDiagDefines.h"
 #include "RigFlowDiagResultAddress.h"
 #include "RigFlowDiagResultFrames.h"
 #include "RigFlowDiagResults.h"
 #include "RigStatisticsDataCache.h"
 
+#include "RimEclipseResultCase.h"
 #include "RimFlowDiagSolution.h"
+
+#include <QDir>
 
 #include <memory>
 
@@ -46,4 +51,33 @@ TEST( RigFlowDiagResults, DerivedResultWithoutEclipseCase )
         RigFlowDiagResultAddress address( name.toStdString(), RigFlowDiagResultAddress::PHASE_ALL, std::set<std::string>() );
         EXPECT_EQ( nullptr, results.resultValues( address, 0 ) );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A time step outside the frames of the results, e.g. when the results are created before any time
+/// steps are known, must not be used to index the result frames
+//--------------------------------------------------------------------------------------------------
+TEST( RigFlowDiagResults, TimeStepOutOfRange )
+{
+    auto eclipseCase = std::make_unique<RimEclipseResultCase>();
+    eclipseCase->setGridFileName( QDir( TEST_MODEL_DIR ).absoluteFilePath( "flow_diagnostics_test/SIMPLE_SUMMARY2.EGRID" ) );
+    ASSERT_TRUE( eclipseCase->openEclipseGridFile() );
+
+    auto flowDiagSolution = eclipseCase->defaultFlowDiagSolution();
+    ASSERT_NE( nullptr, flowDiagSolution );
+
+    RigFlowDiagResults results( flowDiagSolution, 0 );
+
+    const std::vector<QString> derivedResultNames = { RigFlowDiagDefines::tofResultName(),
+                                                      RigFlowDiagDefines::cellFractionResultName(),
+                                                      RigFlowDiagDefines::communicationResultName(),
+                                                      RigFlowDiagDefines::maxFractionTracerResultName() };
+
+    for ( const auto& name : derivedResultNames )
+    {
+        RigFlowDiagResultAddress address( name.toStdString(), RigFlowDiagResultAddress::PHASE_ALL, std::set<std::string>() );
+        EXPECT_EQ( nullptr, results.resultValues( address, 0 ) );
+    }
+
+    EXPECT_EQ( std::make_pair( 0.0, 0.0 ), results.injectorProducerPairFluxes( "I1", "P1", 0 ) );
 }
