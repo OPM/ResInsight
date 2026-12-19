@@ -207,6 +207,7 @@ QVariant PdmUiTableViewQModel::data( const QModelIndex& index, int role /*= Qt::
     if ( role == Qt::DisplayRole || role == Qt::EditRole )
     {
         PdmFieldHandle* fieldHandle = getField( index );
+        if ( !fieldHandle ) return QVariant();
 
         PdmUiFieldHandle* uiFieldHandle = fieldHandle->uiCapability();
         if ( uiFieldHandle )
@@ -331,7 +332,7 @@ QVariant PdmUiTableViewQModel::data( const QModelIndex& index, int role /*= Qt::
     }
     else if ( role == Qt::ToolTipRole )
     {
-        PdmUiFieldHandle* uiFieldHandle = getField( index )->uiCapability();
+        PdmUiFieldHandle* uiFieldHandle = getUiFieldHandle( index );
         if ( uiFieldHandle )
         {
             return uiFieldHandle->uiToolTip();
