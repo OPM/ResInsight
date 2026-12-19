@@ -14,6 +14,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiuQwtPlotItem.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuPlotMainWindow.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuMainWindow.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiuNotesPanel.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuMainWindowBase.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuProcessMonitor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiuProjectPropertyView.cpp
