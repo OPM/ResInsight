@@ -94,7 +94,39 @@ void RimWellRftEnsembleCurveSet::setEnsemble( RimSummaryEnsemble* ensemble )
 
     m_appearance->setEnsemble( ensemble );
 
+    connectEnsembleSignals();
     clearEnsembleStatistics();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellRftEnsembleCurveSet::connectEnsembleSignals()
+{
+    // Connecting an already connected observer is a no-op
+    if ( m_ensemble() ) m_ensemble()->customColorChanged.connect( this, &RimWellRftEnsembleCurveSet::onEnsembleCustomColorChanged );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWellRftEnsembleCurveSet::onEnsembleCustomColorChanged( const SignalEmitter* emitter )
+{
+    if ( !m_ensemble() || emitter != m_ensemble() ) return;
+
+    auto rftPlot = firstAncestorOrThisOfType<RimWellRftPlot>();
+
+    if ( auto ensembleColor = m_ensemble()->customColor() )
+    {
+        setCurveColor( *ensembleColor );
+    }
+    else if ( rftPlot )
+    {
+        // Without an ensemble color the curve set gets a color of its own, as it would when added to the plot
+        setCurveColor( rftPlot->defaultEnsembleCurveSetColor( this ) );
+    }
+
+    updatePlot( nullptr );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -165,6 +197,7 @@ void RimWellRftEnsembleCurveSet::initAfterRead()
         m_appearance->setEnsembleParameter( m_ensembleParameter_OBSOLETE() );
     }
 
+    connectEnsembleSignals();
     clearEnsembleStatistics();
 }
 

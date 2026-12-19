@@ -1737,9 +1737,6 @@ void RimWellRftPlot::createEnsembleCurveSets()
         delete curveSet;
     }
 
-    std::vector<cvf::Color3f> colorTable;
-    RiaColorTables::summaryCurveDefaultPaletteColors().color3fArray().toStdVector( &colorTable );
-
     // Then add curve set for any ensembles we haven't already added
     for ( RimSummaryEnsemble* ensemble : rftEnsembles )
     {
@@ -1750,13 +1747,31 @@ void RimWellRftPlot::createEnsembleCurveSets()
         {
             RimWellRftEnsembleCurveSet* curveSet = new RimWellRftEnsembleCurveSet;
             curveSet->setEnsemble( ensemble );
-            auto index = m_ensembleCurveSets.size();
-            auto color = colorTable.at( index % colorTable.size() );
+            auto color = ensemble->customColor().value_or( defaultEnsembleCurveSetColor( m_ensembleCurveSets.size() ) );
             curveSet->setCurveColor( color );
             curveSet->setEclipseCaseReadOnly( m_isEnsembleEclipseCaseReadOnly );
             m_ensembleCurveSets.push_back( curveSet );
         }
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Color3f RimWellRftPlot::defaultEnsembleCurveSetColor( const RimWellRftEnsembleCurveSet* curveSet ) const
+{
+    return defaultEnsembleCurveSetColor( m_ensembleCurveSets.indexOf( curveSet ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+cvf::Color3f RimWellRftPlot::defaultEnsembleCurveSetColor( size_t index ) const
+{
+    std::vector<cvf::Color3f> colorTable;
+    RiaColorTables::summaryCurveDefaultPaletteColors().color3fArray().toStdVector( &colorTable );
+
+    return colorTable.at( index % colorTable.size() );
 }
 
 //--------------------------------------------------------------------------------------------------

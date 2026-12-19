@@ -20,9 +20,50 @@
 
 #include "RimSummaryCase.h"
 #include "RimSummaryEnsemble.h"
+#include "RimWellRftEnsembleCurveSet.h"
 #include "RimWellRftPlot.h"
 
+#include <optional>
 #include <variant>
+
+namespace
+{
+class EnsembleWithCustomColor : public RimSummaryEnsemble
+{
+public:
+    std::optional<cvf::Color3f> customColor() const override { return m_color; }
+
+    void setColor( std::optional<cvf::Color3f> color )
+    {
+        m_color = color;
+        onCustomColorChanged();
+    }
+
+private:
+    std::optional<cvf::Color3f> m_color;
+};
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+/// The curve set follows the custom color of its ensemble, and keeps its color when the color is disabled outside a plot
+//--------------------------------------------------------------------------------------------------
+TEST( RimWellRftPlotTest, EnsembleCurveSetFollowsEnsembleCustomColor )
+{
+    EnsembleWithCustomColor ensemble;
+
+    RimWellRftEnsembleCurveSet curveSet;
+    curveSet.setEnsemble( &ensemble );
+
+    const cvf::Color3f initialColor = curveSet.curveColor( nullptr, nullptr );
+    const cvf::Color3f customColor( 0.1f, 0.2f, 0.9f );
+    ASSERT_NE( initialColor, customColor );
+
+    ensemble.setColor( customColor );
+    EXPECT_EQ( customColor, curveSet.curveColor( nullptr, nullptr ) );
+
+    ensemble.setColor( std::nullopt );
+    EXPECT_EQ( customColor, curveSet.curveColor( nullptr, nullptr ) );
+}
 
 //--------------------------------------------------------------------------------------------------
 /// A plot with no selected sources must not report a summary case or ensemble data source
