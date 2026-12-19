@@ -18,55 +18,30 @@
 
 #include "RiuFileDialogTools.h"
 
+#include "RiaApplication.h"
+#include "RiaPreferences.h"
+#include "RiaPreferencesSystem.h"
+
 #include <QDir>
 #include <QFileDialog>
 #include <QSettings>
 
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RiuFileDialogTools::getSaveFileName( QWidget*       parent /*= nullptr*/,
-                                             const QString& caption /*= QString()*/,
-                                             const QString& dir /*= QString()*/,
-                                             const QString& filter /*= QString()*/,
-                                             QString*       selectedFilter /*= nullptr */ )
+namespace
 {
-#ifdef WIN32
-    return QFileDialog::getSaveFileName( parent, caption, dir, filter, selectedFilter );
-#else
-    auto options = QFileDialog::DontUseNativeDialog;
-    return QFileDialog::getSaveFileName( parent, caption, dir, filter, selectedFilter, options );
-#endif
+//--------------------------------------------------------------------------------------------------
+/// Options controlling if the native or the Qt file dialog is used
+//--------------------------------------------------------------------------------------------------
+QFileDialog::Options dialogOptions()
+{
+    return RiuFileDialogTools::useNativeDialogs() ? QFileDialog::Options() : QFileDialog::Options( QFileDialog::DontUseNativeDialog );
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// The native dialog does not support a history, so the Qt dialog is used to show recently used
+/// folders in the "Look in" dropdown
 //--------------------------------------------------------------------------------------------------
-QStringList RiuFileDialogTools::getOpenFileNames( QWidget*       parent /*= nullptr*/,
-                                                  const QString& caption /*= QString()*/,
-                                                  const QString& dir /*= QString()*/,
-                                                  const QString& filter /*= QString()*/,
-                                                  QString*       selectedFilter /*= nullptr */ )
+QString getExistingDirectoryWithHistory( QWidget* parent, const QString& caption, const QString& dir, QFileDialog::Options options )
 {
-#ifdef WIN32
-    return QFileDialog::getOpenFileNames( parent, caption, dir, filter, selectedFilter );
-#else
-    auto options = QFileDialog::DontUseNativeDialog;
-    return QFileDialog::getOpenFileNames( parent, caption, dir, filter, selectedFilter, options );
-#endif
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-QString RiuFileDialogTools::getExistingDirectory( QWidget*       parent /*= nullptr*/,
-                                                  const QString& caption /*= QString()*/,
-                                                  const QString& dir /*= QString() */ )
-{
-#ifndef WIN32
-    auto options = QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks | QFileDialog::DontUseNativeDialog;
-    return QFileDialog::getExistingDirectory( parent, caption, dir, options );
-#else
     const QString registryKey      = "RiuFileDialogTools/RecentFolders";
     const int     maxRecentFolders = 10;
 
@@ -77,11 +52,9 @@ QString RiuFileDialogTools::getExistingDirectory( QWidget*       parent /*= null
         if ( QDir( folder ).exists() ) recentFolders.push_back( folder );
     }
 
-    // The native dialog does not support a history, so the Qt dialog is used to show recently used
-    // folders in the "Look in" dropdown
     QFileDialog dialog( parent, caption, dir );
     dialog.setFileMode( QFileDialog::Directory );
-    dialog.setOptions( QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks | QFileDialog::DontUseNativeDialog );
+    dialog.setOptions( options );
 
     // The dialog lists the history with the last entry on top
     QStringList history( recentFolders.rbegin(), recentFolders.rend() );
@@ -100,7 +73,59 @@ QString RiuFileDialogTools::getExistingDirectory( QWidget*       parent /*= null
     settings.setValue( registryKey, recentFolders );
 
     return selectedFolder;
-#endif
+}
+} // namespace
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RiuFileDialogTools::useNativeDialogs()
+{
+    RiaApplication* app = RiaApplication::instance();
+    if ( app && app->preferences() && app->preferences()->systemPreferences() )
+    {
+        return app->preferences()->systemPreferences()->useNativeFileDialogs();
+    }
+
+    // The preferences are not available, use the default for the platform
+    return RiaPreferencesSystem::defaultUseNativeFileDialogs();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiuFileDialogTools::getSaveFileName( QWidget*       parent /*= nullptr*/,
+                                             const QString& caption /*= QString()*/,
+                                             const QString& dir /*= QString()*/,
+                                             const QString& filter /*= QString()*/,
+                                             QString*       selectedFilter /*= nullptr */ )
+{
+    return QFileDialog::getSaveFileName( parent, caption, dir, filter, selectedFilter, dialogOptions() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QStringList RiuFileDialogTools::getOpenFileNames( QWidget*       parent /*= nullptr*/,
+                                                  const QString& caption /*= QString()*/,
+                                                  const QString& dir /*= QString()*/,
+                                                  const QString& filter /*= QString()*/,
+                                                  QString*       selectedFilter /*= nullptr */ )
+{
+    return QFileDialog::getOpenFileNames( parent, caption, dir, filter, selectedFilter, dialogOptions() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+QString RiuFileDialogTools::getExistingDirectory( QWidget*       parent /*= nullptr*/,
+                                                  const QString& caption /*= QString()*/,
+                                                  const QString& dir /*= QString() */ )
+{
+    const QFileDialog::Options folderOptions = QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks | dialogOptions();
+    if ( !useNativeDialogs() ) return getExistingDirectoryWithHistory( parent, caption, dir, folderOptions );
+
+    return QFileDialog::getExistingDirectory( parent, caption, dir, folderOptions );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -112,10 +137,5 @@ QString RiuFileDialogTools::getOpenFileName( QWidget*       parent /*= nullptr*/
                                              const QString& filter /*= QString()*/,
                                              QString*       selectedFilter /*= nullptr */ )
 {
-#ifdef WIN32
-    return QFileDialog::getOpenFileName( parent, caption, dir, filter, selectedFilter );
-#else
-    auto options = QFileDialog::DontUseNativeDialog;
-    return QFileDialog::getOpenFileName( parent, caption, dir, filter, selectedFilter, options );
-#endif
+    return QFileDialog::getOpenFileName( parent, caption, dir, filter, selectedFilter, dialogOptions() );
 }

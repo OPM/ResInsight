@@ -56,6 +56,28 @@ namespace caf
 {
 CAF_PDM_UI_FIELD_EDITOR_SOURCE_INIT( PdmUiFilePathEditor );
 
+#ifdef WIN32
+bool PdmUiFilePathEditor::s_useNativeFileDialog = true;
+#else
+bool PdmUiFilePathEditor::s_useNativeFileDialog = false;
+#endif
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmUiFilePathEditor::setUseNativeFileDialog( bool useNative )
+{
+    s_useNativeFileDialog = useNative;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool PdmUiFilePathEditor::useNativeFileDialog()
+{
+    return s_useNativeFileDialog;
+}
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -192,9 +214,7 @@ void PdmUiFilePathEditor::fileSelectionClicked()
     }
 
     QFileDialog::Options fileDialogOptions;
-#ifndef WIN32
-    fileDialogOptions = QFileDialog::DontUseNativeDialog;
-#endif
+    if ( !s_useNativeFileDialog ) fileDialogOptions = QFileDialog::DontUseNativeDialog;
 
     if ( m_selectDirectory )
     {

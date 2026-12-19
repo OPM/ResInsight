@@ -81,7 +81,8 @@ void RicAsciiExportSummaryPlotFeature::onActionTriggered( bool isChecked )
         }
 
         QString saveDir;
-        bool    writeFiles = caf::Utils::getSaveDirectoryAndCheckOverwriteFiles( defaultDir, fileNames, &saveDir );
+        bool    writeFiles =
+            caf::Utils::getSaveDirectoryAndCheckOverwriteFiles( defaultDir, fileNames, &saveDir, RiuFileDialogTools::useNativeDialogs() );
         if ( !writeFiles ) return;
 
         caf::ProgressInfo pi( selectedSummaryPlots.size(), QString( "Exporting plot data to ASCII" ) );
