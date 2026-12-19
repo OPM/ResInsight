@@ -97,20 +97,20 @@ QString RimFlowDiagSolution::userDescription() const
 //--------------------------------------------------------------------------------------------------
 RigFlowDiagResults* RimFlowDiagSolution::flowDiagResults()
 {
-    if ( !m_flowDiagResults )
+    // Results created before any time steps are known have no frames. Create them again when time steps are available.
+    if ( !m_flowDiagResults || m_flowDiagResults->timeStepCount() == 0 )
     {
-        size_t timeStepCount;
+        auto eclCase = firstAncestorOrThisOfType<RimEclipseResultCase>();
+        if ( !eclCase || !eclCase->eclipseCaseData() )
         {
-            auto eclCase = firstAncestorOrThisOfType<RimEclipseResultCase>();
-            if ( !eclCase || !eclCase->eclipseCaseData() )
-            {
-                return nullptr;
-            }
-
-            timeStepCount = eclCase->eclipseCaseData()->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->maxTimeStepCount();
+            return m_flowDiagResults.get();
         }
 
-        m_flowDiagResults = std::make_unique<RigFlowDiagResults>( this, timeStepCount );
+        const size_t timeStepCount = eclCase->eclipseCaseData()->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->maxTimeStepCount();
+        if ( !m_flowDiagResults || timeStepCount > 0 )
+        {
+            m_flowDiagResults = std::make_unique<RigFlowDiagResults>( this, timeStepCount );
+        }
     }
 
     return m_flowDiagResults.get();
