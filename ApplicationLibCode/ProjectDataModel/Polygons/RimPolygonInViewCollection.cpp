@@ -76,7 +76,7 @@ void RimPolygonInViewCollection::updateFromPolygonCollection()
 //--------------------------------------------------------------------------------------------------
 std::vector<RimPolygonInView*> RimPolygonInViewCollection::visiblePolygonsInView() const
 {
-    if ( !m_isChecked ) return {};
+    if ( !isChecked() ) return {};
 
     std::vector<RimPolygonInView*> polys = m_itemsInView.childrenByType();
 
@@ -147,9 +147,9 @@ void RimPolygonInViewCollection::fieldChangedByUi( const caf::PdmFieldHandle* ch
 {
     RimCheckableNamedObject::fieldChangedByUi( changedField, oldValue, newValue );
 
-    if ( changedField == &m_isChecked )
+    if ( changedField == isCheckedField() )
     {
-        if ( m_isChecked() )
+        if ( isChecked() )
         {
             // Checking is the fetch trigger: re-run sync so prepareForSync() fetches (if needed)
             // and sourceItems() mirrors the data this same pass.
@@ -324,7 +324,7 @@ QString RimPolygonInViewCollection::computeDisplayName() const
 void RimPolygonInViewCollection::prepareForSync()
 {
     auto* address = dynamic_cast<RimPolygonCloudAddress*>( sourceCollection() );
-    if ( !address || !m_isChecked() ) return;
+    if ( !address || !isChecked() ) return;
 
     const int realization     = effectiveRealization();
     const int baseRealization = address->owningSource() ? address->owningSource()->baseRealization() : -1;

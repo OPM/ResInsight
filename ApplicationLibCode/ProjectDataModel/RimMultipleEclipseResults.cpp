@@ -59,7 +59,7 @@ void RimMultipleEclipseResults::setEclipseView( RimEclipseView* eclipseView )
 //--------------------------------------------------------------------------------------------------
 std::vector<RigEclipseResultAddress> RimMultipleEclipseResults::additionalResultAddresses() const
 {
-    if ( !m_eclipseView || !m_eclipseView->currentGridCellResults() || !m_isChecked ) return {};
+    if ( !m_eclipseView || !m_eclipseView->currentGridCellResults() || !isChecked() ) return {};
 
     std::set<QString> selectedResults;
     for ( const auto& result : m_selectedKeywords() )

@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include "Components/RimNotesComponent.h"
 #include "RimMultiPlot.h"
 #include "RimSummaryDataSourceStepping.h"
 
@@ -85,6 +86,8 @@ public:
     void updatePlotTitles() override;
 
     std::vector<caf::PdmFieldHandle*> fieldsToShowInToolbar() override;
+
+    caf::PdmFieldHandle* notesField() override;
 
     void syncAxisRanges();
     void syncTimeAxisRanges( RimSummaryPlot* sourceSummaryPlot );
@@ -177,6 +180,8 @@ private:
     caf::PdmField<bool> m_linkTimeAxis;
     caf::PdmField<bool> m_autoAdjustAppearance;
     caf::PdmField<bool> m_allow3DSelectionLink;
+
+    RimNotesComponent m_notes;
 
     caf::PdmChildField<RimSummaryPlotReadOut*> m_readOutSettings;
     caf::PdmField<bool>                        m_goToCommonSettings;

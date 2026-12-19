@@ -33,8 +33,8 @@ RimTextAnnotationInView::RimTextAnnotationInView()
     CAF_PDM_InitObject( "TextAnnotationInView", ":/TextAnnotation16x16.png" );
 
     // Register keyword alias for backward compatibility (old keyword was "IsActive", base uses "IsChecked")
-    m_isChecked.registerKeywordAlias( "IsActive" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "IsActive" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitFieldNoDefault( &m_sourceAnnotation, "SourceAnnotation", "Source Annotation" );
 

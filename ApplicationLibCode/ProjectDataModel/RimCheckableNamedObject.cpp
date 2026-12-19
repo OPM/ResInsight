@@ -18,7 +18,6 @@
 
 #include "RimCheckableNamedObject.h"
 
-#include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
 
 CAF_PDM_XML_ABSTRACT_SOURCE_INIT( RimCheckableNamedObject, "CheckableNamedObject" ); // Do not use. Abstract class
@@ -27,10 +26,9 @@ CAF_PDM_XML_ABSTRACT_SOURCE_INIT( RimCheckableNamedObject, "CheckableNamedObject
 ///
 //--------------------------------------------------------------------------------------------------
 RimCheckableNamedObject::RimCheckableNamedObject()
+    : m_checkComponent( this )
 {
     CAF_PDM_InitScriptableObject( "Checkable object" );
-    CAF_PDM_InitScriptableField( &m_isChecked, "IsChecked", true, "Active" );
-    m_isChecked.uiCapability()->setUiHidden( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -45,7 +43,7 @@ RimCheckableNamedObject::~RimCheckableNamedObject()
 //--------------------------------------------------------------------------------------------------
 bool RimCheckableNamedObject::isChecked() const
 {
-    return m_isChecked();
+    return m_checkComponent.isChecked();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -53,7 +51,7 @@ bool RimCheckableNamedObject::isChecked() const
 //--------------------------------------------------------------------------------------------------
 void RimCheckableNamedObject::setCheckState( bool checkState )
 {
-    m_isChecked = checkState;
+    m_checkComponent.setCheckState( checkState );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -61,5 +59,13 @@ void RimCheckableNamedObject::setCheckState( bool checkState )
 //--------------------------------------------------------------------------------------------------
 caf::PdmFieldHandle* RimCheckableNamedObject::objectToggleField()
 {
-    return &m_isChecked;
+    return isCheckedField();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+caf::PdmFieldHandle* RimCheckableNamedObject::isCheckedField()
+{
+    return m_checkComponent.field();
 }

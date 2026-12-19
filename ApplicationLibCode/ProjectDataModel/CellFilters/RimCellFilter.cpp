@@ -63,7 +63,7 @@ RimCellFilter::RimCellFilter( FilterDefinitionType defType )
     // The base class uses "UserDescription" as field keyword - no alias needed for m_name
     setName( "New filter" );
 
-    m_isChecked.registerKeywordAlias( "Active" );
+    isCheckedField()->registerKeywordAlias( "Active" );
 
     CAF_PDM_InitFieldNoDefault( &m_srcCase, "Case", "Case" );
     m_srcCase.uiCapability()->setUiHidden( true );
@@ -138,7 +138,7 @@ QString RimCellFilter::fullName() const
 //--------------------------------------------------------------------------------------------------
 void RimCellFilter::setActive( bool active )
 {
-    m_isChecked = active;
+    setCheckState( active );
     updateIconState();
 }
 
@@ -215,7 +215,7 @@ RimGeoMechCase* RimCellFilter::geoMechCase() const
 //--------------------------------------------------------------------------------------------------
 void RimCellFilter::updateActiveState( bool isControlled )
 {
-    m_isChecked.uiCapability()->setUiReadOnly( isControlled );
+    isCheckedField()->uiCapability()->setUiReadOnly( isControlled );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -305,7 +305,7 @@ void RimCellFilter::updateIconState()
         iconProvider.setOverlayResourceString( ":/Minus.png" );
     }
 
-    iconProvider.setActive( m_isChecked && !m_isChecked.uiCapability()->isUiReadOnly() );
+    iconProvider.setActive( isChecked() && !isCheckedField()->uiCapability()->isUiReadOnly() );
 
     setUiIcon( iconProvider );
 }

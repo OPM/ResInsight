@@ -38,8 +38,8 @@ RimPolylinesAnnotation::RimPolylinesAnnotation()
     CAF_PDM_InitObject( "PolylineAnnotation", ":/WellCollection.png" );
 
     // Register keyword alias for backward compatibility (old keyword was "IsActive", base uses "IsChecked")
-    m_isChecked.registerKeywordAlias( "IsActive" );
-    m_isChecked.uiCapability()->setUiHidden( true );
+    isCheckedField()->registerKeywordAlias( "IsActive" );
+    isCheckedField()->uiCapability()->setUiHidden( true );
 
     CAF_PDM_InitField( &m_closePolyline, "ClosePolyline", false, "Close Polyline" );
     CAF_PDM_InitField( &m_showLines, "ShowLines", true, "Show Lines" );

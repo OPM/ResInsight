@@ -106,6 +106,7 @@ list(
   ProjectDataModel/AnalysisPlots/CMakeLists_files.cmake
   ProjectDataModel/Appearance/CMakeLists_files.cmake
   ProjectDataModel/CorrelationPlots/CMakeLists_files.cmake
+  ProjectDataModel/Components/CMakeLists_files.cmake
   ProjectDataModel/ContourMap/CMakeLists_files.cmake
   ProjectDataModel/Cloud/CMakeLists_files.cmake
   ProjectDataModel/EnsembleFileSet/CMakeLists_files.cmake
