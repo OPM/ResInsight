@@ -17,11 +17,37 @@
 
 #include "gtest/gtest.h"
 
+#include "Surface/RigSurface.h"
+
 #include "RimRegularSurface.h"
 #include "RimSurfaceCollection.h"
+#include "RimSurfaceInView.h"
 #include "RimSurfaceInViewCollection.h"
 
+#include "RivSurfaceIntersectionGeometryGenerator.h"
+#include "RivSurfacePartMgr.h"
+
+#include "cvfModelBasicList.h"
+#include "cvfPart.h"
+
 #include <memory>
+
+//--------------------------------------------------------------------------------------------------
+/// A surface in view without a surface, e.g. after the surface is deleted, crashed the native part
+/// generation with a null surface pointer.
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurfaceInViewCollection, NativePartsWithoutSurfaceDoesNotCrash )
+{
+    RimSurfaceInView surfaceInView;
+    ASSERT_EQ( nullptr, surfaceInView.surface() );
+
+    RivSurfacePartMgr partMgr( &surfaceInView, true );
+
+    cvf::ref<cvf::ModelBasicList> model = new cvf::ModelBasicList;
+    partMgr.appendNativeGeometryPartsToModel( model.p(), nullptr );
+
+    EXPECT_EQ( 0u, model->partCount() );
+}
 
 //--------------------------------------------------------------------------------------------------
 ///
