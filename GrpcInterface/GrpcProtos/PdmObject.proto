@@ -17,6 +17,17 @@ service PdmObjectService {
       returns (ClientToServerStreamReply) {}
   rpc CallPdmObjectMethod(PdmObjectMethodRequest) returns (PdmObject) {}
   rpc DeleteExistingPdmObject(PdmObject) returns (Empty) {}
+  rpc GetObjectNotes(PdmObject) returns (ObjectNotes) {}
+  rpc SetObjectNotes(SetObjectNotesRequest) returns (Empty) {}
+}
+
+// Notes of any object. Stored in the object's own notes field if it has one,
+// otherwise in the notes collection of the project.
+message ObjectNotes { string notes = 1; }
+
+message SetObjectNotesRequest {
+  PdmObject object = 1;
+  string notes = 2;
 }
 
 message PdmDescendantObjectRequest {
@@ -46,6 +57,14 @@ message PdmObject {
   map<string, string> parameters = 3;
   bool visible = 4;
   bool persistent = 5; // Does this object live on in ResInsight?
+
+  // The visible flag is always applied to the object toggle field when an
+  // object is updated. A bool has no "not set" state in proto3, so a client
+  // sending only some of the parameters cannot leave it out. Set
+  // ignore_visible to update parameters without touching the visibility.
+  // Clients that do not know this field send false, which keeps the previous
+  // behavior.
+  bool ignore_visible = 6;
 }
 
 message PdmObjectArray { repeated PdmObject objects = 1; }

@@ -24,6 +24,7 @@
 #include "RiaLogging.h"
 #include "RiaOpenTelemetryManager.h"
 
+#include "Components/RimObjectNotesCollection.h"
 #include "RimProject.h"
 #include "RimResultDefinitionInterface.h"
 
@@ -496,6 +497,38 @@ grpc::Status RiaGrpcPdmObjectService::DeleteExistingPdmObject( grpc::ServerConte
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+grpc::Status RiaGrpcPdmObjectService::GetObjectNotes( grpc::ServerContext*   context,
+                                                      const rips::PdmObject* request,
+                                                      rips::ObjectNotes*     reply )
+{
+    auto object = RiaGrpcHelper::findCafObjectFromRipsObject( *request );
+    if ( !object ) return grpc::Status( grpc::NOT_FOUND, "PdmObject not found" );
+
+    reply->set_notes( RimObjectNotesCollection::notesFor( object ).toStdString() );
+    return grpc::Status::OK;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+grpc::Status RiaGrpcPdmObjectService::SetObjectNotes( grpc::ServerContext*               context,
+                                                      const rips::SetObjectNotesRequest* request,
+                                                      rips::Empty*                       response )
+{
+    auto object = RiaGrpcHelper::findCafObjectFromRipsObject( request->object() );
+    if ( !object ) return grpc::Status( grpc::NOT_FOUND, "PdmObject not found" );
+
+    if ( !RimObjectNotesCollection::setNotesFor( object, QString::fromStdString( request->notes() ) ) )
+    {
+        return grpc::Status( grpc::FAILED_PRECONDITION, "The object cannot hold notes" );
+    }
+
+    return grpc::Status::OK;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 grpc::Status RiaGrpcPdmObjectService::CreateChildPdmObject( grpc::ServerContext*                     context,
                                                             const rips::CreatePdmChildObjectRequest* request,
                                                             rips::PdmObject*                         reply )
@@ -605,6 +638,9 @@ grpc::Status RiaGrpcPdmObjectService::CallPdmObjectMethod( grpc::ServerContext* 
                     copyPdmObjectFromCafToRips( object, reply );
                     if ( !method->resultIsPersistent() )
                     {
+                        // The object does not outlive this call. A zero address tells clients that it can not be
+                        // addressed in later calls.
+                        reply->set_address( 0 );
                         delete object;
                     }
                     return grpc::Status::OK;
@@ -660,6 +696,8 @@ std::vector<RiaGrpcCallbackInterface*> RiaGrpcPdmObjectService::createCallbacks(
         new RiaGrpcUnaryCallback<Self, PdmObject, Empty>( this,
                                                           &Self::DeleteExistingPdmObject,
                                                           &Self::RequestDeleteExistingPdmObject ),
+        new RiaGrpcUnaryCallback<Self, PdmObject, ObjectNotes>( this, &Self::GetObjectNotes, &Self::RequestGetObjectNotes ),
+        new RiaGrpcUnaryCallback<Self, SetObjectNotesRequest, Empty>( this, &Self::SetObjectNotes, &Self::RequestSetObjectNotes ),
         new RiaGrpcUnaryCallback<Self, CreatePdmChildObjectRequest, PdmObject>( this,
                                                                                 &Self::CreateChildPdmObject,
                                                                                 &Self::RequestCreateChildPdmObject ),

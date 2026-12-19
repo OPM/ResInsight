@@ -68,6 +68,7 @@ SKIPPED_EXAMPLES: dict[str, str] = {
 # runners, so they only run when RIPS_RUN_LAUNCHING_EXAMPLES is set.
 LAUNCHING_EXAMPLES = {
     "export_and_plotting/headless_snapshot_export.py",
+    "export_and_plotting/notes_report.py",
     "instance_and_project_management/launch_load_case_snapshot_exit.py",
     "instance_and_project_management/launch_with_commandline_options.py",
     "surfaces_and_visualization/view_rotate_animation.py",

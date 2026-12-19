@@ -119,7 +119,10 @@ std::expected<void, QString> RiaGrpcServiceInterface::copyPdmObjectFromRipsToCaf
 {
     CAF_ASSERT( source && destination && destination->xmlCapability() );
 
-    if ( destination->uiCapability() && destination->uiCapability()->objectToggleField() )
+    // The visibility is sent as a separate flag, and is applied to the object toggle field. A client updating a single
+    // parameter (like notes in rips) holds a cached visibility that can be outdated or locally modified. Such clients
+    // set ignore_visible to avoid changing the visibility as a side effect.
+    if ( !source->ignore_visible() && destination->uiCapability() && destination->uiCapability()->objectToggleField() )
     {
         auto* boolField = dynamic_cast<caf::PdmField<bool>*>( destination->uiCapability()->objectToggleField() );
         if ( boolField )
@@ -177,8 +180,13 @@ std::expected<void, QString> RiaGrpcServiceInterface::copyPdmObjectFromRipsToCaf
     std::vector<FieldChange> pendingChanges;
     QStringList              fieldErrors;
 
+    auto* toggleField = destination->uiCapability() ? destination->uiCapability()->objectToggleField() : nullptr;
+
     for ( auto field : fields )
     {
+        // The toggle field can also be a scriptable parameter. A stale cached value must not change the visibility.
+        if ( source->ignore_visible() && field == toggleField ) continue;
+
         auto scriptability = field->template capability<caf::PdmAbstractFieldScriptingCapability>();
         if ( scriptability )
         {
