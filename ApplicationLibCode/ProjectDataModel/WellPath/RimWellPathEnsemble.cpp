@@ -838,8 +838,8 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
         {
             RigSurface* top    = m_topSurface() ? m_topSurface()->surfaceData() : nullptr;
             RigSurface* bottom = m_bottomSurface() ? m_bottomSurface()->surfaceData() : nullptr;
-            if ( !top ) return std::unexpected( "The top surface has no data" );
-            if ( !bottom ) return std::unexpected( "The bottom surface has no data" );
+            if ( !RimSurface::hasGeometry( top ) ) return std::unexpected( "The top surface has no data" );
+            if ( !RimSurface::hasGeometry( bottom ) ) return std::unexpected( "The bottom surface has no data" );
 
             return [top, bottom, fraction]( const cvf::Vec3d& point )
             { return RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( top, bottom, point, fraction ); };
@@ -847,7 +847,7 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
         case PlacementType::SURFACE_AND_OFFSET:
         {
             RigSurface* surface = m_topSurface() ? m_topSurface()->surfaceData() : nullptr;
-            if ( !surface ) return std::unexpected( "The surface has no data" );
+            if ( !RimSurface::hasGeometry( surface ) ) return std::unexpected( "The surface has no data" );
 
             const double depthOffset = m_depthOffset();
             return [surface, depthOffset, fraction]( const cvf::Vec3d& point )
@@ -867,8 +867,9 @@ std::expected<void, QString> RimWellPathEnsemble::loadSurfaces() const
     {
         if ( !surface ) continue;
 
-        surface->loadDataIfRequired();
-        if ( !surface->surfaceData() )
+        // Also loads a surface again where a previous load failed or gave empty data
+        surface->loadDataIfNoGeometry();
+        if ( !surface->hasGeometry() )
         {
             return std::unexpected(
                 QString( "Well path ensemble %1: Could not load the data of surface %2" ).arg( name(), surface->fullName() ) );

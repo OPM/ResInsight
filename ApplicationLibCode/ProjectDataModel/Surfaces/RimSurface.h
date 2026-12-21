@@ -75,8 +75,16 @@ public:
     void loadDataIfRequired();
     void reloadData();
 
+    // Load the data again if the surface has no geometry, e.g. after a failed load. A surface getting geometry reports
+    // a geometry change, so this must be called from the main thread for a loaded surface.
+    void loadDataIfNoGeometry();
+
     // True after the data is set the first time, or after loadDataIfRequired() failed to load it
     bool isDataLoaded() const;
+
+    // True if the surface data has triangles. A surface where the load failed has no data, or empty data.
+    bool        hasGeometry() const;
+    static bool hasGeometry( const RigSurface* surface );
 
     // File-based surface interface (override in subclasses that load from files)
     virtual bool    isFileBased() const { return false; }
