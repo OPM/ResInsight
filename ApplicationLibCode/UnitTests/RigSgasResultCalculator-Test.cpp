@@ -45,7 +45,7 @@ struct MockCase
     cvf::ref<RigEclipseCaseData>          caseData;
 };
 
-MockCase createMockCase( const std::set<RiaDefines::PhaseType>& phases )
+MockCase createSgasMockCase( const std::set<RiaDefines::PhaseType>& phases )
 {
     MockCase mockCase;
     mockCase.resultCase.reset( new RimEclipseResultCase );
@@ -91,7 +91,7 @@ void addSwatResult( RigCaseCellResultsData* cellResults, const std::vector<std::
 //--------------------------------------------------------------------------------------------------
 TEST( RigSgasResultCalculatorTest, ComputeSgasForTwoPhaseGasWater )
 {
-    MockCase mockCase = createMockCase( { RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
+    MockCase mockCase = createSgasMockCase( { RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
 
     RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
     ASSERT_NE( cellResults, nullptr );
@@ -126,7 +126,7 @@ TEST( RigSgasResultCalculatorTest, ComputeSgasForTwoPhaseGasWater )
 TEST( RigSgasResultCalculatorTest, NoComputedSgasWhenOilPhaseIsPresent )
 {
     MockCase mockCase =
-        createMockCase( { RiaDefines::PhaseType::OIL_PHASE, RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
+        createSgasMockCase( { RiaDefines::PhaseType::OIL_PHASE, RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
 
     RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
     ASSERT_NE( cellResults, nullptr );
@@ -147,7 +147,7 @@ TEST( RigSgasResultCalculatorTest, NoComputedSgasWhenOilPhaseIsPresent )
 //--------------------------------------------------------------------------------------------------
 TEST( RigSgasResultCalculatorTest, ComputeSgasForOneTimeStep )
 {
-    MockCase mockCase = createMockCase( { RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
+    MockCase mockCase = createSgasMockCase( { RiaDefines::PhaseType::GAS_PHASE, RiaDefines::PhaseType::WATER_PHASE } );
 
     RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
     ASSERT_NE( cellResults, nullptr );
@@ -187,7 +187,7 @@ TEST( RigSgasResultCalculatorTest, ComputeSgasForOneTimeStep )
 //--------------------------------------------------------------------------------------------------
 TEST( RigSwatResultCalculatorTest, ComputeSwatForOneTimeStep )
 {
-    MockCase mockCase = createMockCase( { RiaDefines::PhaseType::WATER_PHASE } );
+    MockCase mockCase = createSgasMockCase( { RiaDefines::PhaseType::WATER_PHASE } );
 
     RigCaseCellResultsData* cellResults = mockCase.caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL );
     ASSERT_NE( cellResults, nullptr );
