@@ -18,29 +18,16 @@
 
 #include "RiaSocketCommand.h"
 
+#include "RiaNNCTools.h"
 #include "RiaPreferences.h"
 #include "RiaSocketDataTransfer.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
-#include "RigActiveCellInfo.h"
-#include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
-#include "RigMainGrid.h"
 #include "RigNNCData.h"
 
-#include "Rim3dOverlayInfoConfig.h"
-#include "RimCellEdgeColors.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipseInputCase.h"
-#include "RimEclipseInputProperty.h"
-#include "RimEclipseInputPropertyCollection.h"
-#include "RimEclipsePropertyFilterCollection.h"
-#include "RimEclipseView.h"
-#include "RimIntersectionCollection.h"
-#include "RimReservoirCellResultsStorage.h"
-#include "RimSimWellInViewCollection.h"
 
 #include "cafAssert.h"
 
@@ -58,47 +45,33 @@ public:
     {
         RimEclipseCase* rimCase = RiaSocketTools::findCaseFromArgs( server, args );
         // Write data back to octave: columnCount, GridNr I J K GridNr I J K
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+        if ( !( rimCase && RiaNNCTools::hasConnectionData( rimCase->eclipseCaseData() ) ) )
         {
             // No data available
             socketStream << (quint64)0;
             return true;
         }
 
-        RigMainGrid* mainGrid = rimCase->eclipseCaseData()->mainGrid();
+        RigEclipseCaseData& caseData = *rimCase->eclipseCaseData();
 
-        size_t connectionCount = mainGrid->nncData()->allConnections().size();
-
+        const size_t connectionCount = RiaNNCTools::connectionCount( caseData );
         socketStream << (quint64)connectionCount;
 
-        for ( size_t i = 0; i < mainGrid->nncData()->allConnections().size(); ++i )
+        for ( size_t i = 0; i < connectionCount; ++i )
         {
-            RigConnection connection = mainGrid->nncData()->allConnections()[i];
+            const RiaNNCConnection connection = RiaNNCTools::connection( caseData, i );
 
-            const RigCell& cell1 = mainGrid->cell( connection.c1GlobIdx() );
-            const RigCell& cell2 = mainGrid->cell( connection.c2GlobIdx() );
-
-            sendCellInfo( socketStream, cell1 );
-            sendCellInfo( socketStream, cell2 );
+            sendCellInfo( socketStream, connection.cell1 );
+            sendCellInfo( socketStream, connection.cell2 );
         }
 
         return true;
     }
 
-    static void sendCellInfo( QDataStream& socketStream, const RigCell& cell )
+    static void sendCellInfo( QDataStream& socketStream, const RiaNNCCell& cell )
     {
-        RigGridBase* hostGrid           = cell.hostGrid();
-        size_t       gridLocalCellIndex = cell.gridLocalCellIndex();
-        size_t       i, j, k;
-        if ( !hostGrid->ijkFromCellIndex( gridLocalCellIndex, &i, &j, &k ) )
-        {
-            i = 0;
-            j = 0;
-            k = 0;
-        }
-
-        socketStream << (qint32)hostGrid->gridIndex();
-        socketStream << (qint32)( i + 1 ) << (qint32)( j + 1 ) << (qint32)( k + 1 );
+        socketStream << (qint32)cell.gridIndex;
+        socketStream << (qint32)( cell.i + 1 ) << (qint32)( cell.j + 1 ) << (qint32)( cell.k + 1 );
     }
 };
 
@@ -117,7 +90,7 @@ public:
     {
         RimEclipseCase* rimCase = RiaSocketTools::findCaseFromArgs( server, args );
         // Write data back to octave: connectionCount, timeStepCount, property values
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+        if ( !( rimCase && RiaNNCTools::hasConnectionData( rimCase->eclipseCaseData() ) ) )
         {
             // No data available
             socketStream << (quint64)0 << (quint64)0;
@@ -126,8 +99,8 @@ public:
 
         QString propertyName = args[2];
 
-        RigMainGrid*                            mainGrid  = rimCase->eclipseCaseData()->mainGrid();
-        const std::vector<std::vector<double>>* nncValues = mainGrid->nncData()->dynamicConnectionScalarResultByName( propertyName );
+        RigEclipseCaseData&                     caseData  = *rimCase->eclipseCaseData();
+        const std::vector<std::vector<double>>* nncValues = RiaNNCTools::dynamicValues( caseData, propertyName );
 
         if ( nncValues == nullptr )
         {
@@ -169,8 +142,30 @@ public:
         }
 
         // then the connection count and time step count.
-        size_t connectionCount = mainGrid->nncData()->allConnections().size();
+        for ( size_t timeStep : requestedTimeSteps )
+        {
+            if ( timeStep >= nncValues->size() )
+            {
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetDynamicNNCValues : \n" ) +
+                                          RiaSocketServer::tr( "Requested time step %1 is out of range." ).arg( timeStep ) );
+                socketStream << (quint64)0 << (quint64)0;
+                return true;
+            }
+        }
+
+        size_t connectionCount = RiaNNCTools::connectionCount( caseData );
         size_t timeStepCount   = requestedTimeSteps.size();
+
+        for ( size_t timeStep : requestedTimeSteps )
+        {
+            if ( nncValues->at( timeStep ).size() != connectionCount )
+            {
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetDynamicNNCValues : \n" ) +
+                                          RiaSocketServer::tr( "Time step %1 does not have values for all connections." ).arg( timeStep ) );
+                socketStream << (quint64)0 << (quint64)0;
+                return true;
+            }
+        }
 
         socketStream << (quint64)connectionCount;
         socketStream << (quint64)timeStepCount;
@@ -205,15 +200,15 @@ public:
         QString         propertyName = args[2];
 
         // Write data back to octave: connectionCount, property values
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+        if ( !( rimCase && RiaNNCTools::hasConnectionData( rimCase->eclipseCaseData() ) ) )
         {
             // No data available
             socketStream << (quint64)0;
             return true;
         }
 
-        RigMainGrid*               mainGrid  = rimCase->eclipseCaseData()->mainGrid();
-        const std::vector<double>* nncValues = mainGrid->nncData()->staticConnectionScalarResultByName( propertyName );
+        RigEclipseCaseData&        caseData  = *rimCase->eclipseCaseData();
+        const std::vector<double>* nncValues = RiaNNCTools::values( caseData, RigNNCData::NNCResultType::NNC_STATIC, propertyName, 0 );
 
         if ( nncValues == nullptr )
         {
@@ -222,7 +217,7 @@ public:
         }
 
         // connection count
-        size_t connectionCount = mainGrid->nncData()->allConnections().size();
+        size_t connectionCount = RiaNNCTools::connectionCount( caseData );
         socketStream << (quint64)connectionCount;
 
         RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)nncValues->data(), sizeof( double ) * nncValues->size() );
@@ -242,41 +237,40 @@ class RiaGetNNCPropertyNames : public RiaSocketCommand
 public:
     static QString commandName() { return QString( "GetNNCPropertyNames" ); }
 
+    static QString typeName( RigNNCData::NNCResultType type )
+    {
+        switch ( type )
+        {
+            case RigNNCData::NNCResultType::NNC_DYNAMIC:
+                return "DynamicNative";
+            case RigNNCData::NNCResultType::NNC_STATIC:
+                return "StaticNative";
+            case RigNNCData::NNCResultType::NNC_GENERATED:
+                return "Generated";
+        }
+        return {};
+    }
+
     bool interpretCommand( RiaSocketServer* server, const QList<QByteArray>& args, QDataStream& socketStream ) override
     {
         RimEclipseCase* rimCase = RiaSocketTools::findCaseFromArgs( server, args );
 
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+        if ( !( rimCase && RiaNNCTools::hasConnectionData( rimCase->eclipseCaseData() ) ) )
         {
             // No data available
             socketStream << (quint64)0;
             return true;
         }
 
-        RigNNCData* nncData = rimCase->eclipseCaseData()->mainGrid()->nncData();
+        const std::vector<RiaNNCProperty> properties = RiaNNCTools::properties( *rimCase->eclipseCaseData() );
 
         std::vector<QString> propertyTypes;
         std::vector<QString> propertyNames;
 
-        std::vector<RigNNCData::NNCResultType> resultTypes;
-        std::vector<QString>                   resultTypeNames;
-
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_DYNAMIC );
-        resultTypeNames.push_back( "DynamicNative" );
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_STATIC );
-        resultTypeNames.push_back( "StaticNative" );
-        resultTypes.push_back( RigNNCData::NNCResultType::NNC_GENERATED );
-        resultTypeNames.push_back( "Generated" );
-
-        for ( size_t rtIdx = 0; rtIdx < resultTypes.size(); ++rtIdx )
+        for ( const RiaNNCProperty& property : properties )
         {
-            std::vector<QString> availableParameters = nncData->availableProperties( resultTypes[rtIdx] );
-
-            for ( const QString& parameter : availableParameters )
-            {
-                propertyNames.push_back( parameter );
-                propertyTypes.push_back( resultTypeNames[rtIdx] );
-            }
+            propertyNames.push_back( property.name );
+            propertyTypes.push_back( typeName( property.type ) );
         }
 
         qint64 byteCount = 0;
@@ -314,7 +308,6 @@ class RiaSetNNCProperty : public RiaSocketCommand
 public:
     RiaSetNNCProperty()
         : m_currentReservoir( nullptr )
-        , m_currentEclResultAddress()
         , m_timeStepCountToRead( 0 )
         , m_bytesPerTimeStepToRead( 0 )
         , m_currentTimeStepNumberToRead( 0 )
@@ -350,27 +343,11 @@ public:
             socketStream >> m_bytesPerTimeStepToRead;
         }
 
-        RigNNCData* nncData = rimCase->eclipseCaseData()->mainGrid()->nncData();
-
-        auto nncResults = nncData->generatedConnectionScalarResultByName( propertyName );
-
-        if ( nncResults == nullptr )
+        if ( !RiaNNCTools::registerGeneratedProperty( *rimCase, m_porosityModelEnum, propertyName ) )
         {
-            nncData->makeGeneratedConnectionScalarResult( propertyName, m_timeStepCountToRead );
-        }
-
-        if ( rimCase && rimCase->results( m_porosityModelEnum ) )
-        {
-            bool ok = createIJKCellResults( rimCase->results( m_porosityModelEnum ), propertyName );
-            if ( !ok )
-            {
-                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
-                                          RiaSocketServer::tr( "Could not find the property named: \"%2\"" ).arg( propertyName ) );
-                return true;
-            }
-            RigEclipseResultAddress resAddr( QString( "%1IJK" ).arg( propertyName ) );
-            rimCase->results( m_porosityModelEnum )->ensureKnownResultLoaded( resAddr );
-            nncData->setEclResultAddress( propertyName, resAddr );
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                      RiaSocketServer::tr( "Could not find the property named: \"%2\"" ).arg( propertyName ) );
+            return true;
         }
 
         // Create a list of all the requested time steps
@@ -392,7 +369,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -428,38 +405,6 @@ public:
         return false;
     }
 
-private:
-    static bool createIJKCellResults( RigCaseCellResultsData* results, QString propertyName )
-    {
-        bool ok;
-        ok = scalarResultExistsOrCreate( results, QString( "%1IJK" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1I" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1J" ).arg( propertyName ) );
-        if ( !ok ) return false;
-        ok = scalarResultExistsOrCreate( results, QString( "%1K" ).arg( propertyName ) );
-
-        return ok;
-    }
-
-    static bool scalarResultExistsOrCreate( RigCaseCellResultsData* results, QString propertyName )
-    {
-        RigEclipseResultAddress resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
-
-        if ( !results->ensureKnownResultLoaded( resAddr ) )
-        {
-            results->createResultEntry( resAddr, true );
-        }
-
-        std::vector<std::vector<double>>* scalarResultFrames = results->modifiableCellScalarResultTimesteps( resAddr );
-        size_t                            timeStepCount      = results->maxTimeStepCount();
-        scalarResultFrames->resize( timeStepCount );
-
-        return true;
-    }
-
-public:
     bool interpretMore( RiaSocketServer* server, QTcpSocket* currentClient ) override
     {
         if ( m_invalidConnectionCountDetected ) return true;
@@ -477,11 +422,10 @@ public:
         // Check if a complete timestep is available, return and whait for readyRead() if not
         if ( currentClient->bytesAvailable() < (int)m_bytesPerTimeStepToRead ) return false;
 
-        RigNNCData* nncData = m_currentReservoir->eclipseCaseData()->mainGrid()->nncData();
+        RigEclipseCaseData& caseData = *m_currentReservoir->eclipseCaseData();
 
-        size_t                            connectionCountFromOctave = m_bytesPerTimeStepToRead / sizeof( double );
-        size_t                            connectionCount           = nncData->allConnections().size();
-        std::vector<std::vector<double>>* resultsToAdd = nncData->generatedConnectionScalarResultByName( m_currentPropertyName );
+        size_t connectionCountFromOctave = m_bytesPerTimeStepToRead / sizeof( double );
+        size_t connectionCount           = RiaNNCTools::connectionCount( caseData );
 
         if ( connectionCountFromOctave != connectionCount )
         {
@@ -493,20 +437,11 @@ public:
                 RiaSocketServer::tr( "   Octave: %1\n" ).arg( connectionCountFromOctave ) +
                 RiaSocketServer::tr( "  %1: Connection count: %2" ).arg( m_currentReservoir->caseUserDescription() ).arg( connectionCount ) );
 
-            connectionCountFromOctave        = 0;
             m_invalidConnectionCountDetected = true;
             currentClient->abort();
 
             return true;
         }
-
-        for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
-        {
-            size_t tsId = m_requestedTimesteps[tIdx];
-            resultsToAdd->at( tsId ).resize( connectionCount, HUGE_VAL );
-        }
-
-        double* internalMatrixData = nullptr;
 
         QDataStream socketStream( currentClient );
         socketStream.setVersion( riOctavePlugin::qtDataStreamVersion );
@@ -515,7 +450,9 @@ public:
         while ( ( currentClient->bytesAvailable() >= (int)m_bytesPerTimeStepToRead ) &&
                 ( m_currentTimeStepNumberToRead < m_timeStepCountToRead ) )
         {
-            internalMatrixData = resultsToAdd->at( m_requestedTimesteps[m_currentTimeStepNumberToRead] ).data();
+            double* internalMatrixData =
+                RiaNNCTools::generatedValuesForWriting( caseData, m_currentPropertyName, m_requestedTimesteps[m_currentTimeStepNumberToRead] )
+                    ->data();
 
             QStringList errorMessages;
             if ( !RiaSocketDataTransfer::readBlockDataFromSocket( currentClient, (char*)( internalMatrixData ), m_bytesPerTimeStepToRead, errorMessages ) )
@@ -535,42 +472,7 @@ public:
 
         if ( m_currentTimeStepNumberToRead == m_timeStepCountToRead )
         {
-            if ( m_currentReservoir != nullptr )
-            {
-                // Create a new input property if we have an input reservoir
-                RimEclipseInputCase* inputRes = dynamic_cast<RimEclipseInputCase*>( m_currentReservoir );
-                if ( inputRes )
-                {
-                    RimEclipseInputProperty* inputProperty = inputRes->inputPropertyCollection()->findInputProperty( m_currentPropertyName );
-                    if ( !inputProperty )
-                    {
-                        inputProperty                 = new RimEclipseInputProperty;
-                        inputProperty->resultName     = m_currentPropertyName;
-                        inputProperty->eclipseKeyword = "";
-                        inputProperty->fileName       = QString( "" );
-                        inputRes->inputPropertyCollection()->addItem( inputProperty );
-                    }
-                    inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-                }
-
-                if ( m_currentEclResultAddress.isValid() && // Will never be valid because it is never set. What is
-                                                            // correct behaviour ?
-                     m_currentReservoir->eclipseCaseData() && m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum ) )
-                {
-                    m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum )->recalculateStatistics( m_currentEclResultAddress );
-                }
-
-                for ( RimEclipseView* view : m_currentReservoir->reservoirViews() )
-                {
-                    // As new result might have been introduced, update all editors connected
-                    view->cellResult()->updateConnectedEditors();
-
-                    // It is usually not needed to create new display model, but if any derived geometry based on
-                    // generated data (from Octave) a full display model rebuild is required
-                    view->scheduleCreateDisplayModelAndRedraw();
-                    view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-                }
-            }
+            RiaNNCTools::completeWriting( *m_currentReservoir, m_currentPropertyName );
 
             return true;
         }
@@ -580,7 +482,6 @@ public:
 
 private:
     RimEclipseCase*               m_currentReservoir;
-    RigEclipseResultAddress       m_currentEclResultAddress;
     QString                       m_currentPropertyName;
     std::vector<size_t>           m_requestedTimesteps;
     RiaDefines::PorosityModelType m_porosityModelEnum;
