@@ -120,7 +120,11 @@ void RimEnsembleSurface::loadDataAndUpdate()
         // Reading the files is the expensive part of the first load, and the first load does not report a geometry
         // change, so it can run in parallel
         std::vector<RimSurface*> neverLoaded;
-        std::ranges::copy_if( fileSurfaces, std::back_inserter( neverLoaded ), []( RimSurface* surface ) { return !surface->isDataLoaded(); } );
+        std::vector<RimSurface*> loadedBefore;
+        std::ranges::partition_copy( fileSurfaces,
+                                     std::back_inserter( neverLoaded ),
+                                     std::back_inserter( loadedBefore ),
+                                     []( RimSurface* surface ) { return !surface->isDataLoaded(); } );
 
         const auto surfaceCount = static_cast<int>( neverLoaded.size() );
 #pragma omp parallel for
@@ -130,8 +134,8 @@ void RimEnsembleSurface::loadDataAndUpdate()
         }
 
         // A surface getting data after a failed load reports a geometry change, and the observers of the signal
-        // require the main thread
-        for ( auto surface : fileSurfaces )
+        // require the main thread. A surface where the first load failed above is retried on the next update.
+        for ( auto surface : loadedBefore )
         {
             surface->loadDataIfRequired();
         }
