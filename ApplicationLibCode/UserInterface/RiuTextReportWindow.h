@@ -21,7 +21,8 @@
 #include <QString>
 #include <QStringList>
 
-class QWidget;
+#include <QWidget>
+
 class QTextEdit;
 class QTabWidget;
 
