@@ -800,8 +800,13 @@ std::expected<cvf::ref<RigWellPath>, QString> RimWellPathEnsemble::computeGeomet
 //--------------------------------------------------------------------------------------------------
 std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::createZAdjuster( const RimEclipseCase* eclipseCase ) const
 {
-    // The surfaces are not loaded when the ensemble is computed on demand after the project is opened
-    if ( auto loaded = loadSurfaces(); !loaded ) return std::unexpected( loaded.error() );
+    // The surfaces are not loaded when the ensemble is computed on demand after the project is opened. Only the first
+    // load is done here, as it does not report a geometry change. A load after a failed load reports a geometry change,
+    // which would recompute the ensemble while a realization geometry is requested, so it is only done by compute().
+    for ( auto surface : placementSurfaces() )
+    {
+        if ( surface && !surface->isDataLoaded() ) surface->loadDataIfRequired();
+    }
 
     const double fraction = m_fraction();
 
