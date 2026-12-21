@@ -586,6 +586,26 @@ def test_surface_placement_rejects_time_dependent_surface(
         well_path.compute()
 
 
+def test_surface_placement_rejects_nan_input(rips_instance, initialize_test):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface = _add_flat_surface(rips_instance, "Surface", 5950.0)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = surface
+    well_path.depth_offset = float("nan")
+    well_path.update()
+    with pytest.raises(rips.RipsError, match="The depth offset must be in the range"):
+        well_path.compute()
+
+    well_path.depth_offset = 100.0
+    well_path.fraction = float("nan")
+    well_path.update()
+    with pytest.raises(rips.RipsError, match="The fraction must be in the range"):
+        well_path.compute()
+
+
 def test_cell_filter_edit_ignored_in_surface_placement(rips_instance, initialize_test):
     ensemble = _create_ensemble(rips_instance)
     zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
