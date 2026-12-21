@@ -47,6 +47,7 @@
 #include <iostream>
 #include <optional>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -515,6 +516,92 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
 }
 
 //--------------------------------------------------------------------------------------------------
+/// If the file declares grid dimensions, they must match the case grid exactly. Checking only the
+/// total cell count would accept a property from a grid with the same number of cells but a
+/// different shape, and the values would then be reordered against the wrong I/J/K counts.
+/// Files without dimensions are left to the callers' legacy total-count check. Once any axis is declared,
+/// all three must be declared exactly once as integer scalars, so a malformed declaration is rejected
+/// rather than silently falling back to the count check. An empty dimensions tag is not recorded by the
+/// reader and therefore keeps the legacy behavior.
+//--------------------------------------------------------------------------------------------------
+static bool hasMatchingGridDimensions( const roff::Reader& reader, const RigMainGrid* mainGrid, const QString& sourceName )
+{
+    const auto scalarValues = reader.scalarNamedValues();
+    const auto arrayTypes   = reader.getNamedArrayTypes();
+
+    const std::array<std::string, 3> dimensionNames = { "dimensions.nX", "dimensions.nY", "dimensions.nZ" };
+
+    std::array<std::optional<int>, 3> fileDimensions;
+    size_t                            dimensionCount = 0;
+    for ( size_t i = 0; i < dimensionNames.size(); i++ )
+    {
+        const auto matchesName = [&dimensionNames, i]( const auto& arg ) { return arg.first == dimensionNames[i]; };
+
+        // A property named exactly like an axis would also show up as an array entry here. That is not
+        // expected in real files, so such a file is rejected as a malformed dimensions declaration.
+        const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName ) +
+                                 std::count_if( arrayTypes.begin(), arrayTypes.end(), matchesName );
+        if ( occurrences > 1 )
+        {
+            RiaLogging::error(
+                std::format( "Roff property data {} declares {} more than once. No properties were imported.", sourceName, dimensionNames[i] ) );
+            return false;
+        }
+
+        if ( occurrences == 1 )
+        {
+            dimensionCount++;
+            // An axis declared as an array has no scalar value and is rejected below as non-integer.
+            auto it = std::find_if( scalarValues.begin(), scalarValues.end(), matchesName );
+            if ( it != scalarValues.end() )
+            {
+                if ( const int* value = std::get_if<int>( &it->second ) )
+                {
+                    fileDimensions[i] = *value;
+                }
+            }
+        }
+    }
+
+    if ( dimensionCount > 0 && dimensionCount < dimensionNames.size() )
+    {
+        RiaLogging::error( std::format( "Roff property data {} has incomplete grid dimensions, expected dimensions.nX, "
+                                        "dimensions.nY and dimensions.nZ. No properties were imported.",
+                                        sourceName ) );
+        return false;
+    }
+
+    if ( dimensionCount == dimensionNames.size() )
+    {
+        if ( !fileDimensions[0].has_value() || !fileDimensions[1].has_value() || !fileDimensions[2].has_value() )
+        {
+            RiaLogging::error( std::format( "Roff property data {} has non-integer grid dimensions. "
+                                            "No properties were imported.",
+                                            sourceName ) );
+            return false;
+        }
+
+        if ( std::cmp_not_equal( *fileDimensions[0], mainGrid->cellCountI() ) ||
+             std::cmp_not_equal( *fileDimensions[1], mainGrid->cellCountJ() ) ||
+             std::cmp_not_equal( *fileDimensions[2], mainGrid->cellCountK() ) )
+        {
+            RiaLogging::error( std::format( "Roff property data {} has grid dimensions {}x{}x{}, but the case grid is "
+                                            "{}x{}x{}. No properties were imported.",
+                                            sourceName,
+                                            *fileDimensions[0],
+                                            *fileDimensions[1],
+                                            *fileDimensions[2],
+                                            mainGrid->cellCountI(),
+                                            mainGrid->cellCountJ(),
+                                            mainGrid->cellCountK() ) );
+            return false;
+        }
+    }
+
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputProperties( std::istream&             stream,
@@ -552,96 +639,12 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
         roff::Reader reader( stream );
         reader.parse();
 
-        // If the file declares grid dimensions, they must match the case grid exactly. Checking only the
-        // total cell count would accept a property from a grid with the same number of cells but a
-        // different shape, and the values would then be reordered against the wrong I/J/K counts.
-        // Files without dimensions keep the legacy total-count check below. Once any axis is declared, all three
-        // must be declared exactly once as integer scalars, so a malformed declaration is rejected rather than
-        // silently falling back to the count check. An empty dimensions tag is not recorded by the reader and
-        // therefore keeps the legacy behavior.
-        const auto scalarValues = reader.scalarNamedValues();
-        const auto arrayTypes   = reader.getNamedArrayTypes();
-
-        const std::array<std::string, 3> dimensionNames = { "dimensions.nX", "dimensions.nY", "dimensions.nZ" };
-
-        std::array<std::optional<int>, 3> fileDimensions;
-        size_t                            dimensionCount = 0;
-        for ( size_t i = 0; i < dimensionNames.size(); i++ )
+        if ( !hasMatchingGridDimensions( reader, eclipseCaseData->mainGrid(), sourceName ) )
         {
-            const auto matchesName = [&dimensionNames, i]( const auto& arg ) { return arg.first == dimensionNames[i]; };
-
-            // The parser names each property array after its parameter name, so a property called like an axis
-            // adds one array entry with that name. Subtract those to keep only genuine dimension arrays.
-            const auto propertyEntries = std::count_if( scalarValues.begin(),
-                                                        scalarValues.end(),
-                                                        [&dimensionNames, i]( const auto& arg )
-                                                        {
-                                                            const auto* propertyName = std::get_if<std::string>( &arg.second );
-                                                            return arg.first == "parameter.name" && propertyName &&
-                                                                   *propertyName == dimensionNames[i];
-                                                        } );
-            const auto arrayEntries    = std::count_if( arrayTypes.begin(), arrayTypes.end(), matchesName );
-            const auto dimensionArrays = std::max<std::ptrdiff_t>( 0, arrayEntries - propertyEntries );
-
-            const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName ) + dimensionArrays;
-            if ( occurrences > 1 )
-            {
-                RiaLogging::error( std::format( "Roff property file {} declares {} more than once. No properties were imported.",
-                                                sourceName,
-                                                dimensionNames[i] ) );
-                return std::make_pair( false, std::map<QString, QString>{} );
-            }
-
-            if ( occurrences == 1 )
-            {
-                dimensionCount++;
-                // An axis declared as an array has no scalar value and is rejected below as non-integer.
-                auto it = std::find_if( scalarValues.begin(), scalarValues.end(), matchesName );
-                if ( it != scalarValues.end() )
-                {
-                    if ( const int* value = std::get_if<int>( &it->second ) )
-                    {
-                        fileDimensions[i] = *value;
-                    }
-                }
-            }
-        }
-
-        if ( dimensionCount > 0 && dimensionCount < dimensionNames.size() )
-        {
-            RiaLogging::error( std::format( "Roff property file {} has incomplete grid dimensions, expected dimensions.nX, "
-                                            "dimensions.nY and dimensions.nZ. No properties were imported.",
-                                            sourceName ) );
             return std::make_pair( false, std::map<QString, QString>{} );
         }
 
-        if ( dimensionCount == dimensionNames.size() )
-        {
-            if ( !fileDimensions[0].has_value() || !fileDimensions[1].has_value() || !fileDimensions[2].has_value() )
-            {
-                RiaLogging::error( std::format( "Roff property file {} has non-integer grid dimensions. "
-                                                "No properties were imported.",
-                                                sourceName ) );
-                return std::make_pair( false, std::map<QString, QString>{} );
-            }
-
-            const auto* mainGrid = eclipseCaseData->mainGrid();
-            if ( *fileDimensions[0] < 0 || static_cast<size_t>( *fileDimensions[0] ) != mainGrid->cellCountI() || *fileDimensions[1] < 0 ||
-                 static_cast<size_t>( *fileDimensions[1] ) != mainGrid->cellCountJ() || *fileDimensions[2] < 0 ||
-                 static_cast<size_t>( *fileDimensions[2] ) != mainGrid->cellCountK() )
-            {
-                RiaLogging::error( std::format( "Roff property file {} has grid dimensions {}x{}x{}, but the case grid is "
-                                                "{}x{}x{}. No properties were imported.",
-                                                sourceName,
-                                                *fileDimensions[0],
-                                                *fileDimensions[1],
-                                                *fileDimensions[2],
-                                                mainGrid->cellCountI(),
-                                                mainGrid->cellCountJ(),
-                                                mainGrid->cellCountK() ) );
-                return std::make_pair( false, std::map<QString, QString>{} );
-            }
-        }
+        const auto arrayTypes = reader.getNamedArrayTypes();
 
         for ( auto [keyword, kind] : arrayTypes )
         {
@@ -725,7 +728,7 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
             }
         }
     }
-    catch ( std::runtime_error& err )
+    catch ( const std::exception& err )
     {
         RiaLogging::error( std::format( "Roff property file import failed: {}", err.what() ) );
         return std::make_pair( false, keywordMapping );
@@ -773,7 +776,7 @@ bool RifRoffFileTools::hasGridData( const QString& filename )
 
         return cornerLinesDataItr != arrayTypes.end();
     }
-    catch ( std::runtime_error& err )
+    catch ( const std::exception& err )
     {
         RiaLogging::error( std::format( "Roff file parsing failed: {}", err.what() ) );
         return false;
@@ -833,6 +836,8 @@ bool RifRoffFileTools::propertyValuesFromStream( std::istream&        stream,
         roff::Reader reader( stream );
         reader.parse();
 
+        if ( !hasMatchingGridDimensions( reader, mainGrid, "for property '" + propertyName + "'" ) ) return false;
+
         // Collect the arrays whose length matches the grid cell count. A Sumo property blob may contain more
         // than one such array, so pick the one whose keyword matches the requested property name rather than
         // blindly taking the first match (which could decode a different property).
@@ -882,7 +887,7 @@ bool RifRoffFileTools::propertyValuesFromStream( std::istream&        stream,
         *values = std::move( roffValues );
         return true;
     }
-    catch ( std::runtime_error& err )
+    catch ( const std::exception& err )
     {
         RiaLogging::error( std::format( "Roff property parsing failed: {}", err.what() ) );
         return false;

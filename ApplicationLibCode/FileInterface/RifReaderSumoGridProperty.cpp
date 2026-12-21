@@ -479,7 +479,21 @@ void RifReaderSumoGridProperty::onTimeStepArrived( const QString&    propertyNam
     auto* slot = resultValueSlot( propertyName, stepIndex );
     if ( !slot ) return;
 
-    if ( !decodeInto( contents, propertyName, slot ) ) return;
+    if ( !decodeInto( contents, propertyName, slot ) )
+    {
+        RiaLogging::warning( QString( "Failed to decode '%1' (time '%2') for realization %3 from Sumo." )
+                                 .arg( propertyName, isoDateOrInterval )
+                                 .arg( m_realization )
+                                 .toStdString() );
+
+        // Leave a placeholder, as the empty-response path does, so the failed step is not fetched again.
+        if ( slot->empty() ) fillWithUndefinedValues( slot );
+
+        // Same completion path as an empty response, so the loading message is cleared.
+        notifyPendingChanged();
+        notifyTimeStepArrived( propertyName, stepIndex, false );
+        return;
+    }
 
     logTransfer( propertyName, isoDateOrInterval, contents.size(), true );
 
