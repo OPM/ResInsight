@@ -46,7 +46,6 @@
 #include <fstream>
 #include <iostream>
 #include <optional>
-#include <set>
 #include <string>
 #include <variant>
 #include <vector>
@@ -556,34 +555,35 @@ std::pair<bool, std::map<QString, QString>> RifRoffFileTools::createInputPropert
         // If the file declares grid dimensions, they must match the case grid exactly. Checking only the
         // total cell count would accept a property from a grid with the same number of cells but a
         // different shape, and the values would then be reordered against the wrong I/J/K counts.
-        // Files without dimensions keep the legacy total-count check below. A partial dimensions tag is
-        // malformed, so it is rejected rather than silently falling back to the count check.
+        // Files without dimensions keep the legacy total-count check below. Once any axis is declared, all three
+        // must be declared exactly once as integer scalars, so a malformed declaration is rejected rather than
+        // silently falling back to the count check. An empty dimensions tag is not recorded by the reader and
+        // therefore keeps the legacy behavior.
         const auto scalarValues = reader.scalarNamedValues();
         const auto arrayTypes   = reader.getNamedArrayTypes();
 
-        // The parser names a property array after its parameter name, so a property that happens to be called
-        // like a dimensions axis must not be mistaken for a dimensions declaration.
-        std::set<std::string> propertyNames;
-        for ( const auto& [name, value] : scalarValues )
-        {
-            if ( name == "parameter.name" )
-            {
-                if ( const auto* propertyName = std::get_if<std::string>( &value ) ) propertyNames.insert( *propertyName );
-            }
-        }
+        const std::array<std::string, 3> dimensionNames = { "dimensions.nX", "dimensions.nY", "dimensions.nZ" };
 
-        const std::array<std::string, 3>  dimensionNames = { "dimensions.nX", "dimensions.nY", "dimensions.nZ" };
         std::array<std::optional<int>, 3> fileDimensions;
         size_t                            dimensionCount = 0;
         for ( size_t i = 0; i < dimensionNames.size(); i++ )
         {
             const auto matchesName = [&dimensionNames, i]( const auto& arg ) { return arg.first == dimensionNames[i]; };
 
-            // An axis declared as an array counts as present, so it cannot bypass the check or duplicate a scalar axis.
-            const auto isDimensionsArray = [&]( const auto& arg ) { return matchesName( arg ) && !propertyNames.contains( arg.first ); };
+            // The parser names each property array after its parameter name, so a property called like an axis
+            // adds one array entry with that name. Subtract those to keep only genuine dimension arrays.
+            const auto propertyEntries = std::count_if( scalarValues.begin(),
+                                                        scalarValues.end(),
+                                                        [&dimensionNames, i]( const auto& arg )
+                                                        {
+                                                            const auto* propertyName = std::get_if<std::string>( &arg.second );
+                                                            return arg.first == "parameter.name" && propertyName &&
+                                                                   *propertyName == dimensionNames[i];
+                                                        } );
+            const auto arrayEntries    = std::count_if( arrayTypes.begin(), arrayTypes.end(), matchesName );
+            const auto dimensionArrays = std::max<std::ptrdiff_t>( 0, arrayEntries - propertyEntries );
 
-            const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName ) +
-                                     std::count_if( arrayTypes.begin(), arrayTypes.end(), isDimensionsArray );
+            const auto occurrences = std::count_if( scalarValues.begin(), scalarValues.end(), matchesName ) + dimensionArrays;
             if ( occurrences > 1 )
             {
                 RiaLogging::error( std::format( "Roff property file {} declares {} more than once. No properties were imported.",

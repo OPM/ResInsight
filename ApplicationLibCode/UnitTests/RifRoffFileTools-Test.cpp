@@ -592,3 +592,45 @@ TEST( RifRoffFileTools, CreateInputPropertiesAcceptsPropertyNamedLikeDimensionAx
     EXPECT_TRUE( isOk );
     EXPECT_EQ( 1u, keywordMapping.size() );
 }
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsDimensionArrayWhenPropertyHasSameName )
+{
+    // The property named like an axis must not hide a genuine duplicate axis declared as an array.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::string content = propertyRoffWithDimensions( "tag dimensions\n"
+                                                      "int nX 2\n"
+                                                      "array int nX 1\n"
+                                                      "  2\n"
+                                                      "int nY 2\n"
+                                                      "int nZ 2\n"
+                                                      "endtag\n" );
+    const auto  pos     = content.find( "\"SWAT\"" );
+    ASSERT_NE( std::string::npos, pos );
+    content.replace( pos, 6, "\"dimensions.nX\"" );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( content, caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesAcceptsPropertyNamedLikeDimensionAxisWithMatchingDimensions )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::string content = propertyRoffWithDimensions( "tag dimensions\n"
+                                                      "int nX 2\n"
+                                                      "int nY 2\n"
+                                                      "int nZ 2\n"
+                                                      "endtag\n" );
+    const auto  pos     = content.find( "\"SWAT\"" );
+    ASSERT_NE( std::string::npos, pos );
+    content.replace( pos, 6, "\"dimensions.nX\"" );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( content, caseData.p() );
+
+    EXPECT_TRUE( isOk );
+}
