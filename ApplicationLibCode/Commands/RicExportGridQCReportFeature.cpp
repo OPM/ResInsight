@@ -155,7 +155,6 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
     }
 
     caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), exportSettings, featureTitle, "" );
-    // RicExportFeatureImpl::configureForExport( propertyDialog.dialogButtonBox() );
     if ( propertyDialog.exec() != QDialog::Accepted ) return;
 
     app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( exportSettings->exportFileName() ).absolutePath() );
