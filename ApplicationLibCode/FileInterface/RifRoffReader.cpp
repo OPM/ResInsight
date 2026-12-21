@@ -26,7 +26,9 @@
 #include "roffcpp/src/Parser.hpp"
 #include "roffcpp/src/Reader.hpp"
 
+#include <algorithm>
 #include <fstream>
+#include <vector>
 
 void RifRoffReader::readCodeNames( const QString& filename, const QString& parameterTagName, std::map<int, QString>& codeNames )
 {
@@ -39,7 +41,14 @@ void RifRoffReader::readCodeNames( const QString& filename, const QString& param
     }
 
     roff::Reader reader( stream );
-    reader.parse();
+    try
+    {
+        reader.parse();
+    }
+    catch ( const std::runtime_error& e )
+    {
+        throw RifRoffReaderException( std::string( "Unable to parse roff file: " ) + e.what() );
+    }
 
     std::vector<std::pair<std::string, roff::Token::Kind>> arrayTypes = reader.getNamedArrayTypes();
 
@@ -53,8 +62,39 @@ void RifRoffReader::readCodeNames( const QString& filename, const QString& param
                                        arrayTypes.end(),
                                        [&codeValuesKeyword]( const auto& arrayType ) { return arrayType.first == codeValuesKeyword; } );
 
-    if ( codeNamesItr == arrayTypes.end() ) throw RifRoffReaderException( "Code names not found." );
-    if ( codeValuesItr == arrayTypes.end() ) throw RifRoffReaderException( "Code values not found." );
+    if ( codeNamesItr == arrayTypes.end() || codeValuesItr == arrayTypes.end() )
+    {
+        // List the discrete parameters in the file to help the user pick the right parameter name. A parameter is
+        // listed if it has code names or code values, as one of them can be missing.
+        std::vector<std::string> parameterNames;
+        for ( const auto& arrayType : arrayTypes )
+        {
+            const auto& name = arrayType.first;
+            for ( const std::string& suffix : { roff::Parser::postFixCodeNames(), roff::Parser::postFixCodeValues() } )
+            {
+                if ( name.size() > suffix.size() && name.ends_with( suffix ) )
+                {
+                    const std::string parameterName = name.substr( 0, name.size() - suffix.size() );
+                    if ( std::find( parameterNames.begin(), parameterNames.end(), parameterName ) == parameterNames.end() )
+                    {
+                        parameterNames.push_back( parameterName );
+                    }
+                }
+            }
+        }
+
+        std::string available;
+        for ( const auto& parameterName : parameterNames )
+        {
+            if ( !available.empty() ) available += ", ";
+            available += "'" + parameterName + "'";
+        }
+        if ( available.empty() ) available = "none";
+
+        const std::string missing = ( codeNamesItr == arrayTypes.end() ) ? "Code names" : "Code values";
+        throw RifRoffReaderException( missing + " not found for parameter '" + parameterTagName.toStdString() +
+                                      "'. Discrete parameters in file: " + available + "." );
+    }
 
     const auto readCodeNames  = reader.getStringArray( codeNamesKeyword );
     const auto readCodeValues = reader.getIntArray( codeValuesKeyword );
