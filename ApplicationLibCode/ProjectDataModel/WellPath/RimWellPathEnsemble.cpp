@@ -614,28 +614,29 @@ void RimWellPathEnsemble::defineUiOrdering( QString uiConfigName, caf::PdmUiOrde
 
     auto ensembleGroup = uiOrdering.addNewGroup( "Well Path Ensemble" );
     ensembleGroup->add( &m_gridEnsemble );
-    ensembleGroup->add( &m_placementType );
+    auto placementGroup = ensembleGroup->addNewGroup( "Vertical Placement" );
+    placementGroup->add( &m_placementType );
     switch ( m_placementType() )
     {
         case PlacementType::CELL_FILTER:
-            ensembleGroup->add( &m_cellFilter );
+            placementGroup->add( &m_cellFilter );
             break;
         case PlacementType::TWO_SURFACES:
             m_topSurface.uiCapability()->setUiName( "Top Surface" );
-            ensembleGroup->add( &m_topSurface );
-            ensembleGroup->add( &m_bottomSurface );
+            placementGroup->add( &m_topSurface );
+            placementGroup->add( &m_bottomSurface );
             break;
         case PlacementType::SURFACE_AND_OFFSET:
             m_topSurface.uiCapability()->setUiName( "Surface" );
-            ensembleGroup->add( &m_topSurface );
-            ensembleGroup->add( &m_depthOffset );
+            placementGroup->add( &m_topSurface );
+            placementGroup->add( &m_depthOffset );
             break;
     }
-    ensembleGroup->add( &m_fraction );
+    placementGroup->add( &m_fraction );
     // The perforation filter is evaluated at the export date or the view time step, so only the cell filter uses this time step
     if ( usesCellFilter() && m_cellFilter() && m_cellFilter()->isDynamic() )
     {
-        ensembleGroup->add( &m_timeStep );
+        placementGroup->add( &m_timeStep );
     }
     ensembleGroup->add( &m_perforationFilter );
 }
