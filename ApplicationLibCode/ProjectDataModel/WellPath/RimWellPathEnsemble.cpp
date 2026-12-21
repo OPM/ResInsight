@@ -243,7 +243,16 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     connectPlacementSignals();
 
     m_gridEnsemble()->ensureAllCasesAreOpen();
-    if ( auto loaded = loadSurfaces(); !loaded ) return loaded;
+    if ( auto loaded = loadSurfaces(); !loaded )
+    {
+        // Without the placement surfaces the realizations can not be placed. Drop any previous result and show
+        // the default geometry, as for a computation where no realization succeeds.
+        clearRealizationGeometries();
+        m_isComputed = false;
+        updateVisualizationAfterCompute();
+
+        return loaded;
+    }
 
     // Loading a surface without data reports a geometry change, which is included in this computation
     m_recomputeTimer.stop();
@@ -288,11 +297,7 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
     m_isComputed = successCount > 0;
     if ( !m_isComputed() ) clearRealizationGeometries();
 
-    // Creates the default geometry, which is used by the perforation interval
-    updateWellPathVisualization();
-    updatePerforationInterval();
-    scheduleUpdateOfDependentVisualization();
-    updateConnectedEditors();
+    updateVisualizationAfterCompute();
 
     if ( successCount == 0 && errors.isEmpty() )
     {
@@ -326,6 +331,18 @@ std::expected<void, QString> RimWellPathEnsemble::compute()
 bool RimWellPathEnsemble::isComputed() const
 {
     return m_isComputed();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Show the result of a computation, or the default geometry when there is no result
+//--------------------------------------------------------------------------------------------------
+void RimWellPathEnsemble::updateVisualizationAfterCompute()
+{
+    // Creates the default geometry, which is used by the perforation interval
+    updateWellPathVisualization();
+    updatePerforationInterval();
+    scheduleUpdateOfDependentVisualization();
+    updateConnectedEditors();
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -109,6 +109,7 @@ private:
     RimDataFilterCollection* dataFilterCollection() const;
 
     void storeRealizationGeometry( const RimEclipseCase* eclipseCase, cvf::ref<RigWellPath> geometry, const QString& error = {} ) const;
+    void updateVisualizationAfterCompute();
     void connectPlacementSignals();
     void onCellFilterChanged( const caf::SignalEmitter* emitter );
     void onDataFiltersChanged( const caf::SignalEmitter* emitter );
