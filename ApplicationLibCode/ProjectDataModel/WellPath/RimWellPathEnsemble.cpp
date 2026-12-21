@@ -762,7 +762,7 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
         case PlacementType::SURFACE_AND_OFFSET:
             if ( !m_topSurface() ) return std::unexpected( "No surface selected" );
             if ( m_depthOffset() == 0.0 ) return std::unexpected( "The depth offset must be different from zero" );
-            if ( std::abs( m_depthOffset() ) > maxDepthOffset )
+            if ( !std::isfinite( m_depthOffset() ) || std::abs( m_depthOffset() ) > maxDepthOffset )
                 return std::unexpected(
                     QString( "The depth offset must be in the range [%1, %2]" ).arg( -maxDepthOffset ).arg( maxDepthOffset ) );
             break;
@@ -774,7 +774,7 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
     }
     if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
         return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );
-    if ( m_fraction() < 0.0 || m_fraction() > 1.0 ) return std::unexpected( "The fraction must be in the range [0, 1]" );
+    if ( !( m_fraction() >= 0.0 && m_fraction() <= 1.0 ) ) return std::unexpected( "The fraction must be in the range [0, 1]" );
     if ( geometryDefinition()->activeWellTargets( false ).size() < 2 )
         return std::unexpected( "The well path needs at least two well targets" );
 
