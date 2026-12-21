@@ -22,6 +22,7 @@
 
 #include "RiaGuiApplication.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
 #include "RigPerforationCellFilterEvaluator.h"
@@ -102,47 +103,47 @@
 namespace
 {
 //--------------------------------------------------------------------------------------------------
-/// The parts of [startMD, endMD] outside the cells rejected by the evaluator. Parts of the interval
-/// not inside any grid cell are kept, as the filter only applies to cells.
+/// The parts of [startMD, endMD] inside active cells accepted by the evaluator, matching the cells
+/// written by the completion export. Parts in inactive cells and outside the grid are excluded.
 //--------------------------------------------------------------------------------------------------
-std::vector<std::pair<double, double>> perforationRangesOutsideRejectedCells( double                             startMD,
-                                                                              double                             endMD,
-                                                                              const RigWellPath&                 wellPathGeometry,
-                                                                              const QString&                     wellPathName,
-                                                                              const RigEclipseCaseData&          caseData,
-                                                                              RigPerforationCellFilterEvaluator& evaluator )
+std::vector<std::pair<double, double>> perforationRangesInAcceptedActiveCells( double                             startMD,
+                                                                               double                             endMD,
+                                                                               const RigWellPath&                 wellPathGeometry,
+                                                                               const QString&                     wellPathName,
+                                                                               const RigEclipseCaseData&          caseData,
+                                                                               RigPerforationCellFilterEvaluator& evaluator )
 {
     const auto [points, measuredDepths] = wellPathGeometry.clippedPointSubset( startMD, endMD );
     auto intersections = RigWellPathIntersectionTools::findCellIntersectionInfosAlongPath( &caseData, wellPathName, points, measuredDepths );
     std::ranges::sort( intersections, {}, &WellPathCellIntersectionInfo::startMD );
 
-    // Merge rejected cells separated by tiny numerical gaps, and skip tiny visible slivers, to avoid
-    // seams and degenerate cylinders
+    const auto*  activeCellInfo = caseData.activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    const size_t cellCount      = caseData.mainGrid()->totalCellCount();
+
+    // Merge accepted cells separated by tiny numerical gaps, and skip tiny slivers, to avoid seams and
+    // degenerate cylinders
     constexpr double mergeToleranceMD = 1.0e-3;
 
-    std::vector<std::pair<double, double>> rejectedRanges;
+    std::vector<std::pair<double, double>> visibleRanges;
     for ( const auto& cell : intersections )
     {
-        if ( cell.startMD >= cell.endMD || evaluator.includesGlobalCell( cell.globCellIndex ) ) continue;
+        const double cellStartMD = std::max( cell.startMD, startMD );
+        const double cellEndMD   = std::min( cell.endMD, endMD );
+        if ( cellStartMD >= cellEndMD || cell.globCellIndex >= cellCount ) continue;
+        if ( !activeCellInfo || !activeCellInfo->isActive( ReservoirCellIndex( cell.globCellIndex ) ) ) continue;
+        if ( !evaluator.includesGlobalCell( cell.globCellIndex ) ) continue;
 
-        if ( !rejectedRanges.empty() && cell.startMD <= rejectedRanges.back().second + mergeToleranceMD )
+        if ( !visibleRanges.empty() && cellStartMD <= visibleRanges.back().second + mergeToleranceMD )
         {
-            rejectedRanges.back().second = std::max( rejectedRanges.back().second, cell.endMD );
+            visibleRanges.back().second = std::max( visibleRanges.back().second, cellEndMD );
         }
         else
         {
-            rejectedRanges.emplace_back( cell.startMD, cell.endMD );
+            visibleRanges.emplace_back( cellStartMD, cellEndMD );
         }
     }
 
-    std::vector<std::pair<double, double>> visibleRanges;
-    double                                 currentMD = startMD;
-    for ( const auto& [rejectedStartMD, rejectedEndMD] : rejectedRanges )
-    {
-        if ( rejectedStartMD - currentMD > mergeToleranceMD ) visibleRanges.emplace_back( currentMD, rejectedStartMD );
-        currentMD = std::max( currentMD, rejectedEndMD );
-    }
-    if ( endMD - currentMD > mergeToleranceMD ) visibleRanges.emplace_back( currentMD, endMD );
+    std::erase_if( visibleRanges, [&]( const auto& range ) { return range.second - range.first <= mergeToleranceMD; } );
 
     return visibleRanges;
 }
@@ -542,9 +543,9 @@ void RivWellPathPartMgr::appendPerforationsToModel( cvf::ModelBasicList*        
 }
 
 //--------------------------------------------------------------------------------------------------
-/// The MD ranges to draw for a perforation. With "Show Only Filtered Parts", the parts inside cells
-/// rejected by the perforation's cell filter at the given time step are removed, using the same
-/// evaluation as the export.
+/// The MD ranges to draw for a perforation. With "Show Only Filtered Parts" and an active cell filter,
+/// only the parts inside active cells accepted by the filter at the given time step are drawn, using
+/// the same evaluation as the export.
 //--------------------------------------------------------------------------------------------------
 RivWellPathPartMgr::MdRanges
     RivWellPathPartMgr::visiblePerforationRanges( const RimPerforationInterval&                                perforation,
@@ -574,7 +575,7 @@ RivWellPathPartMgr::MdRanges
     }
 
     auto& evaluator = evaluators.try_emplace( filter, filter, caseData, timeStepIndex ).first->second;
-    auto  ranges = perforationRangesOutsideRejectedCells( startMD, endMD, *wellPathGeometry, m_rimWellPath->name(), *caseData, evaluator );
+    auto  ranges = perforationRangesInAcceptedActiveCells( startMD, endMD, *wellPathGeometry, m_rimWellPath->name(), *caseData, evaluator );
 
     m_perforationRangeCache[&perforation] = { &perforation, filter, eclipseCase, startMD, endMD, timeStepIndex, ranges };
     return ranges;

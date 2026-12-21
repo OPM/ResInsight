@@ -76,9 +76,9 @@ RimPerforationInterval::RimPerforationInterval()
     CAF_PDM_InitFieldNoDefault( &m_cellFilter, "CellFilter", "Cell Filter" );
     CAF_PDM_InitField( &m_showOnlyFilteredParts, "ShowOnlyFilteredParts", false, "Show Only Filtered Parts" );
     m_showOnlyFilteredParts.uiCapability()->setUiToolTip(
-        "Hide the parts of the perforation in cells rejected by the cell filter. The filter is evaluated on the case\n"
-        "and time step shown in the view. Unlike the completion export, parts in inactive cells and outside the grid\n"
-        "are still shown." );
+        "When the selected cell filter is enabled, show only the parts of the perforation in active cells accepted by\n"
+        "the cell filter, as in the completion export. Parts in inactive cells and outside the grid are hidden. The\n"
+        "filter is evaluated on the case and time step shown in the view." );
 
     nameField()->uiCapability()->setUiReadOnly( true );
 
