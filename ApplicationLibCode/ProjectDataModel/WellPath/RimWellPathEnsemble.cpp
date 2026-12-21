@@ -877,8 +877,10 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
             if ( visibility.isNull() ) return std::unexpected( "Could not evaluate the cell filter" );
 
             const RigEclipseCaseData* caseData = eclipseCase->eclipseCaseData();
-            return [caseData, visibility, fraction]( const cvf::Vec3d& point )
+
+            auto adjustZInFilterCells = [caseData, visibility, fraction]( const cvf::Vec3d& point )
             { return RigGeoGuidedWellPlacementTools::computeAdjustedZ( caseData, *visibility, point, fraction ); };
+            return adjustZInFilterCells;
         }
         case PlacementType::TWO_SURFACES:
         {
@@ -887,8 +889,9 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
             if ( !RimSurface::hasGeometry( top ) ) return std::unexpected( "The top surface has no data" );
             if ( !RimSurface::hasGeometry( bottom ) ) return std::unexpected( "The bottom surface has no data" );
 
-            return [top, bottom, fraction]( const cvf::Vec3d& point )
+            auto adjustZBetweenSurfaces = [top, bottom, fraction]( const cvf::Vec3d& point )
             { return RigGeoGuidedWellPlacementTools::computeAdjustedZBetweenSurfaces( top, bottom, point, fraction ); };
+            return adjustZBetweenSurfaces;
         }
         case PlacementType::SURFACE_AND_OFFSET:
         {
@@ -896,8 +899,10 @@ std::expected<RimWellPathEnsemble::ZAdjuster, QString> RimWellPathEnsemble::crea
             if ( !RimSurface::hasGeometry( surface ) ) return std::unexpected( "The surface has no data" );
 
             const double depthOffset = m_depthOffset();
-            return [surface, depthOffset, fraction]( const cvf::Vec3d& point )
+
+            auto adjustZFromSurface = [surface, depthOffset, fraction]( const cvf::Vec3d& point )
             { return RigGeoGuidedWellPlacementTools::computeAdjustedZFromSurface( surface, depthOffset, point, fraction ); };
+            return adjustZFromSurface;
         }
     }
 
