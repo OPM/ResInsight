@@ -482,10 +482,15 @@ void RimWellPathEnsemble::connectPlacementSignals()
 
     if ( !usesCellFilter() )
     {
+        // A time-dependent surface is rejected by validateInput(). It changes geometry on every view update, so observing
+        // it would recompute the ensemble and redraw the views in a loop.
         auto recompute = [this]( const caf::SignalEmitter* ) { scheduleRecompute(); };
-        if ( m_topSurface() ) m_topSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
-        if ( m_placementType() == PlacementType::TWO_SURFACES && m_bottomSurface() && m_bottomSurface() != m_topSurface() )
-            m_bottomSurface()->geometryChanged.connect( &m_surfaceObserver, recompute );
+        auto observe   = [&]( RimSurface* surface )
+        {
+            if ( surface && !surface->isTimeDependent() ) surface->geometryChanged.connect( &m_surfaceObserver, recompute );
+        };
+        observe( m_topSurface() );
+        if ( m_placementType() == PlacementType::TWO_SURFACES && m_bottomSurface() != m_topSurface() ) observe( m_bottomSurface() );
 
         if ( auto collection = RimTools::surfaceCollection() )
             collection->surfacesDeleted.connect( &m_surfaceObserver, [this]( const caf::SignalEmitter* ) { onSurfacesDeleted(); } );
@@ -697,6 +702,8 @@ QList<caf::PdmOptionItemInfo> RimWellPathEnsemble::calculateValueOptions( const 
         {
             for ( auto surface : collection->descendantsOfType<RimSurface>() )
             {
+                if ( surface->isTimeDependent() ) continue;
+
                 options.push_back( caf::PdmOptionItemInfo( surface->fullName(), surface ) );
             }
         }
@@ -742,6 +749,11 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
                 return std::unexpected(
                     QString( "The depth offset must be in the range [%1, %2]" ).arg( -maxDepthOffset ).arg( maxDepthOffset ) );
             break;
+    }
+    for ( auto surface : placementSurfaces() )
+    {
+        if ( surface && surface->isTimeDependent() )
+            return std::unexpected( QString( "The time-dependent surface %1 cannot be used for placement" ).arg( surface->fullName() ) );
     }
     if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
         return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );

@@ -138,6 +138,14 @@ size_t RimFractureSurface::timeStepCount() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The views load the geometry of their time step, also when the surface has only one time step
+//--------------------------------------------------------------------------------------------------
+bool RimFractureSurface::isTimeDependent() const
+{
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 std::vector<std::vector<double>> RimFractureSurface::valuesForProperty( const QString& propertyName ) const

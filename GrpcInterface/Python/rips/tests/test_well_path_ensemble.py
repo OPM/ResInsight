@@ -564,6 +564,28 @@ def test_surface_placement_missing_surface_fails(rips_instance, initialize_test)
         well_path.compute()
 
 
+def test_surface_placement_rejects_time_dependent_surface(
+    rips_instance, initialize_test
+):
+    ensemble = _create_ensemble(rips_instance)
+    zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)
+    surface_collection = rips_instance.project.descendants(rips.SurfaceCollection)[0]
+    fracture_file = os.path.abspath(
+        dataroot.PATH
+        + "/../ApplicationLibCode/UnitTests/TestData/RifVtkSurfaceImporter/dataset.pvd"
+    )
+    fracture = surface_collection.import_surface(file_name=fracture_file)
+
+    well_path = _create_well_path_ensemble(rips_instance, ensemble, zone)
+    well_path.placement_type = rips.PlacementType.SURFACE_AND_OFFSET
+    well_path.top_surface = fracture
+    well_path.depth_offset = 100.0
+    well_path.update()
+
+    with pytest.raises(rips.RipsError, match="time-dependent surface"):
+        well_path.compute()
+
+
 def test_cell_filter_edit_ignored_in_surface_placement(rips_instance, initialize_test):
     ensemble = _create_ensemble(rips_instance)
     zone = _add_k_filter(ensemble, "K3-4", start_k=3, cell_count_k=2)

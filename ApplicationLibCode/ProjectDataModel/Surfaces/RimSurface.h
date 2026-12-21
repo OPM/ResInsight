@@ -68,6 +68,9 @@ public:
     virtual bool   loadSurfaceDataForTimeStep( int timeStep );
     virtual size_t timeStepCount() const;
 
+    // A time-dependent surface replaces its geometry when the views change time step
+    virtual bool isTimeDependent() const;
+
     virtual QString     fullName() const;
     virtual bool        onLoadData() = 0;
     virtual RimSurface* createCopy() = 0;
