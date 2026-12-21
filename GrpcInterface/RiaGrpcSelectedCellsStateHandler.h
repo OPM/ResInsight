@@ -19,8 +19,11 @@
 
 #include "Case.grpc.pb.h"
 
+#include "RiaGridPropertyReader.h"
 #include "RiaGrpcServiceInterface.h"
 
+#include <array>
+#include <optional>
 #include <vector>
 
 namespace rips
@@ -29,7 +32,6 @@ class CaseRequest;
 } // namespace rips
 
 class RimEclipseCase;
-class RiuEclipseSelectionItem;
 
 //==================================================================================================
 //
@@ -45,11 +47,11 @@ public:
 
     Status init( const rips::CaseRequest* request );
     Status assignReply( rips::SelectedCells* reply );
-    void   assignSelectedCell( rips::SelectedCell* cell, const RiuEclipseSelectionItem* item );
-    Status assignNextSelectedCell( rips::SelectedCell* cell, const std::vector<RiuEclipseSelectionItem*>& items );
 
 protected:
-    const rips::CaseRequest* m_request;
-    RimEclipseCase*          m_eclipseCase;
-    size_t                   m_currentItem;
+    const rips::CaseRequest*                          m_request;
+    RimEclipseCase*                                   m_eclipseCase;
+    std::vector<RiaGridCellRef>                       m_cells;
+    std::vector<std::optional<std::array<size_t, 3>>> m_ijk;
+    size_t                                            m_currentItem;
 };

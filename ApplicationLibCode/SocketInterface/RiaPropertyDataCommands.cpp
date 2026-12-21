@@ -18,38 +18,71 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
+#include "RiaActiveCellPropertyReader.h"
+#include "RiaGridPropertyReader.h"
+#include "RiaPropertyCatalog.h"
+#include "RiaPropertyWriter.h"
+#include "RiaSelectedCellTools.h"
 #include "RiaSocketCommand.h"
 #include "RiaSocketDataTransfer.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
-#include "RigEclipseResultInfo.h"
-#include "RigMainGrid.h"
-#include "RigResultAccessor.h"
-#include "RigResultAccessorFactory.h"
-#include "RigResultModifier.h"
-#include "RigResultModifierFactory.h"
-#include "RigTypeSafeIndex.h"
 
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipseInputCase.h"
-#include "RimEclipseInputProperty.h"
-#include "RimEclipseInputPropertyCollection.h"
-#include "RimEclipseView.h"
-#include "RimGeoMechCase.h"
-#include "RimGeoMechView.h"
-#include "RimIntersectionCollection.h"
-#include "RimReservoirCellResultsStorage.h"
 
-#include "RimGeoMechResultDefinition.h"
 #include "Riu3dSelectionManager.h"
 #include "RiuMainWindow.h"
 #include "RiuProcessMonitor.h"
 
 #include "cafAssert.h"
+
+#include <optional>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// Sends one frame as exactly valueCount() values. Values the reader can not provide are sent as
+/// missingValue, as the client expects the size announced in the header.
+//--------------------------------------------------------------------------------------------------
+bool writeGridFrame( RiaSocketServer* server, RiaGridPropertyReader& reader, size_t frameIndex, double missingValue )
+{
+    const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
+    std::vector<double> values( blockValueCount );
+    size_t              valueIndex      = 0;
+    size_t              frameValueCount = 0;
+
+    const auto flush = [&]() -> bool
+    {
+        const bool ok =
+            RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) );
+        valueIndex = 0;
+        return ok;
+    };
+
+    if ( reader.beginFrame( frameIndex ) )
+    {
+        size_t readCount = 0;
+        while ( ( readCount = reader.read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
+        {
+            valueIndex += readCount;
+            frameValueCount += readCount;
+            if ( valueIndex >= blockValueCount && !flush() ) return false;
+        }
+    }
+
+    for ( ; frameValueCount < reader.valueCount(); frameValueCount++ )
+    {
+        values[valueIndex++] = missingValue;
+        if ( valueIndex >= blockValueCount && !flush() ) return false;
+    }
+
+    return flush();
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -74,139 +107,116 @@ public:
 
         // Find the requested data
 
-        std::vector<std::vector<double>>* scalarResultFrames = nullptr;
+        std::optional<RiaActiveCellPropertyReader> reader;
 
-        if ( rimCase && rimCase->results( porosityModelEnum ) )
+        if ( rimCase && rimCase->eclipseCaseData() )
         {
-            if ( rimCase->results( porosityModelEnum )->ensureKnownResultLoaded( RigEclipseResultAddress( propertyName ) ) )
-            {
-                scalarResultFrames =
-                    rimCase->results( porosityModelEnum )->modifiableCellScalarResultTimesteps( RigEclipseResultAddress( propertyName ) );
-            }
-        }
-
-        if ( scalarResultFrames == nullptr )
-        {
-            server->showErrorMessage(
-                RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
-                RiaSocketServer::tr( "Could not find the %1 model property named: \"%2\"" ).arg( porosityModelName ).arg( propertyName ) );
+            reader = RiaActiveCellPropertyReader::open( rimCase->results( porosityModelEnum ),
+                                                        rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum ),
+                                                        RigEclipseResultAddress( propertyName ),
+                                                        HUGE_VAL );
         }
 
         // Write data back : timeStepCount, bytesPrTimestep, dataForTimestep0 ... dataForTimestepN
 
-        if ( scalarResultFrames == nullptr )
+        if ( !reader )
         {
+            server->showErrorMessage(
+                RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                RiaSocketServer::tr( "Could not find the %1 model property named: \"%2\"" ).arg( porosityModelName ).arg( propertyName ) );
+
             // No data available
             socketStream << (quint64)0 << (quint64)0;
+            return true;
+        }
+
+        // Create a list of all the requested timesteps
+
+        std::vector<size_t> requestedTimesteps;
+        bool                invalidTimeStep = false;
+
+        if ( args.size() <= 4 )
+        {
+            // Select all
+            for ( size_t tsIdx = 0; tsIdx < reader->frameCount(); ++tsIdx )
+            {
+                requestedTimesteps.push_back( tsIdx );
+            }
         }
         else
         {
-            // Create a list of all the requested timesteps
-
-            std::vector<size_t> requestedTimesteps;
-
-            if ( args.size() <= 4 )
+            bool timeStepReadError = false;
+            for ( int argIdx = 4; argIdx < args.size(); ++argIdx )
             {
-                // Select all
-                for ( size_t tsIdx = 0; tsIdx < scalarResultFrames->size(); ++tsIdx )
-                {
-                    requestedTimesteps.push_back( tsIdx );
-                }
-            }
-            else
-            {
-                bool timeStepReadError = false;
-                for ( int argIdx = 4; argIdx < args.size(); ++argIdx )
-                {
-                    bool conversionOk = false;
-                    int  tsIdx        = args[argIdx].toInt( &conversionOk );
+                bool conversionOk = false;
+                int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                    if ( conversionOk )
-                    {
-                        requestedTimesteps.push_back( tsIdx );
-                    }
-                    else
-                    {
-                        timeStepReadError = true;
-                    }
-                }
-
-                if ( timeStepReadError )
+                if ( !conversionOk )
                 {
-                    server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
-                                              RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
+                    timeStepReadError = true;
+                }
+                else if ( tsIdx < 0 || static_cast<size_t>( tsIdx ) >= reader->frameCount() )
+                {
+                    invalidTimeStep = true;
+                }
+                else
+                {
+                    requestedTimesteps.push_back( static_cast<size_t>( tsIdx ) );
                 }
             }
 
-            // First write timestep count
-            quint64 timestepCount = (quint64)requestedTimesteps.size();
-            socketStream << timestepCount;
-
-            // then the byte-size of the result values in one timestep
-
-            const RigActiveCellInfo* activeInfo          = rimCase->eclipseCaseData()->activeCellInfo( porosityModelEnum );
-            size_t                   timestepResultCount = activeInfo->reservoirActiveCellCount();
-
-            quint64 timestepByteCount = (quint64)( timestepResultCount * sizeof( double ) );
-            socketStream << timestepByteCount;
-
-            // Then write the data.
-            size_t              valueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-            std::vector<double> values( valueCount );
-            size_t              valueIndex = 0;
-
-            size_t reservoirCellCount = activeInfo->reservoirCellCount();
-            for ( size_t tIdx = 0; tIdx < requestedTimesteps.size(); ++tIdx )
+            if ( timeStepReadError )
             {
-                std::vector<double>& doubleValues = scalarResultFrames->at( requestedTimesteps[tIdx] );
-                for ( size_t gcIdx = 0; gcIdx < reservoirCellCount; ++gcIdx )
-                {
-                    size_t resultIdx = activeInfo->cellResultIndex( ReservoirCellIndex( gcIdx ) ).value();
-                    if ( resultIdx == cvf::UNDEFINED_SIZE_T ) continue;
-
-                    if ( resultIdx < doubleValues.size() )
-                    {
-                        if ( doubleValues.size() == activeInfo->reservoirCellCount() )
-                        {
-                            // When reading data from input text files, result data is read for all grid cells
-                            // Read out values from data vector using global cell index instead of active cell result
-                            // index When data is written back to ResInsight using RiaSetActiveCellProperty, the
-                            // resulting data vector will have activeCellCount data values, which is potentially smaller
-                            // than total number of cells
-                            values[valueIndex] = doubleValues[gcIdx];
-                        }
-                        else
-                        {
-                            values[valueIndex] = doubleValues[resultIdx];
-                        }
-                    }
-                    else
-                    {
-                        values[valueIndex] = HUGE_VAL;
-                    }
-
-                    valueIndex++;
-                    if ( valueIndex >= valueCount )
-                    {
-                        if ( !RiaSocketTools::writeBlockData( server,
-                                                              server->currentClient(),
-                                                              (const char*)values.data(),
-                                                              valueIndex * sizeof( double ) ) )
-                        {
-                            return false;
-                        }
-
-                        valueIndex = 0;
-                    }
-                }
-            }
-
-            // Write remaining data
-            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-            {
-                return false;
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
+                                          RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
             }
         }
+
+        // The whole selection is validated before the header is written, to never promise frames that can not be sent
+        if ( invalidTimeStep )
+        {
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
+                                      RiaSocketServer::tr( "A requested timestep does not exist." ) );
+
+            socketStream << (quint64)0 << (quint64)0;
+            return true;
+        }
+
+        // First write timestep count, then the byte-size of the result values in one timestep
+        socketStream << (quint64)requestedTimesteps.size();
+        socketStream << (quint64)( reader->valueCount() * sizeof( double ) );
+
+        // Then write the data.
+        const size_t        blockValueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
+        std::vector<double> values( blockValueCount );
+        size_t              valueIndex = 0;
+
+        for ( size_t frameIdx : requestedTimesteps )
+        {
+            reader->beginFrame( frameIdx );
+
+            size_t readCount = 0;
+            while ( ( readCount = reader->read( values.data() + valueIndex, blockValueCount - valueIndex ) ) > 0 )
+            {
+                valueIndex += readCount;
+                if ( valueIndex >= blockValueCount )
+                {
+                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
+                    {
+                        return false;
+                    }
+
+                    valueIndex = 0;
+                }
+            }
+        }
+
+        // Write remaining data
+        if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
+        {
+            return false;
+        }
+
         return true;
     }
 };
@@ -246,9 +256,7 @@ public:
             porosityModelEnum = RiaDefines::PorosityModelType::FRACTURE_MODEL;
         }
 
-        bool isResultsLoaded = false;
-
-        RigEclipseResultAddress resVarAddr( propertyName );
+        std::optional<RiaGridPropertyReader> reader;
 
         if ( gridIdx < 0 || rimCase->eclipseCaseData()->gridCount() <= (size_t)gridIdx )
         {
@@ -258,14 +266,15 @@ public:
         }
         else
         {
-            // Find the requested data
-            if ( rimCase && rimCase->results( porosityModelEnum ) )
-            {
-                isResultsLoaded = rimCase->results( porosityModelEnum )->ensureKnownResultLoaded( resVarAddr );
-            }
+            // Cells without a value are reported as zero
+            reader = RiaGridPropertyReader::open( rimCase->eclipseCaseData(),
+                                                  (size_t)gridIdx,
+                                                  porosityModelEnum,
+                                                  RigEclipseResultAddress( propertyName ),
+                                                  0.0 );
         }
 
-        if ( !isResultsLoaded )
+        if ( !reader )
         {
             server->showErrorMessage(
                 RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
@@ -279,11 +288,12 @@ public:
         // Create a list of all the requested time steps
 
         std::vector<size_t> requestedTimesteps;
+        bool                invalidTimeStep = false;
 
         if ( args.size() <= 5 )
         {
             // Select all
-            for ( size_t tsIdx = 0; tsIdx < rimCase->results( porosityModelEnum )->timeStepCount( resVarAddr ); ++tsIdx )
+            for ( size_t tsIdx = 0; tsIdx < reader->frameCount(); ++tsIdx )
             {
                 requestedTimesteps.push_back( tsIdx );
             }
@@ -296,13 +306,17 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( !conversionOk )
                 {
-                    requestedTimesteps.push_back( tsIdx );
+                    timeStepReadError = true;
+                }
+                else if ( tsIdx < 0 || static_cast<size_t>( tsIdx ) >= reader->frameCount() )
+                {
+                    invalidTimeStep = true;
                 }
                 else
                 {
-                    timeStepReadError = true;
+                    requestedTimesteps.push_back( static_cast<size_t>( tsIdx ) );
                 }
             }
 
@@ -311,6 +325,16 @@ public:
                 server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetGridProperty : \n" ) +
                                           RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
             }
+        }
+
+        // The whole selection is validated before the header is written, to never promise frames that can not be sent
+        if ( invalidTimeStep )
+        {
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetGridProperty : \n" ) +
+                                      RiaSocketServer::tr( "A requested timestep does not exist." ) );
+
+            socketStream << (quint64)0 << (quint64)0 << (quint64)0 << (quint64)0;
+            return true;
         }
 
         RigGridBase* rigGrid = rimCase->eclipseCaseData()->grid( gridIdx );
@@ -328,48 +352,10 @@ public:
         quint64 timestepCount = (quint64)requestedTimesteps.size();
         socketStream << timestepCount;
 
-        for ( size_t tsIdx = 0; tsIdx < timestepCount; tsIdx++ )
+        for ( size_t frameIdx : requestedTimesteps )
         {
-            cvf::ref<RigResultAccessor> resultAccessor =
-                RigResultAccessorFactory::createFromResultAddress( rimCase->eclipseCaseData(),
-                                                                   gridIdx,
-                                                                   porosityModelEnum,
-                                                                   requestedTimesteps[tsIdx],
-                                                                   RigEclipseResultAddress( propertyName ) );
-
-            if ( resultAccessor.isNull() )
-            {
-                continue;
-            }
-
-            size_t              valueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-            std::vector<double> values( valueCount );
-            size_t              valueIndex = 0;
-            for ( size_t cellIdx = 0; cellIdx < rigGrid->cellCount(); cellIdx++ )
-            {
-                double cellValue = resultAccessor->cellScalar( cellIdx );
-                if ( cellValue == HUGE_VAL )
-                {
-                    cellValue = 0.0;
-                }
-                values[valueIndex++] = cellValue;
-
-                if ( valueIndex >= valueCount )
-                {
-                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-                    {
-                        return false;
-                    }
-
-                    valueIndex = 0;
-                }
-            }
-
-            // Write remaining data
-            if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-            {
-                return false;
-            }
+            // Cells without a value are reported as zero
+            if ( !writeGridFrame( server, *reader, frameIdx, 0.0 ) ) return false;
         }
 
         return true;
@@ -387,8 +373,6 @@ class RiaSetActiveCellProperty : public RiaSocketCommand
 public:
     RiaSetActiveCellProperty()
         : m_currentReservoir( nullptr )
-        , m_scalarResultsToAdd( nullptr )
-        , m_currentEclResultAddress()
         , m_timeStepCountToRead( 0 )
         , m_bytesPerTimeStepToRead( 0 )
         , m_currentTimeStepNumberToRead( 0 )
@@ -413,32 +397,16 @@ public:
 
         // Find the requested data, Or create a set if we are setting data and it is not found
 
-        std::vector<std::vector<double>>* scalarResultFrames = nullptr;
+        const RigEclipseResultAddress    eclResAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
+        std::optional<RiaPropertyWriter> writer;
 
-        if ( rimCase && rimCase->results( m_porosityModelEnum ) )
+        if ( rimCase && RiaPropertyWriter::registerResult( *rimCase, m_porosityModelEnum, eclResAddr, 0 ) )
         {
-            RigEclipseResultAddress eclResAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
-
-            if ( !rimCase->results( m_porosityModelEnum )->ensureKnownResultLoaded( eclResAddr ) )
-            {
-                rimCase->results( m_porosityModelEnum )->createResultEntry( eclResAddr, true );
-
-                RigEclipseResultAddress addrToMaxTimeStepCountResult;
-                rimCase->results( m_porosityModelEnum )->maxTimeStepCount( &addrToMaxTimeStepCountResult );
-                const std::vector<RigEclipseTimeStepInfo> timeStepInfos =
-                    rimCase->results( m_porosityModelEnum )->timeStepInfos( addrToMaxTimeStepCountResult );
-                rimCase->results( m_porosityModelEnum )->setTimeStepInfos( eclResAddr, timeStepInfos );
-            }
-
-            scalarResultFrames   = rimCase->results( m_porosityModelEnum )->modifiableCellScalarResultTimesteps( eclResAddr );
-            size_t timeStepCount = rimCase->results( m_porosityModelEnum )->maxTimeStepCount();
-            scalarResultFrames->resize( timeStepCount );
-
-            m_currentEclResultAddress = eclResAddr;
-            m_currentPropertyName     = propertyName;
+            writer                = RiaPropertyWriter::openActiveCells( *rimCase, m_porosityModelEnum, eclResAddr, HUGE_VAL );
+            m_currentPropertyName = propertyName;
         }
 
-        if ( scalarResultFrames == nullptr )
+        if ( !writer )
         {
             server->showErrorMessage(
                 RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
@@ -477,7 +445,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -491,6 +459,7 @@ public:
             {
                 server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetActiveCellProperty : \n" ) +
                                           RiaSocketServer::tr( "An error occurred while interpreting the requested timesteps." ) );
+                return true;
             }
         }
 
@@ -502,8 +471,8 @@ public:
             return true;
         }
 
-        m_currentReservoir   = rimCase;
-        m_scalarResultsToAdd = scalarResultFrames;
+        m_currentReservoir = rimCase;
+        m_writer           = writer;
 
         if ( server->currentClient()->bytesAvailable() )
         {
@@ -559,33 +528,7 @@ public:
             return true;
         }
 
-        // Make sure the size of the retrieving container is correct.
-        // If it is, this is noops
-        {
-            size_t maxRequestedTimeStepIdx = cvf::UNDEFINED_SIZE_T;
-            for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
-            {
-                size_t tsId = m_requestedTimesteps[tIdx];
-                if ( maxRequestedTimeStepIdx == cvf::UNDEFINED_SIZE_T || tsId > maxRequestedTimeStepIdx )
-                {
-                    maxRequestedTimeStepIdx = tsId;
-                }
-            }
-
-            if ( maxRequestedTimeStepIdx != cvf::UNDEFINED_SIZE_T && m_scalarResultsToAdd->size() <= maxRequestedTimeStepIdx )
-            {
-                m_scalarResultsToAdd->resize( maxRequestedTimeStepIdx + 1 );
-            }
-        }
-
-        for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
-        {
-            size_t tsId = m_requestedTimesteps[tIdx];
-            m_scalarResultsToAdd->at( tsId ).resize( activeCellCountReservoir, HUGE_VAL );
-        }
-
-        std::vector<double> readBuffer;
-        double*             internalMatrixData = nullptr;
+        std::vector<double> receivedValues( cellCountFromOctave );
 
         QDataStream socketStream( currentClient );
         socketStream.setVersion( riOctavePlugin::qtDataStreamVersion );
@@ -595,10 +538,11 @@ public:
         while ( ( currentClient->bytesAvailable() >= (int)m_bytesPerTimeStepToRead ) &&
                 ( m_currentTimeStepNumberToRead < m_timeStepCountToRead ) )
         {
-            internalMatrixData = m_scalarResultsToAdd->at( m_requestedTimesteps[m_currentTimeStepNumberToRead] ).data();
-
             QStringList errorMessages;
-            if ( !RiaSocketDataTransfer::readBlockDataFromSocket( currentClient, (char*)( internalMatrixData ), m_bytesPerTimeStepToRead, errorMessages ) )
+            if ( !RiaSocketDataTransfer::readBlockDataFromSocket( currentClient,
+                                                                  (char*)( receivedValues.data() ),
+                                                                  m_bytesPerTimeStepToRead,
+                                                                  errorMessages ) )
             {
                 for ( int i = 0; i < errorMessages.size(); i++ )
                 {
@@ -609,6 +553,17 @@ public:
                 return true;
             }
 
+            if ( !m_writer->beginFrame( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) )
+            {
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                          RiaSocketServer::tr( "Could not write time step %1 of the property" )
+                                              .arg( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) );
+                currentClient->abort();
+                return true;
+            }
+
+            m_writer->write( receivedValues.data(), receivedValues.size() );
+
             ++m_currentTimeStepNumberToRead;
         }
 
@@ -616,61 +571,10 @@ public:
 
         if ( m_currentTimeStepNumberToRead == m_timeStepCountToRead )
         {
-            if ( m_currentReservoir != nullptr )
-            {
-                // Create a new input property if we have an input reservoir
-                RimEclipseInputCase* inputRes = dynamic_cast<RimEclipseInputCase*>( m_currentReservoir );
-                if ( inputRes )
-                {
-                    RimEclipseInputProperty* inputProperty = inputRes->inputPropertyCollection()->findInputProperty( m_currentPropertyName );
-                    if ( !inputProperty )
-                    {
-                        inputProperty                 = new RimEclipseInputProperty;
-                        inputProperty->resultName     = m_currentPropertyName;
-                        inputProperty->eclipseKeyword = "";
-                        inputProperty->fileName       = QString( "" );
-                        inputRes->inputPropertyCollection()->addItem( inputProperty );
-                    }
-                    inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-                }
+            // Adjust the result data if only one time step is requested so the result behaves like a static result
+            if ( m_requestedTimesteps.size() == 1 ) m_writer->makeStaticIfOnlyFirstFrameHasData();
 
-                if ( m_currentEclResultAddress.isValid() && m_currentReservoir->eclipseCaseData() &&
-                     m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum ) )
-                {
-                    // Adjust the result data if only one time step is requested so the result behaves like a static result
-                    if ( m_requestedTimesteps.size() == 1 && m_currentEclResultAddress.isValid() )
-                    {
-                        std::vector<std::vector<double>>* scalarResultFrames =
-                            m_currentReservoir->results( m_porosityModelEnum )->modifiableCellScalarResultTimesteps( m_currentEclResultAddress );
-                        size_t lastIndexWithDataPresent = cvf::UNDEFINED_SIZE_T;
-                        for ( size_t i = 0; i < scalarResultFrames->size(); i++ )
-                        {
-                            if ( !( *scalarResultFrames )[i].empty() )
-                            {
-                                lastIndexWithDataPresent = i;
-                            }
-                        }
-
-                        if ( lastIndexWithDataPresent == 0 )
-                        {
-                            scalarResultFrames->resize( 1 );
-                        }
-                    }
-
-                    m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum )->recalculateStatistics( m_currentEclResultAddress );
-                }
-
-                for ( RimEclipseView* view : m_currentReservoir->reservoirViews() )
-                {
-                    // As new result might have been introduced, update all editors connected
-                    view->cellResult()->updateConnectedEditors();
-
-                    // It is usually not needed to create new display model, but if any derived geometry based on
-                    // generated data (from Octave) a full display model rebuild is required
-                    view->scheduleCreateDisplayModelAndRedraw();
-                    view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-                }
-            }
+            m_writer->finish();
 
             return true;
         }
@@ -679,12 +583,11 @@ public:
     }
 
 private:
-    RimEclipseCase*                   m_currentReservoir;
-    std::vector<std::vector<double>>* m_scalarResultsToAdd;
-    RigEclipseResultAddress           m_currentEclResultAddress;
-    QString                           m_currentPropertyName;
-    std::vector<size_t>               m_requestedTimesteps;
-    RiaDefines::PorosityModelType     m_porosityModelEnum;
+    RimEclipseCase*                  m_currentReservoir;
+    std::optional<RiaPropertyWriter> m_writer;
+    QString                          m_currentPropertyName;
+    std::vector<size_t>              m_requestedTimesteps;
+    RiaDefines::PorosityModelType    m_porosityModelEnum;
 
     quint64 m_timeStepCountToRead;
     quint64 m_bytesPerTimeStepToRead;
@@ -704,7 +607,6 @@ class RiaSetGridProperty : public RiaSocketCommand
 public:
     RiaSetGridProperty()
         : m_currentReservoir( nullptr )
-        , m_scalarResultsToAdd( nullptr )
         , m_currentGridIndex( cvf::UNDEFINED_SIZE_T )
         , m_timeStepCountToRead( 0 )
         , m_bytesPerTimeStepToRead( 0 )
@@ -771,32 +673,22 @@ public:
 
         if ( m_timeStepCountToRead == 0 || m_bytesPerTimeStepToRead == 0 )
         {
-            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) + RiaSocketServer::tr( "Zero data to read for " ) +
-                                      ":\"" + m_currentReservoir->caseUserDescription() + "\"\n" );
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                      RiaSocketServer::tr( "Zero data to read for " ) + ":\"" + rimCase->caseUserDescription() + "\"\n" );
 
             return true;
         }
 
-        std::vector<std::vector<double>>* scalarResultFrames = nullptr;
+        const RigEclipseResultAddress    resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
+        std::optional<RiaPropertyWriter> writer;
 
-        if ( rimCase && rimCase->results( m_porosityModelEnum ) )
+        if ( RiaPropertyWriter::registerResult( *rimCase, m_porosityModelEnum, resAddr, 0 ) )
         {
-            RigEclipseResultAddress resAddr( RiaDefines::ResultCatType::GENERATED, propertyName );
-
-            if ( !rimCase->results( m_porosityModelEnum )->ensureKnownResultLoaded( resAddr ) )
-            {
-                rimCase->results( m_porosityModelEnum )->createResultEntry( resAddr, true );
-            }
-
-            m_currentResultAddress = resAddr;
-            scalarResultFrames     = rimCase->results( m_porosityModelEnum )->modifiableCellScalarResultTimesteps( m_currentResultAddress );
-            size_t timeStepCount   = rimCase->results( m_porosityModelEnum )->maxTimeStepCount();
-            scalarResultFrames->resize( timeStepCount );
-
+            writer                = RiaPropertyWriter::openGrid( *rimCase, m_currentGridIndex, m_porosityModelEnum, resAddr, HUGE_VAL );
             m_currentPropertyName = propertyName;
         }
 
-        if ( scalarResultFrames == nullptr )
+        if ( !writer )
         {
             server->showErrorMessage(
                 RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
@@ -824,7 +716,7 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( conversionOk && tsIdx >= 0 )
                 {
                     m_requestedTimesteps.push_back( tsIdx );
                 }
@@ -850,8 +742,8 @@ public:
             return true;
         }
 
-        m_currentReservoir   = rimCase;
-        m_scalarResultsToAdd = scalarResultFrames;
+        m_currentReservoir = rimCase;
+        m_writer           = writer;
 
         if ( server->currentClient()->bytesAvailable() )
         {
@@ -909,37 +801,6 @@ public:
             return true;
         }
 
-        // Resize the timestep container
-        {
-            size_t maxRequestedTimeStepIdx = cvf::UNDEFINED_SIZE_T;
-            for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
-            {
-                size_t tsId = m_requestedTimesteps[tIdx];
-                if ( maxRequestedTimeStepIdx == cvf::UNDEFINED_SIZE_T || tsId > maxRequestedTimeStepIdx )
-                {
-                    maxRequestedTimeStepIdx = tsId;
-                }
-            }
-
-            if ( maxRequestedTimeStepIdx != cvf::UNDEFINED_SIZE_T && m_scalarResultsToAdd->size() <= maxRequestedTimeStepIdx )
-            {
-                m_scalarResultsToAdd->resize( maxRequestedTimeStepIdx + 1 );
-            }
-        }
-
-        for ( size_t tIdx = 0; tIdx < m_timeStepCountToRead; ++tIdx )
-        {
-            size_t tsId = m_requestedTimesteps[tIdx];
-
-            // Result data is stored in an array containing all cells for all grids
-            // The size of this array must match the test in RigCaseCellResultsData::isUsingGlobalActiveIndex(),
-            // as it is used to determine if we have data for active cells or all cells
-            // See RigCaseCellResultsData::isUsingGlobalActiveIndex()
-            size_t totalNumberOfCellsIncludingLgrCells = grid->mainGrid()->totalCellCount();
-
-            m_scalarResultsToAdd->at( tsId ).resize( totalNumberOfCellsIncludingLgrCells, HUGE_VAL );
-        }
-
         while ( ( currentClient->bytesAvailable() >= (int)m_bytesPerTimeStepToRead ) &&
                 ( m_currentTimeStepNumberToRead < m_timeStepCountToRead ) )
         {
@@ -962,19 +823,17 @@ public:
                 return true;
             }
 
-            cvf::ref<RigResultModifier> resultModifier =
-                RigResultModifierFactory::createResultModifier( m_currentReservoir->eclipseCaseData(),
-                                                                grid->gridIndex(),
-                                                                m_porosityModelEnum,
-                                                                m_requestedTimesteps[m_currentTimeStepNumberToRead],
-                                                                m_currentResultAddress );
-            if ( !resultModifier.isNull() )
+            if ( !m_writer->beginFrame( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) )
             {
-                for ( size_t cellIdx = 0; static_cast<size_t>( cellIdx ) < cellCountFromOctave; cellIdx++ )
-                {
-                    resultModifier->setCellScalar( cellIdx, doubleValues[cellIdx] );
-                }
+                server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                          RiaSocketServer::tr( "Could not write time step %1 of the property" )
+                                              .arg( m_requestedTimesteps[m_currentTimeStepNumberToRead] ) );
+                m_invalidDataDetected = true;
+                currentClient->abort();
+                return true;
             }
+
+            m_writer->write( doubleValues.data(), doubleValues.size() );
 
             ++m_currentTimeStepNumberToRead;
         }
@@ -983,65 +842,10 @@ public:
 
         if ( m_currentTimeStepNumberToRead == m_timeStepCountToRead )
         {
-            if ( m_currentReservoir != nullptr )
-            {
-                // Create a new input property if we have an input reservoir
-                RimEclipseInputCase* inputRes = dynamic_cast<RimEclipseInputCase*>( m_currentReservoir );
-                if ( inputRes )
-                {
-                    RimEclipseInputProperty* inputProperty = inputRes->inputPropertyCollection()->findInputProperty( m_currentPropertyName );
-                    if ( !inputProperty )
-                    {
-                        inputProperty                 = new RimEclipseInputProperty;
-                        inputProperty->resultName     = m_currentPropertyName;
-                        inputProperty->eclipseKeyword = "";
-                        inputProperty->fileName       = QString( "" );
-                        inputRes->inputPropertyCollection()->addItem( inputProperty );
-                    }
-                    inputProperty->resolvedState = RimEclipseInputProperty::RESOLVED_NOT_SAVED;
-                }
+            // Adjust the result data if only one time step is requested so the result behaves like a static result
+            if ( m_requestedTimesteps.size() == 1 ) m_writer->makeStaticIfOnlyFirstFrameHasData();
 
-                if ( m_currentResultAddress.isValid() && m_currentReservoir->eclipseCaseData() &&
-                     m_currentReservoir->eclipseCaseData()->results( m_porosityModelEnum ) )
-                {
-                    // Adjust the result data if only one time step is requested so the result behaves like a static result
-                    if ( m_requestedTimesteps.size() == 1 && m_currentResultAddress.isValid() )
-                    {
-                        auto scalarResultFrames =
-                            m_currentReservoir->results( m_porosityModelEnum )
-                                ->modifiableCellScalarResultTimesteps( RigEclipseResultAddress( m_currentResultAddress ) );
-
-                        size_t lastIndexWithDataPresent = cvf::UNDEFINED_SIZE_T;
-                        for ( size_t i = 0; i < scalarResultFrames->size(); i++ )
-                        {
-                            if ( !( *scalarResultFrames )[i].empty() )
-                            {
-                                lastIndexWithDataPresent = i;
-                            }
-                        }
-
-                        if ( lastIndexWithDataPresent == 0 )
-                        {
-                            scalarResultFrames->resize( 1 );
-                        }
-                    }
-
-                    m_currentReservoir->eclipseCaseData()
-                        ->results( m_porosityModelEnum )
-                        ->recalculateStatistics( RigEclipseResultAddress( m_currentResultAddress ) );
-                }
-
-                for ( RimEclipseView* view : m_currentReservoir->reservoirViews() )
-                {
-                    // As new result might have been introduced, update all editors connected
-                    view->cellResult()->updateConnectedEditors();
-
-                    // It is usually not needed to create new display model, but if any derived geometry based on
-                    // generated data (from Octave) a full display model rebuild is required
-                    view->scheduleCreateDisplayModelAndRedraw();
-                    view->intersectionCollection()->scheduleCreateDisplayModelAndRedraw2dIntersectionViews();
-                }
-            }
+            m_writer->finish();
 
             return true;
         }
@@ -1050,13 +854,12 @@ public:
     }
 
 private:
-    RimEclipseCase*                   m_currentReservoir;
-    std::vector<std::vector<double>>* m_scalarResultsToAdd;
-    size_t                            m_currentGridIndex;
-    RigEclipseResultAddress           m_currentResultAddress;
-    QString                           m_currentPropertyName;
-    std::vector<size_t>               m_requestedTimesteps;
-    RiaDefines::PorosityModelType     m_porosityModelEnum;
+    RimEclipseCase*                  m_currentReservoir;
+    std::optional<RiaPropertyWriter> m_writer;
+    size_t                           m_currentGridIndex;
+    QString                          m_currentPropertyName;
+    std::vector<size_t>              m_requestedTimesteps;
+    RiaDefines::PorosityModelType    m_porosityModelEnum;
 
     quint64 m_timeStepCountToRead;
     quint64 m_bytesPerTimeStepToRead;
@@ -1101,32 +904,13 @@ public:
 
         RigCaseCellResultsData* results = rimCase->eclipseCaseData()->results( porosityModelEnum );
 
-        std::vector<RiaDefines::ResultCatType> resTypes;
-        std::vector<QString>                   resTypeNames;
-        resTypes.push_back( RiaDefines::ResultCatType::DYNAMIC_NATIVE );
-        resTypeNames.push_back( "DynamicNative" );
-        resTypes.push_back( RiaDefines::ResultCatType::SOURSIMRL );
-        resTypeNames.push_back( "SourSimRL" );
-        resTypes.push_back( RiaDefines::ResultCatType::STATIC_NATIVE );
-        resTypeNames.push_back( "StaticNative" );
-        resTypes.push_back( RiaDefines::ResultCatType::GENERATED );
-        resTypeNames.push_back( "Generated" );
-        resTypes.push_back( RiaDefines::ResultCatType::INPUT_PROPERTY );
-        resTypeNames.push_back( "Input" );
-#ifdef USE_HDF5
-        resTypes.push_back( RiaDefines::ResultCatType::INJECTION_FLOODING );
-        resTypeNames.push_back( "Injection Flooding" );
-#endif /* USE_HDF5 */
-
-        for ( size_t rtIdx = 0; rtIdx < resTypes.size(); ++rtIdx )
+        for ( RiaDefines::ResultCatType resType : RiaPropertyCatalog::listedCategories() )
         {
-            RiaDefines::ResultCatType resType = resTypes[rtIdx];
-
-            QStringList names = results->resultNames( resType );
-            for ( int pnIdx = 0; pnIdx < names.size(); ++pnIdx )
+            const QString typeName = octaveCategoryName( resType );
+            for ( const QString& name : RiaPropertyCatalog::names( results, resType ) )
             {
-                propNames.push_back( names[pnIdx] );
-                propTypes.push_back( resTypeNames[rtIdx] );
+                propNames.push_back( name );
+                propTypes.push_back( typeName );
             }
         }
 
@@ -1150,6 +934,28 @@ public:
 
         return true;
     }
+
+private:
+    static QString octaveCategoryName( RiaDefines::ResultCatType category )
+    {
+        switch ( category )
+        {
+            case RiaDefines::ResultCatType::DYNAMIC_NATIVE:
+                return "DynamicNative";
+            case RiaDefines::ResultCatType::SOURSIMRL:
+                return "SourSimRL";
+            case RiaDefines::ResultCatType::STATIC_NATIVE:
+                return "StaticNative";
+            case RiaDefines::ResultCatType::GENERATED:
+                return "Generated";
+            case RiaDefines::ResultCatType::INPUT_PROPERTY:
+                return "Input";
+            case RiaDefines::ResultCatType::INJECTION_FLOODING:
+                return "Injection Flooding";
+            default:
+                return QString();
+        }
+    }
 };
 
 static bool RiaGetPropertyNames_init =
@@ -1172,7 +978,7 @@ public:
 
         RiaDefines::PorosityModelType porosityModel = RiaDefines::PorosityModelType::MATRIX_MODEL;
 
-        if ( args.size() > 1 )
+        if ( args.size() > 3 )
         {
             QString prorosityModelString = args[3];
             if ( prorosityModelString.toUpper() == "FRACTURE" )
@@ -1181,16 +987,28 @@ public:
             }
         }
 
-        if ( rimCase && rimCase->results( porosityModel ) )
+        // Cells without a value keep their raw value
+        std::optional<RiaGridPropertyReader> reader = RiaGridPropertyReader::openForCells( rimCase->eclipseCaseData(),
+                                                                                           RiaSelectedCellTools::eclipseCells( rimCase ),
+                                                                                           porosityModel,
+                                                                                           RigEclipseResultAddress( propertyName ),
+                                                                                           std::nullopt );
+        if ( !reader )
         {
-            rimCase->results( porosityModel )->ensureKnownResultLoaded( RigEclipseResultAddress( propertyName ) );
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                                      RiaSocketServer::tr( "Could not find the property named: \"%1\"" ).arg( propertyName ) );
+
+            // No data available
+            socketStream << (quint64)0 << (quint64)0;
+            return true;
         }
 
         std::vector<size_t> requestedTimesteps;
+        bool                invalidTimeStep = false;
         if ( args.size() < 5 )
         {
             // Select all
-            for ( size_t tsIdx = 0; tsIdx < rimCase->results( porosityModel )->timeStepCount( RigEclipseResultAddress( propertyName ) ); ++tsIdx )
+            for ( size_t tsIdx = 0; tsIdx < reader->frameCount(); ++tsIdx )
             {
                 requestedTimesteps.push_back( tsIdx );
             }
@@ -1203,13 +1021,17 @@ public:
                 bool conversionOk = false;
                 int  tsIdx        = args[argIdx].toInt( &conversionOk );
 
-                if ( conversionOk )
+                if ( !conversionOk )
                 {
-                    requestedTimesteps.push_back( tsIdx );
+                    timeStepReadError = true;
+                }
+                else if ( tsIdx < 0 || static_cast<size_t>( tsIdx ) >= reader->frameCount() )
+                {
+                    invalidTimeStep = true;
                 }
                 else
                 {
-                    timeStepReadError = true;
+                    requestedTimesteps.push_back( static_cast<size_t>( tsIdx ) );
                 }
             }
 
@@ -1219,93 +1041,32 @@ public:
                                           RiaSocketServer::tr( "An error occurred while interpreting the requested time steps." ) );
             }
         }
-        if ( !( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() ) )
+
+        // The whole selection is validated before the header is written, to never promise frames that can not be sent
+        if ( invalidTimeStep )
         {
-            // No data available
+            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: riGetGridProperty : \n" ) +
+                                      RiaSocketServer::tr( "A requested timestep does not exist." ) );
+
             socketStream << (quint64)0 << (quint64)0;
             return true;
         }
-
-        std::vector<std::pair<size_t, size_t>> selectedCells = getSelectedCellsForCase( rimCase );
 
         // First write column count
         quint64 timestepCount = (quint64)requestedTimesteps.size();
         socketStream << timestepCount;
 
         // then the byte-size of the size of one column
-        quint64 timestepByteCount = (quint64)( selectedCells.size() * sizeof( double ) );
+        quint64 timestepByteCount = (quint64)( reader->valueCount() * sizeof( double ) );
         socketStream << timestepByteCount;
 
-        size_t              valueCount = RiaSocketDataTransfer::maximumValueCountInBlock();
-        std::vector<double> values( valueCount );
-        size_t              valueIndex = 0;
-
-        for ( size_t timeStep : requestedTimesteps )
+        for ( size_t frameIdx : requestedTimesteps )
         {
-            for ( const std::pair<size_t, size_t>& selectedCell : selectedCells )
-            {
-                cvf::ref<RigResultAccessor> resultAccessor =
-                    RigResultAccessorFactory::createFromResultAddress( rimCase->eclipseCaseData(),
-                                                                       selectedCell.first,
-                                                                       porosityModel,
-                                                                       timeStep,
-                                                                       RigEclipseResultAddress( propertyName ) );
-                if ( resultAccessor.isNull() )
-                {
-                    return false;
-                }
-
-                values[valueIndex] = resultAccessor->cellScalar( selectedCell.second );
-
-                valueIndex++;
-                if ( valueIndex >= valueCount )
-                {
-                    if ( !RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) ) )
-                    {
-                        return false;
-                    }
-
-                    valueIndex = 0;
-                }
-            }
+            // Cells without a value keep their raw value
+            if ( !writeGridFrame( server, *reader, frameIdx, HUGE_VAL ) ) return false;
         }
 
-        // Write remaining data
-        return RiaSocketTools::writeBlockData( server, server->currentClient(), (const char*)values.data(), valueIndex * sizeof( double ) );
-    }
-
-    static std::vector<std::pair<size_t, size_t>> getSelectedCellsForCase( const RimCase* reservoirCase )
-    {
-        std::vector<RiuSelectionItem*> items;
-        Riu3dSelectionManager::instance()->selectedItems( items );
-
-        std::vector<std::pair<size_t, size_t>> selectedCells;
-
-        for ( const RiuSelectionItem* item : items )
-        {
-            if ( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT )
-            {
-                const RiuEclipseSelectionItem* eclipseItem = static_cast<const RiuEclipseSelectionItem*>( item );
-
-                if ( eclipseItem->m_resultDefinition && eclipseItem->m_resultDefinition->eclipseCase() &&
-                     eclipseItem->m_resultDefinition->eclipseCase()->caseId() == reservoirCase->caseId() )
-                {
-                    selectedCells.push_back( std::make_pair( eclipseItem->m_gridIndex, eclipseItem->m_gridLocalCellIndex ) );
-                }
-            }
-            else if ( item->type() == RiuSelectionItem::GEOMECH_SELECTION_OBJECT )
-            {
-                const RiuGeoMechSelectionItem* geomechItem = static_cast<const RiuGeoMechSelectionItem*>( item );
-
-                if ( geomechItem->m_resultDefinition && geomechItem->m_resultDefinition->geoMechCase() &&
-                     geomechItem->m_resultDefinition->geoMechCase()->caseId() == reservoirCase->caseId() )
-                {
-                    selectedCells.push_back( std::make_pair( geomechItem->m_gridIndex, geomechItem->m_cellIndex ) );
-                }
-            }
-        }
-
-        return selectedCells;
+        return true;
     }
 };
 
