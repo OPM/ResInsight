@@ -72,6 +72,23 @@ namespace
 constexpr int partialUpdateRecomputeDelayMs = 500;
 
 constexpr double maxDepthOffset = 1000.0;
+
+//--------------------------------------------------------------------------------------------------
+/// The name of the surface prefixed by its folders below the topmost collection, as the option lists all surfaces in a
+/// flat list. E.g. the statistics surfaces of an ensemble are only named by the statistic.
+//--------------------------------------------------------------------------------------------------
+QString surfaceOptionText( const RimSurface* surface, const RimSurfaceCollection* topmost )
+{
+    QStringList parts{ surface->fullName() };
+    auto        folder = surface->firstAncestorOfType<RimSurfaceCollection>();
+    while ( folder && folder != topmost )
+    {
+        parts.prepend( folder->displayName() );
+        folder = folder->firstAncestorOfType<RimSurfaceCollection>();
+    }
+
+    return parts.join( " / " );
+}
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -704,7 +721,7 @@ QList<caf::PdmOptionItemInfo> RimWellPathEnsemble::calculateValueOptions( const 
             {
                 if ( surface->isTimeDependent() ) continue;
 
-                options.push_back( caf::PdmOptionItemInfo( surface->fullName(), surface ) );
+                options.push_back( caf::PdmOptionItemInfo( surfaceOptionText( surface, collection ), surface ) );
             }
         }
     }
