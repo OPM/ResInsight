@@ -30,4 +30,5 @@ QJsonObject                        issueToJson( const RimWorkflowIssue& issue );
 QString                            collectName( RimWorkflowDefinitionEdge::Collect collect );
 RimWorkflowDefinitionEdge::Collect collectFromName( const QString& name );
 bool                               isFlattenedMember( const RimWorkflowDefinition& definition, const RimWorkflowDefinitionEdge& edge );
+QStringList                        nestedWrapperTasks( const QJsonObject& describe );
 } // namespace RimWorkflowDefinitionInternal

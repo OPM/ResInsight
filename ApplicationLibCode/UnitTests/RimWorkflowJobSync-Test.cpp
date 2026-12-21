@@ -1420,6 +1420,42 @@ TEST( RimWorkflowEditing, undoRedoAndDirtyState )
 }
 
 //--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, registeredWorkflowWithNestedWorkflowLoads )
+{
+    // `Workflow.as_task()` in a registered workflow has no task type, only a generated wrapper class
+    const QJsonObject describe{ { "workflow", "outer" },
+                                { "tasks",
+                                  QJsonArray{ QJsonObject{ { "name", "load" }, { "python_type", "pipeline.Load" } },
+                                              QJsonObject{ { "name", "analyze" },
+                                                           { "python_type", "taskmaestro.workflow_task.WorkflowTask_analyze" } } } } };
+    const QJsonObject definition{ { "name", "outer" },
+                                  { "editable", false },
+                                  { "readonly_reasons", QJsonArray{ "Task 'analyze' is a nested workflow" } },
+                                  { "nodes",
+                                    QJsonArray{ QJsonObject{ { "name", "load" }, { "task", "pipeline.Load" } },
+                                                QJsonObject{ { "name", "analyze" }, { "task", QJsonValue() } } } },
+                                  { "edges", QJsonArray{ QJsonObject{ { "from", "load" }, { "to", "analyze" } } } },
+                                  { "describe", describe } };
+
+    RimWorkflow workflow;
+    QString     error;
+    ASSERT_TRUE( workflow.loadFromRegistered( QJsonObject{ { "id", "test.nested" }, { "name", "outer" }, { "definition", definition } }, &error ) )
+        << error.toStdString();
+    EXPECT_TRUE( workflow.isNestedTask( "analyze" ) );
+    EXPECT_FALSE( workflow.isNestedTask( "load" ) );
+
+    auto runSource = workflow.prepareRunSource( {} );
+    ASSERT_TRUE( runSource.has_value() );
+    EXPECT_EQ( QStringList( { "run", "--registered", "test.nested" } ), runSource->baseArgs );
+
+    // A task without a type is still rejected when it is not a nested workflow
+    auto plain        = definition;
+    plain["describe"] = QJsonObject{};
+    QString plainError;
+    EXPECT_FALSE( RimWorkflow().loadFromRegistered( QJsonObject{ { "id", "test.nested" }, { "definition", plain } }, &plainError ) );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowEditing, hiddenAndCollapsedTasksFollowRenamesAndRemovals )
 {
     RimWorkflow workflow;
