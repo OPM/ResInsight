@@ -20,6 +20,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaColorTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaSimWellBranchTools.h"
@@ -114,8 +115,7 @@ RimWellRftPlot::RimWellRftPlot()
                        "" );
     CAF_PDM_InitField( &m_showErrorInObservedData, "ShowErrorObserved", true, "Show Observed Data Error" );
 
-    CAF_PDM_InitFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "Well Log" );
-    m_wellLogPlot_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellLogPlot_OBSOLETE, "WellLog", "2019.12" );
 
     m_depthType = RiaDefines::DepthType::TRUE_VERTICAL_DEPTH;
 

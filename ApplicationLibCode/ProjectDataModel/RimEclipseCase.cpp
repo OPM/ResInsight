@@ -26,6 +26,7 @@
 #include "RiaExperimentalFeatures.h"
 #include "RiaFieldHandleTools.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferencesGrid.h"
 #include "RiaPreferencesSystem.h"
 #include "RiaQDateTimeTools.h"
@@ -111,7 +112,7 @@ RimEclipseCase::RimEclipseCase()
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "EclipseCase", ":/Case48x48.png", "", "", "Reservoir", "Abstract base class for Eclipse Cases" );
 
-    CAF_PDM_InitFieldNoDefault( &m_reservoirViews_OBSOLETE, "ReservoirViews", "Views", "", "", "", "All Eclipse Views in the case" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_reservoirViews_OBSOLETE, "ReservoirViews", "2024.09" );
 
     CAF_PDM_InitFieldNoDefault( &m_matrixModelResults, "MatrixModelResults", "" );
     CAF_PDM_InitFieldNoDefault( &m_fractureModelResults, "FractureModelResults", "" );
@@ -125,7 +126,7 @@ RimEclipseCase::RimEclipseCase()
     // https://github.com/OPM/ResInsight/issues/7308
     m_filesContainingFaults.xmlCapability()->disableIO();
 
-    CAF_PDM_InitFieldNoDefault( &m_contourMapCollection_OBSOLETE, "ContourMaps", "2d Contour Maps" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_contourMapCollection_OBSOLETE, "ContourMaps", "2024.09" );
     m_contourMapCollection_OBSOLETE = new RimEclipseContourMapViewCollection;
 
     CAF_PDM_InitFieldNoDefault( &m_inputPropertyCollection, "InputPropertyCollection", "" );
@@ -150,8 +151,7 @@ RimEclipseCase::RimEclipseCase()
 
     // Obsolete: well target mappings used to be stored directly on the case. They are migrated into
     // the Data Analytics collection in initAfterRead().
-    CAF_PDM_InitFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "Well Target Mappings" );
-    m_wellTargetMappings_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_wellTargetMappings_OBSOLETE, "WellTargetMappings", "2026.06" );
 
     CAF_PDM_InitFieldNoDefault( &m_resultAliasList, "ResultAliasNames", "Result Name Aliases" );
     m_resultAliasList.uiCapability()->setUiEditorTypeName( caf::PdmUiTableViewEditor::uiEditorTypeName() );

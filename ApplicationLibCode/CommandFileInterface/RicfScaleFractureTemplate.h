@@ -48,5 +48,5 @@ private:
     caf::PdmField<double> m_dFactorScaleFactor;
     caf::PdmField<double> m_conductivityScaleFactor;
 
-    caf::PdmField<double> m_OBSOLETE_widthScaleFactor;
+    caf::PdmField<double> m_widthScaleFactor_OBSOLETE;
 };

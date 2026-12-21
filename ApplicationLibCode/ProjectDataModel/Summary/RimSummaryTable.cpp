@@ -19,6 +19,7 @@
 #include "RimSummaryTable.h"
 
 #include "RiaHashTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaQDateTimeTools.h"
 #include "RiaStdStringTools.h"
@@ -168,9 +169,7 @@ RimSummaryTable::RimSummaryTable()
     CAF_PDM_InitField( &m_lowerThreshold, "LowerThreshold", 0.0, "Lower Threshold" );
 
     // The default is NaN to detect if the keyword was present in the project file
-    CAF_PDM_InitField( &m_thresholdValue_OBSOLETE, "ThresholdValue", std::numeric_limits<double>::quiet_NaN(), "Threshold" );
-    m_thresholdValue_OBSOLETE.uiCapability()->setUiHidden( true );
-    m_thresholdValue_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_thresholdValue_OBSOLETE, "ThresholdValue", std::numeric_limits<double>::quiet_NaN(), "2026.11" );
 
     CAF_PDM_InitFieldNoDefault( &m_excludedRowsUiField, "ExcludedTableRows", "Exclude Rows" );
     m_excludedRowsUiField.uiCapability()->setUiEditorTypeName( caf::PdmUiTreeSelectionEditor::uiEditorTypeName() );

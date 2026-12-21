@@ -18,6 +18,8 @@
 
 #include "RimWellEventWellSpec.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "cafPdmFieldScriptingCapability.h"
 #include "cafPdmObjectScriptingCapability.h"
 #include "cafPdmUiTreeOrdering.h"
@@ -57,10 +59,8 @@ RimWellEventWellSpec::RimWellEventWellSpec()
                        caf::AppEnum<RimWellPathCompletionSettings::WellType>( RimWellPathCompletionSettings::OIL ),
                        "Baseline Preferred Fluid Phase" );
 
-    CAF_PDM_InitField( &m_pressureDrop_OBSOLETE, "PressureDrop", QString(), "Pressure Drop" );
-    CAF_PDM_InitField( &m_baselinePressureDrop_OBSOLETE, "BaselinePressureDrop", QString(), "Baseline Pressure Drop" );
-    m_pressureDrop_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_baselinePressureDrop_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_pressureDrop_OBSOLETE, "PressureDrop", QString(), "2026.11" );
+    RIA_PDM_InitObsoleteField( &m_baselinePressureDrop_OBSOLETE, "BaselinePressureDrop", QString(), "2026.11" );
 
     setDeletable( true );
 }

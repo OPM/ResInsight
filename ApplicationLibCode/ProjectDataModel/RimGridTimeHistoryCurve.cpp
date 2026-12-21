@@ -18,6 +18,7 @@
 
 #include "RimGridTimeHistoryCurve.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "Tools/Summary/RiaSummaryTools.h"
 
 #include "RigCaseCellResultsData.h"
@@ -81,9 +82,8 @@ RimGridTimeHistoryCurve::RimGridTimeHistoryCurve()
 
     CAF_PDM_InitField( &m_plotAxis, "PlotAxis", caf::AppEnum<RiaDefines::PlotAxis>( RiaDefines::PlotAxis::PLOT_AXIS_LEFT ), "Axis" );
 
-    CAF_PDM_InitFieldNoDefault( &m_geometrySelectionItem_OBSOLETE, "GeometrySelectionItem", "Geometry Selection" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_geometrySelectionItem_OBSOLETE, "GeometrySelectionItem", "2025.12" );
     m_geometrySelectionItem_OBSOLETE.uiCapability()->setUiTreeChildrenHidden( true );
-    m_geometrySelectionItem_OBSOLETE.xmlCapability()->setIOWritable( false );
 
     setDeletable( true );
 }

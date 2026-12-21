@@ -18,6 +18,7 @@
 
 #include "RimWellPathTarget.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaOffshoreSphericalCoords.h"
 
 #include "Well/RigWellPath.h"
@@ -89,13 +90,9 @@ RimWellPathTarget::RimWellPathTarget()
     CAF_PDM_InitScriptableField( &m_estimatedInclinationDeg, "EstimatedInclination", 0.0, "Est Inc(deg)" );
     m_estimatedInclinationDeg.uiCapability()->setUiReadOnly( true );
 
-    CAF_PDM_InitFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "Type" );
-    m_targetType_OBSOLETE.uiCapability()->setUiHidden( true );
-    m_targetType_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_targetType_OBSOLETE, "TargetType", "2021.10" );
 
-    CAF_PDM_InitField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "Dir" );
-    m_hasTangentConstraintUiField_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_hasTangentConstraintUiField_OBSOLETE.uiCapability()->setUiHidden( true );
+    RIA_PDM_InitObsoleteField( &m_hasTangentConstraintUiField_OBSOLETE, "HasTangentConstraint", false, "2022.06" );
 }
 
 //--------------------------------------------------------------------------------------------------

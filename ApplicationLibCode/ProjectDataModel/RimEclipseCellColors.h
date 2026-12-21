@@ -94,5 +94,5 @@ private:
     bool m_useDiscreteLogLevels;
 
     // Obsolete
-    caf::PdmChildField<RimRegularLegendConfig*> obsoleteField_legendConfig;
+    caf::PdmChildField<RimRegularLegendConfig*> m_legendConfig_OBSOLETE;
 };

@@ -143,7 +143,7 @@ private:
     caf::PdmField<bool> m_onlyCreateSelectedTimeSteps;
 
     // Obsolete
-    caf::PdmField<QString> obsoleteField_wellDataSourceCase;
+    caf::PdmField<QString> m_wellDataSourceCase_OBSOLETE;
 
     bool m_populateSelectionAfterLoadingGrid;
 };

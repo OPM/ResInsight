@@ -20,6 +20,8 @@
 
 #include "RimOilField.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "ContourMap/RimEclipseContourMapViewCollection.h"
 #include "Formations/RimFormationNamesCollection.h"
 #include "Formations/RimWellFormationsCollection.h"
@@ -68,7 +70,7 @@ RimOilField::RimOilField()
     CAF_PDM_InitFieldNoDefault( &ensembleWellLogsCollection, "EnsembleWellLogsCollection", "Ensemble Well Logs" );
     CAF_PDM_InitFieldNoDefault( &polygonCollection, "PolygonCollection", "Polygons" );
 
-    CAF_PDM_InitFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "Definition of Fractures" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_fractureTemplateCollection_OBSOLETE, "FractureDefinitionCollection", "2019.04" );
 
     CAF_PDM_InitFieldNoDefault( &measurement, "Measurement", "Measurement" );
     measurement = new RimMeasurement();
@@ -87,8 +89,7 @@ RimOilField::RimOilField()
     genericViewCollection = new RimGenericViewCollection();
 
     // Obsolete field kept for reading old project files, migrated in initAfterRead()
-    CAF_PDM_InitFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "Views" );
-    m_eclipseViewCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_eclipseViewCollection_OBSOLETE, "EclipseViewCollection", "2026.09" );
 
     CAF_PDM_InitFieldNoDefault( &eclipseContourMapCollection, "ContourMaps", "2d Contour Maps" );
     eclipseContourMapCollection = new RimEclipseContourMapViewCollection;
@@ -114,7 +115,6 @@ RimOilField::RimOilField()
     cloudDataCollection = new RimCloudDataSourceCollection();
 
     m_fractureTemplateCollection_OBSOLETE = new RimFractureTemplateCollection;
-    m_fractureTemplateCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
 }
 
 //--------------------------------------------------------------------------------------------------

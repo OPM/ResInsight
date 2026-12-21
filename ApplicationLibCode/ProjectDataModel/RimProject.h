@@ -225,6 +225,6 @@ private:
     caf::PdmField<bool> m_showPlotWindow;
     caf::PdmField<bool> m_showPlotWindowOnTopOf3DWindow;
 
-    caf::PdmChildArrayField<RimEclipseCase*>            casesObsolete; // obsolete
-    caf::PdmChildArrayField<RimIdenticalGridCaseGroup*> caseGroupsObsolete; // obsolete
+    caf::PdmChildArrayField<RimEclipseCase*>            cases_OBSOLETE; // obsolete
+    caf::PdmChildArrayField<RimIdenticalGridCaseGroup*> caseGroups_OBSOLETE; // obsolete
 };

@@ -21,6 +21,7 @@
 #include "RiaCurveDataTools.h"
 #include "RiaGuiApplication.h"
 #include "RiaNumericalTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 #include "Summary/RiaSummaryCurveDefinition.h"
 
@@ -104,13 +105,8 @@ RimEnsembleCurveFilter::RimEnsembleCurveFilter()
     CAF_PDM_InitFieldNoDefault( &m_customObjectiveFunction, "CustomObjectiveFunction", "Custom Objective Function" );
     m_customObjectiveFunction.uiCapability()->setUiEditorTypeName( caf::PdmUiTreeSelectionEditor::uiEditorTypeName() );
 
-    CAF_PDM_InitField( &m_minValue_OBSOLETE, "MinValue", m_lowerLimit, "Min" );
-    m_minValue_OBSOLETE.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
-    m_minValue_OBSOLETE.xmlCapability()->setIOWritable( false );
-
-    CAF_PDM_InitField( &m_maxValue_OBSOLETE, "MaxValue", m_upperLimit, "Max" );
-    m_maxValue_OBSOLETE.uiCapability()->setUiEditorTypeName( caf::PdmUiDoubleSliderEditor::uiEditorTypeName() );
-    m_maxValue_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_minValue_OBSOLETE, "MinValue", m_lowerLimit, "2025.12" );
+    RIA_PDM_InitObsoleteField( &m_maxValue_OBSOLETE, "MaxValue", m_upperLimit, "2025.12" );
 
     CAF_PDM_InitField( &m_valueRange, "ValueRange", std::pair( 0.0, 0.0 ), "Value Range" );
     m_valueRange.uiCapability()->setUiEditorTypeName( caf::PdmUiValueRangeEditor::uiEditorTypeName() );

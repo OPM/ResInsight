@@ -19,6 +19,7 @@
 #include "RimSummaryCase.h"
 
 #include "RiaEnsembleNameTools.h"
+#include "RiaObsoleteFieldMacros.h"
 
 #include "RicfCommandObject.h"
 #include "RifSummaryReaderInterface.h"
@@ -55,9 +56,7 @@ RimSummaryCase::RimSummaryCase()
     CAF_PDM_InitScriptableField( &m_includeInAutoReload, "IncludeInAutoReload", false, "Include in Automatic Case Reloads" );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeInAutoReload );
 
-    CAF_PDM_InitScriptableField( &m_useAutoShortName_OBSOLETE, "AutoShortyName", false, "Use Auto Display Name" );
-    m_useAutoShortName_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_useAutoShortName_OBSOLETE.uiCapability()->setUiHidden( true );
+    RIA_PDM_InitObsoleteScriptableField( &m_useAutoShortName_OBSOLETE, "AutoShortyName", false, "2020.10" );
 
     CAF_PDM_InitScriptableFieldNoDefault( &m_summaryHeaderFilename, "SummaryHeaderFilename", "Summary Header File" );
     m_summaryHeaderFilename.uiCapability()->setUiReadOnly( true );

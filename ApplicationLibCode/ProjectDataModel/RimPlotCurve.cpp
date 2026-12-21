@@ -21,6 +21,7 @@
 #include "RiaColorTools.h"
 #include "RiaCurveDataTools.h"
 #include "RiaGuiApplication.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 
 #include "RimNameConfig.h"
@@ -66,55 +67,35 @@ RimPlotCurve::RimPlotCurve()
     CAF_PDM_InitFieldNoDefault( &m_legendEntryText, "LegendDescription", "Legend Name" );
     m_legendEntryText.uiCapability()->setUiHidden( true );
 
-    CAF_PDM_InitField( &m_isUsingAutoName_OBSOLETE, "AutoName", false, "Auto Name" );
-    m_isUsingAutoName_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_isUsingAutoName_OBSOLETE.uiCapability()->setUiHidden( true );
+    RIA_PDM_InitObsoleteField( &m_isUsingAutoName_OBSOLETE, "AutoName", false, "2022.06" );
 
     CAF_PDM_InitField( &m_showLegend, "ShowLegend", true, "Contribute To Legend" );
     CAF_PDM_InitField( &m_showErrorBars, "ShowErrorBars", true, "Show Error Bars" );
 
     // Obsolete field: appearance configuration is moved to RimPlotCurveAppearance
-    CAF_PDM_InitField( &m_curveColor_OBSOLETE, "Color", RiaColorTools::textColor3f(), "Color" );
-    m_curveColor_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_curveColor_OBSOLETE, "Color", RiaColorTools::textColor3f(), "2021.06" );
 
-    CAF_PDM_InitField( &m_fillColor_OBSOLETE, "FillColor", cvf::Color3f( -1.0, -1.0, -1.0 ), "Fill Color" );
-    m_fillColor_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_fillColor_OBSOLETE, "FillColor", cvf::Color3f( -1.0, -1.0, -1.0 ), "2021.06" );
 
-    CAF_PDM_InitField( &m_curveThickness_OBSOLETE, "Thickness", 1, "Line Thickness" );
-    m_curveThickness_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_curveThickness_OBSOLETE, "Thickness", 1, "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_curveInterpolation_OBSOLETE, "CurveInterpolation", "Interpolation" );
-    m_curveInterpolation_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_curveInterpolation_OBSOLETE, "CurveInterpolation", "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_lineStyle_OBSOLETE, "LineStyle", "Line Style" );
-    m_lineStyle_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_lineStyle_OBSOLETE, "LineStyle", "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_fillStyle_OBSOLETE, "FillStyle", "Area Fill Style" );
-    m_fillStyle_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_fillStyle_OBSOLETE, "FillStyle", "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_pointSymbol_OBSOLETE, "PointSymbol", "Symbol" );
-    m_pointSymbol_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_pointSymbol_OBSOLETE, "PointSymbol", "2021.06" );
 
-    CAF_PDM_InitField( &m_symbolEdgeColor_OBSOLETE, "SymbolEdgeColor", RiaColorTools::textColor3f(), "Symbol Edge Color" );
-    m_symbolEdgeColor_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_symbolEdgeColor_OBSOLETE, "SymbolEdgeColor", RiaColorTools::textColor3f(), "2021.06" );
 
-    CAF_PDM_InitField( &m_symbolSkipPixelDistance_OBSOLETE,
-                       "SymbolSkipPxDist",
-                       0.0f,
-                       "Symbol Skip Distance",
-                       "",
-                       "Minimum pixel distance between symbols",
-                       "" );
-    m_symbolSkipPixelDistance_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_symbolSkipPixelDistance_OBSOLETE, "SymbolSkipPxDist", 0.0f, "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_symbolLabel_OBSOLETE, "SymbolLabel", "Symbol Label" );
-    m_symbolLabel_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_symbolLabel_OBSOLETE, "SymbolLabel", "2021.06" );
 
-    CAF_PDM_InitField( &m_symbolSize_OBSOLETE, "SymbolSize", 6, "Symbol Size" );
-    m_symbolSize_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_symbolSize_OBSOLETE, "SymbolSize", 6, "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_symbolLabelPosition_OBSOLETE, "SymbolLabelPosition", "Symbol Label Position" );
-    m_symbolLabelPosition_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_symbolLabelPosition_OBSOLETE, "SymbolLabelPosition", "2021.06" );
 
     CAF_PDM_InitFieldNoDefault( &m_curveAppearance, "PlotCurveAppearance", "PlotCurveAppearance" );
     m_curveAppearance = new RimPlotCurveAppearance;
