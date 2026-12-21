@@ -144,7 +144,7 @@ public:
     void                     showWorkflow( RimWorkflow* workflow );
 
     RiuTextReportWindow* textReportWindow() const;
-    void                 showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails );
+    void                 showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName );
 
 protected:
     void        closeEvent( QCloseEvent* event ) override;

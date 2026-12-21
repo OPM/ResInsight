@@ -18,7 +18,12 @@
 
 #include "RiuTextReportWindow.h"
 
+#include "RiaLogging.h"
+
+#include "RicExportTextReportUi.h"
+
 #include <QContextMenuEvent>
+#include <QFile>
 #include <QFont>
 #include <QInputDialog>
 #include <QKeySequence>
@@ -28,6 +33,7 @@
 #include <QTabWidget>
 #include <QTextCursor>
 #include <QTextEdit>
+#include <QTextStream>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -118,6 +124,8 @@ private:
 RiuTextReportWindow::RiuTextReportWindow( QWidget* parent )
     : QWidget( parent )
 {
+    m_textReportUi = std::make_unique<RicExportTextReportUi>();
+
     m_reportSummaryTextEdit = new TextEditWithFind( this );
     m_reportSummaryTextEdit->setReadOnly( true );
     m_reportSummaryTextEdit->setLineWrapMode( QTextEdit::NoWrap );
@@ -135,6 +143,15 @@ RiuTextReportWindow::RiuTextReportWindow( QWidget* parent )
     m_tabWidget = new QTabWidget( this );
     m_tabWidget->addTab( m_reportSummaryTextEdit, "Summary" );
     m_tabWidget->addTab( m_reportDetailsTextEdit, "Details" );
+
+    m_pdmUiPropertyView = std::make_unique<caf::PdmUiPropertyView>( this );
+    m_pdmUiPropertyView->setUiConfigurationName( "" );
+
+    m_tabWidget->addTab( m_pdmUiPropertyView.get(), "Export" );
+    m_pdmUiPropertyView->showProperties( m_textReportUi.get() );
+
+    m_textReportUi->exportRequested.connect( this, &RiuTextReportWindow::onExportRequested );
+
     m_tabWidget->setCurrentIndex( 0 );
 
     auto mainLayout = new QVBoxLayout( this );
@@ -149,9 +166,47 @@ RiuTextReportWindow::RiuTextReportWindow( QWidget* parent )
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuTextReportWindow::showReport( QStringList& reportSummary, QStringList& reportDetails )
+RiuTextReportWindow::~RiuTextReportWindow()
+{
+    m_pdmUiPropertyView->showProperties( nullptr );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuTextReportWindow::showReport( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName )
 {
     m_reportSummaryTextEdit->setText( reportSummary.join( "\n" ) );
     m_reportDetailsTextEdit->setText( reportDetails.join( "\n" ) );
+    m_textReportUi->setExportFileName( defaultExportFileName );
+    m_textReportUi->updateConnectedEditors();
     m_tabWidget->setCurrentIndex( 0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuTextReportWindow::onExportRequested( const caf::SignalEmitter* emitter, std::pair<QString, bool> filenameAndDetails )
+{
+    auto [filename, includeDetails] = filenameAndDetails;
+
+    // Open file for writing
+    QFile file( filename );
+    if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
+    {
+        RiaLogging::error( "Error opening file for writing - " + filename.toStdString() );
+        return;
+    }
+
+    // Write text to file
+    QTextStream out( &file );
+    out << m_reportSummaryTextEdit->toPlainText() << '\n';
+
+    if ( includeDetails )
+    {
+        out << m_reportDetailsTextEdit->toPlainText() << '\n';
+    }
+    file.close();
+
+    RiaLogging::info( "Text Report exported to: " + filename.toStdString() );
 }

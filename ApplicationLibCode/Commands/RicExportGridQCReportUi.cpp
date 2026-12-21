@@ -35,9 +35,6 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
     m_exportFileName.uiCapability()->setAttribute( caf::PdmUiFilePathEditor::Keys::FILE_SELECTION_FILTER,
                                                    QString( "Text files (*.txt *.TXT);;All files (*.*)" ) );
 
-    CAF_PDM_InitField( &m_exportToFile, "exportToFile", false, "Export Report to a File" );
-    CAF_PDM_InitField( &m_showInDock, "showInDock", true, "Show Report in a Dockable Window" );
-
     CAF_PDM_InitField( &m_includeCellsWithGap, "IncludeCellsWithGap", true, "Gap Below" );
     CAF_PDM_InitField( &m_includeIsolatedCells, "IncludeIsolatedCells", true, "Isolated" );
     CAF_PDM_InitField( &m_includeCellsWithNegativeThickness, "IncludeCellsWithNegativeThickness", true, "Negative Thickness" );
@@ -73,8 +70,6 @@ RicExportGridQCReportUi::RicExportGridQCReportUi()
                        std::make_pair( true, 20.0 ),
                        "Pillar Deviation Angle Above" );
 
-    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_exportToFile );
-    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_showInDock );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeFaultedCells );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeCellsWithGap );
     caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_includeIsolatedCells );
@@ -114,11 +109,6 @@ QString RicExportGridQCReportUi::exportFileName() const
 //--------------------------------------------------------------------------------------------------
 void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering )
 {
-    auto genGrp = uiOrdering.addNewGroup( "Grid Quality Report Options" );
-    genGrp->add( &m_showInDock );
-    genGrp->add( &m_exportToFile );
-    if ( m_exportToFile() ) genGrp->add( &m_exportFileName );
-
     auto detailGrp = uiOrdering.addNewGroup( "Include Cells with the Following Issues in Details" );
     detailGrp->add( &m_includeIsolatedCells );
     detailGrp->add( &m_includeCellsWithNegativeThickness );
@@ -146,22 +136,6 @@ void RicExportGridQCReportUi::defineUiOrdering( QString uiConfigName, caf::PdmUi
     columnGrp->addNewLabel( "(degrees)", { .newRow = false } );
 
     uiOrdering.skipRemainingFields( true );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-bool RicExportGridQCReportUi::exportToFile() const
-{
-    return m_exportToFile;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-bool RicExportGridQCReportUi::showInDockView() const
-{
-    return m_showInDock;
 }
 
 //--------------------------------------------------------------------------------------------------

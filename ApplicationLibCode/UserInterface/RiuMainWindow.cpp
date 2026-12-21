@@ -1659,7 +1659,7 @@ RiuTextReportWindow* RiuMainWindow::textReportWindow() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiuMainWindow::showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails )
+void RiuMainWindow::showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName )
 {
     auto dockWidget = RiuDockWidgetTools::findDockWidget( dockManager(), RiuDockWidgetTools::mainWindowReportName() );
     if ( !dockWidget || !m_textReportWindow ) return;
@@ -1683,7 +1683,7 @@ void RiuMainWindow::showTextReportWindow( QStringList& reportSummary, QStringLis
     dockWidget->setAsCurrentTab();
     dockWidget->raise();
 
-    m_textReportWindow->showReport( reportSummary, reportDetails );
+    m_textReportWindow->showReport( reportSummary, reportDetails, defaultExportFileName );
 }
 
 //--------------------------------------------------------------------------------------------------

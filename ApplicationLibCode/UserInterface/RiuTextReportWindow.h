@@ -21,26 +21,37 @@
 #include <QString>
 #include <QStringList>
 
+#include "cafPdmUiPropertyView.h"
+#include "cafSignal.h"
+
 #include <QWidget>
+
+#include <memory>
 
 class QTextEdit;
 class QTabWidget;
+class RicExportTextReportUi;
 
 //==================================================================================================
 /// Shows report data from a RiaReportDataProducer as tables, with one tab per report section. The
 /// data can be copied or exported as CSV or plain text.
 //==================================================================================================
-class RiuTextReportWindow : public QWidget
+class RiuTextReportWindow : public QWidget, public caf::SignalObserver
 {
     Q_OBJECT
 
 public:
     explicit RiuTextReportWindow( QWidget* parent = nullptr );
+    ~RiuTextReportWindow() override;
 
-    void showReport( QStringList& reportSummary, QStringList& reportDetails );
+    void showReport( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName );
+
+    void onExportRequested( const caf::SignalEmitter* emitter, std::pair<QString, bool> filenameAndDetails );
 
 private:
-    QTextEdit*  m_reportSummaryTextEdit;
-    QTextEdit*  m_reportDetailsTextEdit;
-    QTabWidget* m_tabWidget;
+    QTextEdit*                              m_reportSummaryTextEdit;
+    QTextEdit*                              m_reportDetailsTextEdit;
+    QTabWidget*                             m_tabWidget;
+    std::unique_ptr<caf::PdmUiPropertyView> m_pdmUiPropertyView;
+    std::unique_ptr<RicExportTextReportUi>  m_textReportUi;
 };

@@ -40,9 +40,6 @@ public:
     void    setExportFileName( QString fileName );
     QString exportFileName() const;
 
-    bool exportToFile() const;
-    bool showInDockView() const;
-
     bool includeFaultedCells() const;
     bool includeCellsWithGap() const;
     bool includeIsolatedCells() const;
@@ -63,9 +60,6 @@ protected:
     void defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
 
 private:
-    caf::PdmField<bool> m_exportToFile;
-    caf::PdmField<bool> m_showInDock;
-
     caf::PdmField<bool> m_includeFaultedCells;
     caf::PdmField<bool> m_includeCellsWithGap;
     caf::PdmField<bool> m_includeIsolatedCells;

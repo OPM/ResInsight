@@ -32,7 +32,6 @@ class RicExportGridQCReportFeature : public caf::CmdFeature
 
 public:
     static void                                exportGridQCReport( RimEclipseCase* eCase );
-    static void                                doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
     static std::pair<QStringList, QStringList> generateReport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase );
 
 protected:

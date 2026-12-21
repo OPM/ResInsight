@@ -144,70 +144,21 @@ void RicExportGridQCReportFeature::exportGridQCReport( RimEclipseCase* eCase )
 
     RiaApplication* app = RiaApplication::instance();
 
-    if ( exportSettings->exportFileName().isEmpty() )
-    {
-        QString name = eCase->uiName();
-        name         = name.replace( " ", "_" );
-
-        QString defaultDir  = app->lastUsedDialogDirectoryWithFallbackToProjectFolder( exportDialogName );
-        QString defaultFile = defaultDir + "/" + name + "_gridquality.txt";
-        exportSettings->setExportFileName( defaultFile );
-    }
-
     caf::PdmUiPropertyViewDialog propertyDialog( Riu3DMainWindowTools::mainWindowWidget(), exportSettings, featureTitle, "" );
     if ( propertyDialog.exec() != QDialog::Accepted ) return;
 
-    app->setLastUsedDialogDirectory( exportDialogName, QFileInfo( exportSettings->exportFileName() ).absolutePath() );
-
-    doExport( exportSettings, eCase );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RicExportGridQCReportFeature::doExport( RicExportGridQCReportUi* exportSettings, RimEclipseCase* eCase )
-{
     auto [report, details] = generateReport( exportSettings, eCase );
     if ( report.count() == 0 )
     {
-        RiaLogging::error( "Empty report generated, skipping output to file." );
+        RiaLogging::error( "Empty report generated!" );
         return;
     }
 
-    if ( exportSettings->exportToFile() && !exportSettings->exportFileName().isEmpty() )
-    {
-        // Open file for writing
-        QFile file( exportSettings->exportFileName() );
-        if ( !file.open( QIODevice::WriteOnly | QIODevice::Text ) )
-        {
-            RiaLogging::error( "Error opening file for writing - " + exportSettings->exportFileName().toStdString() );
-            return;
-        }
+    QString name        = eCase->uiName();
+    name                = name.replace( " ", "_" );
+    QString defaultFile = app->currentProjectPath() + "/" + name + "_gridquality.txt";
 
-        // Write list to file
-        QTextStream out( &file );
-        for ( const QString& item : report )
-        {
-            out << item << '\n';
-        }
-
-        for ( const QString& item : details )
-        {
-            out << item << '\n';
-        }
-
-        out << splitter;
-        out << "\nEND OF REPORT\n";
-
-        file.close();
-
-        RiaLogging::info( "Grid Quality Report exported to: " + exportSettings->exportFileName().toStdString() );
-    }
-
-    if ( exportSettings->showInDockView() )
-    {
-        RiaGuiApplication::instance()->getOrCreateAndShowMainWindow()->showTextReportWindow( report, details );
-    }
+    RiaGuiApplication::instance()->getOrCreateAndShowMainWindow()->showTextReportWindow( report, details, defaultFile );
 }
 
 //--------------------------------------------------------------------------------------------------
