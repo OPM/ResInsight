@@ -157,6 +157,9 @@ void RimEnsembleSurface::loadDataAndUpdate()
                                           excludedCount ) );
     }
 
+    // Without source surfaces there are no statistics, and the statistics surfaces must not keep the previous geometry
+    m_statisticsSurface = nullptr;
+
     if ( !sourceSurfaceForStatistics.empty() )
     {
         for ( auto& surf : sourceSurfaceForStatistics )
@@ -181,13 +184,12 @@ void RimEnsembleSurface::loadDataAndUpdate()
         }
 
         m_statisticsSurface = RigSurfaceStatisticsCalculator::computeStatistics( sourceSurfaces );
-        if ( !m_statisticsSurface.isNull() )
-        {
-            for ( auto statSurface : surfaces() )
-            {
-                statSurface->onLoadData();
-            }
-        }
+    }
+
+    // Clears the data of the statistics surfaces when there are no statistics
+    for ( auto statSurface : surfaces() )
+    {
+        statSurface->onLoadData();
     }
 
     auto surfColl = firstAncestorOrThisOfTypeAsserted<RimSurfaceCollection>();

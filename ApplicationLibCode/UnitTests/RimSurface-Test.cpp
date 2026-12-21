@@ -257,6 +257,45 @@ TEST( RimSurface, EnsembleSourceSurfaceIsLoadedAfterFailedLoad )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The statistics surfaces do not keep the previous geometry when no source surface has data
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, EnsembleStatisticsAreClearedWithoutSourceData )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    auto                                ensemble = std::make_unique<RimEnsembleSurface>();
+    std::vector<RimRegularFileSurface*> sourceSurfaces;
+    for ( float depth : { 1000.0f, 1010.0f } )
+    {
+        const QString fileName = tempDir.filePath( QString( "regular_%1.irap" ).arg( depth ) );
+        ASSERT_TRUE( writeFlatRegularSurface( fileName, depth ) );
+        sourceSurfaces.push_back( addRegularFileSurface( ensemble.get(), fileName ) );
+    }
+
+    ensemble->loadDataAndUpdate();
+    EXPECT_NEAR( -1005.0, meanElevation( ensemble.get() ).value_or( 0.0 ), 1e-3 );
+
+    auto mean = ensemble->findStatisticsSurface( RiaDefines::StatisticsType::MEAN );
+    ASSERT_NE( nullptr, mean );
+    GeometryChangedCounter counter( mean );
+
+    // The depth property is missing, so the source surfaces lose their data
+    for ( auto surface : sourceSurfaces )
+    {
+        surface->setPropertyAsDepth( "Missing" );
+        surface->onLoadData();
+        ASSERT_EQ( nullptr, surface->surfaceData() );
+    }
+
+    ensemble->loadDataAndUpdate();
+
+    EXPECT_EQ( nullptr, ensemble->statisticsSurface() );
+    EXPECT_EQ( nullptr, mean->surfaceData() );
+    EXPECT_EQ( 1, counter.count );
+}
+
+//--------------------------------------------------------------------------------------------------
 /// The first load creates the data from the definition of the surface, and is not a geometry change
 //--------------------------------------------------------------------------------------------------
 TEST( RimSurface, FirstLoadIsNotGeometryChange )

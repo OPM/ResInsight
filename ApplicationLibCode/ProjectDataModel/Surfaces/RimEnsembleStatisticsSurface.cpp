@@ -122,6 +122,9 @@ bool RimEnsembleStatisticsSurface::updateSurfaceData()
         }
     }
 
+    // No statistics, e.g. when no source surface has data. Notify observers that the previous geometry is gone.
+    setSurfaceData( nullptr );
+
     return false;
 }
 
