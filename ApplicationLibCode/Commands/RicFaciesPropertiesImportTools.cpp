@@ -39,12 +39,8 @@
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RicFaciesPropertiesImportTools::importFaciesPropertiesFromFile( const QString&            filePath,
-                                                                     RimStimPlanModelTemplate* stimPlanModelTemplate,
-                                                                     bool                      createColorLegend )
+std::expected<std::map<int, QString>, QString> RicFaciesPropertiesImportTools::readFaciesCodeNames( const QString& filePath )
 {
-    if ( filePath.isEmpty() ) return;
-
     std::map<int, QString> codeNames;
     try
     {
@@ -53,9 +49,28 @@ void RicFaciesPropertiesImportTools::importFaciesPropertiesFromFile( const QStri
     }
     catch ( RifRoffReaderException& ex )
     {
-        RiaLogging::error( ex.message );
+        return std::unexpected( QString( "Failed to import facies from '%1': %2" ).arg( filePath, QString::fromStdString( ex.message ) ) );
+    }
+
+    return codeNames;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RicFaciesPropertiesImportTools::importFaciesPropertiesFromFile( const QString&            filePath,
+                                                                     RimStimPlanModelTemplate* stimPlanModelTemplate,
+                                                                     bool                      createColorLegend )
+{
+    if ( filePath.isEmpty() ) return;
+
+    auto codeNamesResult = readFaciesCodeNames( filePath );
+    if ( !codeNamesResult )
+    {
+        RiaLogging::error( codeNamesResult.error().toStdString() );
         return;
     }
+    const std::map<int, QString>& codeNames = *codeNamesResult;
 
     RimFaciesProperties* faciesProperties = stimPlanModelTemplate->faciesProperties();
     if ( !faciesProperties )

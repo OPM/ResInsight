@@ -57,6 +57,14 @@ std::expected<caf::PdmObjectHandle*, QString> RimcStimPlanModelTemplateCollectio
 {
     if ( !m_eclipseCase ) return nullptr;
 
+    if ( !m_faciesPropertiesFilePath().isEmpty() )
+    {
+        if ( auto result = RicFaciesPropertiesImportTools::readFaciesCodeNames( m_faciesPropertiesFilePath ); !result )
+        {
+            return std::unexpected( result.error() );
+        }
+    }
+
     RimStimPlanModelTemplate*           appendStimPlanModelTemplate     = new RimStimPlanModelTemplate;
     RimStimPlanModelTemplateCollection* stimPlanModelTemplateCollection = self<RimStimPlanModelTemplateCollection>();
 

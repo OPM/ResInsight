@@ -53,8 +53,26 @@ void RifRoffReader::readCodeNames( const QString& filename, const QString& param
                                        arrayTypes.end(),
                                        [&codeValuesKeyword]( const auto& arrayType ) { return arrayType.first == codeValuesKeyword; } );
 
-    if ( codeNamesItr == arrayTypes.end() ) throw RifRoffReaderException( "Code names not found." );
-    if ( codeValuesItr == arrayTypes.end() ) throw RifRoffReaderException( "Code values not found." );
+    if ( codeNamesItr == arrayTypes.end() || codeValuesItr == arrayTypes.end() )
+    {
+        // List the discrete parameters in the file to help the user pick the right parameter name
+        const std::string suffix = roff::Parser::postFixCodeNames();
+        std::string       available;
+        for ( const auto& arrayType : arrayTypes )
+        {
+            const auto& name = arrayType.first;
+            if ( name.size() > suffix.size() && name.compare( name.size() - suffix.size(), suffix.size(), suffix ) == 0 )
+            {
+                if ( !available.empty() ) available += ", ";
+                available += "'" + name.substr( 0, name.size() - suffix.size() ) + "'";
+            }
+        }
+        if ( available.empty() ) available = "none";
+
+        const std::string missing = ( codeNamesItr == arrayTypes.end() ) ? "Code names" : "Code values";
+        throw RifRoffReaderException( missing + " not found for parameter '" + parameterTagName.toStdString() +
+                                      "'. Discrete parameters in file: " + available + "." );
+    }
 
     const auto readCodeNames  = reader.getStringArray( codeNamesKeyword );
     const auto readCodeValues = reader.getIntArray( codeValuesKeyword );
