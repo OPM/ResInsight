@@ -139,7 +139,9 @@ void PdmUiTreeViewItemDelegate::paint( QPainter* painter, const QStyleOptionView
 
         if ( tag.icon.valid() )
         {
-            auto  icon     = tag.icon.icon();
+            auto icon = tag.icon.icon();
+            if ( !icon ) continue; // The icon resource is not available
+
             QSize iconSize = icon->actualSize( fullSize );
             QRect iconRect;
             if ( tag.position == PdmUiTreeViewItemTag::Position::AT_END )

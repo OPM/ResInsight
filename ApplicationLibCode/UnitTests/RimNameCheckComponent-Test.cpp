@@ -262,3 +262,36 @@ TEST( RimNameCheckComponentTest, ObjectNotesCollectionClearsUndoStackWhenEntryIs
     EXPECT_EQ( 0, undoStack->count() );
     EXPECT_TRUE( collection.noteFor( &secondObject ) != nullptr );
 }
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RimNameCheckComponentTest, TreeItemTagForObjectsWithNotes )
+{
+    RimSummaryPlot plot;
+    EXPECT_TRUE( RimObjectNotesCollection::treeItemTagsFor( &plot ).empty() );
+
+    EXPECT_TRUE( RimObjectNotesCollection::setNotesFor( &plot, "  \n" ) );
+    EXPECT_TRUE( RimObjectNotesCollection::treeItemTagsFor( &plot ).empty() );
+
+    EXPECT_TRUE( RimObjectNotesCollection::setNotesFor( &plot, "Plot notes" ) );
+    auto tags = RimObjectNotesCollection::treeItemTagsFor( &plot );
+    ASSERT_EQ( 1u, tags.size() );
+    EXPECT_TRUE( tags.front().toolTip.contains( "Plot notes" ) );
+    EXPECT_FALSE( tags.front().toolTip.contains( "..." ) );
+
+    EXPECT_TRUE( RimObjectNotesCollection::setNotesFor( &plot, "<b>" + QString( 400, 'a' ) ) );
+    tags = RimObjectNotesCollection::treeItemTagsFor( &plot );
+    ASSERT_EQ( 1u, tags.size() );
+    EXPECT_TRUE( tags.front().toolTip.contains( "&lt;b&gt;" + QString( 297, 'a' ) + "..." ) );
+    EXPECT_FALSE( tags.front().toolTip.contains( QString( 298, 'a' ) ) );
+
+    // The limit falls between the two halves of the emoji, which must not be split
+    const QString emoji = QString::fromUtf8( "\xF0\x9F\x98\x80" );
+    EXPECT_TRUE( RimObjectNotesCollection::setNotesFor( &plot, QString( 299, 'a' ) + emoji ) );
+    tags = RimObjectNotesCollection::treeItemTagsFor( &plot );
+    ASSERT_EQ( 1u, tags.size() );
+    EXPECT_TRUE( tags.front().toolTip.contains( QString( 299, 'a' ) + "..." ) );
+
+    EXPECT_TRUE( RimObjectNotesCollection::treeItemTagsFor( nullptr ).empty() );
+}

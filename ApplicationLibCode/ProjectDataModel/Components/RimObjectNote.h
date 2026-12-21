@@ -43,6 +43,9 @@ public:
 
     caf::PdmFieldHandle* notesField() override;
 
+protected:
+    void fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue ) override;
+
 private:
     caf::PdmPtrField<caf::PdmObject*> m_targetObject;
     RimNotesComponent                 m_notes;

@@ -673,7 +673,14 @@ void PdmUiTreeViewEditor::updateItemDelegateForSubTree( const QModelIndex& subRo
                 }
             }
 
-            for ( const auto& tag : uiObjectHandle->treeItemTags() )
+            std::vector<PdmUiTreeViewItemTag> tags = uiObjectHandle->treeItemTags();
+            if ( s_itemTagProvider && pdmObject )
+            {
+                auto providedTags = s_itemTagProvider( pdmObject );
+                tags.insert( tags.end(), providedTags.begin(), providedTags.end() );
+            }
+
+            for ( const auto& tag : tags )
             {
                 if ( !tag.text.isEmpty() || tag.icon.valid() )
                 {
@@ -682,6 +689,14 @@ void PdmUiTreeViewEditor::updateItemDelegateForSubTree( const QModelIndex& subRo
             }
         }
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmUiTreeViewEditor::setItemTagProvider( ItemTagProvider provider )
+{
+    s_itemTagProvider = std::move( provider );
 }
 
 //--------------------------------------------------------------------------------------------------

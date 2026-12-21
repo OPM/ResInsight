@@ -264,7 +264,6 @@
         <file>edit.svg</file>
         <file>graph.svg</file>
         <file>messages.svg</file>
-        <file>notes.svg</file>
         <file>multiplot.svg</file>
         <file>plot-manager.svg</file>
         <file>plots.svg</file>
@@ -362,6 +361,7 @@
         <file alias="check.svg">codicons/check.svg</file>
         <file alias="file.svg">codicons/file.svg</file>
         <file alias="folder.svg">codicons/folder.svg</file>
+        <file alias="note.svg">codicons/note.svg</file>
         <file alias="symbol-numeric.svg">codicons/symbol-numeric.svg</file>
         <file alias="symbol-string.svg">codicons/symbol-string.svg</file>
     </qresource>

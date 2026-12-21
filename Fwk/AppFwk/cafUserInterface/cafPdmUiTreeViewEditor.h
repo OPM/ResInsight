@@ -124,6 +124,11 @@ public:
         static inline const QString OBJECT_FOR_UPDATE_OF_UI_TREE = QStringLiteral( "objectForUpdateOfUiTree" );
     };
 
+    // Tags for an object shown in a tree view, in addition to the tags from PdmUiObjectHandle::treeItemTags().
+    // Used for tags that apply to objects of any class. The provider is called for all objects in all tree views.
+    using ItemTagProvider = std::function<std::vector<PdmUiTreeViewItemTag>( PdmObjectHandle* )>;
+    static void setItemTagProvider( ItemTagProvider provider );
+
     void enableDefaultContextMenu( bool enable );
     void enableSelectionManagerUpdating( bool enable );
 
@@ -184,6 +189,8 @@ private:
     bool m_useDefaultContextMenu;
     bool m_updateSelectionManager;
     bool m_appendClassNameToUiItemText;
+
+    static inline ItemTagProvider s_itemTagProvider;
 };
 
 } // end namespace caf

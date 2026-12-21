@@ -28,6 +28,7 @@
 #include "cafPdmUiObjectHandle.h"
 #include "cafPdmXmlFieldHandle.h"
 
+#include <QTextDocument>
 #include <QUndoStack>
 
 CAF_PDM_SOURCE_INIT( RimObjectNotesCollection, "ObjectNotesCollection" );
@@ -62,6 +63,24 @@ static bool isPersistableInProject( caf::PdmObject* object )
     }
 
     return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The start of the notes. Converted to rich text, as a tooltip does not wrap the lines of plain text.
+//--------------------------------------------------------------------------------------------------
+static QString toolTipFromNotes( const QString& notes )
+{
+    const int maxLength = 300;
+
+    QString text = notes;
+    if ( text.size() > maxLength )
+    {
+        text.truncate( maxLength );
+        if ( text.back().isHighSurrogate() ) text.chop( 1 );
+        text = text.trimmed() + "...";
+    }
+
+    return Qt::convertFromPlainText( text, Qt::WhiteSpaceNormal );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -151,6 +170,21 @@ bool RimObjectNotesCollection::usesCollection( caf::PdmObject* object )
 bool RimObjectNotesCollection::canHoldNotes( caf::PdmObject* object )
 {
     return usesCollection( object ) && isPersistableInProject( object );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::vector<caf::PdmUiTreeViewItemTag> RimObjectNotesCollection::treeItemTagsFor( caf::PdmObjectHandle* object )
+{
+    auto*         pdmObject = dynamic_cast<caf::PdmObject*>( object );
+    const QString notes     = pdmObject ? notesFor( pdmObject ).trimmed() : QString();
+    if ( notes.isEmpty() ) return {};
+
+    auto tag    = caf::PdmUiTreeViewItemTag::createWithIcon( ":/codicons/note.svg" );
+    tag.toolTip = toolTipFromNotes( notes );
+
+    return { tag };
 }
 
 //--------------------------------------------------------------------------------------------------

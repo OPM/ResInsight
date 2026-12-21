@@ -24,18 +24,26 @@
 
 #include "RimEclipseCase.h"
 #include "RimEclipseView.h"
+#include "RimProject.h"
 
 #include "Components/RimObjectNote.h"
 #include "Components/RimObjectNotesCollection.h"
 
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
+#include "cafPdmUiCommandSystemProxy.h"
 #include "cafPdmUiFieldHandle.h"
 #include "cafPdmUiModelChangeDetector.h"
+#include "cafPdmUiTreeView.h"
+#include "cafPdmUiTreeViewEditor.h"
+#include "cafPdmUiTreeViewItemDelegate.h"
 
+#include <QEventLoop>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTimer>
+#include <QTreeView>
 
 namespace
 {
@@ -412,4 +420,87 @@ TEST_F( RiuNotesPanelTest, DeletingSelectedObjectEndsEditingOfItsNotes )
     EXPECT_FALSE( panel.isEditing() );
     EXPECT_EQ( nullptr, panel.selectedObject() );
     EXPECT_EQ( nullptr, panel.currentObject() );
+}
+
+TEST_F( RiuNotesPanelTest, ObjectWithNotesHasIconInProjectTree )
+{
+    caf::PdmUiTreeViewEditor::setItemTagProvider( &RimObjectNotesCollection::treeItemTagsFor );
+
+    auto* view = m_model.eclipseView;
+
+    caf::PdmUiTreeView treeView;
+    treeView.setUiConfigurationName( "MainWindow.ProjectTree" );
+    treeView.setPdmItem( RimProject::current() );
+    treeView.treeView()->expandAll();
+
+    auto* delegate = dynamic_cast<caf::PdmUiTreeViewItemDelegate*>( treeView.treeView()->itemDelegate() );
+    ASSERT_TRUE( delegate != nullptr );
+
+    auto tagCount = [&]()
+    {
+        QModelIndex index = treeView.findModelIndex( view );
+        EXPECT_TRUE( index.isValid() );
+        return delegate->tags( index ).size();
+    };
+
+    EXPECT_EQ( 0u, tagCount() );
+
+    ASSERT_TRUE( RimObjectNotesCollection::setNotesFor( view, "view notes" ) );
+    EXPECT_EQ( 1u, tagCount() );
+    EXPECT_EQ( 0u, delegate->tags( treeView.findModelIndex( m_model.eclipseCase ) ).size() );
+
+    // Editing the text of the note, as the notes panel does, updates the icon of the object
+    auto* note = dynamic_cast<RimObjectNote*>( RimObjectNotesCollection::entryHolderFor( view ) );
+    ASSERT_TRUE( note != nullptr );
+    caf::PdmUiCommandSystemProxy::instance()->setUiValueToField( note->notesField()->uiCapability(), QString() );
+    EXPECT_EQ( 0u, tagCount() );
+}
+
+TEST_F( RiuNotesPanelTest, EditingNotesInPanelUpdatesIconInProjectTree )
+{
+    caf::PdmUiTreeViewEditor::setItemTagProvider( &RimObjectNotesCollection::treeItemTagsFor );
+
+    auto* view = m_model.eclipseView;
+
+    caf::PdmUiTreeView treeView;
+    treeView.setUiConfigurationName( "MainWindow.ProjectTree" );
+    treeView.setPdmItem( RimProject::current() );
+    treeView.treeView()->expandAll();
+
+    auto* delegate = dynamic_cast<caf::PdmUiTreeViewItemDelegate*>( treeView.treeView()->itemDelegate() );
+    ASSERT_TRUE( delegate != nullptr );
+    auto tagCount = [&]() { return delegate->tags( treeView.findModelIndex( view ) ).size(); };
+
+    RiuNotesPanel panel;
+    panel.showNotesFor( view );
+    ASSERT_TRUE( panel.enableNotes() );
+    EXPECT_EQ( 0u, tagCount() );
+
+    auto* editor = panel.findChild<QPlainTextEdit*>();
+    // Typed text is committed when the user stops typing, without leaving edit mode
+    panel.setEditing( true );
+    editor->setPlainText( "typed notes" );
+    EXPECT_EQ( 0u, tagCount() );
+    {
+        QEventLoop loop;
+        QTimer::singleShot( 1000, &loop, &QEventLoop::quit );
+        loop.exec();
+    }
+    EXPECT_TRUE( panel.isEditing() );
+    EXPECT_EQ( QString( "typed notes" ), RimObjectNotesCollection::notesFor( view ) );
+    EXPECT_EQ( 1u, tagCount() );
+    panel.setEditing( false );
+    EXPECT_EQ( 1u, tagCount() );
+
+    panel.setEditing( true );
+    editor->setPlainText( "" );
+    panel.setEditing( false );
+    EXPECT_EQ( 0u, tagCount() );
+
+    panel.setEditing( true );
+    editor->setPlainText( "again" );
+    panel.commitEdits();
+    EXPECT_EQ( 1u, tagCount() );
+    ASSERT_TRUE( panel.disableNotes() );
+    EXPECT_EQ( 0u, tagCount() );
 }
