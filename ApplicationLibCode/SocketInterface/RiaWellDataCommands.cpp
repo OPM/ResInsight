@@ -18,6 +18,7 @@
 //
 /////////////////////////////////////////////////////////////////////////////////
 
+#include "RiaSimWellInfo.h"
 #include "RiaSocketCommand.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
@@ -55,12 +56,9 @@ public:
         }
 
         std::vector<QString> wellNames;
-
-        const cvf::Collection<RigSimWellData>& wells = rimCase->eclipseCaseData()->wellResults();
-
-        for ( size_t wIdx = 0; wIdx < wells.size(); ++wIdx )
+        if ( rimCase->eclipseCaseData() )
         {
-            wellNames.push_back( wells[wIdx]->m_wellName );
+            wellNames = RiaSimWellInfo::wellNames( *rimCase->eclipseCaseData() );
         }
 
         quint64 byteCount = sizeof( quint64 );
@@ -112,15 +110,10 @@ public:
         std::vector<size_t> requestedTimesteps;
         // First find the well result for the correct well
 
-        const cvf::Collection<RigSimWellData>& allWellRes = rimCase->eclipseCaseData()->wellResults();
-        cvf::ref<RigSimWellData>               currentWellResult;
-        for ( size_t tsIdx = 0; tsIdx < allWellRes.size(); ++tsIdx )
+        cvf::ref<RigSimWellData> currentWellResult;
+        if ( rimCase->eclipseCaseData() )
         {
-            if ( allWellRes[tsIdx]->m_wellName == wellName )
-            {
-                currentWellResult = allWellRes[tsIdx];
-                break;
-            }
+            currentWellResult = RiaSimWellInfo::findWell( *rimCase->eclipseCaseData(), wellName );
         }
 
         if ( currentWellResult.isNull() )
@@ -170,31 +163,11 @@ public:
 
         for ( size_t tsIdx = 0; tsIdx < requestedTimesteps.size(); ++tsIdx )
         {
-            QString wellType   = "NotDefined";
-            qint32  wellStatus = 0;
-            if ( currentWellResult->hasWellResult( tsIdx ) )
-            {
-                switch ( currentWellResult->wellResultFrame( tsIdx )->productionType() )
-                {
-                    case RiaDefines::WellProductionType::PRODUCER:
-                        wellType = "Producer";
-                        break;
-                    case RiaDefines::WellProductionType::OIL_INJECTOR:
-                        wellType = "OilInjector";
-                        break;
-                    case RiaDefines::WellProductionType::WATER_INJECTOR:
-                        wellType = "WaterInjector";
-                        break;
-                    case RiaDefines::WellProductionType::GAS_INJECTOR:
-                        wellType = "GasInjector";
-                        break;
-                }
+            // The status is looked up by the position in the request, not by the requested time step
+            const RiaSimWellStatus status = RiaSimWellInfo::status( *currentWellResult, tsIdx );
 
-                wellStatus = currentWellResult->wellResultFrame( tsIdx )->isOpen() ? 1 : 0;
-            }
-
-            wellTypes.push_back( wellType );
-            wellStatuses.push_back( wellStatus );
+            wellTypes.push_back( status.type );
+            wellStatuses.push_back( status.isOpen ? 1 : 0 );
         }
 
         quint64 byteCount     = sizeof( quint64 );
@@ -245,15 +218,10 @@ public:
             return true;
         }
 
-        const cvf::Collection<RigSimWellData>& allWellRes = rimCase->eclipseCaseData()->wellResults();
-        cvf::ref<RigSimWellData>               currentWellResult;
-        for ( size_t cIdx = 0; cIdx < allWellRes.size(); ++cIdx )
+        cvf::ref<RigSimWellData> currentWellResult;
+        if ( rimCase->eclipseCaseData() )
         {
-            if ( allWellRes[cIdx]->m_wellName == wellName )
-            {
-                currentWellResult = allWellRes[cIdx];
-                break;
-            }
+            currentWellResult = RiaSimWellInfo::findWell( *rimCase->eclipseCaseData(), wellName );
         }
 
         if ( currentWellResult.isNull() )
@@ -271,61 +239,25 @@ public:
             return true;
         }
 
-        std::vector<qint32> cellIs;
-        std::vector<qint32> cellJs;
-        std::vector<qint32> cellKs;
-        std::vector<qint32> gridIndices;
-        std::vector<qint32> cellStatuses;
-        std::vector<qint32> branchIds;
-        std::vector<qint32> segmentIds;
-
-        // Fetch results
-        const RigWellResultFrame* wellResFrame = currentWellResult->wellResultFrame( timeStepIdx );
-        std::vector<RigGridBase*> grids;
-        rimCase->eclipseCaseData()->allGrids( &grids );
-
-        for ( const auto& wellResultBranch : wellResFrame->wellResultBranches() )
-        {
-            for ( const auto& branchResultPoint : wellResultBranch.branchResultPoints() )
-            {
-                if ( branchResultPoint.isCell() )
-                {
-                    size_t i;
-                    size_t j;
-                    size_t k;
-                    size_t gridIdx = branchResultPoint.gridIndex();
-                    if ( !grids[gridIdx]->ijkFromCellIndex( branchResultPoint.cellIndex(), &i, &j, &k ) ) continue;
-                    bool isOpen    = branchResultPoint.isOpen();
-                    int  branchId  = branchResultPoint.branchId();
-                    int  segmentId = branchResultPoint.segmentId();
-                    cellIs.push_back( static_cast<qint32>( i + 1 ) ); // NB: 1-based index in Octave
-                    cellJs.push_back( static_cast<qint32>( j + 1 ) ); // NB: 1-based index in Octave
-                    cellKs.push_back( static_cast<qint32>( k + 1 ) ); // NB: 1-based index in Octave
-                    gridIndices.push_back( static_cast<qint32>( gridIdx ) );
-                    cellStatuses.push_back( isOpen ? static_cast<qint32>( 1 ) : static_cast<qint32>( 0 ) );
-                    branchIds.push_back( branchId );
-                    segmentIds.push_back( segmentId );
-                }
-            }
-        }
+        const std::vector<RiaSimWellCell> wellCells = RiaSimWellInfo::cells( *rimCase->eclipseCaseData(), *currentWellResult, timeStepIdx );
 
         quint64 byteCount = sizeof( quint64 );
-        quint64 cellCount = cellIs.size();
+        quint64 cellCount = wellCells.size();
 
         byteCount += cellCount * ( 7 * sizeof( qint32 ) );
 
         socketStream << byteCount;
         socketStream << cellCount;
 
-        for ( size_t cIdx = 0; cIdx < cellCount; cIdx++ )
+        for ( const RiaSimWellCell& cell : wellCells )
         {
-            socketStream << cellIs[cIdx];
-            socketStream << cellJs[cIdx];
-            socketStream << cellKs[cIdx];
-            socketStream << gridIndices[cIdx];
-            socketStream << cellStatuses[cIdx];
-            socketStream << branchIds[cIdx];
-            socketStream << segmentIds[cIdx];
+            socketStream << static_cast<qint32>( cell.i + 1 ); // NB: 1-based index in Octave
+            socketStream << static_cast<qint32>( cell.j + 1 );
+            socketStream << static_cast<qint32>( cell.k + 1 );
+            socketStream << static_cast<qint32>( cell.gridIndex );
+            socketStream << static_cast<qint32>( cell.isOpen ? 1 : 0 );
+            socketStream << static_cast<qint32>( cell.branchId );
+            socketStream << static_cast<qint32>( cell.segmentId );
         }
 
         return true;

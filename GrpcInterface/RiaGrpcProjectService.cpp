@@ -2,19 +2,11 @@
 
 #include "RiaApplication.h"
 #include "RiaGrpcCallbacks.h"
-#include "RiaSocketTools.h"
+#include "RiaProjectCaseTools.h"
 
 #include "GeoMech/RimGeoMechCase.h"
 #include "RimCase.h"
-#include "RimCaseCollection.h"
-#include "RimEclipseCase.h"
-#include "RimEclipseCaseCollection.h"
-#include "RimGridView.h"
-#include "RimIdenticalGridCaseGroup.h"
-#include "RimOilField.h"
 #include "RimProject.h"
-
-#include "cafSelectionManager.h"
 
 #include "Case.grpc.pb.h"
 
@@ -24,29 +16,30 @@ using grpc::Status;
 
 using namespace rips;
 
+namespace
+{
+void addCaseInfos( rips::CaseInfoArray* reply, const std::vector<RimCase*>& cases )
+{
+    for ( const RiaCaseInfo& info : RiaProjectCaseTools::caseInfos( cases ) )
+    {
+        rips::CaseInfo* caseInfo = reply->add_data();
+        caseInfo->set_id( info.id );
+        caseInfo->set_group_id( info.groupId );
+        caseInfo->set_name( info.name.toStdString() );
+        caseInfo->set_type( info.type.toStdString() );
+    }
+}
+} // namespace
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 Status RiaGrpcProjectService::GetCurrentCase( ServerContext* context, const rips::Empty* request, rips::CaseRequest* reply )
 {
-    int scriptCaseId = RiaApplication::instance()->currentScriptCaseId();
-    if ( scriptCaseId != -1 )
+    if ( const auto caseId = RiaProjectCaseTools::currentCaseId() )
     {
-        reply->set_id( scriptCaseId );
+        reply->set_id( *caseId );
         return Status::OK;
-    }
-    else
-    {
-        RimGridView* view = RiaApplication::instance()->activeGridView();
-        if ( view )
-        {
-            RimCase* currentCase = view->ownerCase();
-            if ( currentCase )
-            {
-                reply->set_id( currentCase->caseId() );
-                return Status::OK;
-            }
-        }
     }
 
     return Status( grpc::NOT_FOUND, "No current case found" );
@@ -57,25 +50,13 @@ Status RiaGrpcProjectService::GetCurrentCase( ServerContext* context, const rips
 //--------------------------------------------------------------------------------------------------
 Status RiaGrpcProjectService::GetSelectedCases( ServerContext* context, const rips::Empty* request, rips::CaseInfoArray* reply )
 {
-    const auto cases = caf::SelectionManager::instance()->objectsByType<RimCase>();
+    const auto cases = RiaProjectCaseTools::selectedCases();
     if ( cases.empty() )
     {
         return Status( grpc::NOT_FOUND, "No cases selected" );
     }
 
-    for ( RimCase* rimCase : cases )
-    {
-        qint64  caseId      = rimCase->caseId();
-        qint64  caseGroupId = -1;
-        QString caseName, caseType;
-        RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
-
-        rips::CaseInfo* caseInfo = reply->add_data();
-        caseInfo->set_id( caseId );
-        caseInfo->set_group_id( caseGroupId );
-        caseInfo->set_name( caseName.toStdString() );
-        caseInfo->set_type( caseType.toStdString() );
-    }
+    addCaseInfos( reply, cases );
     return Status::OK;
 }
 
@@ -86,16 +67,13 @@ grpc::Status RiaGrpcProjectService::GetAllCaseGroups( grpc::ServerContext* conte
                                                       const rips::Empty*   request,
                                                       rips::CaseGroups*    reply )
 {
-    RimProject*               proj = RimProject::current();
-    RimEclipseCaseCollection* analysisModels =
-        ( proj && proj->activeOilField() ) ? proj->activeOilField()->analysisModels() : nullptr;
-    if ( analysisModels )
+    if ( const auto groups = RiaProjectCaseTools::caseGroups() )
     {
-        for ( RimIdenticalGridCaseGroup* cg : analysisModels->caseGroups() )
+        for ( const RiaCaseGroupInfo& group : *groups )
         {
             rips::CaseGroup* caseGroup = reply->add_case_groups();
-            caseGroup->set_id( cg->groupId() );
-            caseGroup->set_name( cg->name().toStdString() );
+            caseGroup->set_id( group.id );
+            caseGroup->set_name( group.name.toStdString() );
         }
         return Status::OK;
     }
@@ -109,25 +87,13 @@ grpc::Status RiaGrpcProjectService::GetAllCases( grpc::ServerContext* context,
                                                  const rips::Empty*   request,
                                                  rips::CaseInfoArray* reply )
 {
-    std::vector<RimCase*> cases = RimProject::current()->allGridCases();
+    const auto cases = RiaProjectCaseTools::allCases();
     if ( cases.empty() )
     {
         return Status( grpc::NOT_FOUND, "No cases found" );
     }
 
-    for ( RimCase* rimCase : cases )
-    {
-        qint64  caseId      = rimCase->caseId();
-        qint64  caseGroupId = -1;
-        QString caseName, caseType;
-        RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
-
-        rips::CaseInfo* caseInfo = reply->add_data();
-        caseInfo->set_id( caseId );
-        caseInfo->set_group_id( caseGroupId );
-        caseInfo->set_name( caseName.toStdString() );
-        caseInfo->set_type( caseType.toStdString() );
-    }
+    addCaseInfos( reply, cases );
     return Status::OK;
 }
 
@@ -138,55 +104,14 @@ grpc::Status RiaGrpcProjectService::GetCasesInGroup( grpc::ServerContext*   cont
                                                      const rips::CaseGroup* request,
                                                      rips::CaseInfoArray*   reply )
 {
-    RimProject*               proj = RimProject::current();
-    RimEclipseCaseCollection* analysisModels =
-        ( proj && proj->activeOilField() ) ? proj->activeOilField()->analysisModels() : nullptr;
-    if ( analysisModels )
+    const auto cases = RiaProjectCaseTools::casesInGroup( request->id() );
+    if ( cases.empty() )
     {
-        int                        groupId   = request->id();
-        RimIdenticalGridCaseGroup* caseGroup = nullptr;
-
-        for ( size_t i = 0; i < analysisModels->caseGroups().size(); i++ )
-        {
-            RimIdenticalGridCaseGroup* cg = analysisModels->caseGroups()[i];
-
-            if ( groupId == cg->groupId() )
-            {
-                caseGroup = cg;
-            }
-        }
-
-        std::vector<RimCase*> cases;
-        if ( caseGroup )
-        {
-            for ( size_t i = 0; i < caseGroup->statisticsCaseCollection()->reservoirs.size(); i++ )
-            {
-                cases.push_back( caseGroup->statisticsCaseCollection()->reservoirs[i] );
-            }
-
-            for ( size_t i = 0; i < caseGroup->caseCollection()->reservoirs.size(); i++ )
-            {
-                cases.push_back( caseGroup->caseCollection()->reservoirs[i] );
-            }
-        }
-        if ( !cases.empty() )
-        {
-            for ( RimCase* rimCase : cases )
-            {
-                qint64  caseId      = rimCase->caseId();
-                qint64  caseGroupId = -1;
-                QString caseName, caseType;
-                RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
-
-                rips::CaseInfo* caseInfo = reply->add_data();
-                caseInfo->set_id( caseId );
-                caseInfo->set_group_id( caseGroupId );
-                caseInfo->set_name( caseName.toStdString() );
-                caseInfo->set_type( caseType.toStdString() );
-            }
-        }
+        return Status( grpc::NOT_FOUND, "No cases found" );
     }
-    return Status( grpc::NOT_FOUND, "No cases found" );
+
+    addCaseInfos( reply, cases );
+    return Status::OK;
 }
 
 //--------------------------------------------------------------------------------------------------
