@@ -20,6 +20,7 @@
 
 #include "cafPdmChildArrayField.h"
 #include "cafPdmObject.h"
+#include "cafPdmUiTreeAttributes.h"
 
 #include <QString>
 
@@ -55,6 +56,9 @@ public:
     // True if the object can get an entry that survives saving and loading the project. The object must be
     // reachable from the project through saved fields.
     static bool canHoldNotes( caf::PdmObject* object );
+
+    // A tag with the notes icon if the object has notes, shown next to the object in the project tree
+    static std::vector<caf::PdmUiTreeViewItemTag> treeItemTagsFor( caf::PdmObjectHandle* object );
 
     // The entry holding the notes of an object, nullptr if there is none
     static caf::PdmObject* entryHolderFor( caf::PdmObject* object );

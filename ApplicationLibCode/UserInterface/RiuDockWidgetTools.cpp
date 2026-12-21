@@ -538,7 +538,7 @@ QIcon RiuDockWidgetTools::dockIcon( const QString dockWidgetName )
     else if ( dockWidgetName == mainWindowBatchQueueMonitorName() )
         return QIcon( ":/BatchMonitor.svg" );
     else if ( dockWidgetName == mainWindowNotesName() || dockWidgetName == plotMainWindowNotesName() )
-        return QIcon( ":/notes.svg" );
+        return QIcon( ":/codicons/note.svg" );
 
     return QIcon( ":/view.svg" );
 }

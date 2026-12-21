@@ -52,6 +52,7 @@
 #include "RicImportGeneralDataFeature.h"
 #include "SummaryPlotCommands/RicSummaryPlotFeatureImpl.h"
 
+#include "Components/RimObjectNotesCollection.h"
 #include "Formations/RimFormationNamesCollection.h"
 #include "Jobs/RimJobCollection.h"
 #include "Rim2dIntersectionViewCollection.h"
@@ -126,6 +127,7 @@
 #include "cafPdmUiModelChangeDetector.h"
 #include "cafPdmUiPropertyViewDialog.h"
 #include "cafPdmUiTreeView.h"
+#include "cafPdmUiTreeViewEditor.h"
 #include "cafProgressInfo.h"
 #include "cafQTreeViewStateSerializer.h"
 #include "cafSelectionManager.h"
@@ -579,6 +581,9 @@ void RiaGuiApplication::initialize()
     if ( isHeadless() ) caf::ProgressInfoStatic::setEnabled( false );
 
     applyGuiPreferences( nullptr );
+
+    // Objects with notes get an icon in the project trees
+    caf::PdmUiTreeViewEditor::setItemTagProvider( &RimObjectNotesCollection::treeItemTagsFor );
 
     // Create main windows
     // The plot window is created to be able to set expanded state on created objects, but hidden by default

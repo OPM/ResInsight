@@ -29,6 +29,7 @@ class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QStackedWidget;
+class QTimer;
 class QTextBrowser;
 
 namespace caf
@@ -46,9 +47,9 @@ class PdmUiItem;
 /// The header links to the object the notes are about. Objects without a notes field of their own can get notes by
 /// pressing the Enable Notes button, which adds an entry to RimObjectNotesCollection. Disable Notes removes the entry.
 /// The raw Markdown can be edited by toggling edit mode, and the edits apply to the object holding the notes.
-/// Edits are committed to the object when leaving edit mode, when the panel loses focus, or when another object is
-/// shown. If the notes change from outside while editing, the editor follows the change as long as the user has not
-/// typed; typed text is kept and wins on commit.
+/// Edits are committed to the object shortly after the user stops typing, when leaving edit mode, when the panel
+/// loses focus, or when another object is shown. If the notes change from outside while editing, the editor follows the change as long as
+/// the user has not typed; typed text is kept and wins on commit.
 //==================================================================================================
 class RiuNotesPanel : public QWidget
 {
@@ -116,6 +117,7 @@ private:
     QStackedWidget* m_stack;
     QTextBrowser*   m_browser;
     QPlainTextEdit* m_plainTextEdit;
+    QTimer*         m_commitTimer; // Commits typed text when the user stops typing
 
     caf::PdmPointer<caf::PdmObject> m_subject;
 

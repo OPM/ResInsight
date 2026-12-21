@@ -71,3 +71,11 @@ caf::PdmFieldHandle* RimObjectNote::notesField()
 {
     return m_notes.field();
 }
+
+//--------------------------------------------------------------------------------------------------
+/// The notes icon is shown next to the target object in the project tree
+//--------------------------------------------------------------------------------------------------
+void RimObjectNote::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
+{
+    if ( changedField == m_notes.field() && m_targetObject() ) m_targetObject->updateConnectedEditors();
+}

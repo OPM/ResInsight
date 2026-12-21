@@ -10,7 +10,9 @@ Corporation:
   (CC BY 4.0), included in [LICENSE](LICENSE) and available at
   https://creativecommons.org/licenses/by/4.0/
 
-Changes: the fill colour `currentColor` is replaced with `#424242`.
+Changes: the fill colour `currentColor` is replaced with `#424242`. In
+`note.svg` it is replaced with `#5F6368`, the grey of the other dock and tree
+icons.
 
 | File                 | Used for                            |
 |----------------------|-------------------------------------|
@@ -20,3 +22,4 @@ Changes: the fill colour `currentColor` is replaced with `#424242`.
 | `calendar.svg`       | Workflow ports of type date         |
 | `file.svg`           | Workflow ports holding a file path  |
 | `folder.svg`         | Workflow ports holding a directory  |
+| `note.svg`           | Notes dock, objects with notes      |

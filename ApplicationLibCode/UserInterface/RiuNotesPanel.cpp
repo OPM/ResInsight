@@ -38,6 +38,7 @@
 #include <QStackedWidget>
 #include <QTextBrowser>
 #include <QTextDocument>
+#include <QTimer>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -193,6 +194,15 @@ RiuNotesPanel::RiuNotesPanel( QWidget* parent )
     m_plainTextEdit = new QPlainTextEdit( this );
     m_plainTextEdit->setPlaceholderText( "Write notes using Markdown" );
     m_plainTextEdit->installEventFilter( this );
+
+    // Typed text is written to the object when the user stops typing, so that the notes icon in the project
+    // tree and other views of the notes follow the text
+    const int commitDelayMs = 500;
+    m_commitTimer           = new QTimer( this );
+    m_commitTimer->setSingleShot( true );
+    m_commitTimer->setInterval( commitDelayMs );
+    connect( m_commitTimer, &QTimer::timeout, this, &RiuNotesPanel::commitEdits );
+    connect( m_plainTextEdit, &QPlainTextEdit::textChanged, m_commitTimer, qOverload<>( &QTimer::start ) );
 
     m_stack = new QStackedWidget( this );
     m_stack->addWidget( m_browser );
@@ -350,6 +360,8 @@ bool RiuNotesPanel::disableNotes()
 //--------------------------------------------------------------------------------------------------
 void RiuNotesPanel::commitEdits()
 {
+    m_commitTimer->stop();
+
     auto* object = currentObject();
     if ( !m_isEditing || !object ) return;
 
