@@ -76,7 +76,8 @@ void RicAsciiExportWellLogPlotFeature::onActionTriggered( bool isChecked )
         }
 
         QString saveDir;
-        bool    writeFiles = caf::Utils::getSaveDirectoryAndCheckOverwriteFiles( defaultDir, fileNames, &saveDir );
+        bool    writeFiles =
+            caf::Utils::getSaveDirectoryAndCheckOverwriteFiles( defaultDir, fileNames, &saveDir, RiuFileDialogTools::useNativeDialogs() );
         if ( !writeFiles ) return;
 
         RiaLogging::info( std::format( "Writing to directory %!", saveDir ) );

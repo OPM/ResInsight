@@ -33,6 +33,15 @@
 
 #include <algorithm>
 
+namespace
+{
+RiaPreferencesSystem::FileDialogType defaultFileDialogType()
+{
+    return RiaPreferencesSystem::defaultUseNativeFileDialogs() ? RiaPreferencesSystem::FileDialogType::NATIVE
+                                                               : RiaPreferencesSystem::FileDialogType::QT;
+}
+} // namespace
+
 namespace caf
 {
 template <>
@@ -42,6 +51,15 @@ void RiaPreferencesSystem::EclipseTextFileReaderModeType::setUp()
     addItem( RiaPreferencesSystem::EclipseTextFileReaderMode::FILE, "FILE", "Default File Import" );
 
     setDefault( RiaPreferencesSystem::EclipseTextFileReaderMode::FILE );
+}
+
+template <>
+void RiaPreferencesSystem::FileDialogTypeEnum::setUp()
+{
+    addItem( RiaPreferencesSystem::FileDialogType::NATIVE, "NATIVE", "Use native file dialogs" );
+    addItem( RiaPreferencesSystem::FileDialogType::QT, "QT", "Use Qt file dialogs" );
+
+    setDefault( defaultFileDialogType() );
 }
 
 } // namespace caf
@@ -95,6 +113,8 @@ RiaPreferencesSystem::RiaPreferencesSystem()
                        "eclipseReaderMode",
                        EclipseTextFileReaderModeType( RiaPreferencesSystem::EclipseTextFileReaderMode::FILE ),
                        "Eclipse Text File Import mode (GRDECL)" );
+
+    CAF_PDM_InitField( &m_fileDialogType, "fileDialogType", FileDialogTypeEnum( defaultFileDialogType() ), "File Dialogs" );
 
     CAF_PDM_InitField( &m_keywordsForLogging,
                        "KeywordsForLogging",
@@ -295,6 +315,27 @@ RiaPreferencesSystem::EclipseTextFileReaderMode RiaPreferencesSystem::eclipseTex
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+bool RiaPreferencesSystem::defaultUseNativeFileDialogs()
+{
+#ifdef WIN32
+    return true;
+#else
+    return false;
+#endif
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RiaPreferencesSystem::useNativeFileDialogs() const
+{
+    const FileDialogType type = m_fileDialogType();
+    return type == FileDialogType::NATIVE;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 bool RiaPreferencesSystem::isLoggingActivatedForKeyword( const QString& keyword ) const
 {
     if ( keyword.isEmpty() ) return true;
@@ -384,6 +425,7 @@ void RiaPreferencesSystem::defineUiOrdering( QString uiConfigName, caf::PdmUiOrd
 void RiaPreferencesSystem::appendExperimentalFeaturesItems( caf::PdmUiOrdering& uiOrdering )
 {
     caf::PdmUiGroup* group = uiOrdering.addNewGroup( "Experimental Features" );
+    group->add( &m_fileDialogType );
     group->add( &m_enabledFeatures );
     group->add( &m_selectedFeatureDescription );
 }

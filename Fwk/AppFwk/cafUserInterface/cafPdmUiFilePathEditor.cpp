@@ -56,6 +56,30 @@ namespace caf
 {
 CAF_PDM_UI_FIELD_EDITOR_SOURCE_INIT( PdmUiFilePathEditor );
 
+// Platform default used until the application calls setUseNativeFileDialog(). Keep in sync with
+// RiaPreferencesSystem::defaultUseNativeFileDialogs(), which is the source of truth in ResInsight.
+#ifdef WIN32
+bool PdmUiFilePathEditor::s_useNativeFileDialog = true;
+#else
+bool PdmUiFilePathEditor::s_useNativeFileDialog = false;
+#endif
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void PdmUiFilePathEditor::setUseNativeFileDialog( bool useNative )
+{
+    s_useNativeFileDialog = useNative;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool PdmUiFilePathEditor::useNativeFileDialog()
+{
+    return s_useNativeFileDialog;
+}
+
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -192,9 +216,7 @@ void PdmUiFilePathEditor::fileSelectionClicked()
     }
 
     QFileDialog::Options fileDialogOptions;
-#ifndef WIN32
-    fileDialogOptions = QFileDialog::DontUseNativeDialog;
-#endif
+    if ( !useNativeFileDialog() ) fileDialogOptions = QFileDialog::DontUseNativeDialog;
 
     if ( m_selectDirectory )
     {
