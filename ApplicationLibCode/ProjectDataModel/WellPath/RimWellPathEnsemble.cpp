@@ -975,14 +975,21 @@ bool RimWellPathEnsemble::isFilterInEnsemble( RimCellFilter* filter ) const
 }
 
 //--------------------------------------------------------------------------------------------------
-///
+/// A surface removed from its folder has no parent, and a surface in a removed folder does not reach the topmost
+/// collection of the project
 //--------------------------------------------------------------------------------------------------
 bool RimWellPathEnsemble::isSurfaceInProject( RimSurface* surface ) const
 {
-    auto collection = RimTools::surfaceCollection();
-    if ( !surface || !collection ) return false;
+    auto topmost = RimTools::surfaceCollection();
+    if ( !surface || !topmost ) return false;
 
-    return std::ranges::contains( collection->descendantsOfType<RimSurface>(), surface );
+    auto folder = surface->firstAncestorOfType<RimSurfaceCollection>();
+    while ( folder && folder != topmost )
+    {
+        folder = folder->firstAncestorOfType<RimSurfaceCollection>();
+    }
+
+    return folder == topmost;
 }
 
 //--------------------------------------------------------------------------------------------------
