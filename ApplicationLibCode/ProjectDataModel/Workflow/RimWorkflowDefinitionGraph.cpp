@@ -119,17 +119,6 @@ RimWorkflowGraphTask graphTask( const RimWorkflowDefinition&         definition,
     return task;
 }
 
-QStringList wrapperTasks( const QJsonObject& describe )
-{
-    QStringList wrappers;
-    for ( const auto& value : describe.value( "tasks" ).toArray() )
-    {
-        const RimWorkflowTaskType task( value.toObject() );
-        if ( task.pythonType().startsWith( "taskmaestro.workflow_task.WorkflowTask_" ) ) wrappers.append( task.name() );
-    }
-    return wrappers;
-}
-
 // A nested YAML entry has no task type. A registered workflow uses a generated wrapper
 // class instead. Neither is in the catalog; preserve real unknown-type errors otherwise.
 bool markNestedTask( RimWorkflowGraphTask& task, const QMap<QString, QJsonObject>& entries, const QStringList& wrappers )
@@ -212,7 +201,7 @@ QMap<QString, QJsonObject> RimWorkflowDefinitionTools::nestedWorkflowEntries( co
 
 void RimWorkflowGraph::markNested( const QMap<QString, QJsonObject>& entries, const QJsonObject& describe )
 {
-    const auto wrappers = wrapperTasks( describe );
+    const auto wrappers = RimWorkflowDefinitionInternal::nestedWrapperTasks( describe );
     for ( auto& task : tasks )
         markNestedTask( task, entries, wrappers );
 }
@@ -221,7 +210,7 @@ QJsonObject RimWorkflowDefinitionTools::markNestedWorkflows( const QJsonObject& 
                                                              const QMap<QString, QJsonObject>& entries,
                                                              const QJsonObject&                describe )
 {
-    const auto wrappers = wrapperTasks( describe );
+    const auto wrappers = RimWorkflowDefinitionInternal::nestedWrapperTasks( describe );
     // Only patch nested metadata: callers can supply partial graphs with additional keys.
     QJsonArray tasks = graph.value( "tasks" ).toArray();
     for ( qsizetype i = 0; i < tasks.size(); ++i )

@@ -19,6 +19,7 @@
 #include "RimWorkflowDefinitionTools.h"
 
 #include "RimWorkflowDefinitionInternal.h"
+#include "RimWorkflowTaskType.h"
 
 namespace RimWorkflowDefinitionInternal
 {
@@ -67,6 +68,18 @@ QJsonObject issueToJson( const RimWorkflowIssue& issue )
                         { "field", issue.field },
                         { "severity", issue.severity == RimWorkflowIssue::Severity::Error ? "error" : "warning" },
                         { "message", issue.message } };
+}
+
+// Tasks of a registered workflow that wrap a whole workflow (`Workflow.as_task()`)
+QStringList nestedWrapperTasks( const QJsonObject& describe )
+{
+    QStringList wrappers;
+    for ( const auto& value : describe.value( "tasks" ).toArray() )
+    {
+        const RimWorkflowTaskType task( value.toObject() );
+        if ( task.pythonType().startsWith( "taskmaestro.workflow_task.WorkflowTask_" ) ) wrappers.append( task.name() );
+    }
+    return wrappers;
 }
 } // namespace RimWorkflowDefinitionInternal
 
@@ -264,11 +277,13 @@ std::expected<RimWorkflowDefinition, QString> RimWorkflowDefinitionTools::fromJs
         definition.taskTypes.insert( it.key(), RimWorkflowTaskType( it.value().toObject() ) );
     }
 
+    const auto wrappers = RimWorkflowDefinitionInternal::nestedWrapperTasks( definition.describe );
     for ( const QJsonValue& value : json.value( "nodes" ).toArray() )
     {
         auto node = nodeFromJson( value.toObject() );
-        // A nested workflow entry has the file of its workflow instead of a task type
-        const bool isNested = node.extra.value( "workflow" ).isString();
+        // A nested YAML entry has the file of its workflow instead of a task type, and a nested
+        // workflow of a registered workflow has no task type at all
+        const bool isNested = node.extra.value( "workflow" ).isString() || wrappers.contains( node.name );
         if ( node.name.isEmpty() || ( node.taskId.isEmpty() && !isNested ) )
             return std::unexpected( "A task in the workflow definition has no name or type" );
         definition.nodes.push_back( node );
