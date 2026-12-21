@@ -19,7 +19,7 @@
 
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
-#include "RiaSocketTools.h"
+#include "RiaSelectedCellTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
@@ -67,50 +67,18 @@ Status RiaGrpcSelectedCellsStateHandler::init( const rips::CaseRequest* request 
         return grpc::Status( grpc::NOT_FOUND, "Eclipse Case Data not found" );
     }
 
+    // Only eclipse cases are currently supported. The selection and the cell indices are read once, so a change
+    // of selection or case does not affect a running stream.
+    m_cells = RiaSelectedCellTools::eclipseCells( m_eclipseCase );
+
+    m_ijk.clear();
+    m_ijk.reserve( m_cells.size() );
+    for ( const RiaGridCellRef& cellRef : m_cells )
+    {
+        m_ijk.push_back( RiaSelectedCellTools::ijk( m_eclipseCase->eclipseCaseData(), cellRef ) );
+    }
+
     return grpc::Status::OK;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-Status RiaGrpcSelectedCellsStateHandler::assignNextSelectedCell( rips::SelectedCell*                          cell,
-                                                                 const std::vector<RiuEclipseSelectionItem*>& items )
-{
-    while ( m_currentItem < items.size() )
-    {
-        size_t itemToTry = m_currentItem++;
-
-        const RiuEclipseSelectionItem* item = items[itemToTry];
-        CVF_ASSERT( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT );
-        assignSelectedCell( cell, item );
-        return grpc::Status::OK;
-    }
-    return Status( grpc::OUT_OF_RANGE, "We've reached the end. This is not an error but means transmission is finished" );
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RiaGrpcSelectedCellsStateHandler::assignSelectedCell( rips::SelectedCell* cell, const RiuEclipseSelectionItem* item )
-{
-    CVF_ASSERT( item->type() == RiuSelectionItem::ECLIPSE_SELECTION_OBJECT );
-    size_t i = -1;
-    size_t j = -1;
-    size_t k = -1;
-    if ( !item->m_resultDefinition->eclipseCase()
-              ->eclipseCaseData()
-              ->grid( item->m_gridIndex )
-              ->ijkFromCellIndex( item->m_gridLocalCellIndex, &i, &j, &k ) )
-    {
-        // not much we can do here?
-    }
-
-    cell->set_grid_index( item->m_gridIndex );
-    rips::Vec3i* ijk = new rips::Vec3i;
-    ijk->set_i( (int)i );
-    ijk->set_j( (int)j );
-    ijk->set_k( (int)k );
-    cell->set_allocated_ijk( ijk );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -118,36 +86,23 @@ void RiaGrpcSelectedCellsStateHandler::assignSelectedCell( rips::SelectedCell* c
 //--------------------------------------------------------------------------------------------------
 grpc::Status RiaGrpcSelectedCellsStateHandler::assignReply( rips::SelectedCells* reply )
 {
-    std::vector<RiuSelectionItem*> items;
-    Riu3dSelectionManager::instance()->selectedItems( items );
-
-    // Only eclipse cases are currently supported. Also filter by case.
-    std::vector<RiuEclipseSelectionItem*> eclipseItems;
-    for ( auto item : items )
-    {
-        RiuEclipseSelectionItem* eclipseItem = dynamic_cast<RiuEclipseSelectionItem*>( item );
-        if ( eclipseItem && eclipseItem->m_resultDefinition->eclipseCase()->caseId() == m_request->id() )
-        {
-            eclipseItems.push_back( eclipseItem );
-        }
-    }
-
     const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( rips::SelectedCell ) );
     size_t       indexInPackage = 0u;
     reply->mutable_cells()->Reserve( (int)packageSize );
-    for ( ; indexInPackage < packageSize && m_currentItem < eclipseItems.size(); ++indexInPackage )
+    for ( ; indexInPackage < packageSize && m_currentItem < m_cells.size(); ++indexInPackage, ++m_currentItem )
     {
-        rips::SelectedCell singleSelectedCell;
-        grpc::Status       singleSelectedCellStatus = assignNextSelectedCell( &singleSelectedCell, eclipseItems );
-        if ( singleSelectedCellStatus.ok() )
-        {
-            rips::SelectedCell* allocSelectedCell = reply->add_cells();
-            *allocSelectedCell                    = singleSelectedCell;
-        }
-        else
-        {
-            break;
-        }
+        const RiaGridCellRef& cellRef = m_cells[m_currentItem];
+        const auto&           ijk     = m_ijk[m_currentItem];
+
+        rips::SelectedCell* cell = reply->add_cells();
+        cell->set_grid_index( cellRef.gridIndex );
+
+        // Cells outside the grid are reported with index -1
+        rips::Vec3i* ijkMessage = new rips::Vec3i;
+        ijkMessage->set_i( ijk ? (int)( *ijk )[0] : -1 );
+        ijkMessage->set_j( ijk ? (int)( *ijk )[1] : -1 );
+        ijkMessage->set_k( ijk ? (int)( *ijk )[2] : -1 );
+        cell->set_allocated_ijk( ijkMessage );
     }
 
     if ( indexInPackage > 0u )
