@@ -38,6 +38,7 @@ public:
 
     bool   loadSurfaceDataForTimeStep( int timeStep ) override;
     size_t timeStepCount() const override;
+    bool   isTimeDependent() const override;
 
     std::vector<std::vector<double>> valuesForProperty( const QString& propertyName ) const;
 
