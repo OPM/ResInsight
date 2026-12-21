@@ -32,6 +32,7 @@
 #include <QTemporaryDir>
 #include <QThread>
 
+#include <atomic>
 #include <memory>
 #include <optional>
 
@@ -55,6 +56,21 @@ public:
 
     int count             = 0;
     int workerThreadCount = 0;
+};
+
+//--------------------------------------------------------------------------------------------------
+/// Regular file surface counting the loads of the data
+//--------------------------------------------------------------------------------------------------
+class LoadCountingRegularFileSurface : public RimRegularFileSurface
+{
+public:
+    bool onLoadData() override
+    {
+        loadCount++;
+        return RimRegularFileSurface::onLoadData();
+    }
+
+    std::atomic<int> loadCount = 0;
 };
 
 //--------------------------------------------------------------------------------------------------
@@ -254,6 +270,33 @@ TEST( RimSurface, EnsembleSourceSurfaceIsLoadedAfterFailedLoad )
     EXPECT_EQ( 1, counter.count );
     EXPECT_EQ( 0, counter.workerThreadCount );
     EXPECT_NEAR( -1010.0, meanElevation( ensemble.get() ).value_or( 0.0 ), 1e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A source surface where the first load failed is not loaded again by the same update
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, EnsembleSourceSurfaceIsLoadedOnceByFailedFirstLoad )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    auto ensemble = createEnsemble( tempDir, { -1000.0, -1010.0 } );
+    ASSERT_NE( nullptr, ensemble );
+
+    // The surface has no data when the file is missing
+    auto failed = new LoadCountingRegularFileSurface;
+    failed->setFilePath( tempDir.filePath( "missing.irap" ) );
+    failed->setPropertyAsDepth( RimRegularFileSurface::propertyName() );
+    ensemble->addSurface( failed );
+
+    ensemble->loadDataAndUpdate();
+    EXPECT_TRUE( failed->isDataLoaded() );
+    EXPECT_EQ( nullptr, failed->surfaceData() );
+    EXPECT_EQ( 1, failed->loadCount );
+
+    // Retried by the next update
+    ensemble->loadDataAndUpdate();
+    EXPECT_EQ( 2, failed->loadCount );
 }
 
 //--------------------------------------------------------------------------------------------------
