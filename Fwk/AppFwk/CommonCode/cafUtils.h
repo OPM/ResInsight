@@ -66,7 +66,8 @@ public:
 
     static bool getSaveDirectoryAndCheckOverwriteFiles( const QString&       defaultDir,
                                                         std::vector<QString> fileNames,
-                                                        QString*             saveDir );
+                                                        QString*             saveDir,
+                                                        bool                 useNativeDialog = true );
 
     static bool    fileExists( const QString& fileName );
     static QString fileExtension( const QString& fileName );

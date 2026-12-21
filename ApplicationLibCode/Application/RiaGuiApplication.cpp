@@ -122,6 +122,7 @@
 #include "cafCmdExecCommandManager.h"
 #include "cafEffectGenerator.h"
 #include "cafFixedAtlasFont.h"
+#include "cafPdmUiFilePathEditor.h"
 #include "cafPdmUiModelChangeDetector.h"
 #include "cafPdmUiPropertyViewDialog.h"
 #include "cafPdmUiTreeView.h"
@@ -1679,6 +1680,7 @@ void RiaGuiApplication::applyGuiPreferences( const RiaPreferences*              
     }
 
     caf::PdmUiPropertyViewDialog::enableGeometryPersistence( RiaPreferencesSystem::current()->isFeatureEnabled( "remember-dialog-size" ) );
+    caf::PdmUiFilePathEditor::setUseNativeFileDialog( RiaPreferencesSystem::current()->useNativeFileDialogs() );
 
     if ( m_mainWindow )
     {

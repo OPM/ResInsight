@@ -25,6 +25,9 @@ class QWidget;
 
 namespace RiuFileDialogTools
 {
+// True if the native file dialogs are selected in the preferences
+bool useNativeDialogs();
+
 QString getSaveFileName( QWidget*       parent         = nullptr,
                          const QString& caption        = QString(),
                          const QString& dir            = QString(),

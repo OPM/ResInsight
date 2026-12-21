@@ -81,6 +81,10 @@ public:
                                                                    Keys::APPEND_UI_SELECTED_FOLDER_TO_TEXT,
                                                                    Keys::MULTIPLE_ITEM_SEPARATOR };
 
+    // Selects native or Qt file dialogs for all file selections made by this editor
+    static void setUseNativeFileDialog( bool useNative );
+    static bool useNativeFileDialog();
+
 protected:
     QWidget* createEditorWidget( QWidget* parent ) override;
     void     configureAndUpdateUi( const QString& uiConfigName ) override;
@@ -101,6 +105,8 @@ private:
     bool    m_selectDirectory              = false;
     bool    m_appendUiSelectedFolderToText = false;
     QChar   m_multipleItemSeparator        = ';';
+
+    static bool s_useNativeFileDialog;
 };
 
 } // end namespace caf

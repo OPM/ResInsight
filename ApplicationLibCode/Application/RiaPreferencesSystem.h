@@ -37,6 +37,13 @@ public:
     };
     using EclipseTextFileReaderModeType = caf::AppEnum<EclipseTextFileReaderMode>;
 
+    enum class FileDialogType
+    {
+        NATIVE,
+        QT,
+    };
+    using FileDialogTypeEnum = caf::AppEnum<FileDialogType>;
+
 public:
     RiaPreferencesSystem();
 
@@ -62,6 +69,11 @@ public:
     int minimumAngularCellCount() const;
 
     EclipseTextFileReaderMode eclipseTextFileReaderMode() const;
+
+    // Native dialogs are the default on Windows, Qt dialogs on other platforms. The default is used when the
+    // setting is missing from the stored preferences, or when the preferences are not available.
+    static bool defaultUseNativeFileDialogs();
+    bool        useNativeFileDialogs() const;
 
     bool isLoggingActivatedForKeyword( const QString& keyword ) const;
     bool isFeatureEnabled( const QString& keyword ) const;
@@ -101,6 +113,8 @@ private:
     caf::PdmField<QString> m_gtestFilter;
 
     caf::PdmField<EclipseTextFileReaderModeType> m_eclipseReaderMode;
+
+    caf::PdmField<FileDialogTypeEnum> m_fileDialogType;
 
     caf::PdmField<QString> m_keywordsForLogging;
 
