@@ -19,8 +19,10 @@
 
 #include "Case.grpc.pb.h"
 
+#include "RiaCaseGridInfo.h"
 #include "RiaPorosityModel.h"
 
+#include <optional>
 #include <vector>
 
 class RigCell;
@@ -46,7 +48,7 @@ public:
 
     // For cell info:
     Status assignNextActiveCellInfoData( rips::CellInfo* cellInfo );
-    void   assignCellInfoData( rips::CellInfo* cellInfo, const std::vector<RigCell>& reservoirCells, size_t cellIdx );
+    void   assignCellInfoData( rips::CellInfo* cellInfo, size_t cellIdx );
     Status assignReply( rips::CellInfoArray* reply );
 
     // For cell centers:
@@ -60,10 +62,10 @@ public:
     Status assignCellCornersReply( rips::CellCornersArray* reply );
 
 protected:
-    const rips::CellInfoRequest*  m_request;
-    RimEclipseCase*               m_eclipseCase;
-    RiaDefines::PorosityModelType m_porosityModel;
-    RigActiveCellInfo*            m_activeCellInfo;
-    std::vector<size_t>           m_globalCoarseningBoxIndexStart;
-    size_t                        m_currentCellIdx;
+    const rips::CellInfoRequest*   m_request;
+    RimEclipseCase*                m_eclipseCase;
+    RiaDefines::PorosityModelType  m_porosityModel;
+    RigActiveCellInfo*             m_activeCellInfo;
+    std::optional<RiaCaseGridInfo> m_gridInfo;
+    size_t                         m_currentCellIdx;
 };

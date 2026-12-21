@@ -44,7 +44,6 @@ class PdmObject;
 class RiaGrpcHelper
 {
 public:
-    static void convertVec3dToPositiveDepth( cvf::Vec3d* vec );
     static void setCornerValues( rips::Vec3d* out, const cvf::Vec3d& in );
 
     static caf::PdmObject* findCafObjectFromRipsObject( const rips::PdmObject& ripsObject );

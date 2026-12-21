@@ -28,15 +28,6 @@
 #include "cafPdmObjectScriptingCapabilityRegister.h"
 
 //--------------------------------------------------------------------------------------------------
-/// Convert internal ResInsight representation of cells with negative depth to positive depth.
-//--------------------------------------------------------------------------------------------------
-void RiaGrpcHelper::convertVec3dToPositiveDepth( cvf::Vec3d* vec )
-{
-    double& z = vec->z();
-    z *= -1;
-}
-
-//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 void RiaGrpcHelper::setCornerValues( rips::Vec3d* out, const cvf::Vec3d& in )

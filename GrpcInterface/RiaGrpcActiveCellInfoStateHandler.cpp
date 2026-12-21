@@ -17,9 +17,9 @@
 //////////////////////////////////////////////////////////////////////////////////
 #include "RiaGrpcActiveCellInfoStateHandler.h"
 
+#include "RiaCellGeometry.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
-#include "RiaSocketTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
@@ -77,17 +77,7 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::init( const rips::CellInfoReques
         return grpc::Status( grpc::NOT_FOUND, "Active Cell Info not found" );
     }
 
-    size_t globalCoarseningBoxCount = 0;
-
-    for ( size_t gridIdx = 0; gridIdx < m_eclipseCase->eclipseCaseData()->gridCount(); gridIdx++ )
-    {
-        m_globalCoarseningBoxIndexStart.push_back( globalCoarseningBoxCount );
-
-        RigGridBase* grid = m_eclipseCase->eclipseCaseData()->grid( gridIdx );
-
-        size_t localCoarseningBoxCount = grid->coarseningBoxCount();
-        globalCoarseningBoxCount += localCoarseningBoxCount;
-    }
+    m_gridInfo = RiaCaseGridInfo( m_eclipseCase->eclipseCaseData() );
 
     return grpc::Status::OK;
 }
@@ -104,7 +94,7 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellInfoData( ri
         size_t cellIdxToTry = m_currentCellIdx++;
         if ( m_activeCellInfo->isActive( ReservoirCellIndex( cellIdxToTry ) ) )
         {
-            assignCellInfoData( cellInfo, reservoirCells, cellIdxToTry );
+            assignCellInfoData( cellInfo, cellIdxToTry );
             return grpc::Status::OK;
         }
     }
@@ -114,70 +104,26 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellInfoData( ri
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiaGrpcActiveCellInfoStateHandler::assignCellInfoData( rips::CellInfo*             cellInfo,
-                                                            const std::vector<RigCell>& reservoirCells,
-                                                            size_t                      cellIdx )
+void RiaGrpcActiveCellInfoStateHandler::assignCellInfoData( rips::CellInfo* cellInfo, size_t cellIdx )
 {
-    RigGridBase* grid = reservoirCells[cellIdx].hostGrid();
-    CVF_ASSERT( grid != nullptr );
-    size_t cellIndex = reservoirCells[cellIdx].gridLocalCellIndex();
+    const RiaCellDescriptor cell = m_gridInfo->describeCell( cellIdx );
 
-    size_t i, j, k;
-    if ( !grid->ijkFromCellIndex( cellIndex, &i, &j, &k ) )
-    {
-        i = 0;
-        j = 0;
-        k = 0;
-    }
+    cellInfo->set_grid_index( (int)cell.gridIndex );
+    cellInfo->set_parent_grid_index( (int)cell.parentGridIndex );
+    cellInfo->set_coarsening_box_index( cell.globalCoarseningBoxIndex ? (int)*cell.globalCoarseningBoxIndex : -1 );
 
-    size_t       pi, pj, pk;
-    RigGridBase* parentGrid = nullptr;
-
-    if ( grid->isMainGrid() )
-    {
-        pi         = i;
-        pj         = j;
-        pk         = k;
-        parentGrid = grid;
-    }
-    else
-    {
-        size_t parentCellIdx = reservoirCells[cellIdx].parentCellIndex();
-        parentGrid           = ( static_cast<RigLocalGrid*>( grid ) )->parentGrid();
-        CVF_ASSERT( parentGrid != nullptr );
-        if ( !parentGrid->ijkFromCellIndex( parentCellIdx, &pi, &pj, &pk ) )
-        {
-            pi = 0;
-            pj = 0;
-            pk = 0;
-        }
-    }
-
-    cellInfo->set_grid_index( (int)grid->gridIndex() );
-    cellInfo->set_parent_grid_index( (int)parentGrid->gridIndex() );
-
-    size_t coarseningIdx = reservoirCells[cellIdx].coarseningBoxIndex();
-    if ( coarseningIdx != cvf::UNDEFINED_SIZE_T )
-    {
-        size_t globalCoarseningIdx = m_globalCoarseningBoxIndexStart[grid->gridIndex()] + coarseningIdx;
-        cellInfo->set_coarsening_box_index( (int)globalCoarseningIdx );
-    }
-    else
-    {
-        cellInfo->set_coarsening_box_index( -1 );
-    }
     {
         rips::Vec3i* local_ijk = new rips::Vec3i;
-        local_ijk->set_i( (int)i );
-        local_ijk->set_j( (int)j );
-        local_ijk->set_k( (int)k );
+        local_ijk->set_i( (int)cell.ijk[0] );
+        local_ijk->set_j( (int)cell.ijk[1] );
+        local_ijk->set_k( (int)cell.ijk[2] );
         cellInfo->set_allocated_local_ijk( local_ijk );
     }
     {
         rips::Vec3i* parent_ijk = new rips::Vec3i;
-        parent_ijk->set_i( (int)pi );
-        parent_ijk->set_j( (int)pj );
-        parent_ijk->set_k( (int)pk );
+        parent_ijk->set_i( (int)cell.parentIjk[0] );
+        parent_ijk->set_j( (int)cell.parentIjk[1] );
+        parent_ijk->set_k( (int)cell.parentIjk[2] );
         cellInfo->set_allocated_parent_ijk( parent_ijk );
     }
 }
@@ -258,9 +204,7 @@ void RiaGrpcActiveCellInfoStateHandler::assignCellCenter( rips::Vec3d*          
                                                           size_t                      cellIdx )
 
 {
-    cvf::Vec3d center = reservoirCells[cellIdx].center();
-
-    RiaGrpcHelper::convertVec3dToPositiveDepth( &center );
+    const cvf::Vec3d center = RiaCellGeometry::center( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
 
     cellCenter->set_x( center.x() );
     cellCenter->set_y( center.y() );
@@ -322,12 +266,8 @@ void RiaGrpcActiveCellInfoStateHandler::assignCellCorners( rips::CellCorners*   
                                                            const std::vector<RigCell>& reservoirCells,
                                                            size_t                      cellIdx )
 {
-    RigGridBase*              grid        = m_eclipseCase->eclipseCaseData()->mainGrid();
-    std::array<cvf::Vec3d, 8> cornerVerts = grid->cellCornerVertices( cellIdx );
-    for ( cvf::Vec3d& corner : cornerVerts )
-    {
-        RiaGrpcHelper::convertVec3dToPositiveDepth( &corner );
-    }
+    const std::array<cvf::Vec3d, 8> cornerVerts =
+        RiaCellGeometry::corners( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
 
     RiaGrpcHelper::setCornerValues( corners->mutable_c0(), cornerVerts[0] );
     RiaGrpcHelper::setCornerValues( corners->mutable_c1(), cornerVerts[1] );
