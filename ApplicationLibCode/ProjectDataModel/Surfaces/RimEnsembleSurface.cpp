@@ -133,11 +133,11 @@ void RimEnsembleSurface::loadDataAndUpdate()
             neverLoaded[i]->loadDataIfRequired();
         }
 
-        // A surface getting data after a failed load reports a geometry change, and the observers of the signal
+        // A surface getting geometry after a failed or empty load reports a geometry change, and the observers of the signal
         // require the main thread. A surface where the first load failed above is retried on the next update.
         for ( auto surface : loadedBefore )
         {
-            surface->loadDataIfRequired();
+            surface->loadDataIfNoGeometry();
         }
     }
 
@@ -148,12 +148,7 @@ void RimEnsembleSurface::loadDataAndUpdate()
     }
 
     // A source surface without geometry, e.g. where the file could not be read, can not be resampled
-    const auto excludedCount = std::erase_if( sourceSurfaceForStatistics,
-                                              []( RimSurface* surface )
-                                              {
-                                                  const RigSurface* data = surface->surfaceData();
-                                                  return !data || data->triangleIndices().empty();
-                                              } );
+    const auto excludedCount = std::erase_if( sourceSurfaceForStatistics, []( RimSurface* surface ) { return !surface->hasGeometry(); } );
     if ( excludedCount > 0 )
     {
         RiaLogging::warning( std::format( "Ensemble surface '{}': {} source surface(s) without data are not included in the statistics.",

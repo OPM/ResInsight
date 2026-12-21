@@ -163,11 +163,38 @@ void RimSurface::loadDataIfRequired()
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Load the data again when the surface has no geometry, also when a previous load failed or gave empty data
+//--------------------------------------------------------------------------------------------------
+void RimSurface::loadDataIfNoGeometry()
+{
+    if ( hasGeometry() ) return;
+
+    onLoadData();
+    m_isDataLoaded = true;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 bool RimSurface::isDataLoaded() const
 {
     return m_isDataLoaded;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimSurface::hasGeometry() const
+{
+    return hasGeometry( m_surfaceData.p() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RimSurface::hasGeometry( const RigSurface* surface )
+{
+    return surface && !surface->triangleIndices().empty();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -184,8 +211,9 @@ void RimSurface::setUserDescription( const QString& description )
 void RimSurface::setSurfaceData( RigSurface* surface )
 {
     // The first load creates the data from the definition of the surface, and may be part of computing a dependent well
-    // trajectory. Later loads change the geometry, also when a surface without data, e.g. after a failed load, gets data.
-    const bool isGeometryChange = m_isDataLoaded && ( m_surfaceData.notNull() || surface != nullptr );
+    // trajectory. Later loads change the geometry, also when a surface without geometry, e.g. after a failed load, gets
+    // geometry. Replacing missing or empty data with missing or empty data is not a change.
+    const bool isGeometryChange = m_isDataLoaded && ( hasGeometry( m_surfaceData.p() ) || hasGeometry( surface ) );
 
     // The observers of the signal, and the project data model in general, require the main thread. Surfaces are only
     // loaded in parallel for the first load.

@@ -300,6 +300,41 @@ TEST( RimSurface, EnsembleSourceSurfaceIsLoadedOnceByFailedFirstLoad )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// A triangulated source surface where the file could not be read has empty data. It is loaded again by the next
+/// update, and reports the geometry when the file can be read.
+//--------------------------------------------------------------------------------------------------
+TEST( RimSurface, EnsembleSourceSurfaceWithEmptyDataIsLoadedAgain )
+{
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    auto ensemble = createEnsemble( tempDir, { -1000.0, -1010.0 } );
+    ASSERT_NE( nullptr, ensemble );
+
+    const QString fileName = tempDir.filePath( "late.ts" );
+    auto          late     = addFileSurface( ensemble.get(), fileName );
+
+    ensemble->loadDataAndUpdate();
+    ASSERT_TRUE( late->isDataLoaded() );
+    ASSERT_FALSE( late->hasGeometry() );
+    EXPECT_NEAR( -1005.0, meanElevation( ensemble.get() ).value_or( 0.0 ), 1e-3 );
+
+    // Still no geometry, which is not a geometry change
+    GeometryChangedCounter counter( late );
+    ensemble->loadDataAndUpdate();
+    EXPECT_FALSE( late->hasGeometry() );
+    EXPECT_EQ( 0, counter.count );
+
+    ASSERT_TRUE( writeFlatSurface( fileName, -1020.0 ) );
+    ensemble->loadDataAndUpdate();
+
+    EXPECT_TRUE( late->hasGeometry() );
+    EXPECT_EQ( 1, counter.count );
+    EXPECT_EQ( 0, counter.workerThreadCount );
+    EXPECT_NEAR( -1010.0, meanElevation( ensemble.get() ).value_or( 0.0 ), 1e-3 );
+}
+
+//--------------------------------------------------------------------------------------------------
 /// The statistics surfaces do not keep the previous geometry when no source surface has data
 //--------------------------------------------------------------------------------------------------
 TEST( RimSurface, EnsembleStatisticsAreClearedWithoutSourceData )
