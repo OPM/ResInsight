@@ -23,6 +23,7 @@
 #include "RiaApplication.h"
 #include "RiaColorTables.h"
 #include "RiaNumericalTools.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaResultNames.h"
 
@@ -155,9 +156,7 @@ RimRegularLegendConfig::RimRegularLegendConfig()
                        caf::AppEnum<caf::NumberFormatType>( caf::NumberFormatType::FIXED ),
                        "Number format" );
 
-    CAF_PDM_InitField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "Colors" );
-    m_colorRangeMode_OBSOLETE.uiCapability()->setUiHidden( true );
-    m_colorRangeMode_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "2020.10" );
 
     CAF_PDM_InitFieldNoDefault( &m_colorLegend, "ColorLegend", "Colors" );
     m_colorLegend = mapToColorLegend( ColorRangeEnum( ColorRangesType::NORMAL ) );

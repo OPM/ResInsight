@@ -21,6 +21,7 @@
 #include "RiaDefines.h"
 #include "RiaGuiApplication.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPorosityModel.h"
 #include "RiaQStringFormatter.h"
 #include "RiaRegressionTestRunner.h"
@@ -149,8 +150,7 @@ RimGridCalculation::RimGridCalculation()
     CAF_PDM_InitFieldNoDefault( &m_destinationEnsemble, "DestinationEnsemble", "Destination Ensemble" );
     CAF_PDM_InitFieldNoDefault( &m_destinationCase, "DestinationCase", "Destination Case" );
 
-    CAF_PDM_InitField( &m_applyToAllCases_OBSOLETE, "AllDestinationCase", false, "Apply to All Cases" );
-    m_applyToAllCases_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_applyToAllCases_OBSOLETE, "AllDestinationCase", false, "2024.03" );
 
     CAF_PDM_InitFieldNoDefault( &m_additionalCasesType, "AdditionalCasesType", "Apply To Additional Cases" );
     CAF_PDM_InitFieldNoDefault( &m_additionalCaseGroup, "AdditionalCaseGroup", "Case Group" );

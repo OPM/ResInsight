@@ -23,6 +23,7 @@
 #include "RiaCurveMerger.h"
 #include "RiaDefines.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotDefines.h"
 #include "RiaPreferences.h"
 #include "RiaPreferencesSummary.h"
@@ -277,20 +278,16 @@ RimSummaryPlot::RimSummaryPlot()
     setPlotInfoLabel( "Filters Active" );
 
     // Obsolete axis fields
-    CAF_PDM_InitFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "Left Y Axis" );
-    m_leftYAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_leftYAxisProperties_OBSOLETE, "LeftYAxisProperties", "2021.10" );
     m_leftYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "Right Y Axis" );
-    m_rightYAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_rightYAxisProperties_OBSOLETE, "RightYAxisProperties", "2021.10" );
     m_rightYAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "Bottom X Axis" );
-    m_bottomAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_bottomAxisProperties_OBSOLETE, "BottomAxisProperties", "2021.10" );
     m_bottomAxisProperties_OBSOLETE = new RimPlotAxisProperties;
 
-    CAF_PDM_InitFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "Time Axis" );
-    m_timeAxisProperties_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_timeAxisProperties_OBSOLETE, "TimeAxisProperties", "2021.10" );
     m_timeAxisProperties_OBSOLETE = new RimSummaryTimeAxisProperties;
 
     ensureRequiredAxisObjectsForCurves();

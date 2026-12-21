@@ -20,6 +20,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaEclipseUnitTools.h"
+#include "RiaObsoleteFieldMacros.h"
 
 #include "Well/RigFishbonesGeometry.h"
 #include "Well/RigWellPath.h"
@@ -738,26 +739,21 @@ void RimFishbones::computeSubLateralIndices()
 //--------------------------------------------------------------------------------------------------
 void RimFishbones::initialiseObsoleteFields()
 {
-    CAF_PDM_InitField( &m_subsLocationMode_OBSOLETE,
-                       "SubsLocationMode",
-                       caf::AppEnum<RimFishbonesDefines::LocationType_OBSOLETE>( RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_UNDEFINED ),
-                       "Location Defined By" );
-    m_subsLocationMode_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_subsLocationMode_OBSOLETE,
+                               "SubsLocationMode",
+                               caf::AppEnum<RimFishbonesDefines::LocationType_OBSOLETE>(
+                                   RimFishbonesDefines::LocationType_OBSOLETE::FB_SUB_UNDEFINED ),
+                               "2021.06" );
 
-    CAF_PDM_InitField( &m_rangeStart_OBSOLETE, "RangeStart", std::numeric_limits<double>::infinity(), "Start MD [m]" );
-    m_rangeStart_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_rangeStart_OBSOLETE, "RangeStart", std::numeric_limits<double>::infinity(), "2021.06" );
 
-    CAF_PDM_InitField( &m_rangeEnd_OBSOLETE, "RangeEnd", std::numeric_limits<double>::infinity(), "End MD [m]" );
-    m_rangeEnd_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_rangeEnd_OBSOLETE, "RangeEnd", std::numeric_limits<double>::infinity(), "2021.06" );
 
-    CAF_PDM_InitField( &m_rangeSubSpacing_OBSOLETE, "RangeSubSpacing", std::numeric_limits<double>::infinity(), "Spacing [m]" );
-    m_rangeSubSpacing_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_rangeSubSpacing_OBSOLETE, "RangeSubSpacing", std::numeric_limits<double>::infinity(), "2021.06" );
 
-    CAF_PDM_InitField( &m_rangeSubCount_OBSOLETE, "RangeSubCount", -1, "Number of Subs" );
-    m_rangeSubCount_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_rangeSubCount_OBSOLETE, "RangeSubCount", -1, "2021.06" );
 
-    CAF_PDM_InitFieldNoDefault( &m_locationOfSubs_OBSOLETE, "LocationOfSubs", "Measured Depths [m]" );
-    m_locationOfSubs_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_locationOfSubs_OBSOLETE, "LocationOfSubs", "2021.06" );
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -20,6 +20,7 @@
 
 #include "RiaColorTables.h"
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 
 #include "RimAnnotationGroupCollection.h"
 #include "RimAnnotationInViewCollection.h"
@@ -53,16 +54,12 @@ RimAnnotationCollection::RimAnnotationCollection()
     m_reachCircleAnnotations->uiCapability()->setUiIconFromResourceString( ":/ReachCircle16x16.png" );
 
     // obsolete things
-    CAF_PDM_InitFieldNoDefault( &m_userDefinedPolylineAnnotations_OBSOLETE,
-                                "UserDefinedPolylineAnnotations",
-                                "User Defined Polyline Annotations" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_userDefinedPolylineAnnotations_OBSOLETE, "UserDefinedPolylineAnnotations", "2024.09" );
     m_userDefinedPolylineAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
-    m_userDefinedPolylineAnnotations_OBSOLETE.xmlCapability()->setIOWritable( false );
     m_userDefinedPolylineAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
 
-    CAF_PDM_InitFieldNoDefault( &m_polylineFromFileAnnotations_OBSOLETE, "PolylineFromFileAnnotations", "Polylines From File" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_polylineFromFileAnnotations_OBSOLETE, "PolylineFromFileAnnotations", "2024.09" );
     m_polylineFromFileAnnotations_OBSOLETE = new RimAnnotationGroupCollection();
-    m_polylineFromFileAnnotations_OBSOLETE.xmlCapability()->setIOWritable( false );
     m_polylineFromFileAnnotations_OBSOLETE->uiCapability()->setUiTreeHidden( true );
 }
 

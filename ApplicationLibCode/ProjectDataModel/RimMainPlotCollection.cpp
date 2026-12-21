@@ -19,6 +19,7 @@
 
 #include "RimMainPlotCollection.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPlotCollectionScheduler.h"
 #include "Summary/RiaSummaryDefines.h"
 #include "Summary/RiaSummaryPlotTools.h"
@@ -89,7 +90,7 @@ RimMainPlotCollection::RimMainPlotCollection()
 
     CAF_PDM_InitFieldNoDefault( &m_correlationPlotCollection, "CorrelationPlotCollection", "Correlation Plots" );
 
-    CAF_PDM_InitFieldNoDefault( &m_summaryCrossPlotCollection_OBSOLETE, "SummaryCrossPlotCollection", "Summary Cross Plots" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryCrossPlotCollection_OBSOLETE, "SummaryCrossPlotCollection", "2023.12" );
 
     CAF_PDM_InitFieldNoDefault( &m_summaryTableCollection, "SummaryTableCollection", "Summary Tables" );
 
@@ -126,8 +127,7 @@ RimMainPlotCollection::RimMainPlotCollection()
     m_vfpPlotCollection                   = new RimVfpPlotCollection();
     m_histogramMultiPlotCollection        = new RimHistogramMultiPlotCollection();
 
-    CAF_PDM_InitFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "Summary Plots" );
-    m_summaryPlotCollection_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_summaryPlotCollection_OBSOLETE, "SummaryPlotCollection", "2022.06" );
     m_summaryPlotCollection_OBSOLETE = new RimSummaryPlotCollection();
 }
 

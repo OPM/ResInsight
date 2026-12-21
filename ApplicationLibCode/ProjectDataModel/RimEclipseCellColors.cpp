@@ -20,6 +20,7 @@
 
 #include "RimEclipseCellColors.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaResultNames.h"
 
 #include "RicfCommandObject.h"
@@ -54,8 +55,7 @@ RimEclipseCellColors::RimEclipseCellColors()
 {
     CAF_PDM_InitScriptableObjectWithNameAndComment( "Cell Result", ":/CellResult.png", "", "", "CellColors", "Eclipse Cell Colors class" );
 
-    CAF_PDM_InitFieldNoDefault( &obsoleteField_legendConfig, "LegendDefinition", "Color Legend" );
-    obsoleteField_legendConfig.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_legendConfig_OBSOLETE, "LegendDefinition", "2016.11" );
 
     CAF_PDM_InitFieldNoDefault( &m_legendConfigData, "ResultVarLegendDefinitionList", "" );
 
@@ -75,7 +75,7 @@ RimEclipseCellColors::RimEclipseCellColors()
 //--------------------------------------------------------------------------------------------------
 RimEclipseCellColors::~RimEclipseCellColors()
 {
-    CAF_ASSERT( obsoleteField_legendConfig() == nullptr );
+    CAF_ASSERT( m_legendConfig_OBSOLETE() == nullptr );
 
     m_legendConfigData.deleteChildren();
 
@@ -196,13 +196,13 @@ void RimEclipseCellColors::initAfterRead()
         m_legendConfigPtrField()->resultVariableName = resultVariable();
     }
 
-    if ( obsoleteField_legendConfig )
+    if ( m_legendConfig_OBSOLETE )
     {
         // The current legend config is NOT stored in <ResultVarLegendDefinitionList> in ResInsight up to v 1.3.7-dev
-        RimRegularLegendConfig* obsoleteLegend = obsoleteField_legendConfig();
+        RimRegularLegendConfig* obsoleteLegend = m_legendConfig_OBSOLETE();
 
         // set to nullptr before pushing into container
-        obsoleteField_legendConfig = nullptr;
+        m_legendConfig_OBSOLETE = nullptr;
 
         obsoleteLegend->changed.connect( this, &RimEclipseCellColors::onLegendConfigChanged );
         m_legendConfigData.push_back( obsoleteLegend );

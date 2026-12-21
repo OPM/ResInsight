@@ -19,6 +19,7 @@
 #include "RimAsciiDataCurve.h"
 
 #include "RiaDefines.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaQDateTimeTools.h"
 
 #include "RimEclipseResultCase.h"
@@ -50,7 +51,7 @@ RimAsciiDataCurve::RimAsciiDataCurve()
     CAF_PDM_InitFieldNoDefault( &m_values, "Values", "Values" );
     m_values.uiCapability()->setUiEditorTypeName( caf::PdmUiListEditor::uiEditorTypeName() );
 
-    CAF_PDM_InitFieldNoDefault( &m_title_OBSOLETE, "Title", "Title" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_title_OBSOLETE, "Title", "2024.12" );
 
     setSymbolSkipDistance( 10.0f );
     setLineThickness( 2 );

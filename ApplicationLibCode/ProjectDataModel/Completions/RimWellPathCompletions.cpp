@@ -18,6 +18,7 @@
 
 #include "RimWellPathCompletions.h"
 
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaStdStringTools.h"
 
 #include "RimFishbones.h"
@@ -79,28 +80,17 @@ RimWellPathCompletions::RimWellPathCompletions()
     CAF_PDM_InitScriptableFieldNoDefault( &m_segmentCollection, "Segments", "Segments" );
     m_segmentCollection = new RimSegmentCollection;
 
-    CAF_PDM_InitField( &m_wellNameForExport_OBSOLETE, "WellNameForExport", QString(), "Well Name" );
-    m_wellNameForExport_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_wellGroupName_OBSOLETE, "WellGroupNameForExport", QString(), "Well Group Name" );
-    m_wellGroupName_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "Reference Depth for BHP" );
-    m_referenceDepth_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitFieldNoDefault( &m_preferredFluidPhase_OBSOLETE, "WellTypeForExport", "Preferred Fluid Phase" );
-    m_preferredFluidPhase_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "Drainage Radius for PI" );
-    m_drainageRadiusForPI_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitFieldNoDefault( &m_gasInflowEquation_OBSOLETE, "GasInflowEq", "Gas Inflow Equation" );
-    m_gasInflowEquation_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitFieldNoDefault( &m_automaticWellShutIn_OBSOLETE, "AutoWellShutIn", "Automatic well shut-in" );
-    m_automaticWellShutIn_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_allowWellCrossFlow_OBSOLETE, "AllowWellCrossFlow", true, "Allow Well Cross-Flow" );
-    m_allowWellCrossFlow_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_wellBoreFluidPVTTable_OBSOLETE, "WellBoreFluidPVTTable", 0, "Wellbore Fluid PVT table" );
-    m_wellBoreFluidPVTTable_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitFieldNoDefault( &m_hydrostaticDensity_OBSOLETE, "HydrostaticDensity", "Hydrostatic Density" );
-    m_hydrostaticDensity_OBSOLETE.xmlCapability()->setIOWritable( false );
-    CAF_PDM_InitField( &m_fluidInPlaceRegion_OBSOLETE, "FluidInPlaceRegion", 0, "Fluid In-Place Region" );
-    m_fluidInPlaceRegion_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteField( &m_wellNameForExport_OBSOLETE, "WellNameForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_wellGroupName_OBSOLETE, "WellGroupNameForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_referenceDepth_OBSOLETE, "ReferenceDepthForExport", QString(), "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_preferredFluidPhase_OBSOLETE, "WellTypeForExport", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_drainageRadiusForPI_OBSOLETE, "DrainageRadiusForPI", QString( "0.0" ), "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_gasInflowEquation_OBSOLETE, "GasInflowEq", "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_automaticWellShutIn_OBSOLETE, "AutoWellShutIn", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_allowWellCrossFlow_OBSOLETE, "AllowWellCrossFlow", true, "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_wellBoreFluidPVTTable_OBSOLETE, "WellBoreFluidPVTTable", 0, "2020.10" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_hydrostaticDensity_OBSOLETE, "HydrostaticDensity", "2020.10" );
+    RIA_PDM_InitObsoleteField( &m_fluidInPlaceRegion_OBSOLETE, "FluidInPlaceRegion", 0, "2020.10" );
 }
 
 //--------------------------------------------------------------------------------------------------

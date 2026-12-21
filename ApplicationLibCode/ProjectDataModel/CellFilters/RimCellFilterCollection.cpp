@@ -18,6 +18,8 @@
 
 #include "RimCellFilterCollection.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "QuickAccess/RimQuickAccessCollection.h"
 #include "Rim3dView.h"
 #include "RimCase.h"
@@ -79,8 +81,7 @@ RimCellFilterCollection::RimCellFilterCollection()
     caf::PdmFieldReorderCapability::addToField( &m_cellFilters );
 
     // for backwards project file compatibility with old CellRangeFilterCollection
-    CAF_PDM_InitFieldNoDefault( &m_rangeFilters_OBSOLETE, "RangeFilters", "Range Filters" );
-    m_rangeFilters_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_rangeFilters_OBSOLETE, "RangeFilters", "2021.06" );
 }
 
 //--------------------------------------------------------------------------------------------------

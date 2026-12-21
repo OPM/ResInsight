@@ -21,6 +21,8 @@
 
 #include "RicfCommandForwarding.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "RimFractureTemplate.h"
 #include "RimcFractureTemplate.h"
 
@@ -39,7 +41,7 @@ RicfScaleFractureTemplate::RicfScaleFractureTemplate()
     CAF_PDM_InitScriptableField( &m_dFactorScaleFactor, "dFactor", 1.0, "DFactorScaleFactor" );
     CAF_PDM_InitScriptableField( &m_conductivityScaleFactor, "conductivity", 1.0, "ConductivityScaleFactor" );
 
-    CAF_PDM_InitScriptableField( &m_OBSOLETE_widthScaleFactor, "width", 1.0, "WidthScaleFactor" );
+    RIA_PDM_InitObsoleteScriptableField( &m_widthScaleFactor_OBSOLETE, "width", 1.0, "2018.11" );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -65,8 +67,8 @@ caf::PdmScriptResponse RicfScaleFractureTemplate::execute()
 //--------------------------------------------------------------------------------------------------
 void RicfScaleFractureTemplate::initAfterRead()
 {
-    if ( m_OBSOLETE_widthScaleFactor != m_OBSOLETE_widthScaleFactor.defaultValue() )
+    if ( m_widthScaleFactor_OBSOLETE != m_widthScaleFactor_OBSOLETE.defaultValue() )
     {
-        m_halfLengthScaleFactor = m_OBSOLETE_widthScaleFactor;
+        m_halfLengthScaleFactor = m_widthScaleFactor_OBSOLETE;
     }
 }

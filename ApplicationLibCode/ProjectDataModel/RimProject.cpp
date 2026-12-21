@@ -24,6 +24,7 @@
 #include "RiaFieldHandleTools.h"
 #include "RiaFilePathTools.h"
 #include "RiaGuiApplication.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferences.h"
 #include "RiaPreferencesSystem.h"
 #include "RiaProjectBackupTools.h"
@@ -195,11 +196,8 @@ RimProject::RimProject()
     m_dialogData.uiCapability()->setUiTreeChildrenHidden( true );
 
     // Obsolete fields. The content is moved to OilFields and friends
-    CAF_PDM_InitFieldNoDefault( &casesObsolete, "Reservoirs", "" );
-    RiaFieldHandleTools::disableWriteAndSetFieldHidden( &casesObsolete );
-
-    CAF_PDM_InitFieldNoDefault( &caseGroupsObsolete, "CaseGroups", "" );
-    RiaFieldHandleTools::disableWriteAndSetFieldHidden( &caseGroupsObsolete );
+    RIA_PDM_InitObsoleteFieldNoDefault( &cases_OBSOLETE, "Reservoirs", "2016.11" );
+    RIA_PDM_InitObsoleteFieldNoDefault( &caseGroups_OBSOLETE, "CaseGroups", "2016.11" );
 
     // Initialization
 
@@ -261,8 +259,8 @@ void RimProject::close()
     oilFields.deleteChildren();
     oilFields.push_back( new RimOilField );
 
-    casesObsolete.deleteChildren();
-    caseGroupsObsolete.deleteChildren();
+    cases_OBSOLETE.deleteChildren();
+    caseGroups_OBSOLETE.deleteChildren();
 
     multiSnapshotDefinitions.deleteChildren();
 
@@ -301,12 +299,12 @@ void RimProject::updatesAfterProjectFileIsRead()
     }
 
     // Handle old project files with obsolete structure.
-    // Move caseGroupsObsolete and casesObsolete to oilFields()[idx]->analysisModels()
+    // Move caseGroups_OBSOLETE and cases_OBSOLETE to oilFields()[idx]->analysisModels()
     RimEclipseCaseCollection* analysisModels                    = activeOilField() ? activeOilField()->analysisModels() : nullptr;
     bool                      movedOneRimIdenticalGridCaseGroup = false;
-    for ( size_t cgIdx = 0; cgIdx < caseGroupsObsolete.size(); ++cgIdx )
+    for ( size_t cgIdx = 0; cgIdx < caseGroups_OBSOLETE.size(); ++cgIdx )
     {
-        RimIdenticalGridCaseGroup* sourceCaseGroup = caseGroupsObsolete[cgIdx];
+        RimIdenticalGridCaseGroup* sourceCaseGroup = caseGroups_OBSOLETE[cgIdx];
         if ( analysisModels )
         {
             analysisModels->caseGroups.push_back( sourceCaseGroup );
@@ -316,16 +314,16 @@ void RimProject::updatesAfterProjectFileIsRead()
 
     if ( movedOneRimIdenticalGridCaseGroup )
     {
-        caseGroupsObsolete.clearWithoutDelete();
+        caseGroups_OBSOLETE.clearWithoutDelete();
     }
 
     bool movedOneRimCase = false;
-    for ( size_t cIdx = 0; cIdx < casesObsolete().size(); ++cIdx )
+    for ( size_t cIdx = 0; cIdx < cases_OBSOLETE().size(); ++cIdx )
     {
         if ( analysisModels )
         {
-            RimEclipseCase* sourceCase = casesObsolete[cIdx];
-            casesObsolete.set( cIdx, nullptr );
+            RimEclipseCase* sourceCase = cases_OBSOLETE[cIdx];
+            cases_OBSOLETE.set( cIdx, nullptr );
             analysisModels->cases.push_back( sourceCase );
             movedOneRimCase = true; // moved at least one so assume the others will be moved too...
         }
@@ -333,7 +331,7 @@ void RimProject::updatesAfterProjectFileIsRead()
 
     if ( movedOneRimCase )
     {
-        casesObsolete.clearWithoutDelete();
+        cases_OBSOLETE.clearWithoutDelete();
     }
 
     // Set project pointer to each well path

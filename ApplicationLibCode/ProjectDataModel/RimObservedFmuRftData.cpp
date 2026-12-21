@@ -17,6 +17,8 @@
 /////////////////////////////////////////////////////////////////////////////////
 #include "RimObservedFmuRftData.h"
 
+#include "RiaObsoleteFieldMacros.h"
+
 #include "Tools/RimCsvPreviewTools.h"
 
 //==================================================================================================
@@ -37,9 +39,7 @@ RimObservedFmuRftData::RimObservedFmuRftData()
     CAF_PDM_InitFieldNoDefault( &m_directoryPath, "ObservedFolder", "Directory" );
     m_directoryPath.uiCapability()->setUiReadOnly( true );
 
-    CAF_PDM_InitFieldNoDefault( &m_directoryPath_OBSOLETE, "Directory", "Directory" );
-    m_directoryPath_OBSOLETE.uiCapability()->setUiReadOnly( true );
-    m_directoryPath_OBSOLETE.xmlCapability()->setIOWritable( false );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_directoryPath_OBSOLETE, "Directory", "2025.12" );
 
     CAF_PDM_InitFieldNoDefault( &m_contentTable, "ContentTable", "Content" );
     RimCsvPreviewTools::initPreviewField( m_contentTable );

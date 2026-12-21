@@ -19,6 +19,7 @@
 #include "RimStatisticsContourMap.h"
 
 #include "RiaLogging.h"
+#include "RiaObsoleteFieldMacros.h"
 #include "RiaPreferencesGrid.h"
 #include "RiaQStringFormatter.h"
 #include "RigStatisticsTools.h"
@@ -304,13 +305,9 @@ RimStatisticsContourMap::RimStatisticsContourMap()
     m_cacheMapSize.uiCapability()->setUiHidden( true );
 
     // Obsolete built-in formation filter, replaced by ensemble data filters (see #14710).
-    CAF_PDM_InitField( &m_enableFormationFilter_OBSOLETE, "EnableFormationFilter", false, "Enable Formation Filter" );
-    m_enableFormationFilter_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_enableFormationFilter_OBSOLETE.uiCapability()->setUiHidden( true );
+    RIA_PDM_InitObsoleteField( &m_enableFormationFilter_OBSOLETE, "EnableFormationFilter", false, "2026.09" );
 
-    CAF_PDM_InitFieldNoDefault( &m_selectedFormations_OBSOLETE, "Formations", "Select Formations" );
-    m_selectedFormations_OBSOLETE.xmlCapability()->setIOWritable( false );
-    m_selectedFormations_OBSOLETE.uiCapability()->setUiHidden( true );
+    RIA_PDM_InitObsoleteFieldNoDefault( &m_selectedFormations_OBSOLETE, "Formations", "2026.09" );
 
     setDeletable( true );
 }

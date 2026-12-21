@@ -4,6 +4,7 @@
 #include "RimDiameterRoughnessInterval.h"
 #include "RimDiameterRoughnessIntervalCollection.h"
 #include "RimMswCompletionParameters.h"
+#include "RimProject.h"
 #include "RimSegmentCollection.h"
 #include "RimSegmentInterval.h"
 #include "RimWellPath.h"
@@ -89,6 +90,30 @@ TEST( RimWellPathCompletions, SegmentIntervalSegmentationControlsArePersisted )
     EXPECT_FALSE( legacy.minSegmentLength().has_value() );
     EXPECT_FALSE( legacy.maxSegmentLength().has_value() );
     EXPECT_DOUBLE_EQ( 200.0, legacy.endMD() );
+}
+
+TEST( RimWellPathCompletions, ObsoleteBhpDepthAndDrainageRadiusAreMigratedFromOldProject )
+{
+    auto* versionField = dynamic_cast<caf::PdmField<QString>*>( RimProject::current()->findField( "ProjectFileVersionString" ) );
+    ASSERT_NE( nullptr, versionField );
+    const QString originalVersion = versionField->value();
+    versionField->setValue( "2025.09.3" );
+
+    RimWellPathCompletionSettings settings;
+    settings.readObjectFromXmlString( "<WellPathCompletionSettings>"
+                                      "<ReferenceDepthForExport>2100.5</ReferenceDepthForExport>"
+                                      "<DrainageRadiusForPI>150</DrainageRadiusForPI>"
+                                      "</WellPathCompletionSettings>",
+                                      caf::PdmDefaultObjectFactory::instance() );
+    settings.xmlCapability()->initAfterReadRecursively();
+    versionField->setValue( originalVersion );
+
+    EXPECT_EQ( std::optional<double>( 2100.5 ), settings.referenceDepth() );
+    EXPECT_EQ( std::optional<double>( 150.0 ), settings.drainageRadius() );
+
+    const QString xml = settings.writeObjectToXmlString();
+    EXPECT_FALSE( xml.contains( "<ReferenceDepthForExport>" ) );
+    EXPECT_FALSE( xml.contains( "<DrainageRadiusForPI>" ) );
 }
 
 TEST( RimWellPathCompletions, SegmentIntervalUiUsesMeasuredDepthNameAndMetricUnits )
