@@ -52,9 +52,8 @@ CAF_CMD_SOURCE_INIT( RicExportGridQCReportFeature, "RicExportGridQCReportFeature
 
 namespace
 {
-const QString exportDialogName = "GRID_QC_REPORT_EXPORT";
-const QString featureTitle     = "Grid Quality Report";
-const QString splitter         = "-----------------------------------------------------------------------------------------";
+const QString featureTitle = "Grid Quality Report";
+const QString splitter     = "-----------------------------------------------------------------------------------------";
 
 QString formatNumber( size_t number )
 {

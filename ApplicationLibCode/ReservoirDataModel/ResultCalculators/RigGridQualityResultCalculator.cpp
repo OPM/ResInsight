@@ -488,18 +488,17 @@ QStringList RigGridQualityResultCalculator::noCommonAreaNNCStatistics( RigCaseCe
     for ( auto& conn : mainGrid->nncData()->allConnections() )
     {
         if ( conn.hasCommonArea() ) continue;
-        {
-            size_t i1, j1, k1;
-            size_t i2, j2, k2;
-            if ( !mainGrid->ijkFromCellIndex( conn.c1GlobIdx(), &i1, &j1, &k1 ) ) continue;
-            if ( !mainGrid->ijkFromCellIndex( conn.c2GlobIdx(), &i2, &j2, &k2 ) ) continue;
 
-            auto facename = RigCellFaceGeometryTools::faceName( conn.face() );
+        size_t i1, j1, k1;
+        size_t i2, j2, k2;
+        if ( !mainGrid->ijkFromCellIndex( conn.c1GlobIdx(), &i1, &j1, &k1 ) ) continue;
+        if ( !mainGrid->ijkFromCellIndex( conn.c2GlobIdx(), &i2, &j2, &k2 ) ) continue;
 
-            // use eclipse cell index for reporting
-            result.append(
-                QString( "%1 %2 %3 %7 to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ).arg( facename ) );
-        }
+        auto facename = RigCellFaceGeometryTools::faceName( conn.face() );
+
+        // use eclipse cell index for reporting
+        result.append(
+            QString( "%1 %2 %3 %7 to  %4 %5 %6" ).arg( i1 + 1 ).arg( j1 + 1 ).arg( k1 + 1 ).arg( i2 + 1 ).arg( j2 + 1 ).arg( k2 + 1 ).arg( facename ) );
     }
     return result;
 }
