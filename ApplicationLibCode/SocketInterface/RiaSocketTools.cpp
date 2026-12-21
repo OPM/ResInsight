@@ -24,18 +24,7 @@
 #include "RiaSocketDataTransfer.h"
 #include "RiaSocketServer.h"
 
-#include "Rim3dOverlayInfoConfig.h"
-#include "RimCaseCollection.h"
-#include "RimCellEdgeColors.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipseInputCase.h"
-#include "RimEclipseInputPropertyCollection.h"
-#include "RimEclipsePropertyFilterCollection.h"
-#include "RimEclipseView.h"
-#include "RimIdenticalGridCaseGroup.h"
-#include "RimReservoirCellResultsStorage.h"
-#include "RimSimWellInViewCollection.h"
 
 #include "cvfTimer.h"
 
@@ -65,55 +54,6 @@ RimEclipseCase* RiaSocketTools::findCaseFromArgs( RiaSocketServer* server, const
     }
 
     return rimCase;
-}
-
-//--------------------------------------------------------------------------------------------------
-///
-//--------------------------------------------------------------------------------------------------
-void RiaSocketTools::getCaseInfoFromCase( RimCase* rimCase, qint64& caseId, QString& caseName, QString& caseType, qint64& caseGroupId )
-{
-    CAF_ASSERT( rimCase );
-
-    caseId   = rimCase->caseId();
-    caseName = rimCase->caseUserDescription();
-
-    RimEclipseCase*    eclCase        = dynamic_cast<RimEclipseCase*>( rimCase );
-    RimCaseCollection* caseCollection = nullptr;
-    if ( eclCase )
-    {
-        caseCollection = eclCase->parentCaseCollection();
-    }
-
-    if ( caseCollection )
-    {
-        caseGroupId = caseCollection->parentCaseGroup()->groupId;
-
-        if ( RimIdenticalGridCaseGroup::isStatisticsCaseCollection( caseCollection ) )
-        {
-            caseType = "StatisticsCase";
-        }
-        else
-        {
-            caseType = "SourceCase";
-        }
-    }
-    else
-    {
-        caseGroupId = -1;
-
-        if ( dynamic_cast<RimEclipseInputCase*>( rimCase ) )
-        {
-            caseType = "InputCase";
-        }
-        else if ( eclCase )
-        {
-            caseType = "ResultCase";
-        }
-        else
-        {
-            caseType = "GeoMechCase";
-        }
-    }
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -17,11 +17,12 @@
 //////////////////////////////////////////////////////////////////////////////////
 #include "RiaGrpcCaseService.h"
 
+#include "RiaCaseGridInfo.h"
 #include "RiaGrpcActiveCellInfoStateHandler.h"
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
 #include "RiaGrpcSelectedCellsStateHandler.h"
-#include "RiaSocketTools.h"
+#include "RiaProjectCaseTools.h"
 
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
@@ -117,23 +118,13 @@ grpc::Status RiaGrpcCaseService::GetDaysSinceStart( grpc::ServerContext*     con
     RimEclipseCase* eclipseCase = dynamic_cast<RimEclipseCase*>( rimCase );
     if ( eclipseCase )
     {
-        RigEclipseResultAddress addrToMaxTimeStepCountResult;
-        if ( eclipseCase && eclipseCase->eclipseCaseData() )
+        const auto daysSinceSimulationStart = RiaCaseGridInfo::daysSinceStart( eclipseCase->eclipseCaseData() );
+        if ( !daysSinceSimulationStart )
         {
-            eclipseCase->eclipseCaseData()
-                ->results( RiaDefines::PorosityModelType::MATRIX_MODEL )
-                ->maxTimeStepCount( &addrToMaxTimeStepCountResult );
-            if ( !addrToMaxTimeStepCountResult.isValid() )
-            {
-                return grpc::Status( grpc::NOT_FOUND, "Invalid result. No time steps found." );
-            }
+            return grpc::Status( grpc::NOT_FOUND, "Invalid result. No time steps found." );
         }
 
-        std::vector<double> daysSinceSimulationStart = eclipseCase->eclipseCaseData()
-                                                           ->results( RiaDefines::PorosityModelType::MATRIX_MODEL )
-                                                           ->daysSinceSimulationStart( addrToMaxTimeStepCountResult );
-
-        for ( auto days : daysSinceSimulationStart )
+        for ( auto days : *daysSinceSimulationStart )
         {
             reply->add_day_decimals( days );
         }
@@ -151,15 +142,12 @@ grpc::Status
     RimCase* rimCase = RiaGrpcHelper::findCase( request->id() );
     if ( rimCase )
     {
-        qint64  caseId      = rimCase->caseId();
-        qint64  caseGroupId = -1;
-        QString caseName, caseType;
-        RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
+        const RiaCaseInfo info = RiaProjectCaseTools::caseInfo( rimCase );
 
-        reply->set_id( caseId );
-        reply->set_group_id( caseGroupId );
-        reply->set_name( caseName.toStdString() );
-        reply->set_type( caseType.toStdString() );
+        reply->set_id( info.id );
+        reply->set_group_id( info.groupId );
+        reply->set_name( info.name.toStdString() );
+        reply->set_type( info.type.toStdString() );
         return Status::OK;
     }
     return Status( grpc::NOT_FOUND, "Case not found" );
@@ -257,30 +245,21 @@ grpc::Status RiaGrpcCaseService::GetCoarseningInfoArray( grpc::ServerContext*   
     RimEclipseCase* rimCase = dynamic_cast<RimEclipseCase*>( RiaGrpcHelper::findCase( request->id() ) );
     if ( rimCase && rimCase->eclipseCaseData() && rimCase->eclipseCaseData()->mainGrid() )
     {
-        for ( size_t gridIdx = 0; gridIdx < rimCase->eclipseCaseData()->gridCount(); gridIdx++ )
+        for ( const RiaCoarseningBox& box : RiaCaseGridInfo( rimCase->eclipseCaseData() ).coarseningBoxes() )
         {
-            RigGridBase* grid = rimCase->eclipseCaseData()->grid( gridIdx );
+            rips::CoarseningInfo* coarseningInfo = reply->add_data();
 
-            size_t localCoarseningBoxCount = grid->coarseningBoxCount();
-            for ( size_t boxIdx = 0; boxIdx < localCoarseningBoxCount; boxIdx++ )
-            {
-                size_t i1, i2, j1, j2, k1, k2;
-                grid->coarseningBox( boxIdx, &i1, &i2, &j1, &j2, &k1, &k2 );
+            rips::Vec3i* min = new rips::Vec3i;
+            min->set_i( (int)box.min[0] );
+            min->set_j( (int)box.min[1] );
+            min->set_k( (int)box.min[2] );
+            coarseningInfo->set_allocated_min( min );
 
-                rips::CoarseningInfo* coarseningInfo = reply->add_data();
-
-                rips::Vec3i* min = new rips::Vec3i;
-                min->set_i( (int)i1 );
-                min->set_j( (int)j1 );
-                min->set_k( (int)k1 );
-                coarseningInfo->set_allocated_min( min );
-
-                rips::Vec3i* max = new rips::Vec3i;
-                max->set_i( (int)i2 );
-                max->set_j( (int)j2 );
-                max->set_k( (int)k2 );
-                coarseningInfo->set_allocated_max( max );
-            }
+            rips::Vec3i* max = new rips::Vec3i;
+            max->set_i( (int)box.max[0] );
+            max->set_j( (int)box.max[1] );
+            max->set_k( (int)box.max[2] );
+            coarseningInfo->set_allocated_max( max );
         }
         return Status::OK;
     }

@@ -19,6 +19,7 @@
 
 #include "RiaGrpcCallbacks.h"
 #include "RiaGrpcHelper.h"
+#include "RiaSimWellInfo.h"
 
 #include "RigEclipseCaseData.h"
 #include "RigGridBase.h"
@@ -57,33 +58,11 @@ grpc::Status RiaGrpcSimulationWellService::GetSimulationWellStatus( grpc::Server
         return grpc::Status( grpc::NOT_FOUND, "Well not found" );
     }
 
-    size_t tsIdx = static_cast<size_t>( request->timestep() );
+    const RiaSimWellStatus status =
+        RiaSimWellInfo::status( *currentWellResult, static_cast<size_t>( request->timestep() ) );
 
-    QString wellType   = "NotDefined";
-    bool    wellStatus = false;
-    if ( currentWellResult->hasWellResult( tsIdx ) )
-    {
-        switch ( currentWellResult->wellResultFrame( tsIdx )->productionType() )
-        {
-            case RiaDefines::WellProductionType::PRODUCER:
-                wellType = "Producer";
-                break;
-            case RiaDefines::WellProductionType::OIL_INJECTOR:
-                wellType = "OilInjector";
-                break;
-            case RiaDefines::WellProductionType::WATER_INJECTOR:
-                wellType = "WaterInjector";
-                break;
-            case RiaDefines::WellProductionType::GAS_INJECTOR:
-                wellType = "GasInjector";
-                break;
-        }
-
-        wellStatus = currentWellResult->wellResultFrame( tsIdx )->isOpen();
-    }
-
-    reply->set_well_type( wellType.toStdString() );
-    reply->set_is_open( wellStatus );
+    reply->set_well_type( status.type.toStdString() );
+    reply->set_is_open( status.isOpen );
 
     return grpc::Status::OK;
 }
@@ -108,45 +87,22 @@ grpc::Status RiaGrpcSimulationWellService::GetSimulationWellCells( grpc::ServerC
         return grpc::Status( grpc::NOT_FOUND, "Well not found" );
     }
 
-    size_t tsIdx = static_cast<size_t>( request->timestep() );
-    if ( currentWellResult->hasWellResult( tsIdx ) )
+    for ( const RiaSimWellCell& cell : RiaSimWellInfo::cells( *eclipseCase->eclipseCaseData(),
+                                                              *currentWellResult,
+                                                              static_cast<size_t>( request->timestep() ) ) )
     {
-        // Fetch results
-        const RigWellResultFrame* wellResFrame = currentWellResult->wellResultFrame( tsIdx );
-        std::vector<RigGridBase*> grids;
-        eclipseCase->eclipseCaseData()->allGrids( &grids );
+        rips::SimulationWellCellInfo* cellInfo = reply->add_data();
 
-        for ( size_t bIdx = 0; bIdx < wellResFrame->wellResultBranches().size(); ++bIdx )
-        {
-            const std::vector<RigWellResultPoint> branchResPoints = wellResFrame->branchResultPointsFromBranchIndex( bIdx );
-            for ( size_t rpIdx = 0; rpIdx < branchResPoints.size(); ++rpIdx )
-            {
-                const RigWellResultPoint& resPoint = branchResPoints[rpIdx];
+        Vec3i* ijk = new Vec3i;
+        ijk->set_i( cell.i );
+        ijk->set_j( cell.j );
+        ijk->set_k( cell.k );
 
-                if ( resPoint.isCell() )
-                {
-                    size_t       i;
-                    size_t       j;
-                    size_t       k;
-                    const size_t gridIdx = resPoint.gridIndex();
-                    if ( grids[gridIdx]->ijkFromCellIndex( resPoint.cellIndex(), &i, &j, &k ) )
-                    {
-                        rips::SimulationWellCellInfo* cellInfo = reply->add_data();
-
-                        Vec3i* ijk = new Vec3i;
-                        ijk->set_i( i );
-                        ijk->set_j( j );
-                        ijk->set_k( k );
-
-                        cellInfo->set_allocated_ijk( ijk );
-                        cellInfo->set_grid_index( gridIdx );
-                        cellInfo->set_is_open( resPoint.isOpen() );
-                        cellInfo->set_branch_id( resPoint.branchId() );
-                        cellInfo->set_segment_id( resPoint.segmentId() );
-                    }
-                }
-            }
-        }
+        cellInfo->set_allocated_ijk( ijk );
+        cellInfo->set_grid_index( cell.gridIndex );
+        cellInfo->set_is_open( cell.isOpen );
+        cellInfo->set_branch_id( cell.branchId );
+        cellInfo->set_segment_id( cell.segmentId );
     }
 
     return grpc::Status::OK;
@@ -218,16 +174,9 @@ grpc::Status RiaGrpcSimulationWellService::GetPerfLength( grpc::ServerContext*  
 cvf::ref<RigSimWellData> RiaGrpcSimulationWellService::findWellResult( const RimEclipseCase* eclipseCase,
                                                                        const std::string&    wellName )
 {
-    const cvf::Collection<RigSimWellData>& allWellRes = eclipseCase->eclipseCaseData()->wellResults();
-    for ( size_t tsIdx = 0; tsIdx < allWellRes.size(); ++tsIdx )
-    {
-        if ( allWellRes[tsIdx]->m_wellName.toStdString() == wellName )
-        {
-            return allWellRes[tsIdx];
-        }
-    }
+    if ( !eclipseCase->eclipseCaseData() ) return cvf::ref<RigSimWellData>();
 
-    return cvf::ref<RigSimWellData>();
+    return RiaSimWellInfo::findWell( *eclipseCase->eclipseCaseData(), QString::fromStdString( wellName ) );
 }
 
 //--------------------------------------------------------------------------------------------------

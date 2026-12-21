@@ -21,51 +21,40 @@
 #include "RiaSocketCommand.h"
 
 #include "RiaApplication.h"
+#include "RiaProjectCaseTools.h"
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
-#include "Rim3dOverlayInfoConfig.h"
-#include "RimCaseCollection.h"
-#include "RimCellEdgeColors.h"
 #include "RimEclipseCase.h"
-#include "RimEclipseCaseCollection.h"
-#include "RimEclipseCellColors.h"
-#include "RimEclipsePropertyFilterCollection.h"
-#include "RimEclipseView.h"
-#include "RimIdenticalGridCaseGroup.h"
-#include "RimOilField.h"
-#include "RimProject.h"
-#include "RimReservoirCellResultsStorage.h"
-#include "RimScriptCollection.h"
-#include "RimSimWellInViewCollection.h"
 
-#include "RiuMainWindow.h"
-
-#include "cafSelectionManager.h"
+#include <QDataStream>
 
 //--------------------------------------------------------------------------------------------------
-///
+/// Writes the number of cases followed by id, name, type and group id of each case
 //--------------------------------------------------------------------------------------------------
-void getCaseInfoFromCases( std::vector<RimCase*>& cases,
-                           std::vector<qint64>&   caseIds,
-                           std::vector<QString>&  caseNames,
-                           std::vector<QString>&  caseTypes,
-                           std::vector<qint64>&   caseGroupIds )
+static void writeCaseInfos( QDataStream& socketStream, const std::vector<RimCase*>& cases )
 {
-    for ( size_t i = 0; i < cases.size(); i++ )
+    const std::vector<RiaCaseInfo> infos = RiaProjectCaseTools::caseInfos( cases );
+
+    quint64 byteCount = sizeof( quint64 );
+    quint64 caseCount = infos.size();
+
+    for ( const RiaCaseInfo& info : infos )
     {
-        RimCase* rimCase = cases[i];
+        byteCount += 2 * sizeof( qint64 );
+        byteCount += info.name.size() * sizeof( QChar );
+        byteCount += info.type.size() * sizeof( QChar );
+    }
 
-        qint64  caseId = -1;
-        QString caseName;
-        QString caseType;
-        qint64  caseGroupId = -1;
-        RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
+    socketStream << byteCount;
+    socketStream << caseCount;
 
-        caseIds.push_back( rimCase->caseId() );
-        caseNames.push_back( rimCase->caseUserDescription() );
-        caseTypes.push_back( caseType );
-        caseGroupIds.push_back( caseGroupId );
+    for ( const RiaCaseInfo& info : infos )
+    {
+        socketStream << info.id;
+        socketStream << info.name;
+        socketStream << info.type;
+        socketStream << info.groupId;
     }
 }
 
@@ -78,28 +67,23 @@ public:
     static QString commandName() { return QString( "GetCurrentCase" ); }
     bool           interpretCommand( RiaSocketServer* server, const QList<QByteArray>& args, QDataStream& socketStream ) override
     {
-        qint64  caseId = RiaApplication::instance()->currentScriptCaseId();
-        QString caseName;
-        QString caseType;
-        qint64  caseGroupId = -1;
+        RiaCaseInfo info{ RiaApplication::instance()->currentScriptCaseId(), QString(), QString(), -1 };
 
-        RimEclipseCase* rimCase = server->findReservoir( caseId );
-
-        if ( rimCase )
+        if ( RimEclipseCase* rimCase = server->findReservoir( static_cast<int>( info.id ) ) )
         {
-            RiaSocketTools::getCaseInfoFromCase( rimCase, caseId, caseName, caseType, caseGroupId );
+            info = RiaProjectCaseTools::caseInfo( rimCase );
         }
 
         quint64 byteCount = 2 * sizeof( qint64 );
-        byteCount += caseName.size() * sizeof( QChar );
-        byteCount += caseType.size() * sizeof( QChar );
+        byteCount += info.name.size() * sizeof( QChar );
+        byteCount += info.type.size() * sizeof( QChar );
 
         socketStream << byteCount;
 
-        socketStream << caseId;
-        socketStream << caseName;
-        socketStream << caseType;
-        socketStream << caseGroupId;
+        socketStream << info.id;
+        socketStream << info.name;
+        socketStream << info.type;
+        socketStream << info.groupId;
 
         return true;
     }
@@ -118,37 +102,7 @@ public:
 
     bool interpretCommand( RiaSocketServer* server, const QList<QByteArray>& args, QDataStream& socketStream ) override
     {
-        {
-            std::vector<RimCase*> cases = caf::SelectionManager::instance()->objectsByType<RimCase>();
-
-            std::vector<qint64>  caseIds;
-            std::vector<QString> caseNames;
-            std::vector<QString> caseTypes;
-            std::vector<qint64>  caseGroupIds;
-
-            getCaseInfoFromCases( cases, caseIds, caseNames, caseTypes, caseGroupIds );
-
-            quint64 byteCount      = sizeof( quint64 );
-            quint64 selectionCount = caseIds.size();
-
-            for ( size_t i = 0; i < selectionCount; i++ )
-            {
-                byteCount += 2 * sizeof( qint64 );
-                byteCount += caseNames[i].size() * sizeof( QChar );
-                byteCount += caseTypes[i].size() * sizeof( QChar );
-            }
-
-            socketStream << byteCount;
-            socketStream << selectionCount;
-
-            for ( size_t i = 0; i < selectionCount; i++ )
-            {
-                socketStream << caseIds[i];
-                socketStream << caseNames[i];
-                socketStream << caseTypes[i];
-                socketStream << caseGroupIds[i];
-            }
-        }
+        writeCaseInfos( socketStream, RiaProjectCaseTools::selectedCases() );
 
         return true;
     }
@@ -166,37 +120,23 @@ public:
     static QString commandName() { return QString( "GetCaseGroups" ); }
     bool           interpretCommand( RiaSocketServer* server, const QList<QByteArray>& args, QDataStream& socketStream ) override
     {
-        RimProject*               proj           = RimProject::current();
-        RimEclipseCaseCollection* analysisModels = ( proj && proj->activeOilField() ) ? proj->activeOilField()->analysisModels() : nullptr;
-        if ( analysisModels )
+        const auto groups = RiaProjectCaseTools::caseGroups();
+        if ( groups )
         {
-            std::vector<QString> groupNames;
-            std::vector<qint64>  groupIds;
-
-            size_t  caseGroupCount = analysisModels->caseGroups().size();
-            quint64 byteCount      = 0;
-
-            for ( size_t i = 0; i < caseGroupCount; i++ )
+            quint64 byteCount = 0;
+            for ( const RiaCaseGroupInfo& group : *groups )
             {
-                RimIdenticalGridCaseGroup* cg = analysisModels->caseGroups()[i];
-
-                QString caseGroupName = cg->name;
-                qint64  caseGroupId   = cg->groupId;
-
-                byteCount += caseGroupName.size() * sizeof( QChar );
+                byteCount += group.name.size() * sizeof( QChar );
                 byteCount += sizeof( qint64 );
-
-                groupNames.push_back( caseGroupName );
-                groupIds.push_back( caseGroupId );
             }
 
             socketStream << (quint64)byteCount;
-            socketStream << (quint64)caseGroupCount;
+            socketStream << (quint64)groups->size();
 
-            for ( size_t i = 0; i < caseGroupCount; i++ )
+            for ( const RiaCaseGroupInfo& group : *groups )
             {
-                socketStream << groupNames[i];
-                socketStream << groupIds[i];
+                socketStream << group.name;
+                socketStream << group.id;
             }
         }
         else
@@ -227,69 +167,12 @@ public:
             argCaseGroupId = args[1].toInt();
         }
 
-        RimProject*               proj           = RimProject::current();
-        RimEclipseCaseCollection* analysisModels = ( proj && proj->activeOilField() ) ? proj->activeOilField()->analysisModels() : nullptr;
-        if ( analysisModels )
+        if ( RiaProjectCaseTools::hasAnalysisModels() )
         {
-            std::vector<RimCase*> cases;
-            if ( argCaseGroupId == -1 )
-            {
-                cases = proj->allGridCases();
-            }
-            else
-            {
-                RimIdenticalGridCaseGroup* caseGroup = nullptr;
-                for ( size_t i = 0; i < analysisModels->caseGroups().size(); i++ )
-                {
-                    RimIdenticalGridCaseGroup* cg = analysisModels->caseGroups()[i];
+            const std::vector<RimCase*> cases = ( argCaseGroupId == -1 ) ? RiaProjectCaseTools::allCases()
+                                                                         : RiaProjectCaseTools::casesInGroup( argCaseGroupId );
 
-                    if ( argCaseGroupId == cg->groupId() )
-                    {
-                        caseGroup = cg;
-                    }
-                }
-
-                if ( caseGroup )
-                {
-                    for ( size_t i = 0; i < caseGroup->statisticsCaseCollection()->reservoirs.size(); i++ )
-                    {
-                        cases.push_back( caseGroup->statisticsCaseCollection()->reservoirs[i] );
-                    }
-
-                    for ( size_t i = 0; i < caseGroup->caseCollection()->reservoirs.size(); i++ )
-                    {
-                        cases.push_back( caseGroup->caseCollection()->reservoirs[i] );
-                    }
-                }
-            }
-
-            std::vector<qint64>  caseIds;
-            std::vector<QString> caseNames;
-            std::vector<QString> caseTypes;
-            std::vector<qint64>  caseGroupIds;
-
-            getCaseInfoFromCases( cases, caseIds, caseNames, caseTypes, caseGroupIds );
-
-            quint64 byteCount = sizeof( quint64 );
-            quint64 caseCount = caseIds.size();
-
-            for ( size_t i = 0; i < caseCount; i++ )
-            {
-                byteCount += 2 * sizeof( qint64 );
-                byteCount += caseNames[i].size() * sizeof( QChar );
-                byteCount += caseTypes[i].size() * sizeof( QChar );
-            }
-
-            socketStream << byteCount;
-            socketStream << caseCount;
-
-            for ( size_t i = 0; i < caseCount; i++ )
-            {
-                socketStream << caseIds[i];
-                socketStream << caseNames[i];
-                socketStream << caseTypes[i];
-                socketStream << caseGroupIds[i];
-            }
+            writeCaseInfos( socketStream, cases );
         }
 
         return true;
