@@ -18,6 +18,9 @@
 
 #pragma once
 
+#include <QString>
+
+#include <expected>
 #include <map>
 #include <vector>
 
@@ -29,17 +32,23 @@ namespace cvf
 class Color3f;
 }
 
-class QString;
-
 //==================================================================================================
 ///
 //==================================================================================================
 class RicFaciesPropertiesImportTools
 {
 public:
+    static std::expected<std::map<int, QString>, QString> readFaciesCodeNames( const QString& filePath );
+
     static void importFaciesPropertiesFromFile( const QString&            filePath,
                                                 RimStimPlanModelTemplate* stimPlanModelTemplate,
                                                 bool                      createColorLegend = false );
+
+    // Import code names already read with readFaciesCodeNames()
+    static void importFaciesProperties( const QString&                filePath,
+                                        const std::map<int, QString>& codeNames,
+                                        RimStimPlanModelTemplate*     stimPlanModelTemplate,
+                                        bool                          createColorLegend = false );
 
     static RimColorLegend* createColorLegendMatchDefaultRockColors( const std::map<int, QString>& codeNames );
 

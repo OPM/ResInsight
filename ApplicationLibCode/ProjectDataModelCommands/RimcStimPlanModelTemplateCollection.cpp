@@ -57,6 +57,15 @@ std::expected<caf::PdmObjectHandle*, QString> RimcStimPlanModelTemplateCollectio
 {
     if ( !m_eclipseCase ) return nullptr;
 
+    std::map<int, QString> faciesCodeNames;
+    if ( !m_faciesPropertiesFilePath().isEmpty() )
+    {
+        auto result = RicFaciesPropertiesImportTools::readFaciesCodeNames( m_faciesPropertiesFilePath );
+        if ( !result ) return std::unexpected( result.error() );
+
+        faciesCodeNames = std::move( *result );
+    }
+
     RimStimPlanModelTemplate*           appendStimPlanModelTemplate     = new RimStimPlanModelTemplate;
     RimStimPlanModelTemplateCollection* stimPlanModelTemplateCollection = self<RimStimPlanModelTemplateCollection>();
 
@@ -69,7 +78,10 @@ std::expected<caf::PdmObjectHandle*, QString> RimcStimPlanModelTemplateCollectio
     stimPlanModelTemplateCollection->addStimPlanModelTemplate( appendStimPlanModelTemplate );
 
     RicElasticPropertiesImportTools::importElasticPropertiesFromFile( m_elasticPropertiesFilePath, appendStimPlanModelTemplate );
-    RicFaciesPropertiesImportTools::importFaciesPropertiesFromFile( m_faciesPropertiesFilePath, appendStimPlanModelTemplate, true );
+    if ( !m_faciesPropertiesFilePath().isEmpty() )
+    {
+        RicFaciesPropertiesImportTools::importFaciesProperties( m_faciesPropertiesFilePath, faciesCodeNames, appendStimPlanModelTemplate, true );
+    }
     stimPlanModelTemplateCollection->updateAllRequiredEditors();
     return appendStimPlanModelTemplate;
 }
