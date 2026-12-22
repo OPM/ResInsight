@@ -51,10 +51,13 @@ public:
         : QTextEdit( parent )
     {
         auto* findShortcut = new QShortcut( QKeySequence::Find, this );
+        findShortcut->setContext( Qt::WidgetWithChildrenShortcut );
         connect( findShortcut, &QShortcut::activated, this, &TextEditWithFind::findText );
         auto* nextShortcut = new QShortcut( QKeySequence( Qt::Key_F3 ), this );
+        nextShortcut->setContext( Qt::WidgetWithChildrenShortcut );
         connect( nextShortcut, &QShortcut::activated, this, &TextEditWithFind::findNext );
         auto* previousShortcut = new QShortcut( QKeySequence( Qt::SHIFT | Qt::Key_F3 ), this );
+        previousShortcut->setContext( Qt::WidgetWithChildrenShortcut );
         connect( previousShortcut, &QShortcut::activated, this, &TextEditWithFind::findPrevious );
     }
 
@@ -181,6 +184,15 @@ void RiuTextReportWindow::showReport( QStringList& reportSummary, QStringList& r
     m_textReportUi->setExportFileName( defaultExportFileName );
     m_textReportUi->updateConnectedEditors();
     m_tabWidget->setCurrentIndex( 0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuTextReportWindow::resetReport()
+{
+    QStringList emptyList;
+    showReport( emptyList, emptyList, "" );
 }
 
 //--------------------------------------------------------------------------------------------------

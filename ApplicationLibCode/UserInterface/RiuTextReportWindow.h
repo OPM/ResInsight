@@ -45,6 +45,7 @@ public:
     ~RiuTextReportWindow() override;
 
     void showReport( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName );
+    void resetReport();
 
     void onExportRequested( const caf::SignalEmitter* emitter, std::pair<QString, bool> filenameAndDetails );
 

@@ -308,6 +308,7 @@ void RiuMainWindow::cleanupGuiCaseClose()
     if ( m_pvtPlotPanel ) m_pvtPlotPanel->clearPlot();
     if ( m_mohrsCirclePlot ) m_mohrsCirclePlot->clearPlot();
     if ( m_seismicHistogramPanel ) m_seismicHistogramPanel->clearPlot();
+    if ( m_textReportWindow ) m_textReportWindow->resetReport();
 
     if ( m_pdmUiPropertyView )
     {
