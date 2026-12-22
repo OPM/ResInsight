@@ -29,6 +29,7 @@
 #include <QLabel>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
 
 #include <memory>
 #include <vector>
@@ -59,6 +60,7 @@ class RiuMohrsCirclePlot;
 class RiuSeismicHistogramPanel;
 class RiuCellSelectionTool;
 class RiuWorkflowEditorWidget;
+class RiuTextReportWindow;
 
 class RicGridCalculatorDialog;
 
@@ -140,6 +142,9 @@ public:
     RimWorkflow*             displayedWorkflow() const;
     RiuWorkflowEditorWidget* workflowEditor() const;
     void                     showWorkflow( RimWorkflow* workflow );
+
+    RiuTextReportWindow* textReportWindow() const;
+    void                 showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName );
 
 protected:
     void        closeEvent( QCloseEvent* event ) override;
@@ -296,6 +301,7 @@ private:
     QToolBar* m_holoLensToolBar;
 
     std::vector<QPointer<ads::CDockWidget>> m_additionalProjectViews;
+    QPointer<RiuTextReportWindow>           m_textReportWindow;
     QPointer<ads::CDockWidget>              m_workflowGraphDock;
     QPointer<RiuWorkflowEditorWidget>       m_workflowEditor;
 };

@@ -46,6 +46,9 @@ public:
     bool includeCellsWithNegativeThickness() const;
     bool includeCollapsedCells() const;
     bool includeConcaveCells() const;
+    bool includeCellsWithNnc() const;
+    bool includeCellsWithInactiveNnc() const;
+    bool includeNoOverlapNnc() const;
 
     std::pair<bool, double> includeCellsMaxSideAngleAbove() const;
     std::pair<bool, double> includeCellsMinSideAngleBelow() const;
@@ -63,6 +66,10 @@ private:
     caf::PdmField<bool> m_includeCellsWithNegativeThickness;
     caf::PdmField<bool> m_includeCollapsedCells;
     caf::PdmField<bool> m_includeConcaveCells;
+
+    caf::PdmField<bool> m_includeCellsWithNnc;
+    caf::PdmField<bool> m_includeCellsWithInactiveNnc;
+    caf::PdmField<bool> m_includeNoOverlapNnc;
 
     caf::PdmField<std::pair<bool, double>> m_includeCellsMaxSideAngleAbove;
     caf::PdmField<std::pair<bool, double>> m_includeCellsMinSideAngleBelow;

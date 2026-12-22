@@ -138,6 +138,7 @@ QString           qcConcaveProj();
 QString           qcIsolated();
 QString           qcMaxPillarDeviation();
 QString           qcGapBelow();
+QString           qcInactiveNnc();
 std::set<QString> qcResultNames();
 
 // Fault results

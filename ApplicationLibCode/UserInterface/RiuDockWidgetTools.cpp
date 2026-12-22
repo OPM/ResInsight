@@ -314,6 +314,14 @@ QString RiuDockWidgetTools::mainWindowMessagesName()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+QString RiuDockWidgetTools::mainWindowReportName()
+{
+    return "dockReport_mainWindow";
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 QString RiuDockWidgetTools::dockState3DEclipseName()
 {
     return "Default (Eclipse data)";
@@ -488,6 +496,8 @@ QIcon RiuDockWidgetTools::dockIcon( const QString dockWidgetName )
         return QIcon( ":/window-management.svg" );
     else if ( dockWidgetName == mainWindowSeismicHistogramName() )
         return QIcon( ":/graph.svg" );
+    else if ( dockWidgetName == mainWindowReportName() )
+        return QIcon( ":/report.svg" );
     else if ( dockWidgetName == plotMainWindowCloudTreeName() )
         return QIcon( ":/SummaryEnsemble.svg" );
     else if ( dockWidgetName == plotWindowQuickAccessName() || dockWidgetName == mainWindowQuickAccessName() )

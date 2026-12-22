@@ -64,6 +64,7 @@ public:
     static QString mainWindowPvtPlotName();
     static QString mainWindowSeismicHistogramName();
     static QString mainWindowMessagesName();
+    static QString mainWindowReportName();
     static QString mainWindowMohrsCirclePlotName();
     static QString mainWindowUndoStackName();
     static QString mainWindowQuickAccessName();

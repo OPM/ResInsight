@@ -74,6 +74,7 @@
 #include "RiuResultInfoPanel.h"
 #include "RiuResultQwtPlot.h"
 #include "RiuSeismicHistogramPanel.h"
+#include "RiuTextReportWindow.h"
 #include "RiuToolTipMenu.h"
 #include "RiuTools.h"
 #include "RiuTreeViewEventFilter.h"
@@ -307,6 +308,7 @@ void RiuMainWindow::cleanupGuiCaseClose()
     if ( m_pvtPlotPanel ) m_pvtPlotPanel->clearPlot();
     if ( m_mohrsCirclePlot ) m_mohrsCirclePlot->clearPlot();
     if ( m_seismicHistogramPanel ) m_seismicHistogramPanel->clearPlot();
+    if ( m_textReportWindow ) m_textReportWindow->resetReport();
 
     if ( m_pdmUiPropertyView )
     {
@@ -992,6 +994,15 @@ void RiuMainWindow::createDockPanels()
         dockManager()->addDockWidgetTabToArea( dockWidget, procAndMsgTabs );
     }
 
+    {
+        // the report window showing text reports, hidden by default
+        auto reportDockWidget = RiuDockWidgetTools::createDockWidget( "Report", RiuDockWidgetTools::mainWindowReportName(), dockManager() );
+        m_textReportWindow    = new RiuTextReportWindow( reportDockWidget );
+        reportDockWidget->setWidget( m_textReportWindow, ads::CDockWidget::ForceNoScrollArea );
+        dockManager()->addDockWidgetTabToArea( reportDockWidget, procAndMsgTabs );
+        reportDockWidget->toggleView( false );
+    }
+
     if ( leftArea ) leftArea->setCurrentIndex( 0 );
     if ( rightArea ) rightArea->setCurrentIndex( 0 );
     if ( bottomArea ) bottomArea->setCurrentIndex( 0 );
@@ -1636,6 +1647,44 @@ void RiuMainWindow::selectedObjectsChanged()
 
     // The update of quick access view is depending on active view, and must be done after the active view is set
     m_quickAccessView->showProperties( RimQuickAccessCollection::instance() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RiuTextReportWindow* RiuMainWindow::textReportWindow() const
+{
+    return m_textReportWindow;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuMainWindow::showTextReportWindow( QStringList& reportSummary, QStringList& reportDetails, QString defaultExportFileName )
+{
+    auto dockWidget = RiuDockWidgetTools::findDockWidget( dockManager(), RiuDockWidgetTools::mainWindowReportName() );
+    if ( !dockWidget || !m_textReportWindow ) return;
+
+    // A dock widget missing in a restored dock layout is not assigned to any area, and is shown floating by toggleView()
+    const bool isUnassigned = dockWidget->dockAreaWidget() == nullptr;
+
+    dockWidget->toggleView( true );
+
+    if ( isUnassigned && dockWidget->dockContainer() )
+    {
+        if ( auto floatingWidget = dockWidget->dockContainer()->floatingWidget() )
+        {
+            const QRect mainWindowRect = frameGeometry();
+            const QSize size( std::max( 600, mainWindowRect.width() * 4 / 10 ), std::max( 600, mainWindowRect.height() * 7 / 10 ) );
+            floatingWidget->resize( size );
+            floatingWidget->move( mainWindowRect.center() - QPoint( size.width() / 2, size.height() / 2 ) );
+        }
+    }
+
+    dockWidget->setAsCurrentTab();
+    dockWidget->raise();
+
+    m_textReportWindow->showReport( reportSummary, reportDetails, defaultExportFileName );
 }
 
 //--------------------------------------------------------------------------------------------------
