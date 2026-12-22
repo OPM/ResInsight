@@ -774,7 +774,7 @@ std::expected<void, QString> RimWellPathEnsemble::validateInput() const
     }
     if ( m_perforationFilter() && !isFilterInEnsemble( m_perforationFilter() ) )
         return std::unexpected( "The perforation filter must be a data filter of the grid ensemble" );
-    if ( !( m_fraction() >= 0.0 && m_fraction() <= 1.0 ) ) return std::unexpected( "The fraction must be in the range [0, 1]" );
+    if ( m_fraction() < 0.0 || m_fraction() > 1.0 ) return std::unexpected( "The fraction must be in the range [0, 1]" );
     if ( geometryDefinition()->activeWellTargets( false ).size() < 2 )
         return std::unexpected( "The well path needs at least two well targets" );
 
