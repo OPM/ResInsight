@@ -56,6 +56,7 @@ public:
     bool    autoComputeDepthRelatedProperties() const;
     bool    onlyLoadActiveCells() const;
     bool    invalidateLongThinCells() const;
+    bool    showFormationsOnLoad() const;
     QString preferredDynamicResult() const;
 
     RiaDefines::GridModelReader gridModelReader() const;
@@ -85,6 +86,7 @@ private:
     caf::PdmField<bool>    m_autoComputeDepthRelatedProperties;
     caf::PdmField<bool>    m_onlyLoadActiveCells;
     caf::PdmField<bool>    m_invalidateLongThinCells;
+    caf::PdmField<bool>    m_showFormationsOnLoad;
     caf::PdmField<QString> m_preferredDynamicResult;
 
     caf::PdmField<caf::AppEnum<RiaGridDefines::RadialGridMode>> m_radialGridMode;
