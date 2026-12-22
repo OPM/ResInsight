@@ -20,7 +20,7 @@ jobs:
           python-version: '3.13'
 
       - name: Install ruff
-        run: pip install "ruff==0.15.*"
+        run: pip install "ruff==0.17.*"
 
       # Always run strict lint check (catches all errors including unfixable ones)
       - name: (Python) Check with ruff
@@ -58,7 +58,7 @@ jobs:
           python-version: '3.13'
 
       - name: Install ruff and pytest
-        run: pip install "ruff==0.15.*" pytest
+        run: pip install "ruff==0.17.*" pytest
 
       - name: (Python) Check performance test scripts
         run: |

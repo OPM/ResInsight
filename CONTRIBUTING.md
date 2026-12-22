@@ -47,7 +47,7 @@ Format locally before you commit:
   clang-format-19 -i <changed files>
   ```
 
-- **Python** (ruff, run from `GrpcInterface`):
+- **Python** (ruff 0.17, rules in `ruff.toml`, run from `GrpcInterface`):
 
   ```bash
   ruff check --fix .
