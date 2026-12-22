@@ -25,7 +25,11 @@
 //--------------------------------------------------------------------------------------------------
 QString RiaOsduDefines::osduFieldKind()
 {
-    return "osdu:wks:master-data--Field:1.0.0";
+    // Accept all 1.x versions, as records can be upgraded on the server. A search for an outdated version returns no hits and no error.
+    // Field 1.1.0 only adds properties compared to 1.0.0:
+    //   data.SpatialLocation.AsIngestedCoordinates.VerticalUnitID
+    //   data.TechnicalAssurances
+    return "osdu:wks:master-data--Field:1.*.*";
 }
 
 //--------------------------------------------------------------------------------------------------
