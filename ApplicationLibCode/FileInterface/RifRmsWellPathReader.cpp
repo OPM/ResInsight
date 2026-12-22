@@ -18,6 +18,7 @@
 
 #include "RifRmsWellPathReader.h"
 
+#include "RiaFilePathTools.h"
 #include "RiaLogging.h"
 #include "RiaQStringFormatter.h"
 #include "RiaStringEncodingTools.h"
@@ -26,6 +27,31 @@
 #include "Well/RigWellPathGeometryTools.h"
 
 #include "well.hpp"
+
+#include <fstream>
+
+namespace
+{
+//--------------------------------------------------------------------------------------------------
+/// The second line of the file header states the unit system. NRLib reads the line, but does not expose it.
+//--------------------------------------------------------------------------------------------------
+RiaDefines::EclipseUnitSystem readUnitSystem( const QString& filePath )
+{
+    std::ifstream stream( RiaFilePathTools::toFilesystemPath( filePath ) );
+
+    std::string line;
+    std::getline( stream, line );
+    if ( std::getline( stream, line ) )
+    {
+        const QString unitText = QString::fromStdString( line ).trimmed();
+
+        if ( unitText.compare( "METRIC", Qt::CaseInsensitive ) == 0 ) return RiaDefines::EclipseUnitSystem::UNITS_METRIC;
+        if ( unitText.compare( "FIELD", Qt::CaseInsensitive ) == 0 ) return RiaDefines::EclipseUnitSystem::UNITS_FIELD;
+    }
+
+    return RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN;
+}
+} // namespace
 
 //--------------------------------------------------------------------------------------------------
 ///
@@ -75,6 +101,7 @@ RifWellPathImporter::WellData RifRmsWellPathReader::readWellData( const QString&
                 auto wellData = RifWellPathImporter::WellData();
 
                 wellData.m_name             = QString::fromStdString( well->GetWellName() );
+                wellData.m_unitSystem       = readUnitSystem( filePath );
                 wellData.m_wellPathGeometry = new RigWellPath;
                 wellData.m_wellPathGeometry->setDatumElevation( well->GetRkb() );
                 for ( size_t i = 0; i < x.size(); i++ )
