@@ -265,6 +265,10 @@ void RimEclipseCellColors::loadResult()
 //--------------------------------------------------------------------------------------------------
 void RimEclipseCellColors::updateLegendCategorySettings()
 {
+    // A script can set type and variable in separate updates. Do not create a legend for a combination without a result,
+    // as the legend is cached per variable name and would keep a mapping mode not matching the data type
+    if ( !hasResult() && resultVariable() != RiaResultNames::undefinedResultName() ) return;
+
     changeLegendConfig( resultVariableUiName() );
 }
 

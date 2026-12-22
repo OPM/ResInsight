@@ -188,6 +188,8 @@ private:
     void initAfterRead() override;
     caf::PdmFieldHandle* objectToggleField() override;
 
+    std::map<QString, QString> validate( const QString& configName = "" ) const override;
+
     void                          defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering& uiOrdering ) override;
     QList<caf::PdmOptionItemInfo> calculateValueOptions( const caf::PdmFieldHandle* fieldNeedingOptions ) override;
 
