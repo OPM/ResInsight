@@ -95,6 +95,9 @@ void RicWellPathsImportOsduFeature::onActionTriggered( bool isChecked )
 
             newWells.push_back( wellPath );
             oilField->wellPathCollection->addWellPath( wellPath );
+
+            // Set after adding, as the unit system stated by OSDU takes precedence over the one deduced from the cases
+            if ( w.unitSystem != RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN ) wellPath->setUnitSystem( w.unitSystem );
         }
 
         const QString wellPathGeometryKeyword = "WELL_PATH_GEOMETRY";

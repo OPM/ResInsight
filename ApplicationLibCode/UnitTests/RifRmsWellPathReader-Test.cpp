@@ -78,14 +78,16 @@ TEST( RifRmsWellPathReader, UnitSystemFromFileIsAssignedToWellPath )
     auto* wellPath = new RimFileWellPath; // Owned by the collection
     wellPath->setFilepath( TEST_DATA_DIRECTORY + "well_field_units.rmswell" );
     ASSERT_TRUE( wellPath->readWellPathFile( &errorMessage, &importer, true ) );
-    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, wellPath->unitSystem() );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, wellPath->unitSystemFromFile() );
 
-    // Must be kept when added, also without any case to deduce the unit system from
+    // Applied when added, also without any case to deduce the unit system from
     collection.addWellPath( wellPath );
     EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, wellPath->unitSystem() );
 
-    // Reading the file again, as on project load, must not reset user settings
+    // Reading the file again, as on project load, must not change the unit system or reset user settings
+    wellPath->setUnitSystem( RiaDefines::EclipseUnitSystem::UNITS_METRIC );
     wellPath->segmentCollection()->setLinerDiameter( 0.25 );
     ASSERT_TRUE( wellPath->readWellPathFile( &errorMessage, &importer, false ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_METRIC, wellPath->unitSystem() );
     EXPECT_DOUBLE_EQ( 0.25, wellPath->segmentCollection()->linerDiameter() );
 }

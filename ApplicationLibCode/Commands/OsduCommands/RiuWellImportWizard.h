@@ -385,6 +385,8 @@ public:
         QString wellboreTrajectoryId;
         QString existenceKind;
         double  datumElevation;
+
+        RiaDefines::EclipseUnitSystem unitSystem = RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN;
     };
 
     RiuWellImportWizard( RiaOsduConnector* osduConnector, QWidget* parent = nullptr );

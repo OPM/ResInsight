@@ -20,6 +20,7 @@
 
 #include "RifOsduWellPathReader.h"
 
+#include "Cloud/RiaOsduConnector.h"
 #include "Well/RigWellPath.h"
 
 TEST( RifOsduWellPathReader, ParseCsv )
@@ -54,4 +55,18 @@ MD,TVD,AZIMUTH,INCLINATION,X,Y,GODLEG_SEVERITY,DX,DY,UWI,WELLBORE,CRS,EPSG_CODE
     EXPECT_DOUBLE_EQ( -426.29, point.z() );
 
     EXPECT_DOUBLE_EQ( 426.56, wellPath->measuredDepths()[6] );
+}
+
+TEST( RiaOsduConnector, UnitSystemFromUnitOfMeasureId )
+{
+    auto unitSystem = []( const QString& code )
+    { return RiaOsduConnector::unitSystemFromUnitOfMeasureId( "opendes:reference-data--UnitOfMeasure:" + code + ":" ); };
+
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_METRIC, unitSystem( "m" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, unitSystem( "ft" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, unitSystem( "ft%5BUS%5D" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, unitSystem( "ft[US]" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, unitSystem( "ftUS" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN, unitSystem( "km" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN, RiaOsduConnector::unitSystemFromUnitOfMeasureId( "" ) );
 }

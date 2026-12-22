@@ -376,6 +376,7 @@ void RiaOsduConnector::parseWellboresByFieldId( QNetworkReply* reply, const QStr
                 // Extract datum elevation. The DefaultVerticalMeasurementID is probably the datum elevation needed.
                 // Default to 0.0 if nothing is found, but finding nothing is suspicious.
                 double     datumElevation               = std::numeric_limits<double>::infinity();
+                auto       unitSystem                   = RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN;
                 QString    defaultVerticalMeasurementId = resultObj["data"].toObject()["DefaultVerticalMeasurementID"].toString();
                 QJsonArray verticalMeasurementsArray    = resultObj["data"].toObject()["VerticalMeasurements"].toArray();
                 for ( const QJsonValue& vma : verticalMeasurementsArray )
@@ -385,6 +386,11 @@ void RiaOsduConnector::parseWellboresByFieldId( QNetworkReply* reply, const QStr
                     {
                         double verticalMeasurement = vma["VerticalMeasurement"].toDouble( 0.0 );
                         datumElevation             = verticalMeasurement;
+                        // A missing default id matches entries without id, do not trust the unit of those
+                        if ( !defaultVerticalMeasurementId.isEmpty() )
+                        {
+                            unitSystem = unitSystemFromUnitOfMeasureId( vma["VerticalMeasurementUnitOfMeasureID"].toString() );
+                        }
                     }
                 }
 
@@ -394,7 +400,7 @@ void RiaOsduConnector::parseWellboresByFieldId( QNetworkReply* reply, const QStr
                     datumElevation = 0.0;
                 }
 
-                m_wellbores[fieldId].push_back( OsduWellbore{ id, kind, name, wellId, fieldId, datumElevation } );
+                m_wellbores[fieldId].push_back( OsduWellbore{ id, kind, name, wellId, fieldId, datumElevation, unitSystem } );
             }
         }
 
@@ -404,6 +410,20 @@ void RiaOsduConnector::parseWellboresByFieldId( QNetworkReply* reply, const QStr
     {
         RiaLogging::error( std::format( "Failed to download wellbores for field with id {}: {}", fieldId, reply->errorString() ) );
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The id has the form "<namespace>:reference-data--UnitOfMeasure:<code>:", where code is URL encoded
+//--------------------------------------------------------------------------------------------------
+RiaDefines::EclipseUnitSystem RiaOsduConnector::unitSystemFromUnitOfMeasureId( const QString& unitOfMeasureId )
+{
+    const QString encodedCode = unitOfMeasureId.section( "UnitOfMeasure:", 1 ).section( ':', 0, 0 );
+    const QString code        = QUrl::fromPercentEncoding( encodedCode.toUtf8() );
+
+    if ( code == "m" ) return RiaDefines::EclipseUnitSystem::UNITS_METRIC;
+    if ( code == "ft" || code == "ft[US]" || code == "ftUS" ) return RiaDefines::EclipseUnitSystem::UNITS_FIELD;
+
+    return RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN;
 }
 
 //--------------------------------------------------------------------------------------------------
