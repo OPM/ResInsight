@@ -100,6 +100,15 @@ RiaPreferencesGrid::RiaPreferencesGrid()
 
     CAF_PDM_InitFieldNoDefault( &m_radialGridMode, "radialGridMode", "Radial Grid Display Mode" );
 
+    CAF_PDM_InitField( &m_showFormationsOnLoad,
+                       "showFormationsOnLoad",
+                       true,
+                       "Display Formations on Load",
+                       "",
+                       "Display formations in the active 3D view when a formation names file is imported",
+                       "" );
+    caf::PdmUiNativeCheckBoxEditor::configureFieldForEditor( &m_showFormationsOnLoad );
+
     CAF_PDM_InitField( &m_preferredDynamicResult, "preferredDynamicResult", QString( "SOIL" ), "Default Dynamic Result to Show:" );
     m_preferredDynamicResult.uiCapability()->setUiEditorTypeName( caf::PdmUiComboBoxEditor::uiEditorTypeName() );
     m_preferredDynamicResult.uiCapability()->setAttribute( caf::PdmUiComboBoxEditor::Keys::ENABLE_EDITABLE_CONTENT, true );
@@ -124,6 +133,7 @@ void RiaPreferencesGrid::appendItems( caf::PdmUiOrdering& uiOrdering )
     newCBGroup->add( &m_autoComputeDepthRelatedProperties );
     newCBGroup->add( &m_preferredDynamicResult );
     newCBGroup->add( &m_invalidateLongThinCells );
+    newCBGroup->add( &m_showFormationsOnLoad );
 
     if ( auto prefSummary = RiaPreferencesSummary::current() )
     {
@@ -284,6 +294,14 @@ bool RiaPreferencesGrid::onlyLoadActiveCells() const
 bool RiaPreferencesGrid::invalidateLongThinCells() const
 {
     return m_invalidateLongThinCells;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool RiaPreferencesGrid::showFormationsOnLoad() const
+{
+    return m_showFormationsOnLoad;
 }
 
 //--------------------------------------------------------------------------------------------------

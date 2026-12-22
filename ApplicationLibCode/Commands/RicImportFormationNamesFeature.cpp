@@ -19,6 +19,7 @@
 #include "RicImportFormationNamesFeature.h"
 
 #include "RiaApplication.h"
+#include "RiaPreferencesGrid.h"
 #include "RiaResultNames.h"
 
 #include "RigEclipseCaseData.h"
@@ -130,7 +131,10 @@ void RicImportFormationNamesFeature::onActionTriggered( bool isChecked )
                     ownerCase->setFormationNames( formationNames );
                     ownerCase->updateFormationNamesData();
 
-                    setFormationCellResultAndLegend( activeView, legendName );
+                    if ( RiaPreferencesGrid::current()->showFormationsOnLoad() )
+                    {
+                        setFormationCellResultAndLegend( activeView, legendName );
+                    }
                     ownerCase->updateConnectedEditors();
                 }
             }
