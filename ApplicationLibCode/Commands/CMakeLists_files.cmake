@@ -75,6 +75,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RicCreateSurfaceIntersectionBandFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicCreateSurfaceIntersectionCurveFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicShowGridCalculatorFeature.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RicShowNotesFeature.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicUserDefinedCalculatorDialog.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicGridCalculatorDialog.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RicGridCalculatorUi.cpp
