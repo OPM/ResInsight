@@ -18,6 +18,8 @@
 
 #include "RifInputPropertyLoader.h"
 
+#include "RiaLogging.h"
+
 #include "RifEclipseInputFileTools.h"
 #include "RifEclipseInputPropertyLoader.h"
 #include "RifRoffFileTools.h"
@@ -102,6 +104,10 @@ std::map<QString, QString> RifInputPropertyLoader::readProperties( const QString
     if ( fileType == RiaDefines::ImportFileType::ROFF_FILE )
     {
         auto [isOk, keywordMapping] = RifRoffFileTools::createInputProperties( fileName, eclipseCaseData );
+        if ( !isOk )
+        {
+            RiaLogging::error( "Import of properties from roff file did not complete: " + fileName.toStdString() );
+        }
         return keywordMapping;
     }
 

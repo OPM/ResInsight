@@ -73,6 +73,7 @@ public:
     // Read a single grid property from an in-memory roff blob and return its values (with inactive cells
     // masked), without registering it. Among the arrays matching the grid cell count, the one whose keyword
     // matches propertyName (case-insensitive) is preferred; otherwise the first matching array is used.
+    // Blobs that declare grid dimensions not matching the case grid are rejected.
     static bool propertyValuesFromStream( std::istream&        stream,
                                           RigEclipseCaseData*  eclipseCase,
                                           const QString&       propertyName,

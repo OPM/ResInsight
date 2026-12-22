@@ -109,7 +109,11 @@ bool RimRoffCase::openEclipseGridFile()
     results( RiaDefines::PorosityModelType::MATRIX_MODEL )->computeCellVolumes();
 
     // Read properties from grid file
-    RifRoffFileTools::createInputProperties( fileName, eclipseCaseData() );
+    auto [isOk, keywordMapping] = RifRoffFileTools::createInputProperties( fileName, eclipseCaseData() );
+    if ( !isOk )
+    {
+        RiaLogging::error( "Import of properties from roff file did not complete: " + fileName.toStdString() );
+    }
 
     // Read properties from input property collection
     loadAndSynchronizeInputProperties( false );

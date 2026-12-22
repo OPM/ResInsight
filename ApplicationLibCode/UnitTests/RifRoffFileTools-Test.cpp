@@ -6,6 +6,7 @@
 #include "RiaTestDataDirectory.h"
 
 #include "RigActiveCellInfo.h"
+#include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
 
@@ -21,6 +22,8 @@
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <sstream>
+#include <string>
 #include <vector>
 
 TEST( RifRoffFileTools, ComputeZoneValuesFromSubgridsBasic )
@@ -391,8 +394,8 @@ TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsMissingArguments )
 
 TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsMismatchedCellCount )
 {
-    // facies_info.roff declares a 46x112x242 grid and carries only 4 values, so nothing matches the
-    // cell count of the 2x2x2 fixture grid.
+    // facies_info.roff declares a 46x112x242 grid and carries only 4 values, so it matches neither the
+    // dimensions nor the cell count of the 2x2x2 fixture grid.
     cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
     ASSERT_TRUE( caseData.notNull() );
 
@@ -402,4 +405,366 @@ TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsMismatchedCellCount )
     std::ifstream       stream( filePath.toStdString(), std::ios::binary );
     std::vector<double> values;
     EXPECT_FALSE( RifRoffFileTools::propertyValuesFromStream( stream, caseData.p(), "composite", &values ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+// createInputProperties checks the dimensions declared in the roff file against the case grid, not just
+// the total cell count: a property from a grid with the same number of cells but a different shape would
+// otherwise be reordered against the wrong I/J/K counts and land scrambled.
+//--------------------------------------------------------------------------------------------------
+
+namespace
+{
+// A parameter roff with one 8-value property, optionally preceded by the given dimensions tag. The
+// fixture grid is 2x2x2, so 8 values match its total cell count whatever shape the file declares.
+std::string propertyRoffWithDimensions( const std::string& dimensionsTag )
+{
+    return "roff-asc\n"
+           "tag filedata\n"
+           "int byteswaptest 1\n"
+           "char filetype \"parameter\"\n"
+           "endtag\n"
+           "tag version\n"
+           "int major 2\n"
+           "int minor 0\n"
+           "endtag\n" +
+           dimensionsTag +
+           "tag parameter\n"
+           "char name \"SWAT\"\n"
+           "array float data 8\n"
+           "  10 20 30 40 50 60 70 80\n"
+           "endtag\n"
+           "tag eof\n"
+           "endtag\n";
+}
+
+std::pair<bool, std::map<QString, QString>> importPropertyRoff( const std::string& roffContent, RigEclipseCaseData* caseData )
+{
+    std::stringstream stream( roffContent );
+    return RifRoffFileTools::createInputProperties( stream, caseData, "in-memory.roff" );
+}
+
+bool hasImportedSwat( RigEclipseCaseData* caseData )
+{
+    return caseData->results( RiaDefines::PorosityModelType::MATRIX_MODEL )->resultNames( RiaDefines::ResultCatType::INPUT_PROPERTY ).contains( "SWAT" );
+}
+} // namespace
+
+TEST( RifRoffFileTools, CreateInputPropertiesAcceptsMatchingDimensions )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_TRUE( isOk );
+    EXPECT_EQ( 1u, keywordMapping.size() );
+    EXPECT_TRUE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsSameCellCountDifferentShape )
+{
+    // 4x2x1 has the same 8 cells as the 2x2x2 fixture grid, so the total-count check alone would accept
+    // this and scramble the values. The dimension check must reject the whole file before importing.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 4\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 1\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesWithoutDimensionsUsesCellCount )
+{
+    // Parameter files without a dimensions tag keep the legacy behaviour: the total cell count decides.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "" ), caseData.p() );
+
+    EXPECT_TRUE( isOk );
+    EXPECT_EQ( 1u, keywordMapping.size() );
+    EXPECT_TRUE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsPartialDimensions )
+{
+    // A dimensions tag missing one axis is malformed; falling back to the count check would silently
+    // reintroduce the scrambled-import risk, so the file is rejected.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "int nY 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsDuplicateDimensions )
+{
+    // The first nX matches the grid but a later one conflicts; accepting the first would hide the conflict.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "int nX 4\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsArrayDeclaredDimensions )
+{
+    // Axes declared as arrays are not valid scalar dimensions and must not fall back to the cell-count check.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "array int nX 1\n"
+                                                                                        "  2\n"
+                                                                                        "array int nY 1\n"
+                                                                                        "  2\n"
+                                                                                        "array int nZ 1\n"
+                                                                                        "  2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsScalarAndArrayDuplicateDimension )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "array int nX 1\n"
+                                                                                        "  4\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsNonIntegerDimensions )
+{
+    // A float axis is not a valid dimension, even when its value equals the grid size.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "float nX 2.0\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsMismatchOnYAxisOnly )
+{
+    // Only nY differs from the 2x2x2 fixture grid.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "int nY 4\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsMismatchOnZAxisOnly )
+{
+    // Only nZ differs from the 2x2x2 fixture grid.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 2\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 4\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsNegativeDimension )
+{
+    // A negative axis can never match the grid.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX -2\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsSameCellCountDifferentShape )
+{
+    // 4x2x1 has the same 8 cells as the 2x2x2 fixture grid, so the cell count alone would accept it and
+    // the values would be reordered against the wrong I/J/K counts.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::stringstream stream( propertyRoffWithDimensions( "tag dimensions\n"
+                                                          "int nX 4\n"
+                                                          "int nY 2\n"
+                                                          "int nZ 1\n"
+                                                          "endtag\n" ) );
+
+    std::vector<double> values;
+    EXPECT_FALSE( RifRoffFileTools::propertyValuesFromStream( stream, caseData.p(), "SWAT", &values ) );
+    EXPECT_TRUE( values.empty() );
+}
+
+TEST( RifRoffFileTools, PropertyValuesFromStreamAcceptsMatchingDimensions )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::stringstream stream( propertyRoffWithDimensions( "tag dimensions\n"
+                                                          "int nX 2\n"
+                                                          "int nY 2\n"
+                                                          "int nZ 2\n"
+                                                          "endtag\n" ) );
+
+    std::vector<double> values;
+    EXPECT_TRUE( RifRoffFileTools::propertyValuesFromStream( stream, caseData.p(), "SWAT", &values ) );
+    EXPECT_EQ( 8u, values.size() );
+}
+
+TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsWrongValueCountWithMatchingDimensions )
+{
+    // The declared dimensions match, but the array holds 4 values instead of the 8 cells of the grid.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::stringstream stream( "roff-asc\n"
+                              "tag filedata\n"
+                              "int byteswaptest 1\n"
+                              "char filetype \"parameter\"\n"
+                              "endtag\n"
+                              "tag version\n"
+                              "int major 2\n"
+                              "int minor 0\n"
+                              "endtag\n"
+                              "tag dimensions\n"
+                              "int nX 2\n"
+                              "int nY 2\n"
+                              "int nZ 2\n"
+                              "endtag\n"
+                              "tag parameter\n"
+                              "char name \"SWAT\"\n"
+                              "array float data 4\n"
+                              "  10 20 30 40\n"
+                              "endtag\n"
+                              "tag eof\n"
+                              "endtag\n" );
+
+    std::vector<double> values;
+    EXPECT_FALSE( RifRoffFileTools::propertyValuesFromStream( stream, caseData.p(), "SWAT", &values ) );
+    EXPECT_TRUE( values.empty() );
+}
+
+TEST( RifRoffFileTools, CreateInputPropertiesRejectsOutOfRangeDimension )
+{
+    // An int that does not fit in 32 bits makes the parser throw std::out_of_range, which must be reported
+    // as a failed import rather than escape.
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    const auto [isOk, keywordMapping] = importPropertyRoff( propertyRoffWithDimensions( "tag dimensions\n"
+                                                                                        "int nX 99999999999\n"
+                                                                                        "int nY 2\n"
+                                                                                        "int nZ 2\n"
+                                                                                        "endtag\n" ),
+                                                            caseData.p() );
+
+    EXPECT_FALSE( isOk );
+    EXPECT_TRUE( keywordMapping.empty() );
+    EXPECT_FALSE( hasImportedSwat( caseData.p() ) );
+}
+
+TEST( RifRoffFileTools, PropertyValuesFromStreamRejectsOutOfRangeDimension )
+{
+    cvf::ref<RigEclipseCaseData> caseData = loadFixtureGrid();
+    ASSERT_TRUE( caseData.notNull() );
+
+    std::stringstream stream( propertyRoffWithDimensions( "tag dimensions\n"
+                                                          "int nX 99999999999\n"
+                                                          "int nY 2\n"
+                                                          "int nZ 2\n"
+                                                          "endtag\n" ) );
+
+    std::vector<double> values;
+    EXPECT_FALSE( RifRoffFileTools::propertyValuesFromStream( stream, caseData.p(), "SWAT", &values ) );
+    EXPECT_TRUE( values.empty() );
+}
+
+TEST( RifRoffFileTools, HasGridDataReturnsFalseForOutOfRangeDimension )
+{
+    // The probe parses the file before any import, so a parser exception must give false, not escape.
+    QTemporaryDir tempDir;
+    ASSERT_TRUE( tempDir.isValid() );
+
+    const QString path = tempDir.filePath( "oversized.roff" );
+    {
+        std::ofstream file( path.toStdString() );
+        file << propertyRoffWithDimensions( "tag dimensions\n"
+                                            "int nX 99999999999\n"
+                                            "int nY 2\n"
+                                            "int nZ 2\n"
+                                            "endtag\n" );
+    }
+
+    EXPECT_FALSE( RifRoffFileTools::hasGridData( path ) );
 }
