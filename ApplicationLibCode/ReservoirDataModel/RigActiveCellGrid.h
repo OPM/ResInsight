@@ -31,6 +31,9 @@ public:
     RigCell&       cell( size_t gridLocalCellIndex ) override;
     const RigCell& cell( size_t gridLocalCellIndex ) const override;
 
+    RigLocalGrid* createLocalGrid() override;
+    void          appendCells( size_t cellCount, const RigCell& cell ) override;
+
     size_t totalCellCount() const override;
     size_t totalActiveCellCount() const;
 

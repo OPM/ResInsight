@@ -77,6 +77,12 @@ public:
     virtual size_t         reservoirCellIndexByGridAndGridLocalCellIndex( size_t gridIdx, size_t gridLocalCellIdx ) const;
     virtual size_t         findReservoirCellIndexFromPoint( const cvf::Vec3d& point ) const;
 
+    // Create a local grid using the same cell storage as this grid. The grid must be added with addLocalGrid().
+    virtual RigLocalGrid* createLocalGrid();
+
+    // Append copies of the cell to the end of the global cell range
+    virtual void appendCells( size_t cellCount, const RigCell& cell );
+
     void addLocalGrid( RigLocalGrid* localGrid );
 
     size_t             gridCountOnFile() const;
