@@ -20,6 +20,10 @@
 
 #include "RiaFeatureTestModelBuilder.h"
 
+#include "RiaGuiApplication.h"
+
+#include "RiuDockWidgetTools.h"
+#include "RiuMainWindow.h"
 #include "RiuNotesPanel.h"
 
 #include "RimEclipseCase.h"
@@ -29,6 +33,8 @@
 #include "Components/RimObjectNote.h"
 #include "Components/RimObjectNotesCollection.h"
 
+#include "cafCmdFeature.h"
+#include "cafCmdFeatureManager.h"
 #include "cafPdmField.h"
 #include "cafPdmObject.h"
 #include "cafPdmUiCommandSystemProxy.h"
@@ -37,6 +43,9 @@
 #include "cafPdmUiTreeView.h"
 #include "cafPdmUiTreeViewEditor.h"
 #include "cafPdmUiTreeViewItemDelegate.h"
+#include "cafSelectionManager.h"
+
+#include "DockWidget.h"
 
 #include <QEventLoop>
 #include <QLabel>
@@ -503,4 +512,40 @@ TEST_F( RiuNotesPanelTest, EditingNotesInPanelUpdatesIconInProjectTree )
     EXPECT_EQ( 1u, tagCount() );
     ASSERT_TRUE( panel.disableNotes() );
     EXPECT_EQ( 0u, tagCount() );
+}
+
+TEST_F( RiuNotesPanelTest, ShowNotesCommandOpensNotesDockForObjectWithNotes )
+{
+    auto* feature = caf::CmdFeatureManager::instance()->getCommandFeature( "RicShowNotesFeature" );
+    ASSERT_TRUE( feature != nullptr );
+
+    auto* view = m_model.eclipseView;
+    caf::SelectionManager::instance()->setSelectedItem( view );
+    EXPECT_FALSE( feature->canFeatureBeExecuted() );
+
+    ASSERT_TRUE( RimObjectNotesCollection::setNotesFor( view, "  " ) );
+    EXPECT_FALSE( feature->canFeatureBeExecuted() );
+
+    ASSERT_TRUE( RimObjectNotesCollection::setNotesFor( view, "view notes" ) );
+    EXPECT_TRUE( feature->canFeatureBeExecuted() );
+
+    auto* mainWindow = RiaGuiApplication::instance()->mainWindow();
+    ASSERT_TRUE( mainWindow != nullptr );
+    mainWindow->show();
+
+    auto* dockWidget = RiuDockWidgetTools::findDockWidget( mainWindow->dockManager(), RiuDockWidgetTools::mainWindowNotesName() );
+    ASSERT_TRUE( dockWidget != nullptr );
+    dockWidget->toggleView( false );
+
+    auto* panel = dynamic_cast<RiuNotesPanel*>( dockWidget->widget() );
+    ASSERT_TRUE( panel != nullptr );
+    panel->showNotesFor( nullptr );
+
+    feature->actionTriggered( false );
+
+    EXPECT_FALSE( dockWidget->isClosed() );
+    EXPECT_EQ( view, panel->selectedObject() );
+
+    caf::SelectionManager::instance()->clearAll();
+    mainWindow->hide();
 }

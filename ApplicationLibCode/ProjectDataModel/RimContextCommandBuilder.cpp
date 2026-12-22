@@ -991,6 +991,7 @@ caf::CmdFeatureMenuBuilder RimContextCommandBuilder::commandsFromSelection()
         menuBuilder << "RicPasteAsciiDataCurveFeature";
         menuBuilder << "RicPasteSummaryCaseFeature";
         menuBuilder.addSeparator();
+        menuBuilder << "RicShowNotesFeature";
         menuBuilder << "RicAddFieldToQuickAccessFeature";
         menuBuilder.addSeparator();
         menuBuilder << "RicCopyReferencesToClipboardFeature";
