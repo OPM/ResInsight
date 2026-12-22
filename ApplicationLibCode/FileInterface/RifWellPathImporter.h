@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include "RiaDefines.h"
+
 #include "Well/RigWellPath.h"
 
 #include "cvfObject.h"
@@ -38,8 +40,9 @@ class RifWellPathImporter
 public:
     struct WellData
     {
-        QString               m_name;
-        cvf::ref<RigWellPath> m_wellPathGeometry;
+        QString                       m_name;
+        cvf::ref<RigWellPath>         m_wellPathGeometry;
+        RiaDefines::EclipseUnitSystem m_unitSystem = RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN; // As stated in the file
     };
 
     struct WellMetaData

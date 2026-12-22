@@ -409,10 +409,13 @@ void RimWellPathCollection::assignUnitSystem( RimWellPath* wellPath )
 
     using Unit = RiaDefines::EclipseUnitSystem;
 
-    if ( dynamic_cast<RimFileWellPath*>( wellPath ) )
+    if ( auto* fileWellPath = dynamic_cast<RimFileWellPath*>( wellPath ) )
     {
-        // Files have no unit information, so use the case the well path overlaps. This is unknown if there is no overlap.
-        wellPath->setUnitSystem( findUnitSystemForWellPath( wellPath ) );
+        // Few file formats state the unit system. If not, use the case the well path overlaps. This is unknown if there is no overlap.
+        Unit unitSystem = fileWellPath->unitSystemFromFile();
+        if ( unitSystem == Unit::UNITS_UNKNOWN ) unitSystem = findUnitSystemForWellPath( wellPath );
+
+        wellPath->setUnitSystem( unitSystem );
         return;
     }
 

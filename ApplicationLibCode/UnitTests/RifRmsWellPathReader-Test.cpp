@@ -20,7 +20,11 @@
 
 #include "RifRmsWellPathReader.h"
 
+#include "Completions/RimSegmentCollection.h"
 #include "RiaTestDataDirectory.h"
+#include "RifWellPathImporter.h"
+#include "RimFileWellPath.h"
+#include "RimWellPathCollection.h"
 
 static const QString TEST_DATA_DIRECTORY = QString( "%1/RifRmsWellPathReader/" ).arg( TEST_DATA_DIR );
 
@@ -50,6 +54,7 @@ TEST( RifRmsWellPathReader, ReadFromFileWithSpaceInName )
     QString filePath = TEST_DATA_DIRECTORY + "well_with_space.rmswell";
     auto    wellData = RifRmsWellPathReader::readWellData( filePath );
     EXPECT_EQ( wellData.m_name, QString( "55 33-1" ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN, wellData.m_unitSystem );
 
     auto wellPath = wellData.m_wellPathGeometry;
     ASSERT_TRUE( wellPath.notNull() );
@@ -58,4 +63,29 @@ TEST( RifRmsWellPathReader, ReadFromFileWithSpaceInName )
     EXPECT_DOUBLE_EQ( 25.0, wellPath->datumElevation() );
     EXPECT_EQ( 2u, wellPath->wellPathPoints().size() );
     EXPECT_EQ( 2u, wellPath->measuredDepths().size() );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+TEST( RifRmsWellPathReader, UnitSystemFromFileIsAssignedToWellPath )
+{
+    // Use field units, as metric is the default unit system of a well path
+    RimWellPathCollection collection;
+    RifWellPathImporter   importer;
+    QString               errorMessage;
+
+    auto* wellPath = new RimFileWellPath; // Owned by the collection
+    wellPath->setFilepath( TEST_DATA_DIRECTORY + "well_field_units.rmswell" );
+    ASSERT_TRUE( wellPath->readWellPathFile( &errorMessage, &importer, true ) );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, wellPath->unitSystem() );
+
+    // Must be kept when added, also without any case to deduce the unit system from
+    collection.addWellPath( wellPath );
+    EXPECT_EQ( RiaDefines::EclipseUnitSystem::UNITS_FIELD, wellPath->unitSystem() );
+
+    // Reading the file again, as on project load, must not reset user settings
+    wellPath->segmentCollection()->setLinerDiameter( 0.25 );
+    ASSERT_TRUE( wellPath->readWellPathFile( &errorMessage, &importer, false ) );
+    EXPECT_DOUBLE_EQ( 0.25, wellPath->segmentCollection()->linerDiameter() );
 }
