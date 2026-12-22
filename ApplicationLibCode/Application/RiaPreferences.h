@@ -179,7 +179,7 @@ private:
     static QString tabNameGeomech();
     static QString tabNamePlotting();
     static QString tabNameScripting();
-    static QString tabNameCloudApi();
+    static QString tabNameCloud();
     static QString tabNameSystem();
     static QString tabNameOpmFlow();
     static QString tabNameExperimental();

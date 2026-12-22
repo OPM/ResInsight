@@ -369,7 +369,7 @@ void RiaPreferences::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
         otherGroup->add( &holoLensDisableCertificateVerification );
         otherGroup->add( &m_useUndoRedo );
 
-        caf::PdmUiGroup* importExportGroup = uiOrdering.addNewGroup( "Import and Export" );
+        caf::PdmUiGroup* importExportGroup = uiOrdering.addNewGroup( "Preferences Import and Export" );
         importExportGroup->setCollapsedByDefault();
         importExportGroup->addNewButton( "Import Preferences",
                                          [this]()
@@ -463,10 +463,24 @@ void RiaPreferences::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
         scriptGroup->add( &m_maxScriptFoldersDepth );
         scriptGroup->add( &scriptEditorExecutable );
     }
-    else if ( uiConfigName == RiaPreferences::tabNameCloudApi() )
+    else if ( uiConfigName == RiaPreferences::tabNameCloud() )
     {
-        caf::PdmUiGroup* pythonGroup = uiOrdering.addNewGroup( "Python Environment" );
+        caf::PdmUiGroup* pythonGroup = uiOrdering.addNewGroup( "RI Cloud API" );
         m_cloudApiPreferences()->appendItems( *pythonGroup );
+
+        caf::PdmUiGroup* osduGroup = uiOrdering.addNewGroup( "OSDU" );
+        osduGroup->setCollapsedByDefault();
+        m_osduPreferences()->uiOrdering( uiConfigName, *osduGroup );
+        osduGroup->addNewButton( "Delete Token", []() { RicDeleteOsduTokenFeature::deleteUserToken(); } );
+
+        caf::PdmUiGroup* sumoGroup = uiOrdering.addNewGroup( "SUMO" );
+        sumoGroup->setCollapsedByDefault();
+        m_sumoPreferences()->uiOrdering( uiConfigName, *sumoGroup );
+        sumoGroup->addNewButton( "Delete Token", []() { RicDeleteSumoTokenFeature::deleteUserToken(); } );
+
+        caf::PdmUiGroup* openTelemetryGroup = uiOrdering.addNewGroup( "OpenTelemetry" );
+        openTelemetryGroup->setCollapsedByDefault();
+        m_openTelemetryPreferences()->uiOrdering( uiConfigName, *openTelemetryGroup );
     }
     else if ( uiConfigName == RiaPreferences::tabNameOpmFlow() )
     {
@@ -499,20 +513,6 @@ void RiaPreferences::defineUiOrdering( QString uiConfigName, caf::PdmUiOrdering&
         otherGroup->add( &m_writeEchoInGrdeclFiles );
         otherGroup->add( &m_gridCalculationExpressionFolder );
         otherGroup->add( &m_summaryCalculationExpressionFolder );
-
-        caf::PdmUiGroup* osduGroup = uiOrdering.addNewGroup( "OSDU" );
-        osduGroup->setCollapsedByDefault();
-        m_osduPreferences()->uiOrdering( uiConfigName, *osduGroup );
-        osduGroup->addNewButton( "Delete Token", []() { RicDeleteOsduTokenFeature::deleteUserToken(); } );
-
-        caf::PdmUiGroup* sumoGroup = uiOrdering.addNewGroup( "SUMO" );
-        sumoGroup->setCollapsedByDefault();
-        m_sumoPreferences()->uiOrdering( uiConfigName, *sumoGroup );
-        sumoGroup->addNewButton( "Delete Token", []() { RicDeleteSumoTokenFeature::deleteUserToken(); } );
-
-        caf::PdmUiGroup* openTelemetryGroup = uiOrdering.addNewGroup( "OpenTelemetry" );
-        openTelemetryGroup->setCollapsedByDefault();
-        m_openTelemetryPreferences()->uiOrdering( uiConfigName, *openTelemetryGroup );
     }
     else if ( uiConfigName == RiaPreferences::tabNameExperimental() )
     {
@@ -655,9 +655,9 @@ QString RiaPreferences::tabNameScripting()
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-QString RiaPreferences::tabNameCloudApi()
+QString RiaPreferences::tabNameCloud()
 {
-    return "RI Cloud API";
+    return "Cloud Data Access";
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -728,7 +728,7 @@ QStringList RiaPreferences::tabNames()
     names << tabNameSummary();
     names << tabNamePlotting();
     names << tabNameScripting();
-    names << tabNameCloudApi();
+    names << tabNameCloud();
     names << tabNameOpmFlow();
     names << tabNameBatchScheduler();
 #ifdef USE_ODB_API
