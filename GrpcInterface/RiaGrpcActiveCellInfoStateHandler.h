@@ -19,6 +19,7 @@
 
 #include "Case.grpc.pb.h"
 
+#include "RiaActiveCellCursor.h"
 #include "RiaCaseGridInfo.h"
 #include "RiaPorosityModel.h"
 
@@ -53,12 +54,12 @@ public:
 
     // For cell centers:
     Status assignNextActiveCellCenter( rips::Vec3d* cellCenter );
-    void   assignCellCenter( rips::Vec3d* cellCenter, const std::vector<RigCell>& reservoirCells, size_t cellIdx );
+    void   assignCellCenter( rips::Vec3d* cellCenter, size_t cellIdx );
     Status assignCellCentersReply( rips::CellCenters* reply );
 
     // For cell corners:
     Status assignNextActiveCellCorners( rips::CellCorners* cellCorners );
-    void assignCellCorners( rips::CellCorners* cellCorners, const std::vector<RigCell>& reservoirCells, size_t cellIdx );
+    void   assignCellCorners( rips::CellCorners* cellCorners, size_t cellIdx );
     Status assignCellCornersReply( rips::CellCornersArray* reply );
 
 protected:
@@ -67,5 +68,5 @@ protected:
     RiaDefines::PorosityModelType  m_porosityModel;
     RigActiveCellInfo*             m_activeCellInfo;
     std::optional<RiaCaseGridInfo> m_gridInfo;
-    size_t                         m_currentCellIdx;
+    RiaActiveCellCursor            m_activeCells;
 };

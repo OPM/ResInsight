@@ -22,8 +22,6 @@
 #include "RigCaseCellResultsData.h"
 #include "RigTypeSafeIndex.h"
 
-#include "cvfBase.h"
-
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
@@ -49,20 +47,9 @@ RiaActiveCellPropertyReader::RiaActiveCellPropertyReader( RigCaseCellResultsData
     , m_activeCellInfo( activeCellInfo )
     , m_address( address )
     , m_missingValue( missingValue )
-    , m_valueCount( activeCellInfo->reservoirActiveCellCount() )
-    , m_cellsShareResultIndex( false )
     , m_frameIndex( 0 )
-    , m_nextCell( 0 )
-    , m_readCount( 0 )
+    , m_cursor( activeCellInfo )
 {
-    size_t cellsWithResult = 0;
-    for ( size_t cellIdx = 0; cellIdx < activeCellInfo->reservoirCellCount(); ++cellIdx )
-    {
-        if ( activeCellInfo->cellResultIndex( ReservoirCellIndex( cellIdx ) ).value() != cvf::UNDEFINED_SIZE_T ) cellsWithResult++;
-    }
-
-    // Coarsened cells share one result index. Such a result is read once, to match the active cell count.
-    m_cellsShareResultIndex = cellsWithResult != m_valueCount;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -78,7 +65,7 @@ size_t RiaActiveCellPropertyReader::frameCount() const
 //--------------------------------------------------------------------------------------------------
 size_t RiaActiveCellPropertyReader::valueCount() const
 {
-    return m_valueCount;
+    return m_activeCellInfo->reservoirActiveCellCount();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -89,9 +76,7 @@ bool RiaActiveCellPropertyReader::beginFrame( size_t frameIndex )
     if ( frameIndex >= frameCount() ) return false;
 
     m_frameIndex = frameIndex;
-    m_nextCell   = 0;
-    m_readCount  = 0;
-    m_resultIndexRead.assign( m_cellsShareResultIndex ? m_valueCount : 0, false );
+    m_cursor     = RiaActiveCellCursor( m_activeCellInfo );
 
     return true;
 }
@@ -105,39 +90,18 @@ size_t RiaActiveCellPropertyReader::read( double* dest, size_t maxCount )
 
     const std::vector<double>& frame = m_resultsData->cellScalarResults( m_address, m_frameIndex );
 
-    const size_t reservoirCellCount = m_activeCellInfo->reservoirCellCount();
-    const bool   isAllCellFrame     = frame.size() == reservoirCellCount;
+    const bool isAllCellFrame = frame.size() == m_activeCellInfo->reservoirCellCount();
 
     size_t count = 0;
-    while ( count < maxCount && m_readCount < m_valueCount && m_nextCell < reservoirCellCount )
+    while ( count < maxCount )
     {
-        const size_t cellIdx   = m_nextCell++;
-        const size_t resultIdx = m_activeCellInfo->cellResultIndex( ReservoirCellIndex( cellIdx ) ).value();
-        if ( resultIdx == cvf::UNDEFINED_SIZE_T ) continue;
-
-        if ( m_cellsShareResultIndex )
-        {
-            if ( resultIdx >= m_resultIndexRead.size() ) m_resultIndexRead.resize( resultIdx + 1, false );
-            if ( m_resultIndexRead[resultIdx] ) continue;
-            m_resultIndexRead[resultIdx] = true;
-        }
+        const std::optional<size_t> cellIdx = m_cursor.next();
+        if ( !cellIdx ) break;
 
         // Input files give one value per reservoir cell, other results one value per active cell.
-        if ( isAllCellFrame )
-        {
-            dest[count] = frame[cellIdx];
-        }
-        else if ( resultIdx < frame.size() )
-        {
-            dest[count] = frame[resultIdx];
-        }
-        else
-        {
-            dest[count] = m_missingValue;
-        }
+        const size_t valueIdx = isAllCellFrame ? *cellIdx : m_activeCellInfo->cellResultIndex( ReservoirCellIndex( *cellIdx ) ).value();
 
-        count++;
-        m_readCount++;
+        dest[count++] = valueIdx < frame.size() ? frame[valueIdx] : m_missingValue;
     }
 
     return count;

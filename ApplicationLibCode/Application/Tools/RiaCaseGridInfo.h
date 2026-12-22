@@ -23,6 +23,7 @@
 #include <QDateTime>
 
 #include <array>
+#include <functional>
 #include <optional>
 #include <vector>
 
@@ -64,8 +65,9 @@ public:
     // is a programming error. If the grid does not know the I, J and K of the cell, 0, 0, 0 is reported.
     RiaCellDescriptor describeCell( size_t reservoirCellIndex ) const;
 
-    // All active cells, in reservoir cell order
-    std::vector<RiaCellDescriptor> describeActiveCells( RiaDefines::PorosityModelType porosityModel ) const;
+    // Calls 'visit' for each active cell, in the order of RiaActiveCellCursor. The descriptors are
+    // not collected, to keep the memory use low for large models.
+    void forEachActiveCell( RiaDefines::PorosityModelType porosityModel, const std::function<void( const RiaCellDescriptor& )>& visit ) const;
 
     // Coarsening boxes of all grids, in grid order
     std::vector<RiaCoarseningBox> coarseningBoxes() const;

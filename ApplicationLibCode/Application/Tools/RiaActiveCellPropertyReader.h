@@ -18,11 +18,12 @@
 
 #pragma once
 
+#include "RiaActiveCellCursor.h"
+
 #include "RigEclipseResultAddress.h"
 
 #include <cstddef>
 #include <optional>
-#include <vector>
 
 class RigActiveCellInfo;
 class RigCaseCellResultsData;
@@ -72,10 +73,6 @@ private:
     const RigActiveCellInfo* m_activeCellInfo;
     RigEclipseResultAddress  m_address;
     double                   m_missingValue;
-    size_t                   m_valueCount;
-    bool                     m_cellsShareResultIndex;
     size_t                   m_frameIndex;
-    size_t                   m_nextCell;
-    size_t                   m_readCount;
-    std::vector<bool>        m_resultIndexRead;
+    RiaActiveCellCursor      m_cursor;
 };

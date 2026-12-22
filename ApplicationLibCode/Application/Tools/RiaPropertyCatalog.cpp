@@ -31,9 +31,6 @@ std::vector<RiaDefines::ResultCatType> RiaPropertyCatalog::listedCategories()
         RiaDefines::ResultCatType::STATIC_NATIVE,
         RiaDefines::ResultCatType::GENERATED,
         RiaDefines::ResultCatType::INPUT_PROPERTY,
-#ifdef USE_HDF5
-        RiaDefines::ResultCatType::INJECTION_FLOODING,
-#endif
     };
 }
 

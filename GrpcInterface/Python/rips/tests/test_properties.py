@@ -181,6 +181,20 @@ def test_10k_set_integer_grid_property(rips_instance, initialize_test):
     )
 
 
+def test_10k_grid_property_frame_without_data(rips_instance, initialize_test):
+    casePath = dataroot.PATH + "/TEST10K_FLT_LGR_NNC/TEST10K_FLT_LGR_NNC.EGRID"
+    case = rips_instance.project.load_case(path=casePath)
+
+    values = [1.0] * case.cell_count().active_cell_count
+    case.set_active_cell_property(
+        values, rips.PropertyType.GENERATED, "SECOND_STEP_ONLY", 1
+    )
+
+    first_step = case.grid_property(rips.PropertyType.GENERATED, "SECOND_STEP_ONLY", 0)
+    assert len(first_step) == case.grid().cell_count()
+    assert all(value == 0.0 for value in first_step)
+
+
 def test_10k_property_strings(rips_instance, initialize_test):
     # Backward-compat coverage: the property/porosity/data-type arguments accept
     # plain strings as an alternative to the typed StrEnum classes. This test

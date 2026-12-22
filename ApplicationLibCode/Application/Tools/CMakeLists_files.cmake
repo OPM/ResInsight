@@ -14,6 +14,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RiaQDateTimeTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaWellNameComparer.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaStdStringTools.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RiaActiveCellCursor.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaActiveCellPropertyReader.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaCaseGridInfo.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RiaCellGeometry.cpp

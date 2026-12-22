@@ -49,6 +49,7 @@ public:
         mockReader->enableWellData( false );
         mockReader->open( "", m_caseData.p() );
         m_caseData->mainGrid()->computeCachedData();
+        m_resultCase->setReservoirData( m_caseData.p() );
 
         RigMainGrid* mainGrid = m_caseData->mainGrid();
         RigNNCData*  nncData  = mainGrid->nncData();
@@ -66,6 +67,7 @@ public:
     }
 
     RigEclipseCaseData& caseData() { return *m_caseData; }
+    RimEclipseCase&     eclipseCase() { return *m_resultCase; }
     size_t              addedConnectionIndex() const { return m_firstValueIndex; }
 
 private:
@@ -118,6 +120,21 @@ TEST( RiaNNCTools, GeneratedValuesForWritingGrowsTimeStepsAndKeepsValues )
     // The skipped time steps exist as well
     const auto* step0 = RiaNNCTools::values( fixture.caseData(), RigNNCData::NNCResultType::NNC_GENERATED, "NEWPROP", 0 );
     ASSERT_NE( nullptr, step0 );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Native properties must not be overwritten by generated values
+//--------------------------------------------------------------------------------------------------
+TEST( RiaNNCTools, RegisterGeneratedPropertyRejectsNativeNames )
+{
+    NncFixture fixture;
+
+    RigNNCData* nncData = fixture.caseData().mainGrid()->nncData();
+    nncData->makeStaticConnectionScalarResult( RiaDefines::propertyNameCombTrans() ).assign( fixture.addedConnectionIndex() + 1, 2.5 );
+
+    const auto model = RiaDefines::PorosityModelType::MATRIX_MODEL;
+    EXPECT_FALSE( RiaNNCTools::registerGeneratedProperty( fixture.eclipseCase(), model, RiaDefines::propertyNameCombTrans() ) );
+    EXPECT_TRUE( RiaNNCTools::registerGeneratedProperty( fixture.eclipseCase(), model, "NEWPROP" ) );
 }
 
 //--------------------------------------------------------------------------------------------------

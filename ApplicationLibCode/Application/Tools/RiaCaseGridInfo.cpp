@@ -18,6 +18,8 @@
 
 #include "RiaCaseGridInfo.h"
 
+#include "RiaActiveCellCursor.h"
+
 #include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
@@ -87,25 +89,14 @@ RiaCellDescriptor RiaCaseGridInfo::describeCell( size_t reservoirCellIndex ) con
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-std::vector<RiaCellDescriptor> RiaCaseGridInfo::describeActiveCells( RiaDefines::PorosityModelType porosityModel ) const
+void RiaCaseGridInfo::forEachActiveCell( RiaDefines::PorosityModelType                          porosityModel,
+                                         const std::function<void( const RiaCellDescriptor& )>& visit ) const
 {
-    std::vector<RiaCellDescriptor> descriptors;
-
-    const RigActiveCellInfo* activeCellInfo = m_caseData->activeCellInfo( porosityModel );
-    if ( !activeCellInfo ) return descriptors;
-
-    descriptors.reserve( activeCellInfo->reservoirActiveCellCount() );
-
-    const size_t cellCount = m_caseData->mainGrid()->totalCellCount();
-    for ( size_t cellIdx = 0; cellIdx < cellCount; ++cellIdx )
+    RiaActiveCellCursor cursor( m_caseData->activeCellInfo( porosityModel ) );
+    while ( const std::optional<size_t> cellIdx = cursor.next() )
     {
-        if ( activeCellInfo->isActive( ReservoirCellIndex( cellIdx ) ) )
-        {
-            descriptors.push_back( describeCell( cellIdx ) );
-        }
+        visit( describeCell( *cellIdx ) );
     }
-
-    return descriptors;
 }
 
 //--------------------------------------------------------------------------------------------------

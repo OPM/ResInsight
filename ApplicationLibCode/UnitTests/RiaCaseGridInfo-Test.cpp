@@ -25,6 +25,7 @@
 #include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
+#include "RigTypeSafeIndex.h"
 
 #include "RimEclipseResultCase.h"
 
@@ -71,7 +72,9 @@ TEST( RiaCaseGridInfo, DescribesActiveCellsInReservoirOrder )
     EXPECT_EQ( ( std::array<size_t, 3>{ 2, 3, 4 } ), dimensions[0] );
 
     const size_t activeCount = fixture.caseData()->activeCellInfo( RiaDefines::PorosityModelType::MATRIX_MODEL )->reservoirActiveCellCount();
-    const auto cells = gridInfo.describeActiveCells( RiaDefines::PorosityModelType::MATRIX_MODEL );
+    std::vector<RiaCellDescriptor> cells;
+    gridInfo.forEachActiveCell( RiaDefines::PorosityModelType::MATRIX_MODEL,
+                                [&cells]( const RiaCellDescriptor& cell ) { cells.push_back( cell ); } );
     ASSERT_EQ( activeCount, cells.size() );
     ASSERT_GT( cells.size(), 1u );
 
@@ -85,6 +88,32 @@ TEST( RiaCaseGridInfo, DescribesActiveCellsInReservoirOrder )
     EXPECT_FALSE( cells[1].globalCoarseningBoxIndex.has_value() );
 
     EXPECT_TRUE( gridInfo.coarseningBoxes().empty() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Cell information and geometry have one row per active cell property value, also for coarsened
+/// cells sharing a result index
+//--------------------------------------------------------------------------------------------------
+TEST( RiaCaseGridInfo, CoarsenedCellsAreDescribedOnce )
+{
+    GridInfoFixture fixture( 0, 0 );
+
+    const auto         porosityModel = RiaDefines::PorosityModelType::MATRIX_MODEL;
+    RigActiveCellInfo* info          = fixture.caseData()->activeCellInfo( porosityModel );
+    for ( size_t cellIdx = 0; cellIdx < info->reservoirCellCount(); cellIdx++ )
+    {
+        const size_t resultIdx = cellIdx < 2 ? 0 : ( cellIdx == 2 ? 1 : cvf::UNDEFINED_SIZE_T );
+        info->setCellResultIndex( ReservoirCellIndex( cellIdx ), ActiveCellIndex( resultIdx ) );
+    }
+    info->setGridCount( 1 );
+    info->setGridActiveCellCounts( 0, 2 );
+    info->computeDerivedData();
+
+    std::vector<std::array<size_t, 3>> ijk;
+    RiaCaseGridInfo( fixture.caseData() )
+        .forEachActiveCell( porosityModel, [&ijk]( const RiaCellDescriptor& cell ) { ijk.push_back( cell.ijk ); } );
+
+    EXPECT_EQ( ( std::vector<std::array<size_t, 3>>{ { 0, 0, 0 }, { 0, 1, 0 } } ), ijk );
 }
 
 //--------------------------------------------------------------------------------------------------
