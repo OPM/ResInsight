@@ -236,6 +236,22 @@ size_t RigMainGrid::findReservoirCellIndexFromPoint( const cvf::Vec3d& point ) c
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
+RigLocalGrid* RigMainGrid::createLocalGrid()
+{
+    return new RigLocalGrid( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RigMainGrid::appendCells( size_t cellCount, const RigCell& cell )
+{
+    m_cells.resize( m_cells.size() + cellCount, cell );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
 void RigMainGrid::addLocalGrid( RigLocalGrid* localGrid )
 {
     CAF_ASSERT( localGrid && localGrid->gridId() != cvf::UNDEFINED_INT ); // The grid ID must be set.

@@ -19,6 +19,7 @@
 #include "RigActiveCellGrid.h"
 
 #include "RigActiveCellInfo.h"
+#include "RigActiveCellLocalGrid.h"
 #include "RigEclipseCaseData.h"
 
 //--------------------------------------------------------------------------------------------------
@@ -83,6 +84,26 @@ std::map<size_t, RigCell>& RigActiveCellGrid::nativeCells()
 const std::map<size_t, RigCell>& RigActiveCellGrid::nativeCells() const
 {
     return m_nativeCells;
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+RigLocalGrid* RigActiveCellGrid::createLocalGrid()
+{
+    return new RigActiveCellLocalGrid( this );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RigActiveCellGrid::appendCells( size_t cellCount, const RigCell& cell )
+{
+    for ( size_t i = 0; i < cellCount; i++ )
+    {
+        m_nativeCells.insert_or_assign( m_totalCellCount + i, cell );
+    }
+    m_totalCellCount += cellCount;
 }
 
 //--------------------------------------------------------------------------------------------------

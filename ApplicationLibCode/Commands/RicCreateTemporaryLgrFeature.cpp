@@ -150,7 +150,7 @@ RigGridBase* RicCreateTemporaryLgrFeature::createLgrForGrid( const LgrInfo& lgrI
     size_t lgrCellCount   = lgrInfo.lgrCellCount();
 
     // Create local grid and set properties
-    RigLocalGrid* localGrid = new RigLocalGrid( mainGrid );
+    RigLocalGrid* localGrid = mainGrid->createLocalGrid();
     localGrid->setAsTempGrid( true );
     localGrid->setAssociatedWellPathName( lgrInfo.associatedWellPathName.toStdString() );
     localGrid->setGridId( lgrId );
@@ -166,7 +166,7 @@ RigGridBase* RicCreateTemporaryLgrFeature::createLgrForGrid( const LgrInfo& lgrI
     {
         RigCell defaultCell;
         defaultCell.setHostGrid( localGrid );
-        mainGrid->reservoirCells().resize( cellStartIndex + lgrCellCount, defaultCell );
+        mainGrid->appendCells( lgrCellCount, defaultCell );
     }
 
     auto lgrNodes = mainGrid->allocateNodes( lgrCellCount * 8 );
@@ -189,11 +189,16 @@ RigGridBase* RicCreateTemporaryLgrFeature::createLgrForGrid( const LgrInfo& lgrI
 
                 size_t mainCellIndex = mainGrid->cellIndexFromIJK( mainI, mainJ, mainK );
                 auto&  mainGridCell  = mainGrid->cell( mainCellIndex );
-                mainGridCell.setSubGrid( localGrid );
 
                 RigCell& cell = mainGrid->cell( cellStartIndex + gridLocalCellIndex );
                 cell.setGridLocalCellIndex( gridLocalCellIndex );
                 cell.setParentCellIndex( mainCellIndex );
+
+                // Inactive cells have no geometry when only active cells are loaded, and share one invalid cell
+                if ( mainGridCell.isInvalid() )
+                    cell.setInvalid( true );
+                else
+                    mainGridCell.setSubGrid( localGrid );
 
                 // Corner coordinates
                 {
