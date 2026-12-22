@@ -19,6 +19,7 @@
 #pragma once
 
 #include "RiaCloudConnector.h"
+#include "RiaDefines.h"
 
 #include <QtCore>
 
@@ -43,6 +44,8 @@ struct OsduWellbore
     QString wellId;
     QString fieldId;
     double  datumElevation;
+
+    RiaDefines::EclipseUnitSystem unitSystem = RiaDefines::EclipseUnitSystem::UNITS_UNKNOWN; // Unit of the datum elevation
 };
 
 struct OsduWellboreTrajectory
@@ -118,6 +121,8 @@ public:
     std::vector<OsduWellbore>           wellboresByFieldId( const QString& fieldId ) const;
     std::vector<OsduWellboreTrajectory> wellboreTrajectories( const QString& wellboreId ) const;
     std::vector<OsduWellLog>            wellLogs( const QString& wellboreId ) const;
+
+    static RiaDefines::EclipseUnitSystem unitSystemFromUnitOfMeasureId( const QString& unitOfMeasureId );
 
 public slots:
     void parseFields( QNetworkReply* reply );

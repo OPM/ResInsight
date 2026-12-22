@@ -718,7 +718,8 @@ void WellSummaryPage::updateSummaryDisplay()
                                         .wellboreId           = w.wellboreId,
                                         .wellboreTrajectoryId = wellboreTrajectoryId,
                                         .existenceKind        = w.existenceKind,
-                                        .datumElevation       = wellbore.value().datumElevation } );
+                                        .datumElevation       = wellbore.value().datumElevation,
+                                        .unitSystem           = wellbore.value().unitSystem } );
                     includedCount++;
                 }
             }
