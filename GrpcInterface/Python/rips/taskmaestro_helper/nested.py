@@ -1,4 +1,4 @@
-"""The ``describe-nested`` subcommand: describe a nested workflow, read-only.
+"""The ``describe-nested`` subcommand: describe a nested workflow.
 
 A nested workflow is a task that wraps a whole workflow, from a ``workflow:``
 entry in YAML or ``Workflow.as_task()`` in a registered workflow. ResInsight
@@ -8,13 +8,17 @@ shows it in its own tab, drawn from the description.
 from __future__ import annotations
 
 import argparse
+import os
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 import yaml
 from taskmaestro.exceptions import DefinitionError
 
 from .schema import ResInsightSchemaGenerator
+
+T = TypeVar("T")
 
 
 def nested_entries(workflow_yaml: Path) -> dict[str, dict[str, Any]]:
@@ -51,35 +55,103 @@ def _inner_workflow_name(workflow_yaml: Path) -> str:
         return workflow_yaml.stem
 
 
-def describe_nested_yaml(
-    workflow_yaml: Path, input_yaml: Path | None, import_dirs: list[Path]
-) -> dict[str, Any]:
-    """Describe the inner YAML file of a ``workflow:`` entry."""
-    from taskmaestro import definition as tm_definition
+def _with_imports(import_dirs: list[Path], call: Callable[[], T]) -> T:
+    """Call ``call`` with task modules of ``import_dirs`` importable."""
     from taskmaestro.yaml_config import workflow_imports
+
+    if not import_dirs:
+        return call()
+    with workflow_imports(import_dirs[0]):
+        return _with_imports(import_dirs[1:], call)
+
+
+def _entry_path(path: Path, base_dir: Path) -> str:
+    """``path`` as written in a ``workflow:`` entry of a file in ``base_dir``."""
+    target = os.path.abspath(path)
+    try:
+        # The folder may be a symlink, and `..` in the YAML goes to the parent of its target
+        return Path(os.path.relpath(target, os.path.realpath(base_dir))).as_posix()
+    except ValueError:  # Different drives on Windows
+        return Path(target).as_posix()
+
+
+def nested_task_type(
+    workflow_yaml: Path,
+    input_yaml: Path | None,
+    base_dir: Path,
+    import_dirs: list[Path],
+) -> dict[str, Any]:
+    """The task type of a ``workflow:`` entry in a workflow file in ``base_dir``.
+
+    Returns ``task_id`` and ``task_type``, or ``task_type_error`` (and no
+    ``task_type``) when the inner workflow cannot be wrapped as a task yet.
+    """
+    from taskmaestro import definition as tm_definition
+
+    workflow = _entry_path(workflow_yaml, base_dir)
+    workflow_input = _entry_path(input_yaml, base_dir) if input_yaml else None
+    result: dict[str, Any] = {
+        "workflow": workflow,
+        "workflow_input": workflow_input,
+        "task_id": tm_definition.nested_task_id(workflow, workflow_input),
+        "task_type": None,
+        "task_type_error": None,
+    }
+    try:
+        _, result["task_type"] = _with_imports(
+            import_dirs,
+            lambda: tm_definition.nested_task_type(
+                base_dir,
+                workflow,
+                workflow_input,
+                schema_generator=ResInsightSchemaGenerator,
+                ancestors=(Path(os.path.realpath(base_dir / "workflow.yaml")),),
+            ),
+        )
+    except DefinitionError as exc:
+        result["task_type_error"] = exc.message
+    return result
+
+
+def describe_nested_yaml(
+    workflow_yaml: Path,
+    input_yaml: Path | None,
+    import_dirs: list[Path],
+    base_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Describe the inner YAML file of a ``workflow:`` entry.
+
+    With ``base_dir`` (the folder of the outer workflow), the result also has
+    the entry's task type (see ``nested_task_type``).
+    """
+    from taskmaestro import definition as tm_definition
 
     if not workflow_yaml.is_file():
         raise DefinitionError(f"Cannot find the nested workflow '{workflow_yaml}'")
 
     # Task modules of the outer workflow folders must be importable too, as when
     # the outer workflow loads the inner one
-    def describe(dirs: list[Path]) -> tuple[Any, Any]:
-        if not dirs:
-            return tm_definition.describe_yaml(
-                workflow_yaml, input_yaml, ResInsightSchemaGenerator
-            )
-        with workflow_imports(dirs[0]):
-            return describe(dirs[1:])
-
-    description, error = describe(import_dirs)
-    name = description["workflow"] if description else workflow_yaml.stem
-    return {
+    description, error = _with_imports(
+        import_dirs,
+        lambda: tm_definition.describe_yaml(
+            workflow_yaml, input_yaml, ResInsightSchemaGenerator
+        ),
+    )
+    name = (
+        description["workflow"] if description else _inner_workflow_name(workflow_yaml)
+    )
+    result = {
         "name": name,
         "describe": description,
         "describe_error": error,
         "nested": nested_entries(workflow_yaml),
         "source": {"workflow_yaml": str(workflow_yaml.resolve())},
     }
+    if base_dir is not None:
+        result.update(
+            nested_task_type(workflow_yaml, input_yaml, base_dir, import_dirs)
+        )
+    return result
 
 
 def describe_nested_registered(
@@ -138,6 +210,11 @@ def describe_nested_main(argv: list[str]) -> dict[str, Any]:
         help="Folder with task modules (the folders of the outer workflows)",
     )
     parser.add_argument(
+        "--base-dir",
+        type=Path,
+        help="Folder of the outer workflow file; adds the entry's task type",
+    )
+    parser.add_argument(
         "--task",
         action="append",
         default=[],
@@ -146,7 +223,9 @@ def describe_nested_main(argv: list[str]) -> dict[str, Any]:
     args = parser.parse_args(argv)
 
     if args.yaml is not None:
-        result = describe_nested_yaml(args.yaml, args.input, args.import_dir)
+        result = describe_nested_yaml(
+            args.yaml, args.input, args.import_dir, args.base_dir
+        )
     else:
         if not args.task:
             parser.error("--registered requires --task")

@@ -260,7 +260,8 @@ std::vector<RimWorkflowPort> RimWorkflowPortCompatibility::inputPorts( const Rim
                            .typeName     = typeName( property, inputSchema ),
                            .iconResource = iconResource( property, inputSchema ),
                            .required     = required.contains( name ),
-                           .configurable = RimWorkflowSchemaTools::isConfigurable( property, inputSchema ) } );
+                           .configurable = RimWorkflowSchemaTools::isConfigurable( property, inputSchema ),
+                           .object       = RimWorkflowSchemaTools::isObjectModel( property, inputSchema ) } );
     }
     return ports;
 }

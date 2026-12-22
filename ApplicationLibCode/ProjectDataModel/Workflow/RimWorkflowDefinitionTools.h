@@ -61,6 +61,7 @@ QStringList structuralReadOnlyReasons( const RimWorkflowDefinition& definition )
 
 // Config fields
 QStringList           coveredInputFields( const RimWorkflowDefinition& definition, const QString& nodeName );
+QStringList           nestedDefaultFields( const RimWorkflowDefinition& definition, const QString& nodeName );
 QStringList           deriveConfigFields( const RimWorkflowDefinition& definition, const QString& nodeName );
 RimWorkflowDefinition normalize( RimWorkflowDefinition definition );
 
@@ -109,4 +110,51 @@ QJsonObject graphFromDefinition( const RimWorkflowDefinition& definition, bool e
 // (`workflow` file and `workflow_input`) by task name, and the graph with these tasks marked.
 QMap<QString, QJsonObject> nestedWorkflowEntries( const RimWorkflowDefinition& definition );
 QJsonObject markNestedWorkflows( const QJsonObject& graph, const QMap<QString, QJsonObject>& entries, const QJsonObject& describe );
+
+// Editing nested workflows. A task type is empty when taskmaestro cannot wrap the inner workflow;
+// typeError then tells why.
+EditResult            addNestedWorkflow( const RimWorkflowDefinition&  definition,
+                                         const RimWorkflowTaskCatalog& catalog,
+                                         const RimWorkflowNestedRef&   nestedRef,
+                                         const QString&                innerName,
+                                         const RimWorkflowTaskType&    taskType,
+                                         const QString&                typeError,
+                                         QString*                      addedName = nullptr );
+EditResult            setNestedWorkflowRef( const RimWorkflowDefinition& definition,
+                                            const QString&               nodeName,
+                                            const RimWorkflowNestedRef&  nestedRef,
+                                            const RimWorkflowTaskType&   taskType,
+                                            const QString&               typeError );
+RimWorkflowDefinition withNestedTaskType( const RimWorkflowDefinition& definition,
+                                          const QString&               taskId,
+                                          const RimWorkflowTaskType&   taskType,
+                                          const QString&               typeError );
+RimWorkflowDefinition withSavedNestedWorkflow( const RimWorkflowDefinition&  definition,
+                                               const RimWorkflowTaskCatalog& catalog,
+                                               const QString&                taskId,
+                                               const RimWorkflowNestedRef&   nestedRef,
+                                               const RimWorkflowTaskType&    taskType,
+                                               const QString&                typeError );
+RimWorkflowDefinition withNestedConfigFields( const RimWorkflowDefinition& definition );
+
+// The definition with the relative nested workflow paths rewritten from `fromDirectory` to
+// `toDirectory`, e.g. when the outer workflow is saved to another folder. Not an edit.
+RimWorkflowDefinition rebaseNestedPaths( const RimWorkflowDefinition& definition, const QString& fromDirectory, const QString& toDirectory );
+
+struct NestedExtraction
+{
+    RimWorkflowDefinition                  inner;
+    QStringList                            tasks; // The extracted tasks, in definition order
+    std::vector<RimWorkflowDefinitionEdge> inputEdges; // Connections from outside into inputs of the nested task (`to` is empty)
+    QJsonObject                            inputs; // Values of the nested task's inputs
+    QString                                result;
+};
+std::expected<NestedExtraction, QString>
+           extractNestedWorkflow( const RimWorkflowDefinition& definition, const QStringList& tasks, const QString& innerName );
+EditResult replaceWithNestedWorkflow( const RimWorkflowDefinition& definition,
+                                      const NestedExtraction&      extraction,
+                                      const RimWorkflowNestedRef&  nestedRef,
+                                      const RimWorkflowTaskType&   taskType,
+                                      const QString&               typeError,
+                                      QString*                     addedName = nullptr );
 } // namespace RimWorkflowDefinitionTools

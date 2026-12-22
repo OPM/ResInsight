@@ -35,12 +35,14 @@
 #include "cafPdmPointer.h"
 #include "cafSelectionManagerTools.h"
 
+#include <QApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 
 #include <algorithm>
 
@@ -64,6 +66,80 @@ void addAndSelect( RimWorkflow* workflow )
     collection->addItem( workflow );
     collection->updateConnectedEditors();
     Riu3DMainWindowTools::selectAsCurrentItem( workflow );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+bool hasWorkflowFile( const QString& directory )
+{
+    return QFileInfo( QDir( directory ).absoluteFilePath( "workflow.yaml" ) ).isFile();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Save a workflow that a nested task runs. Tells why when it cannot be saved.
+//--------------------------------------------------------------------------------------------------
+bool saveInnerWorkflow( RimWorkflow* inner )
+{
+    if ( inner->isLocked() )
+    {
+        RicWorkflowFeatureTools::showError( "Save Workflow",
+                                            QString( "'%1' cannot be saved while one of its jobs is running." ).arg( inner->name() ) );
+        return false;
+    }
+    return RicWorkflowFeatureTools::saveWorkflow( inner );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A run reads the saved files of nested workflows, so offer to save the ones with unsaved changes.
+/// False if the workflow should not be run.
+//--------------------------------------------------------------------------------------------------
+bool saveInnerWorkflowsBeforeRun( RimWorkflow* outerWorkflow )
+{
+    RimWorkflowCollection* collection = workflowCollection();
+    if ( !collection || !outerWorkflow ) return true;
+
+    std::vector<caf::PdmPointer<RimWorkflow>> unsaved;
+    QStringList                               names;
+    bool                                      allHaveFiles = true;
+    for ( RimWorkflow* inner : collection->unsavedInnerWorkflows( outerWorkflow ) )
+    {
+        unsaved.emplace_back( inner );
+        names.append( QString( "'%1'" ).arg( inner->name() ) );
+        allHaveFiles = allHaveFiles && hasWorkflowFile( inner->workflowDirectory() );
+    }
+    if ( unsaved.empty() ) return true;
+
+    QMessageBox box( QMessageBox::Question,
+                     "Run Workflow",
+                     QString( "Nested workflows with unsaved changes: %1.\n\nA run uses the saved versions." ).arg( names.join( ", " ) ),
+                     QMessageBox::Cancel,
+                     Riu3DMainWindowTools::mainWindowWidget() );
+    auto*       save     = box.addButton( "Save and Run", QMessageBox::AcceptRole );
+    auto*       runSaved = allHaveFiles ? box.addButton( "Run Saved Versions", QMessageBox::DestructiveRole ) : nullptr;
+    box.setDefaultButton( save );
+
+    // The workflows may be deleted while the dialog is open
+    caf::PdmPointer<RimWorkflow> outer = outerWorkflow;
+    box.exec();
+    if ( !outer ) return false;
+    if ( runSaved && box.clickedButton() == runSaved ) return true;
+    if ( box.clickedButton() != save ) return false;
+
+    const int revision = outer->revision();
+    for ( const auto& inner : unsaved )
+    {
+        if ( !inner || !saveInnerWorkflow( inner ) ) return false;
+    }
+    if ( !outer ) return false;
+    if ( outer->revision() != revision )
+    {
+        RicWorkflowFeatureTools::showError( "Run Workflow",
+                                            "Saving changed the inputs or outputs of a nested task. Check its values and connections, "
+                                            "then run the workflow again." );
+        return false;
+    }
+    return true;
 }
 } // namespace
 
@@ -97,17 +173,121 @@ RiuWorkflowEditorWidget* RicWorkflowFeatureTools::workflowEditor()
 //--------------------------------------------------------------------------------------------------
 /// An empty workflow, saved to its folder on the first Save
 //--------------------------------------------------------------------------------------------------
-RimWorkflow* RicWorkflowFeatureTools::newWorkflow()
+RimWorkflow* RicWorkflowFeatureTools::newWorkflow( const QString& title, const QString& defaultName, bool select )
 {
-    if ( !workflowCollection() ) return nullptr;
+    RimWorkflowCollection* collection = workflowCollection();
+    if ( !collection ) return nullptr;
 
-    const auto location = RicWorkflowLocationUi::askForLocation( "New Workflow", "new_workflow" );
+    const auto location = RicWorkflowLocationUi::askForLocation( title, defaultName );
     if ( !location ) return nullptr;
 
     auto* workflow = new RimWorkflow;
     workflow->setUnsavedDefinition( RimWorkflowDefinitionTools::createEmpty( location->name ), {}, location->folder );
-    addAndSelect( workflow );
+    if ( select )
+    {
+        addAndSelect( workflow );
+    }
+    else
+    {
+        collection->addItem( workflow );
+        collection->updateConnectedEditors();
+    }
     return workflow;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The YAML workflows that `outer` can run as nested tasks: every workflow with a folder, saved or
+/// not, except `outer` itself
+//--------------------------------------------------------------------------------------------------
+std::vector<RimWorkflow*> RicWorkflowFeatureTools::nestableWorkflows( const RimWorkflow* outer )
+{
+    std::vector<RimWorkflow*> workflows;
+    RimWorkflowCollection*    collection = workflowCollection();
+    if ( !collection ) return workflows;
+
+    for ( RimWorkflow* workflow : collection->items() )
+    {
+        if ( workflow == outer || workflow->workflowDirectory().isEmpty() ) continue;
+        if ( workflow->source() != RimWorkflow::Source::YamlDirectory && workflow->source() != RimWorkflow::Source::Unsaved ) continue;
+        workflows.push_back( workflow );
+    }
+    std::ranges::sort( workflows, {}, []( const RimWorkflow* workflow ) { return workflow->name().toLower(); } );
+    return workflows;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Ask for the name and folder of a new workflow, move the tasks there and replace them with a
+/// nested task running it
+//--------------------------------------------------------------------------------------------------
+bool RicWorkflowFeatureTools::extractNestedWorkflow( RimWorkflow* outerWorkflow, const QStringList& tasks, QString* addedName )
+{
+    // The workflow may be deleted while the dialog is open
+    caf::PdmPointer<RimWorkflow> outer      = outerWorkflow;
+    RimWorkflowCollection*       collection = workflowCollection();
+    if ( !outer || !collection || !outer->isEditable() || outer->isLocked() ) return false;
+
+    const auto location = RicWorkflowLocationUi::askForLocation( "Extract to Nested Workflow", "extracted_workflow" );
+    if ( !location || !outer || !outer->isEditable() || outer->isLocked() ) return false;
+
+    // The extraction refuses a folder that has a workflow, which then must not be loaded either
+    const bool hadWorkflow = hasWorkflowFile( location->folder );
+    auto       result      = outer->extractNestedWorkflow( tasks, location->name, location->folder, addedName );
+    // The new folder may be written even when the edit failed
+    if ( !hadWorkflow && hasWorkflowFile( location->folder ) ) collection->addWorkflowFromDirectory( location->folder );
+    if ( !result )
+    {
+        showError( "Extract to Nested Workflow", result.error() );
+        return false;
+    }
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A nested task runs the saved files of a workflow, so ask to save the workflow in `innerDirectory`
+/// when it has unsaved changes. False if it should not be added as a nested task.
+//--------------------------------------------------------------------------------------------------
+bool RicWorkflowFeatureTools::saveBeforeNesting( const QString& innerDirectory )
+{
+    RimWorkflowCollection*       collection = workflowCollection();
+    caf::PdmPointer<RimWorkflow> inner      = collection ? collection->findWorkflowByDirectory( innerDirectory ) : nullptr;
+    if ( !inner || !inner->isEditable() || ( !inner->isDirty() && !inner->hasUnsavedInputValues() ) ) return true;
+
+    if ( inner->definition().nodes.empty() )
+    {
+        showError( "Add Nested Workflow", QString( "'%1' has no tasks. Add a task to it first." ).arg( inner->name() ) );
+        return false;
+    }
+
+    const QString reason = hasWorkflowFile( inner->workflowDirectory() ) ? "has unsaved changes" : "is not saved yet";
+    QMessageBox   box( QMessageBox::Question,
+                     "Add Nested Workflow",
+                     QString( "'%1' %2. A nested task runs the saved workflow.\n\nSave '%1' and add it?" ).arg( inner->name(), reason ),
+                     QMessageBox::Cancel,
+                     Riu3DMainWindowTools::mainWindowWidget() );
+    auto*         save = box.addButton( "Save and Add", QMessageBox::AcceptRole );
+    box.setDefaultButton( save );
+    box.exec();
+    return box.clickedButton() == save && inner && saveInnerWorkflow( inner );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The workflow of a folder, loaded into the project tree if it is not there yet
+//--------------------------------------------------------------------------------------------------
+RimWorkflow* RicWorkflowFeatureTools::workflowInDirectory( const QString& directory )
+{
+    RimWorkflowCollection* collection = workflowCollection();
+    if ( !collection || directory.isEmpty() ) return nullptr;
+    if ( RimWorkflow* workflow = collection->findWorkflowByDirectory( directory ) ) return workflow;
+    if ( !hasWorkflowFile( directory ) ) return nullptr;
+    return collection->addWorkflowFromDirectory( directory );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RicWorkflowFeatureTools::selectWorkflow( RimWorkflow* workflow )
+{
+    if ( workflow ) Riu3DMainWindowTools::selectAsCurrentItem( workflow );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -162,13 +342,15 @@ bool RicWorkflowFeatureTools::saveWorkflow( RimWorkflow* workflow )
         if ( answer != QMessageBox::Save ) return false;
     }
 
-    auto result = workflow->save();
+    const bool firstSave = !hasWorkflowFile( workflow->workflowDirectory() );
+    auto       result    = workflow->save();
     if ( !result )
     {
         showError( "Save Workflow", result.error() );
         return false;
     }
     workflow->updateConnectedEditors();
+    if ( auto* collection = workflowCollection() ) collection->refreshNestedTaskTypes( workflow, firstSave );
     return true;
 }
 
@@ -193,7 +375,8 @@ bool RicWorkflowFeatureTools::saveWorkflowAs( RimWorkflow* workflow )
         }
     }
 
-    auto result = workflow->saveAs( location->folder );
+    const bool firstSave = !hasWorkflowFile( location->folder );
+    auto       result    = workflow->saveAs( location->folder );
     if ( !result )
     {
         if ( rename ) workflow->undo();
@@ -201,6 +384,7 @@ bool RicWorkflowFeatureTools::saveWorkflowAs( RimWorkflow* workflow )
         return false;
     }
     workflow->updateConnectedEditors();
+    if ( auto* collection = workflowCollection() ) collection->refreshNestedTaskTypes( workflow, firstSave );
     return true;
 }
 
@@ -375,13 +559,26 @@ bool RicWorkflowFeatureTools::rescanWorkflows()
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Asks before running when the last validation of the workflow reported problems
+/// Asks before running when nested workflows have unsaved changes, or when the last validation of
+/// the workflow reported problems
 //--------------------------------------------------------------------------------------------------
 void RicWorkflowFeatureTools::runJob( RimWorkflowJob* job )
 {
     if ( !job || job->isRunning() ) return;
 
-    auto* workflow = job->firstAncestorOrThisOfType<RimWorkflow>();
+    // The job may be deleted or started while a dialog is open
+    caf::PdmPointer<RimWorkflowJob> guardedJob = job;
+    auto*                           workflow   = job->firstAncestorOrThisOfType<RimWorkflow>();
+    if ( !saveInnerWorkflowsBeforeRun( workflow ) || !guardedJob || job->isRunning() ) return;
+
+    // E.g. the editor has not validated the workflow since it was loaded or edited
+    if ( workflow && workflow->isEditable() && !workflow->isValidationCurrent() )
+    {
+        QApplication::setOverrideCursor( Qt::WaitCursor );
+        workflow->validateNow();
+        QApplication::restoreOverrideCursor();
+    }
+
     if ( workflow && workflow->isEditable() && workflow->lastValidationFailed() )
     {
         const auto answer = QMessageBox::question( Riu3DMainWindowTools::mainWindowWidget(),

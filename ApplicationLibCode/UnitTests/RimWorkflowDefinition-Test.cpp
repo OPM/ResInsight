@@ -387,14 +387,10 @@ TEST( RimWorkflowDefinitionEdit, connectionsUpdateConfigFields )
 
     definition = edited(
         RimWorkflowDefinitionTools::disconnect( definition, { .from = "add_perf_2", .to = "export_completions", .input = "perforation_1" } ) );
-    issues           = RimWorkflowDefinitionTools::validate( definition );
-    bool mustConnect = false;
+    // The unconnected perforation is an input of a nested task running this workflow, not an issue
+    issues = RimWorkflowDefinitionTools::validate( definition );
     for ( const auto& issue : issues )
-        mustConnect = mustConnect || ( issue.task == "export_completions" && issue.field == "perforation_1" );
-    EXPECT_TRUE( mustConnect ) << issueMessages( issues ).join( "\n" ).toStdString();
-
-    const auto graph = RimWorkflowDefinitionTools::graphFromDefinition( definition, true );
-    EXPECT_FALSE( definitionTaskByName( graph, "export_completions" ).value( "issues" ).toArray().isEmpty() );
+        EXPECT_FALSE( issue.task == "export_completions" && issue.field == "perforation_1" ) << issue.message.toStdString();
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1235,8 +1231,11 @@ TEST( RimWorkflowNested, markNestedWorkflows )
                                                 { "workflow_input", "inner_input.yaml" } },
                                    QJsonObject{ { "name", "load" }, { "task", "pipeline.Load" } } } } } );
     ASSERT_TRUE( loaded.has_value() ) << loaded.error().toStdString();
-    EXPECT_EQ( "inner_workflow.yaml", loaded->nodes.front().extra.value( "workflow" ).toString() );
-    EXPECT_EQ( "inner_input.yaml", loaded->nodes.front().extra.value( "workflow_input" ).toString() );
+    ASSERT_TRUE( loaded->nodes.front().nested.has_value() );
+    EXPECT_EQ( "inner_workflow.yaml", loaded->nodes.front().nested->workflow );
+    EXPECT_EQ( "inner_input.yaml", loaded->nodes.front().nested->workflowInput );
+    EXPECT_TRUE( loaded->nodes.front().extra.isEmpty() );
+    EXPECT_EQ( "workflow:inner_workflow.yaml?input=inner_input.yaml", loaded->nodes.front().nested->taskId() );
     EXPECT_FALSE(
         RimWorkflowDefinitionTools::fromJson( QJsonObject{ { "nodes", QJsonArray{ QJsonObject{ { "name", "plain" } } } } } ).has_value() );
 
@@ -1394,4 +1393,273 @@ TEST( RimWorkflowDisplayName, renamesAndCopiesUseTheirOwnName )
     EXPECT_TRUE( edited( RimWorkflowDefinitionTools::renameWorkflow( definition, "renamed" ) ).displayName.isEmpty() );
     EXPECT_EQ( "Load data", edited( RimWorkflowDefinitionTools::renameWorkflow( definition, definition.name ) ).displayName );
     EXPECT_TRUE( RimWorkflowDefinitionTools::editableCopy( definition, "copy" ).displayName.isEmpty() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDisplayName, renamesAndCopiesAreNotShownByTheClassLabel )
+{
+    RimWorkflowDefinition definition;
+    definition.name                = "wells";
+    definition.taskTypes["t.load"] = RimWorkflowTaskType( { { "id", "t.load" }, { "name", "load" }, { "display_name", "Load well" } } );
+    definition.nodes.push_back( { .name = "load", .taskId = "t.load" } );
+
+    const auto duplicated = edited( RimWorkflowDefinitionTools::duplicateTask( definition, "load" ) );
+    auto       graph      = RimWorkflowGraph::fromDefinition( duplicated, true );
+    ASSERT_EQ( 2u, graph.tasks.size() );
+    EXPECT_EQ( "Load well", graph.tasks[0].displayName );
+    EXPECT_EQ( "Load 2", graph.tasks[1].displayName );
+
+    const auto renamed = edited( RimWorkflowDefinitionTools::renameTask( duplicated, "load_2", "well_b" ) );
+    graph              = RimWorkflowGraph::fromDefinition( renamed, true );
+    ASSERT_EQ( 2u, graph.tasks.size() );
+    EXPECT_EQ( "Load well", graph.tasks[0].displayName );
+    EXPECT_EQ( "Well B", graph.tasks[1].displayName );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, nestedNodeRoundTrip )
+{
+    auto definition = definitionFixture( "conditional" );
+    definition      = edited(
+        RimWorkflowDefinitionTools::addNestedWorkflow( definition,
+                                                       catalogFixture(),
+                                                            { .workflow = "../inner/workflow.yaml", .workflowInput = "../inner/input.yaml" },
+                                                       "inner",
+                                                            {},
+                                                       "Inner workflow 'inner' has no root tasks" ) );
+
+    const auto loaded = RimWorkflowDefinitionTools::fromJson( RimWorkflowDefinitionTools::toJson( definition ) );
+    ASSERT_TRUE( loaded.has_value() ) << loaded.error().toStdString();
+    EXPECT_EQ( definition, *loaded );
+
+    const auto* node = loaded->findNode( "inner" );
+    ASSERT_TRUE( node && node->isNestedWorkflow() );
+    EXPECT_EQ( "workflow:../inner/workflow.yaml?input=../inner/input.yaml", node->taskId );
+    EXPECT_TRUE( RimWorkflowDefinitionTools::structuralReadOnlyReasons( *loaded ).isEmpty() );
+    EXPECT_TRUE( issueMessages( RimWorkflowDefinitionTools::validate( *loaded ) )
+                     .contains( "inner.: Nested workflow: Inner workflow 'inner' has no root tasks" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, rebaseNestedPathsMovesTheTaskType )
+{
+    auto definition = edited(
+        RimWorkflowDefinitionTools::addNestedWorkflow( definitionFixture( "conditional" ),
+                                                       catalogFixture(),
+                                                       { .workflow = "../inner/workflow.yaml", .workflowInput = "../inner/input.yaml" },
+                                                       "inner",
+                                                       {},
+                                                       "Not wrappable" ) );
+
+    const auto  rebased = RimWorkflowDefinitionTools::rebaseNestedPaths( definition, "/work/flows/outer", "/work/other/deep/outer" );
+    const auto* node    = rebased.findNode( "inner" );
+    ASSERT_TRUE( node && node->nested );
+    EXPECT_EQ( "../../../flows/inner/workflow.yaml", node->nested->workflow );
+    EXPECT_EQ( "../../../flows/inner/input.yaml", node->nested->workflowInput );
+    EXPECT_EQ( node->nested->taskId(), node->taskId );
+    EXPECT_EQ( "Not wrappable", rebased.taskTypeErrors.value( node->taskId ) );
+    EXPECT_FALSE( rebased.taskTypeErrors.contains( "workflow:../inner/workflow.yaml?input=../inner/input.yaml" ) );
+
+    EXPECT_EQ( definition, RimWorkflowDefinitionTools::rebaseNestedPaths( rebased, "/work/other/deep/outer", "/work/flows/outer" ) );
+    EXPECT_EQ( definition, RimWorkflowDefinitionTools::rebaseNestedPaths( definition, "/work/flows/outer", "/work/flows/outer/" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, unconnectedObjectInputsAreInputsOfTheNestedTask )
+{
+    // Without the connection task, the ResInsight connection of every task comes from the outer workflow
+    const auto definition = edited( RimWorkflowDefinitionTools::removeTask( definitionFixture( "load_data" ), "connect_to_resinsight" ) );
+    const auto issues     = RimWorkflowDefinitionTools::validate( definition );
+    EXPECT_TRUE( issues.empty() ) << issueMessages( issues ).join( "\n" ).toStdString();
+
+    const auto graph = RimWorkflowGraph::fromJson( RimWorkflowDefinitionTools::graphFromDefinition( definition, true ) );
+    for ( const auto& task : graph.tasks )
+    {
+        for ( const auto& port : task.inputPorts )
+        {
+            EXPECT_EQ( port.name == "resinsight", port.workflowInput ) << task.config.name.toStdString() << "." << port.name.toStdString();
+        }
+    }
+
+    // Scalars are not inputs of the nested task: they stay values of the job
+    EXPECT_EQ( QStringList( { "path" } ), definition.findNode( "load_model" )->configFields );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, addNestedWorkflowWithTaskType )
+{
+    const auto loadData = definitionFixture( "load_data" );
+    // Any descriptor will do: the nested task takes the ports of the inner input and result tasks
+    const auto innerType = loadData.taskType( "resinsight.load_model" );
+    ASSERT_FALSE( innerType.isEmpty() );
+
+    QString    added;
+    const auto definition = edited( RimWorkflowDefinitionTools::addNestedWorkflow( loadData,
+                                                                                   catalogFixture(),
+                                                                                   { .workflow = "../models/workflow.yaml" },
+                                                                                   "load models",
+                                                                                   innerType,
+                                                                                   {},
+                                                                                   &added ) );
+
+    EXPECT_EQ( "load_models", added );
+    const auto* node = definition.findNode( added );
+    ASSERT_TRUE( node );
+    EXPECT_EQ( "workflow:../models/workflow.yaml", node->taskId );
+    EXPECT_EQ( QStringList( { "path" } ), node->configFields );
+    EXPECT_TRUE( hasEdge( definition, { .from = "connect_to_resinsight", .to = added, .input = "resinsight" } ) );
+
+    // Without a description the config fields are kept, so a broken inner workflow loses no values
+    const auto refreshed = RimWorkflowDefinitionTools::withNestedTaskType( definition, node->taskId, {}, "Broken" );
+    EXPECT_EQ( QStringList( { "path" } ), refreshed.findNode( added )->configFields );
+    EXPECT_EQ( "Broken", refreshed.taskTypeErrors.value( node->taskId ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, firstSaveCompletesTheTaskOfAnUnsavedWorkflow )
+{
+    const auto                 loadData  = definitionFixture( "load_data" );
+    const auto                 innerType = loadData.taskType( "resinsight.load_model" );
+    const RimWorkflowNestedRef unsavedRef{ .workflow = "../models/workflow.yaml" };
+    const RimWorkflowNestedRef savedRef{ .workflow = "../models/workflow.yaml", .workflowInput = "../models/input.yaml" };
+
+    QString    added;
+    const auto waiting =
+        edited( RimWorkflowDefinitionTools::addNestedWorkflow( loadData, catalogFixture(), unsavedRef, "models", {}, "Not saved", &added ) );
+    const auto saved =
+        RimWorkflowDefinitionTools::withSavedNestedWorkflow( waiting, catalogFixture(), unsavedRef.taskId(), savedRef, innerType, {} );
+
+    // The same task as when the workflow was saved before it was added
+    EXPECT_EQ( edited( RimWorkflowDefinitionTools::addNestedWorkflow( loadData, catalogFixture(), savedRef, "models", innerType, {} ) ), saved );
+
+    // A removed connection does not come back when the inner workflow is saved again
+    auto disconnected = saved;
+    std::erase_if( disconnected.edges, [&added]( const auto& edge ) { return edge.to == added; } );
+    EXPECT_EQ( disconnected,
+               RimWorkflowDefinitionTools::withSavedNestedWorkflow( disconnected, catalogFixture(), savedRef.taskId(), savedRef, innerType, {} ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, configFieldsFollowTheInnerWorkflow )
+{
+    const auto loadData  = definitionFixture( "load_data" );
+    const auto innerType = loadData.taskType( "resinsight.load_model" );
+    QString    added;
+    const auto current = edited( RimWorkflowDefinitionTools::addNestedWorkflow( loadData,
+                                                                                catalogFixture(),
+                                                                                { .workflow = "../models/workflow.yaml" },
+                                                                                "load models",
+                                                                                innerType,
+                                                                                {},
+                                                                                &added ) );
+    ASSERT_EQ( QStringList( { "path" } ), current.findNode( added )->configFields );
+
+    // The file was saved before `path` became an input of the inner workflow
+    auto stale                                   = current;
+    stale.findNode( added )->configFields        = {};
+    stale.findNode( "load_model" )->configFields = {};
+    const auto updated                           = RimWorkflowDefinitionTools::withNestedConfigFields( stale );
+    EXPECT_EQ( QStringList( { "path" } ), updated.findNode( added )->configFields );
+    EXPECT_TRUE( updated.findNode( "load_model" )->configFields.isEmpty() );
+
+    // An input that no longer exists is removed
+    stale.findNode( added )->configFields = { "removed", "path" };
+    EXPECT_EQ( QStringList( { "path" } ), RimWorkflowDefinitionTools::withNestedConfigFields( stale ).findNode( added )->configFields );
+
+    // Without a description of the inner workflow the fields are kept
+    stale.taskTypes.remove( stale.findNode( added )->taskId );
+    EXPECT_EQ( stale, RimWorkflowDefinitionTools::withNestedConfigFields( stale ) );
+    EXPECT_EQ( current, RimWorkflowDefinitionTools::withNestedConfigFields( current ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, extractMakesConnectionsFromOutsideInputsOfTheNestedTask )
+{
+    const auto definition = definitionFixture( "load_data" );
+    auto       tasks      = definition.nodeNames();
+    tasks.removeAll( "connect_to_resinsight" );
+
+    const auto extraction = RimWorkflowDefinitionTools::extractNestedWorkflow( definition, tasks, "load_data" );
+    ASSERT_TRUE( extraction.has_value() ) << extraction.error().toStdString();
+    // The three connections from the connection task are one input of the nested task
+    ASSERT_EQ( 1u, extraction->inputEdges.size() );
+    EXPECT_EQ( "connect_to_resinsight", extraction->inputEdges[0].from );
+    EXPECT_EQ( "resinsight", extraction->inputEdges[0].input );
+
+    // The inner tasks leave the connection unconnected; their scalar values stay in the inner workflow
+    const auto& inner = extraction->inner;
+    EXPECT_FALSE( inner.findNode( "connect_to_resinsight" ) );
+    EXPECT_EQ( 1u, inner.edges.size() );
+    EXPECT_EQ( "/path/to/grid.roff", inner.inputs.value( "load_model" ).value( "path" ).toString() );
+    EXPECT_TRUE( RimWorkflowDefinitionTools::validate( inner ).empty() );
+
+    QString    added;
+    const auto outer = edited(
+        RimWorkflowDefinitionTools::replaceWithNestedWorkflow( definition, *extraction, { .workflow = "../load_data/workflow.yaml" }, {}, {}, &added ) );
+    EXPECT_EQ( "load_data", added );
+    EXPECT_EQ( QStringList( { "connect_to_resinsight", "load_data" } ), outer.nodeNames() );
+    EXPECT_EQ( 1u, outer.edges.size() );
+    EXPECT_TRUE( hasEdge( outer, { .from = "connect_to_resinsight", .to = "load_data", .input = "resinsight" } ) );
+    EXPECT_FALSE( outer.inputs.contains( "load_model" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, extractRewiresObjectInputsAndTheResult )
+{
+    const auto definition = definitionFixture( "completions" );
+
+    const auto extraction =
+        RimWorkflowDefinitionTools::extractNestedWorkflow( definition, { "select_well_path_1", "add_perf_1" }, "perforate" );
+    ASSERT_TRUE( extraction.has_value() ) << extraction.error().toStdString();
+    EXPECT_EQ( "add_perf_1", extraction->result );
+    EXPECT_EQ( 2u, extraction->inputEdges.size() );
+    EXPECT_EQ( 1u, extraction->inner.edges.size() );
+    EXPECT_TRUE( hasEdge( extraction->inner, { .from = "select_well_path_1", .to = "add_perf_1", .input = "well_path" } ) );
+
+    const auto outer = edited(
+        RimWorkflowDefinitionTools::replaceWithNestedWorkflow( definition, *extraction, { .workflow = "../perforate/workflow.yaml" }, {}, {} ) );
+    EXPECT_TRUE( hasEdge( outer, { .from = "connect_to_resinsight", .to = "perforate", .input = "resinsight" } ) );
+    EXPECT_TRUE( hasEdge( outer, { .from = "select_eclipse_case", .to = "perforate", .input = "grid_case" } ) );
+    EXPECT_TRUE( hasEdge( outer, { .from = "perforate", .to = "export_completions", .input = "perforation_1" } ) );
+    EXPECT_FALSE( outer.findNode( "add_perf_1" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, extractMovesObjectValuesToTheNestedTask )
+{
+    auto       definition                    = definitionFixture( "completions" );
+    const auto caseValue                     = QJsonObject{ { "case_id", 1 } };
+    definition.inputs["select_eclipse_case"] = QJsonObject{ { "case", caseValue } };
+    auto tasks                               = definition.nodeNames();
+    tasks.removeAll( "connect_to_resinsight" );
+    ASSERT_TRUE( definition.findNode( "select_eclipse_case" )->configFields.contains( "case" ) );
+
+    const auto extraction = RimWorkflowDefinitionTools::extractNestedWorkflow( definition, tasks, "completions" );
+    ASSERT_TRUE( extraction.has_value() ) << extraction.error().toStdString();
+    EXPECT_EQ( caseValue, extraction->inputs.value( "case" ).toObject() );
+
+    const auto outer = edited(
+        RimWorkflowDefinitionTools::replaceWithNestedWorkflow( definition, *extraction, { .workflow = "../completions/workflow.yaml" }, {}, {} ) );
+    EXPECT_EQ( caseValue, outer.inputs.value( "completions" ).value( "case" ).toObject() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowNested, extractRejections )
+{
+    const auto completions = definitionFixture( "completions" );
+    const auto conditional = definitionFixture( "conditional" );
+
+    auto error = [&]( const RimWorkflowDefinition& definition, const QStringList& tasks )
+    {
+        const auto result = RimWorkflowDefinitionTools::extractNestedWorkflow( definition, tasks, "inner" );
+        EXPECT_FALSE( result.has_value() ) << tasks.join( "," ).toStdString();
+        return result ? QString() : result.error();
+    };
+
+    EXPECT_TRUE( error( completions, { "add_perf_1" } ).contains( "at least two" ) );
+    EXPECT_TRUE( error( completions, { "select_eclipse_case", "add_perf_1" } ).contains( "'select_well_path_1'" ) );
+    EXPECT_TRUE( error( completions, { "add_perf_1", "add_perf_2" } ).contains( "different values" ) );
+    EXPECT_TRUE( error( completions, { "select_eclipse_case", "select_well_path_1" } ).contains( "used outside" ) );
+    EXPECT_TRUE( error( conditional, { "is_positive", "double_positive" } ).contains( "only ResInsight objects" ) );
+    EXPECT_TRUE( error( conditional, { "double_positive", "constant" } ).contains( "run condition" ) );
 }

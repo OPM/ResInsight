@@ -31,14 +31,15 @@ struct RimWorkflowGraphPort
     QString                            typeName;
     QString                            iconResource;
     QString                            description;
-    bool                               required     = false;
-    bool                               configurable = false;
-    bool                               configured   = false;
-    bool                               covered      = false;
-    bool                               wired        = false;
-    bool                               firstOf      = false;
-    bool                               mapOver      = false;
-    RimWorkflowDefinitionEdge::Collect collect      = RimWorkflowDefinitionEdge::Collect::None;
+    bool                               required      = false;
+    bool                               configurable  = false;
+    bool                               configured    = false;
+    bool                               covered       = false;
+    bool                               wired         = false;
+    bool                               firstOf       = false;
+    bool                               mapOver       = false;
+    bool                               workflowInput = false; // Unconnected object that comes from the workflow input
+    RimWorkflowDefinitionEdge::Collect collect       = RimWorkflowDefinitionEdge::Collect::None;
 };
 
 struct RimWorkflowGraphEdge

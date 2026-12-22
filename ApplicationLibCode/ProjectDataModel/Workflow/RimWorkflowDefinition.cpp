@@ -29,6 +29,16 @@ bool RimWorkflowTaskGuard::isSwitchBranch() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Must match taskmaestro.definition.nested_task_id()
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowNestedRef::taskId() const
+{
+    QString id = "workflow:" + workflow;
+    if ( !workflowInput.isEmpty() ) id += "?input=" + workflowInput;
+    return id;
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 bool RimWorkflowDefinitionEdge::isWholeInput() const

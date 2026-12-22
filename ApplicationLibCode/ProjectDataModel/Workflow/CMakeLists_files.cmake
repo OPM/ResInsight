@@ -8,6 +8,7 @@ set(SOURCE_GROUP_SOURCE_FILES
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinition.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionTools.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionGraph.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionNested.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionJson.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDefinitionValidation.cpp
     ${CMAKE_CURRENT_LIST_DIR}/RimWorkflowDependencies.cpp

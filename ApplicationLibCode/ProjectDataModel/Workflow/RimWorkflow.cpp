@@ -21,6 +21,7 @@
 #include "RimWorkflowFiles.h"
 #include "RimWorkflowHelperProcess.h"
 #include "RimWorkflowJob.h"
+#include "RimWorkflowTaskCatalog.h"
 #include "RimWorkflowTaskType.h"
 #include "RimWorkflowValidationTools.h"
 
@@ -444,6 +445,218 @@ QMap<QString, QJsonObject> RimWorkflow::nestedEntries() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The reference and task type of a nested task running the workflow in `innerDirectory`. The
+/// workflow input defaults to the input.yaml of the inner workflow.
+//--------------------------------------------------------------------------------------------------
+std::expected<RimWorkflow::NestedWorkflowDescription, QString> RimWorkflow::describeNestedWorkflow( const QString& innerDirectory ) const
+{
+    const QString base = nestedBaseDirectory();
+    if ( base.isEmpty() ) return std::unexpected( "The workflow has no folder; save it first" );
+    if ( innerDirectory.isEmpty() ) return std::unexpected( "No workflow folder was given" );
+
+    const QDir inner( innerDirectory );
+    if ( RimWorkflowFiles::canonicalDirectory( innerDirectory ) == base )
+        return std::unexpected( "A workflow cannot run itself as a nested task" );
+
+    const QDir           baseDir( base );
+    RimWorkflowNestedRef ref{ .workflow = baseDir.relativeFilePath( inner.absoluteFilePath( "workflow.yaml" ) ) };
+    if ( inner.exists( "input.yaml" ) ) ref.workflowInput = baseDir.relativeFilePath( inner.absoluteFilePath( "input.yaml" ) );
+    return describeNestedRef( ref );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Describe the inner workflow of a nested task through `taskmaestro_helper describe-nested`. An
+/// inner workflow that is not saved yet gives a description without a task type.
+//--------------------------------------------------------------------------------------------------
+std::expected<RimWorkflow::NestedWorkflowDescription, QString> RimWorkflow::describeNestedRef( const RimWorkflowNestedRef& ref ) const
+{
+    const QString base = nestedBaseDirectory();
+    if ( base.isEmpty() ) return std::unexpected( "The workflow has no folder; save it first" );
+
+    const QDir      baseDir( base );
+    const QString   yaml = QDir::cleanPath( baseDir.absoluteFilePath( ref.workflow ) );
+    const QFileInfo yamlInfo( yaml );
+    if ( !yamlInfo.isFile() )
+    {
+        return NestedWorkflowDescription{ .ref      = ref,
+                                          .name     = yamlInfo.dir().dirName(),
+                                          .taskType = {},
+                                          .typeError =
+                                              QString( "Save the workflow '%1' to get its inputs and outputs" ).arg( yamlInfo.dir().dirName() ) };
+    }
+
+    QStringList args{ "describe-nested", "--yaml", yaml, "--base-dir", baseDir.absolutePath() };
+    if ( !ref.workflowInput.isEmpty() ) args << "--input" << QDir::cleanPath( baseDir.absoluteFilePath( ref.workflowInput ) );
+    if ( !m_sourceDirectory.isEmpty() ) args << "--import-dir" << m_sourceDirectory;
+
+    const auto output = RimWorkflowHelperProcess::runSync( args );
+    if ( !output ) return std::unexpected( output.error() );
+
+    NestedWorkflowDescription description;
+    description.ref.workflow      = output->value( "workflow" ).toString( ref.workflow );
+    description.ref.workflowInput = output->value( "workflow_input" ).toString();
+    description.name              = output->value( "name" ).toString( yamlInfo.dir().dirName() );
+    if ( output->value( "task_type" ).isObject() ) description.taskType = RimWorkflowTaskType( output->value( "task_type" ).toObject() );
+    description.typeError = output->value( "task_type_error" ).toString();
+    if ( description.taskType.isEmpty() && description.typeError.isEmpty() )
+        description.typeError = "This version of taskmaestro cannot run the workflow as a task";
+    return description;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Move the selected tasks to a new workflow in `innerDirectory`, and replace them with a nested
+/// task running it. The new folder is written before the edit; undo keeps it.
+//--------------------------------------------------------------------------------------------------
+std::expected<void, QString>
+    RimWorkflow::extractNestedWorkflow( const QStringList& tasks, const QString& innerName, const QString& innerDirectory, QString* addedName )
+{
+    if ( !isEditable() ) return std::unexpected( "The workflow is read-only" );
+    if ( isLocked() ) return std::unexpected( "The workflow cannot be edited while a job is running" );
+    if ( innerDirectory.isEmpty() ) return std::unexpected( "No folder given" );
+
+    const QDir inner( innerDirectory );
+    if ( inner.exists( "workflow.yaml" ) )
+        return std::unexpected( QString( "The folder '%1' already has a workflow" ).arg( innerDirectory ) );
+
+    // The inner workflow gets the values of the first job, as the outer workflow would save them
+    RimWorkflowDefinition outer = m_definition;
+    outer.inputs                = inputValuesForSave();
+    auto extraction             = RimWorkflowDefinitionTools::extractNestedWorkflow( outer, tasks, innerName );
+    if ( !extraction ) return std::unexpected( extraction.error() );
+
+    // Check the outer edit before writing any files
+    const QString innerYaml = QDir( nestedBaseDirectory() ).relativeFilePath( inner.absoluteFilePath( "workflow.yaml" ) );
+    if ( auto check = RimWorkflowDefinitionTools::replaceWithNestedWorkflow( m_definition, *extraction, { .workflow = innerYaml }, {}, {} );
+         !check )
+        return std::unexpected( check.error() );
+
+    if ( !inner.exists() && !QDir().mkpath( inner.absolutePath() ) )
+        return std::unexpected( QString( "Could not create the folder '%1'" ).arg( innerDirectory ) );
+    if ( !m_sourceDirectory.isEmpty() )
+    {
+        if ( auto copied = copyPythonModules( m_sourceDirectory, inner.absolutePath() ); !copied ) return copied;
+    }
+    const QByteArray innerJson = QJsonDocument( RimWorkflowDefinitionTools::toJson( extraction->inner ) ).toJson( QJsonDocument::Compact );
+    if ( auto saved =
+             RimWorkflowFiles::save( inner.absolutePath(), RimWorkflowFiles::SaveMode::Save, innerJson, m_sourceDirectory, nestedBaseDirectory() );
+         !saved )
+        return std::unexpected( QString( "The new workflow could not be saved: %1" ).arg( saved.error() ) );
+    RiaLogging::info( QString( "Saved the extracted workflow '%1' to %2" ).arg( innerName, inner.absolutePath() ).toStdString() );
+
+    const auto description = describeNestedWorkflow( inner.absolutePath() );
+    if ( !description ) return std::unexpected( description.error() );
+
+    return applyEdit( RimWorkflowDefinitionTools::replaceWithNestedWorkflow( m_definition,
+                                                                             *extraction,
+                                                                             description->ref,
+                                                                             description->taskType,
+                                                                             description->typeError,
+                                                                             addedName ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Describe again the nested tasks running the workflow in `innerDirectory`, e.g. after it was
+/// saved. The first save of the inner workflow completes the tasks added before it had any files.
+/// The workflow gets unsaved changes only when its content changed. True if a task changed.
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflow::refreshNestedTaskTypes( const QString& innerDirectory, bool firstSave )
+{
+    if ( !isEditable() || isLocked() || nestedBaseDirectory().isEmpty() ) return false;
+
+    const QFileInfo innerYaml( QDir( innerDirectory ).absoluteFilePath( "workflow.yaml" ) );
+    const QDir      base( nestedBaseDirectory() );
+
+    QMap<QString, NestedWorkflowDescription> descriptions;
+    auto                                     describe = [&]( const RimWorkflowDefinition& definition )
+    {
+        for ( const auto& node : definition.nodes )
+        {
+            if ( !node.nested || node.taskId != node.nested->taskId() || descriptions.contains( node.taskId ) ) continue;
+            const QFileInfo file( QDir::cleanPath( base.absoluteFilePath( node.nested->workflow ) ) );
+            const bool      same = file.exists() && innerYaml.exists() ? file.canonicalFilePath() == innerYaml.canonicalFilePath()
+                                                                       : file.absoluteFilePath() == innerYaml.absoluteFilePath();
+            if ( !same ) continue;
+
+            RimWorkflowNestedRef ref = *node.nested;
+            if ( firstSave && ref.workflowInput.isEmpty() && file.dir().exists( "input.yaml" ) )
+                ref.workflowInput = base.relativeFilePath( file.dir().absoluteFilePath( "input.yaml" ) );
+
+            auto description = describeNestedRef( ref );
+            if ( !description )
+            {
+                RiaLogging::warning(
+                    QString( "Could not describe the nested workflow '%1': %2" ).arg( ref.workflow, description.error() ).toStdString() );
+                if ( !firstSave ) continue;
+                description = NestedWorkflowDescription{ .ref = ref, .name = {}, .taskType = {}, .typeError = description.error() };
+            }
+            description->ref = ref;
+            descriptions.insert( node.taskId, *description );
+        }
+    };
+    describe( m_definition );
+    for ( const auto* stack : { &m_undoStack, &m_redoStack } )
+    {
+        for ( const auto& entry : *stack )
+            describe( entry.definition );
+    }
+    if ( descriptions.isEmpty() ) return false;
+
+    auto refresh = [&]( const RimWorkflowDefinition& definition )
+    {
+        RimWorkflowDefinition result = definition;
+        for ( auto it = descriptions.begin(); it != descriptions.end(); ++it )
+        {
+            result = RimWorkflowDefinitionTools::withSavedNestedWorkflow( result,
+                                                                          RimWorkflowTaskCatalog::instance(),
+                                                                          it.key(),
+                                                                          it.value().ref,
+                                                                          it.value().taskType,
+                                                                          it.value().typeError );
+        }
+        return result;
+    };
+    for ( auto* stack : { &m_undoStack, &m_redoStack } )
+    {
+        for ( auto& entry : *stack )
+            entry.definition = refresh( entry.definition );
+    }
+
+    // The file keeps its config fields, so new or removed inputs of the nested task are unsaved changes.
+    // A task id that the refresh replaced stays in the saved version, with its old type.
+    const RimWorkflowDefinition refreshedSaved = refresh( m_savedDefinition );
+    auto                        savedTypes     = refreshedSaved.taskTypes;
+    auto                        savedErrors    = refreshedSaved.taskTypeErrors;
+    for ( const auto& node : m_savedDefinition.nodes )
+    {
+        if ( node.taskId.isEmpty() || savedTypes.contains( node.taskId ) || savedErrors.contains( node.taskId ) ) continue;
+        if ( m_savedDefinition.taskTypes.contains( node.taskId ) )
+            savedTypes.insert( node.taskId, m_savedDefinition.taskTypes.value( node.taskId ) );
+        if ( m_savedDefinition.taskTypeErrors.contains( node.taskId ) )
+            savedErrors.insert( node.taskId, m_savedDefinition.taskTypeErrors.value( node.taskId ) );
+    }
+    m_savedDefinition.taskTypes      = savedTypes;
+    m_savedDefinition.taskTypeErrors = savedErrors;
+
+    const RimWorkflowDefinition refreshed = refresh( m_definition );
+    if ( refreshed == m_definition ) return false;
+
+    m_definition = refreshed;
+    definitionChanged();
+    return true;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The folder of the workflow a nested task runs. Empty for other tasks.
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflow::innerWorkflowDirectory( const QString& taskName ) const
+{
+    const auto*   node = m_definition.findNode( taskName );
+    const QString base = nestedBaseDirectory();
+    if ( !node || !node->nested || base.isEmpty() ) return {};
+    return QFileInfo( QDir::cleanPath( QDir( base ).absoluteFilePath( node->nested->workflow ) ) ).absolutePath();
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Describe the workflow of a nested task through `taskmaestro_helper describe-nested`. A YAML
 /// entry is described from its file, relative to the file of the entry. A nested workflow in a
 /// registered workflow is found from the root workflow and the task path.
@@ -555,17 +768,39 @@ bool RimWorkflow::loadFromDirectory( QString* errorMessage )
     auto definition = RimWorkflowFiles::load( directory );
     if ( !definition ) return setLoadError( definition.error(), errorMessage );
 
-    m_registeredId = "";
-    setDefinition( definition.value(), Source::YamlDirectory );
+    m_registeredId     = "";
+    const auto current = RimWorkflowDefinitionTools::withNestedConfigFields( definition.value() );
+    setDefinition( current, Source::YamlDirectory );
     recordModificationTime();
 
-    const auto validation =
-        RimWorkflowValidationTools::issuesFromDescribe( m_definition.describe, m_definition.describeError, m_definition.nodeNames() );
-    setValidationResult( m_revision, validation.issues, validation.describeSucceeded );
-    if ( !validation.describeSucceeded )
+    const bool nestedInputsChanged = current != definition.value();
+    if ( nestedInputsChanged )
     {
-        m_loadError = RimWorkflowHelperProcess::errorMessage( m_definition.describeError );
-        RiaLogging::warning( QString( "Workflow '%1' is not valid: %2" ).arg( m_name(), m_loadError() ).toStdString() );
+        // The file lacks the new inputs, so it stays the saved version and the update is an unsaved
+        // edit. The description is of the file, so it does not validate the updated workflow; it is
+        // validated by the editor, or before a run.
+        m_savedDefinition = definition.value();
+        updateUiName();
+        notifyDefinitionChanged();
+        RiaLogging::info(
+            QString( "The inputs of a nested workflow in '%1' have changed since it was saved. Set their values and save it." )
+                .arg( m_name() )
+                .toStdString() );
+    }
+    else
+    {
+        const auto validation =
+            RimWorkflowValidationTools::issuesFromDescribe( m_definition.describe, m_definition.describeError, m_definition.nodeNames() );
+        setValidationResult( m_revision, validation.issues, validation.describeSucceeded );
+    }
+
+    if ( !m_definition.describeError.isEmpty() )
+    {
+        // A load error replaces the graph. An editable workflow keeps the graph, so that the problem,
+        // reported by the validation, can be fixed in the editor.
+        const QString message = RimWorkflowHelperProcess::errorMessage( m_definition.describeError );
+        if ( !isEditable() ) m_loadError = message;
+        RiaLogging::warning( QString( "Workflow '%1' is not valid: %2" ).arg( m_name(), message ).toStdString() );
     }
 
     RiaLogging::info(
@@ -684,6 +919,16 @@ QString RimWorkflow::registeredId() const
 QString RimWorkflow::sourceDirectory() const
 {
     return m_sourceDirectory;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The folder the nested workflow paths of the definition are relative to: the folder the YAML was
+/// loaded from, or the target folder of a new workflow. Symlinks are resolved, as `..` in a path goes
+/// to the parent of the real folder.
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflow::nestedBaseDirectory() const
+{
+    return RimWorkflowFiles::canonicalDirectory( m_sourceDirectory.isEmpty() ? workflowDirectory() : m_sourceDirectory );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -956,6 +1201,30 @@ bool RimWorkflow::lastValidationFailed() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Validate the current revision now, e.g. before a run. Blocks while taskmaestro describes the
+/// workflow. Uses a folder of its own, as the validation runner may write to the edit folder.
+//--------------------------------------------------------------------------------------------------
+void RimWorkflow::validateNow()
+{
+    if ( !isEditable() || isValidationCurrent() ) return;
+
+    auto failed = [this]( const QString& message ) { setValidationResult( m_revision, { RimWorkflowIssue{ .message = message } }, false ); };
+
+    const QTemporaryDir directory( QDir::tempPath() + "/resinsight_workflow_validate_XXXXXX" );
+    if ( !directory.isValid() ) return failed( "Could not create a temporary folder for the workflow" );
+
+    const auto output = RimWorkflowFiles::save( directory.path(),
+                                                RimWorkflowFiles::SaveMode::Save,
+                                                definitionJsonForSave(),
+                                                m_sourceDirectory,
+                                                nestedBaseDirectory() );
+    if ( !output ) return failed( output.error() );
+
+    const auto validation = RimWorkflowValidationTools::issuesFromHelperResult( output.value(), m_definition.nodeNames() );
+    setValidationResult( m_revision, validation.issues, validation.describeSucceeded );
+}
+
+//--------------------------------------------------------------------------------------------------
 /// input.yaml content written on save: the literal values of the first job, falling back to the
 /// values loaded from the file for tasks that have no inputs in the job
 //--------------------------------------------------------------------------------------------------
@@ -974,12 +1243,27 @@ RimWorkflowDefinition::Inputs RimWorkflow::inputValuesForSave() const
 }
 
 //--------------------------------------------------------------------------------------------------
+/// True if the first job has values that a save would write and that differ from the saved ones.
+/// Changing a value in a job does not make the workflow dirty.
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflow::hasUnsavedInputValues() const
+{
+    const auto allJobs = jobs();
+    if ( allJobs.empty() ) return false;
+
+    // Compare with a new job, so that defaults not written to the file are the same on both sides
+    RimWorkflowJob savedJob;
+    savedJob.syncTaskInputs( RimWorkflowDefinitionTools::graphFromDefinition( m_definition, true ).value( "tasks" ).toArray() );
+    return savedJob.literalInputValues() != allJobs.front()->literalInputValues();
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 std::expected<QJsonObject, QString> RimWorkflow::saveToDirectory( const QString& directory, bool backup )
 {
     const auto mode   = backup ? RimWorkflowFiles::SaveMode::Backup : RimWorkflowFiles::SaveMode::Save;
-    auto       output = RimWorkflowFiles::save( directory, mode, definitionJsonForSave(), m_sourceDirectory );
+    auto       output = RimWorkflowFiles::save( directory, mode, definitionJsonForSave(), m_sourceDirectory, nestedBaseDirectory() );
     if ( !output ) return output;
 
     m_definition.inputs        = inputValuesForSave();
@@ -1051,11 +1335,37 @@ std::expected<void, QString> RimWorkflow::saveAs( const QString& directory )
             return std::unexpected( QString( "The workflow was not saved: %1" ).arg( copied.error() ) );
     }
 
+    // Nested workflow paths are relative to the workflow folder, so they move with it. Undo and redo
+    // get paths that are valid in the new folder.
+    const RimWorkflowDefinition  oldDefinition = m_definition;
+    const std::vector<UndoEntry> oldUndo       = m_undoStack;
+    const std::vector<UndoEntry> oldRedo       = m_redoStack;
+    const QString                oldSource     = m_sourceDirectory;
+    const QString                oldBase       = nestedBaseDirectory();
+    const QString                newBase       = RimWorkflowFiles::canonicalDirectory( target.absolutePath() );
+    auto                         rebase        = [&]( RimWorkflowDefinition& definition )
+    { definition = RimWorkflowDefinitionTools::rebaseNestedPaths( definition, oldBase, newBase ); };
+    rebase( m_definition );
+    for ( auto& entry : m_undoStack )
+        rebase( entry.definition );
+    for ( auto& entry : m_redoStack )
+        rebase( entry.definition );
+    m_sourceDirectory  = target.absolutePath();
+    const bool rebased = m_definition != oldDefinition;
+    if ( rebased ) definitionChanged();
+
     auto output = saveToDirectory( target.absolutePath(), false );
-    if ( !output ) return std::unexpected( output.error() );
+    if ( !output )
+    {
+        m_definition      = oldDefinition;
+        m_undoStack       = oldUndo;
+        m_redoStack       = oldRedo;
+        m_sourceDirectory = oldSource;
+        if ( rebased ) definitionChanged();
+        return std::unexpected( output.error() );
+    }
 
     m_workflowDirectory = target.absolutePath();
-    m_sourceDirectory   = target.absolutePath();
     m_registeredId      = "";
     updateUiName();
     notifyDefinitionChanged();
@@ -1194,7 +1504,11 @@ std::expected<RimWorkflow::RunSource, QString> RimWorkflow::prepareRunSource( co
     }
 
     if ( runDirectory.isEmpty() ) return std::unexpected( "No folder to write the edited workflow to" );
-    auto output = RimWorkflowFiles::save( runDirectory, RimWorkflowFiles::SaveMode::WorkflowOnly, definitionJsonForSave(), m_sourceDirectory );
+    auto output = RimWorkflowFiles::save( runDirectory,
+                                          RimWorkflowFiles::SaveMode::WorkflowOnly,
+                                          definitionJsonForSave(),
+                                          m_sourceDirectory,
+                                          nestedBaseDirectory() );
     if ( !output ) return std::unexpected( output.error() );
     return RunSource{ .baseArgs = { "run", runDirectory }, .pythonModuleDirectory = m_sourceDirectory };
 }

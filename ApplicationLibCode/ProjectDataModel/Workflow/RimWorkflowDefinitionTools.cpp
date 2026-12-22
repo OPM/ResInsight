@@ -106,15 +106,17 @@ RimWorkflowDefinition RimWorkflowDefinitionTools::editableCopy( const RimWorkflo
 }
 
 //--------------------------------------------------------------------------------------------------
-/// Parts of the workflow the editor does not model (nested workflows). A copy of such a
-/// workflow stays read-only.
+/// Parts of the workflow the editor does not model. A copy of such a workflow stays read-only.
+/// A nested workflow entry is supported when taskmaestro gave it a task type id (taskmaestro 0.6).
 //--------------------------------------------------------------------------------------------------
 QStringList RimWorkflowDefinitionTools::structuralReadOnlyReasons( const RimWorkflowDefinition& definition )
 {
     QStringList reasons;
     for ( const auto& node : definition.nodes )
     {
-        if ( !node.extra.isEmpty() )
+        if ( node.nested && node.taskId != node.nested->taskId() )
+            reasons << QString( "Task '%1' is a nested workflow, which this version of taskmaestro cannot edit" ).arg( node.name );
+        else if ( !node.extra.isEmpty() )
             reasons << QString( "Task '%1' uses '%2', which the editor does not support" ).arg( node.name, node.extra.keys().join( "', '" ) );
     }
     return reasons;
@@ -230,8 +232,33 @@ QStringList RimWorkflowDefinitionTools::coveredInputFields( const RimWorkflowDef
 }
 
 //--------------------------------------------------------------------------------------------------
+/// The inputs of a nested task that have a value in the inner workflow. The value is the default
+/// of the input, and is used as long as the outer workflow has no other value.
+//--------------------------------------------------------------------------------------------------
+QStringList RimWorkflowDefinitionTools::nestedDefaultFields( const RimWorkflowDefinition& definition, const QString& nodeName )
+{
+    const auto* node = definition.findNode( nodeName );
+    if ( !node || !node->nested ) return {};
+
+    const QJsonObject inputSchema = definition.taskTypeForNode( nodeName ).inputSchema();
+    const QJsonObject properties  = inputSchema.value( "properties" ).toObject();
+    const QStringList required    = RimWorkflowSchemaTools::requiredFields( inputSchema );
+
+    QStringList fields;
+    for ( const QString& field : RimWorkflowSchemaTools::propertyNames( inputSchema ) )
+    {
+        const QJsonObject property     = properties.value( field ).toObject();
+        const QJsonValue  defaultValue = property.value( "default" );
+        if ( required.contains( field ) || defaultValue.isUndefined() || defaultValue.isNull() ) continue;
+        if ( RimWorkflowSchemaTools::isConfigurable( property, inputSchema ) ) fields.append( field );
+    }
+    return fields;
+}
+
+//--------------------------------------------------------------------------------------------------
 /// Config fields are the inputs that are not connected: required ones that can be entered in
-/// ResInsight, and those the user explicitly configured. A routed output field allows no config.
+/// ResInsight, those with a value in a nested workflow, and those the user explicitly configured.
+/// A routed output field allows no config.
 /// The fields follow the order of the input model.
 //--------------------------------------------------------------------------------------------------
 QStringList RimWorkflowDefinitionTools::deriveConfigFields( const RimWorkflowDefinition& definition, const QString& nodeName )
@@ -250,13 +277,15 @@ QStringList RimWorkflowDefinitionTools::deriveConfigFields( const RimWorkflowDef
     const QJsonObject properties  = inputSchema.value( "properties" ).toObject();
     const QStringList required    = RimWorkflowSchemaTools::requiredFields( inputSchema );
     const QStringList covered     = coveredInputFields( definition, nodeName );
+    const QStringList defaults    = nestedDefaultFields( definition, nodeName );
 
     QStringList derived;
     for ( const QString& field : RimWorkflowSchemaTools::propertyNames( inputSchema ) )
     {
         if ( covered.contains( field ) || ( node->map && field == node->map->over ) ) continue;
         const bool configurable = RimWorkflowSchemaTools::isConfigurable( properties.value( field ).toObject(), inputSchema );
-        if ( node->explicitConfigFields.contains( field ) || ( required.contains( field ) && configurable ) ) derived.append( field );
+        if ( node->explicitConfigFields.contains( field ) || defaults.contains( field ) || ( required.contains( field ) && configurable ) )
+            derived.append( field );
     }
     return derived;
 }
@@ -634,7 +663,8 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::setOptionalIn
     if ( !node ) return std::unexpected( QString( "Unknown task '%1'" ).arg( nodeName ) );
     if ( configuredByField.isEmpty() ) return definition;
 
-    const auto taskType = definition.taskTypeForNode( nodeName );
+    const auto        taskType = definition.taskTypeForNode( nodeName );
+    const QStringList defaults = nestedDefaultFields( definition, nodeName );
     for ( auto it = configuredByField.cbegin(); it != configuredByField.cend(); ++it )
     {
         const QString& field = it.key();
@@ -642,6 +672,9 @@ RimWorkflowDefinitionTools::EditResult RimWorkflowDefinitionTools::setOptionalIn
         if ( !port || port->isWhole() ) return std::unexpected( QString( "'%1' has no input '%2'" ).arg( nodeName, field ) );
         if ( port->required )
             return std::unexpected( QString( "Input '%1' is required and always configured unless connected" ).arg( field ) );
+        if ( defaults.contains( field ) )
+            return std::unexpected(
+                QString( "Input '%1' has a value in the nested workflow and is always configured unless connected" ).arg( field ) );
     }
 
     RimWorkflowDefinition result = definition;
@@ -697,7 +730,8 @@ RimWorkflowDefinition RimWorkflowDefinitionTools::autoWireResInsightInputs( cons
     if ( inputsToWire.isEmpty() && !wireWhole ) return definition;
 
     RimWorkflowDefinition result = definition;
-    QString               connectName;
+
+    QString connectName;
     for ( const auto& candidate : result.nodes )
     {
         if ( candidate.taskId == connectTaskId )

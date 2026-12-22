@@ -35,11 +35,18 @@ enum class SaveMode
 };
 
 std::expected<RimWorkflowDefinition, QString> load( const QString& directory );
-std::expected<QJsonObject, QString>
-                             save( const QString& directory, SaveMode mode, const QByteArray& definition, const QString& sourceDirectory );
-std::expected<void, QString> copyPythonModules( const QString& sourceDirectory, const QString& targetDirectory );
-QDateTime                    modificationTime( const QString& directory );
-QStringList                  saveWarnings( const QString& directory, const QDateTime& loaded );
+// Nested workflow paths in the definition are relative to nestedBaseDirectory, and are rebased to
+// the folder the YAML is written to. Python modules are imported from sourceDirectory.
+std::expected<QJsonObject, QString> save( const QString&    directory,
+                                          SaveMode          mode,
+                                          const QByteArray& definition,
+                                          const QString&    sourceDirectory,
+                                          const QString&    nestedBaseDirectory );
+QString                             canonicalDirectory( const QString& directory );
+QStringList                         saveArguments( const QString& directory, SaveMode mode, const QString& nestedBaseDirectory );
+std::expected<void, QString>        copyPythonModules( const QString& sourceDirectory, const QString& targetDirectory );
+QDateTime                           modificationTime( const QString& directory );
+QStringList                         saveWarnings( const QString& directory, const QDateTime& loaded );
 
 using YamlSnapshot = std::map<QString, std::optional<QByteArray>>;
 YamlSnapshot readYaml( const QString& directory );

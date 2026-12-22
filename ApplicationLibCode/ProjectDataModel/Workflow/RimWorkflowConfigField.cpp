@@ -38,17 +38,18 @@ std::vector<RimWorkflowConfigField> RimWorkflowConfigField::fromJsonArray( const
 RimWorkflowConfigField RimWorkflowConfigField::fromJson( const QJsonObject& json )
 {
     RimWorkflowConfigField field;
-    field.name           = json.value( "name" ).toString();
-    field.type           = json.value( "type" ).toString( "string" );
-    field.format         = json.value( "format" ).toString();
-    field.resinsightType = json.value( "resinsight_type" ).toString();
-    field.description    = json.value( "description" ).toString();
-    field.error          = json.value( "error" ).toString();
-    field.required       = json.value( "required" ).toBool();
-    field.nullable       = json.value( "nullable" ).toBool();
-    field.defaultValue   = json.value( "default" );
-    field.explicitNull   = json.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
-    field.itemType       = json.value( "item_type" ).toString();
+    field.name             = json.value( "name" ).toString();
+    field.type             = json.value( "type" ).toString( "string" );
+    field.format           = json.value( "format" ).toString();
+    field.resinsightType   = json.value( "resinsight_type" ).toString();
+    field.description      = json.value( "description" ).toString();
+    field.error            = json.value( "error" ).toString();
+    field.required         = json.value( "required" ).toBool();
+    field.nullable         = json.value( "nullable" ).toBool();
+    field.defaultValue     = json.value( "default" );
+    field.explicitNull     = json.value( RimWorkflowSchemaTools::explicitNullKey() ).toBool();
+    field.inheritedDefault = json.value( "inherited_default" );
+    field.itemType         = json.value( "item_type" ).toString();
     if ( json.contains( "enum" ) ) field.choices = json.value( "enum" ).toArray();
     if ( json.contains( "item_enum" ) ) field.itemChoices = json.value( "item_enum" ).toArray();
     if ( json.contains( "dict_value_type" ) ) field.dictValueType = json.value( "dict_value_type" ).toString( "string" );
@@ -75,6 +76,7 @@ QJsonObject RimWorkflowConfigField::toJson() const
     if ( nullable ) json["nullable"] = true;
     if ( !defaultValue.isUndefined() ) json["default"] = defaultValue;
     if ( explicitNull ) json[RimWorkflowSchemaTools::explicitNullKey()] = true;
+    if ( !inheritedDefault.isUndefined() ) json["inherited_default"] = inheritedDefault;
     if ( !itemType.isEmpty() ) json["item_type"] = itemType;
     if ( choices ) json["enum"] = *choices;
     if ( itemChoices ) json["item_enum"] = *itemChoices;

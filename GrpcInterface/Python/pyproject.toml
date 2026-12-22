@@ -43,7 +43,7 @@ dev = [
     "mcp>=2.3,<3",
 ]
 # Needed by rips.taskmaestro_helper (the ResInsight workflow editor)
-workflow = ["taskmaestro>=0.4,<0.5"]
+workflow = ["taskmaestro>=0.6,<0.7"]
 # Needed by rips.mcp_server (the MCP server for ResInsight)
 mcp = ["mcp>=2.3,<3"]
 

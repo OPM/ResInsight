@@ -40,6 +40,7 @@ struct RimWorkflowPort
     QString     iconResource{};
     bool        required     = true;
     bool        configurable = false;
+    bool        object       = false; // An ObjectModel (a live object such as a connection, case or well path)
 
     bool isWhole() const;
 };

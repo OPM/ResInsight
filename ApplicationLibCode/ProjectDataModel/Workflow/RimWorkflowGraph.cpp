@@ -59,6 +59,7 @@ QJsonArray portsToJson( const std::vector<RimWorkflowGraphPort>& ports, bool inp
                 json["collect"] = RimWorkflowDefinitionInternal::collectName( port.collect );
             if ( port.firstOf ) json["first_of"] = true;
             if ( port.mapOver ) json["map_over"] = true;
+            if ( port.workflowInput ) json["workflow_input"] = true;
         }
         result.append( json );
     }
@@ -70,20 +71,21 @@ std::vector<RimWorkflowGraphPort> portsFromJson( const QJsonArray& ports )
     std::vector<RimWorkflowGraphPort> result;
     for ( const auto& value : ports )
     {
-        const auto json   = value.toObject();
-        auto&      port   = result.emplace_back();
-        port.name         = json.value( "name" ).toString();
-        port.typeName     = json.value( "type" ).toString();
-        port.iconResource = json.value( "icon" ).toString();
-        port.description  = json.value( "description" ).toString();
-        port.required     = json.value( "required" ).toBool();
-        port.configurable = json.value( "configurable" ).toBool();
-        port.configured   = json.value( "configured" ).toBool();
-        port.covered      = json.value( "covered" ).toBool();
-        port.wired        = json.value( "wired" ).toBool();
-        port.firstOf      = json.value( "first_of" ).toBool();
-        port.mapOver      = json.value( "map_over" ).toBool();
-        port.collect      = RimWorkflowDefinitionInternal::collectFromName( json.value( "collect" ).toString() );
+        const auto json    = value.toObject();
+        auto&      port    = result.emplace_back();
+        port.name          = json.value( "name" ).toString();
+        port.typeName      = json.value( "type" ).toString();
+        port.iconResource  = json.value( "icon" ).toString();
+        port.description   = json.value( "description" ).toString();
+        port.required      = json.value( "required" ).toBool();
+        port.configurable  = json.value( "configurable" ).toBool();
+        port.configured    = json.value( "configured" ).toBool();
+        port.covered       = json.value( "covered" ).toBool();
+        port.wired         = json.value( "wired" ).toBool();
+        port.firstOf       = json.value( "first_of" ).toBool();
+        port.mapOver       = json.value( "map_over" ).toBool();
+        port.workflowInput = json.value( "workflow_input" ).toBool();
+        port.collect       = RimWorkflowDefinitionInternal::collectFromName( json.value( "collect" ).toString() );
     }
     return result;
 }

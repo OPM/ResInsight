@@ -1291,6 +1291,69 @@ TEST( RimWorkflowJobSync, legacyBindingValuesAreKept )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// A nested task with an input that has a value in the inner workflow
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowJobSync, valuesOfTheNestedWorkflowAreFollowedUntilChanged )
+{
+    // An undefined value is a required input
+    auto outer = []( const QJsonValue& startMd, const QJsonObject& input = {} )
+    {
+        QJsonObject startMdSchema{ { "type", "number" } };
+        QJsonArray  required;
+        if ( startMd.isUndefined() )
+            required.append( "start_md" );
+        else
+            startMdSchema["default"] = startMd;
+
+        RimWorkflowDefinitionNode node;
+        node.name   = "perforate";
+        node.nested = RimWorkflowNestedRef{ .workflow = "../inner/workflow.yaml" };
+        node.taskId = node.nested->taskId();
+
+        RimWorkflowDefinition definition;
+        definition.taskTypes[node.taskId] = RimWorkflowTaskType(
+            QJsonObject{ { "id", node.taskId },
+                         { "input_schema",
+                           QJsonObject{ { "type", "object" },
+                                        { "properties",
+                                          QJsonObject{ { "start_md", startMdSchema },
+                                                       { "comment", QJsonObject{ { "type", "string" }, { "default", QJsonValue::Null } } } } },
+                                        { "required", required } } } } );
+        definition.nodes.push_back( node );
+        if ( !input.isEmpty() ) definition.inputs["perforate"] = input;
+        return RimWorkflowDefinitionTools::normalize( definition );
+    };
+    auto shown = []( const RimWorkflowJob& job ) { return job.taskInputs().front()->items().front()->toJsonValue(); };
+    auto used  = []( const RimWorkflowJob& job ) { return job.inputValues().value( "perforate" ).toObject(); };
+
+    // The input is shown with its value, but the outer workflow does not store it
+    const auto definition = outer( 2400 );
+    EXPECT_EQ( QStringList( { "start_md" } ), definition.findNode( "perforate" )->configFields );
+    EXPECT_FALSE( RimWorkflowDefinitionTools::setOptionalInputConfigured( definition, "perforate", "start_md", false ).has_value() );
+    RimWorkflowJob job;
+    job.syncTaskInputs( graphTasks( definition ) );
+    EXPECT_EQ( 2400.0, shown( job ).toDouble() );
+    EXPECT_TRUE( used( job ).isEmpty() );
+    EXPECT_TRUE( job.literalInputValues().value( "perforate" ).isEmpty() );
+
+    job.syncTaskInputs( graphTasks( outer( 2500 ) ) );
+    EXPECT_EQ( 2500.0, shown( job ).toDouble() );
+
+    // A value that is removed from the inner workflow must be entered
+    job.syncTaskInputs( graphTasks( outer( QJsonValue::Undefined ) ) );
+    EXPECT_TRUE( shown( job ).isNull() );
+    job.syncTaskInputs( graphTasks( outer( 2500 ) ) );
+    EXPECT_EQ( 2500.0, shown( job ).toDouble() );
+
+    // A value of the outer workflow is kept when the inner workflow changes
+    RimWorkflowJob changed;
+    changed.syncTaskInputs( graphTasks( outer( 2400, { { "start_md", 2450 } } ) ) );
+    changed.syncTaskInputs( graphTasks( outer( 2500 ) ) );
+    EXPECT_EQ( QJsonObject( { { "start_md", 2450.0 } } ), used( changed ) );
+    EXPECT_EQ( used( changed ), changed.literalInputValues().value( "perforate" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowEditing, rollbackRestoresOnlyOriginalYamlFiles )
 {
     QTemporaryDir folder;
@@ -1362,6 +1425,79 @@ TEST( RimWorkflowEditing, copyPythonModules )
     // A target that cannot be created is reported
     ASSERT_TRUE( write( "blocked", "" ) );
     EXPECT_FALSE( RimWorkflow::copyPythonModules( root.absoluteFilePath( "source" ), root.absoluteFilePath( "blocked/target" ) ).has_value() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, nestedPathsAreRelativeToTheTargetOfALinkedFolder )
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE( folder.isValid() );
+    const QDir root( QFileInfo( folder.path() ).canonicalFilePath() );
+    ASSERT_TRUE( root.mkpath( "repo/examples/outer" ) );
+    ASSERT_TRUE( root.mkpath( "workflows" ) );
+    if ( !QFile::link( root.filePath( "repo/examples/outer" ), root.filePath( "workflows/outer" ) ) ) GTEST_SKIP();
+
+    RimWorkflow workflow;
+    workflow.setWorkflowDirectory( root.filePath( "workflows/outer" ) );
+    EXPECT_EQ( root.filePath( "repo/examples/outer" ), workflow.nestedBaseDirectory() );
+
+    // The inner workflow is not saved yet, so it is described without running taskmaestro
+    const auto inner = workflow.describeNestedWorkflow( root.filePath( "workflows/inner" ) );
+    ASSERT_TRUE( inner.has_value() ) << inner.error().toStdString();
+    EXPECT_EQ( "../../../workflows/inner/workflow.yaml", inner->ref.workflow );
+
+    // The link and its target are the same workflow
+    EXPECT_FALSE( workflow.describeNestedWorkflow( root.filePath( "repo/examples/outer" ) ).has_value() );
+
+    // A folder that does not exist yet, inside a linked folder
+    EXPECT_EQ( root.filePath( "repo/examples/outer/new/sub" ),
+               RimWorkflowFiles::canonicalDirectory( root.filePath( "workflows/outer/new/sub" ) ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, changedJobValuesAreUnsaved )
+{
+    RimWorkflow workflow;
+    workflow.setUnsavedDefinition( loadDataDefinition() );
+    EXPECT_FALSE( workflow.hasUnsavedInputValues() );
+
+    auto definition                         = loadDataDefinition();
+    definition.inputs["load_model"]["path"] = "/other/grid.roff";
+    RimWorkflowJob other;
+    other.syncTaskInputs( graphTasks( definition ) );
+    readThroughProjectFile( *other.taskInput( "load_model" ), *workflow.jobs().front()->taskInput( "load_model" ) );
+    EXPECT_TRUE( workflow.hasUnsavedInputValues() );
+}
+
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowEditing, unsavedInnerWorkflowsAreFoundAtAnyDepth )
+{
+    QTemporaryDir folder;
+    ASSERT_TRUE( folder.isValid() );
+    const QDir root( folder.path() );
+
+    RimWorkflowCollection collection;
+    auto                  add = [&]( const QString& name, const QStringList& nested )
+    {
+        auto definition = loadDataDefinition();
+        for ( const QString& innerName : nested )
+        {
+            const RimWorkflowNestedRef ref{ .workflow = QString( "../%1/workflow.yaml" ).arg( innerName ) };
+            definition.nodes.push_back( { .name = innerName, .taskId = ref.taskId(), .nested = ref } );
+        }
+        auto* workflow = new RimWorkflow;
+        workflow->setUnsavedDefinition( definition, {}, root.filePath( name ) );
+        collection.addItem( workflow );
+        return workflow;
+    };
+    // `middle` also runs `outer`, a cycle that must not hang
+    RimWorkflow* outer  = add( "outer", { "middle", "inner", "missing" } );
+    RimWorkflow* middle = add( "middle", { "inner", "outer" } );
+    RimWorkflow* inner  = add( "inner", {} );
+    add( "unrelated", {} );
+
+    EXPECT_EQ( ( std::vector<RimWorkflow*>{ inner, middle } ), collection.unsavedInnerWorkflows( outer ) );
+    EXPECT_TRUE( collection.unsavedInnerWorkflows( inner ).empty() );
 }
 
 //--------------------------------------------------------------------------------------------------

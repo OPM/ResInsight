@@ -41,6 +41,8 @@
 
 #include <QJsonArray>
 
+#include <memory>
+
 CAF_PDM_SOURCE_INIT( RimWorkflowTaskInput, "WorkflowTaskInput" );
 
 //--------------------------------------------------------------------------------------------------
@@ -247,6 +249,20 @@ QJsonValue convertedLegacyValue( const QJsonValue& value, const RimWorkflowConfi
         values.append( matchingChoice( item, *field.itemChoices ) );
     return values;
 }
+
+//--------------------------------------------------------------------------------------------------
+/// The value of a nested workflow as the binding gives it back, so the two can be compared
+//--------------------------------------------------------------------------------------------------
+QJsonValue inheritedBindingValue( const BindingChoice& selected, RimWorkflowConfigField field )
+{
+    if ( field.inheritedDefault.isUndefined() ) return field.inheritedDefault;
+
+    field.defaultValue = field.inheritedDefault;
+    field.explicitNull = false;
+    const std::unique_ptr<RimWorkflowFieldBinding> binding( selected.create() );
+    binding->applyConfigField( field );
+    return binding->toJsonValue();
+}
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -288,9 +304,11 @@ void RimWorkflowTaskInput::syncFromFields( const std::vector<RimWorkflowConfigFi
         if ( binding )
         {
             const QJsonValue current = binding->toJsonValue();
-            // Keep a cleared value cleared instead of restoring the default
-            if ( current.isNull() && !binding->isExplicitNull() )
-                schema.defaultValue = QJsonValue::Undefined;
+            const bool       cleared = current.isNull() && !binding->isExplicitNull();
+            // The value of a nested workflow is used until another value is entered. Keep any other
+            // cleared value cleared instead of restoring the default.
+            if ( cleared || binding->hasInheritedValue() )
+                schema.defaultValue = schema.inheritedDefault;
             else
                 schema.defaultValue = current;
             schema.explicitNull = binding->isExplicitNull();
@@ -317,15 +335,15 @@ void RimWorkflowTaskInput::syncFromFields( const std::vector<RimWorkflowConfigFi
             }
         }
         binding->applyConfigField( schema );
+        binding->setInheritedDefault( inheritedBindingValue( selected, schema ) );
         addItem( binding );
     }
 
     for ( RimWorkflowFieldBinding* removed : existing )
     {
         if ( !removed ) continue;
-        const QJsonValue value = removed->toJsonValue();
-        if ( !value.isNull() || removed->isExplicitNull() )
-            detachedValues.insert( detachedKey( removed->fieldName(), removed->classKeyword() ), value );
+        if ( removed->hasOwnValue() )
+            detachedValues.insert( detachedKey( removed->fieldName(), removed->classKeyword() ), removed->toJsonValue() );
         delete removed;
     }
 }
@@ -338,8 +356,7 @@ QJsonObject RimWorkflowTaskInput::jsonValues() const
     QJsonObject values;
     for ( const RimWorkflowFieldBinding* binding : items() )
     {
-        const QJsonValue value = binding->toJsonValue();
-        if ( !value.isNull() || binding->isExplicitNull() ) values.insert( binding->fieldName(), value );
+        if ( binding->hasOwnValue() ) values.insert( binding->fieldName(), binding->toJsonValue() );
     }
     return values;
 }
@@ -374,8 +391,7 @@ QJsonObject RimWorkflowTaskInput::literalValues() const
     for ( const RimWorkflowFieldBinding* binding : items() )
     {
         if ( binding->isObjectReference() ) continue;
-        const QJsonValue value = binding->toJsonValue();
-        if ( !value.isNull() || binding->isExplicitNull() ) values.insert( binding->fieldName(), value );
+        if ( binding->hasOwnValue() ) values.insert( binding->fieldName(), binding->toJsonValue() );
     }
     return values;
 }

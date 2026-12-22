@@ -193,10 +193,15 @@ RimWorkflowDefinitionNode nodeFromJson( const QJsonObject& json )
                                                     .errorMode = map.value( "error_mode" ).toString( "fail_fast" ) };
     }
     node.when = guardFromJson( json.value( "when" ) );
+    if ( json.value( "workflow" ).isString() )
+        node.nested = RimWorkflowNestedRef{ .workflow      = json.value( "workflow" ).toString(),
+                                            .workflowInput = json.value( "workflow_input" ).toString() };
     for ( auto it = json.begin(); it != json.end(); ++it )
     {
         static const QStringList modeled{ "name", "display_name", "task", "config_fields", explicitConfigKey, "map", "when" };
-        if ( !modeled.contains( it.key() ) ) node.extra.insert( it.key(), it.value() );
+        if ( modeled.contains( it.key() ) ) continue;
+        if ( node.nested && ( it.key() == "workflow" || it.key() == "workflow_input" ) ) continue;
+        node.extra.insert( it.key(), it.value() );
     }
     return node;
 }
@@ -222,6 +227,11 @@ QJsonObject nodeToJson( const RimWorkflowDefinitionNode& node )
     if ( !node.displayName.isEmpty() ) json["display_name"] = node.displayName;
     if ( node.map ) json["map"] = mapToJson( *node.map );
     if ( node.when ) json["when"] = guardToJson( *node.when );
+    if ( node.nested )
+    {
+        json["workflow"] = node.nested->workflow;
+        if ( !node.nested->workflowInput.isEmpty() ) json["workflow_input"] = node.nested->workflowInput;
+    }
     return json;
 }
 
@@ -276,6 +286,9 @@ std::expected<RimWorkflowDefinition, QString> RimWorkflowDefinitionTools::fromJs
         if ( !it.value().isObject() ) return std::unexpected( QString( "Expected a task descriptor for '%1'" ).arg( it.key() ) );
         definition.taskTypes.insert( it.key(), RimWorkflowTaskType( it.value().toObject() ) );
     }
+    const auto taskTypeErrors = json.value( "task_type_errors" ).toObject();
+    for ( auto it = taskTypeErrors.begin(); it != taskTypeErrors.end(); ++it )
+        definition.taskTypeErrors.insert( it.key(), it.value().toString() );
 
     const auto wrappers = RimWorkflowDefinitionInternal::nestedWrapperTasks( definition.describe );
     for ( const QJsonValue& value : json.value( "nodes" ).toArray() )
@@ -283,7 +296,7 @@ std::expected<RimWorkflowDefinition, QString> RimWorkflowDefinitionTools::fromJs
         auto node = nodeFromJson( value.toObject() );
         // A nested YAML entry has the file of its workflow instead of a task type, and a nested
         // workflow of a registered workflow has no task type at all
-        const bool isNested = node.extra.value( "workflow" ).isString() || wrappers.contains( node.name );
+        const bool isNested = node.nested.has_value() || wrappers.contains( node.name );
         if ( node.name.isEmpty() || ( node.taskId.isEmpty() && !isNested ) )
             return std::unexpected( "A task in the workflow definition has no name or type" );
         definition.nodes.push_back( node );
@@ -312,6 +325,9 @@ QJsonObject RimWorkflowDefinitionTools::toJson( const RimWorkflowDefinition& def
     QJsonObject taskTypes;
     for ( auto it = definition.taskTypes.begin(); it != definition.taskTypes.end(); ++it )
         taskTypes.insert( it.key(), it.value().json() );
+    QJsonObject taskTypeErrors;
+    for ( auto it = definition.taskTypeErrors.begin(); it != definition.taskTypeErrors.end(); ++it )
+        taskTypeErrors.insert( it.key(), it.value() );
 
     QJsonObject json{ { "format", definition.format },
                       { "name", definition.name },
@@ -326,6 +342,7 @@ QJsonObject RimWorkflowDefinitionTools::toJson( const RimWorkflowDefinition& def
                       { "edges", edges },
                       { "inputs", inputs },
                       { "task_types", taskTypes },
+                      { "task_type_errors", taskTypeErrors },
                       { "describe", definition.describe.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describe ) },
                       { "describe_error",
                         definition.describeError.isEmpty() ? QJsonValue( QJsonValue::Null ) : QJsonValue( definition.describeError ) } };

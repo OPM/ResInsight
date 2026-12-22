@@ -62,14 +62,20 @@ def write_definition(
     *,
     workflow_only: bool = False,
     backup: bool = False,
+    source_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Write ``workflow.yaml`` (and ``input.yaml``) for a definition."""
+    """Write ``workflow.yaml`` (and ``input.yaml``) for a definition.
+
+    Nested ``workflow:`` paths are relative to ``source_dir`` and are rebased
+    to ``out_dir``.
+    """
     return tm_definition.write_definition(
         definition,
         out_dir,
         workflow_only=workflow_only,
         backup=backup,
         value_filter=strip_refs,
+        source_dir=source_dir,
     )
 
 
@@ -95,6 +101,11 @@ def save_main(argv: list[str], stdin_text: str) -> dict[str, Any]:
     parser.add_argument("--workflow-only", action="store_true")
     parser.add_argument("--describe", action="store_true")
     parser.add_argument("--backup", action="store_true")
+    parser.add_argument(
+        "--source-dir",
+        type=Path,
+        help="The folder nested workflow paths of the definition are relative to",
+    )
     args = parser.parse_args(argv)
     try:
         definition = json.loads(stdin_text)
@@ -108,6 +119,7 @@ def save_main(argv: list[str], stdin_text: str) -> dict[str, Any]:
         args.out_dir,
         workflow_only=args.workflow_only,
         backup=args.backup,
+        source_dir=args.source_dir,
     )
     if args.describe:
         input_path = Path(result["input_yaml"]) if result["input_yaml"] else None

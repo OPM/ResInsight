@@ -96,7 +96,8 @@ public:
     using ConnectionValidator =
         std::function<std::expected<void, QString>( const QString& from, const QString& output, const QString& to, const QString& input )>;
 
-    static constexpr const char* taskMimeType = "application/x-resinsight-workflow-task";
+    static constexpr const char* taskMimeType     = "application/x-resinsight-workflow-task";
+    static constexpr const char* workflowMimeType = "application/x-resinsight-workflow-folder";
 
     explicit RiuWorkflowGraphView( QWidget* parent = nullptr );
     ~RiuWorkflowGraphView() override;
@@ -131,6 +132,7 @@ public:
     void                   renameNodePosition( const QString& oldName, const QString& newName );
     void                   selectTask( const QString& taskName );
     ItemRef                selectedItem() const;
+    QStringList            selectedTasks() const;
 
     void setTaskInputValue( const QString& taskName, const QString& fieldName, const QString& value );
     void resetTaskStates();
@@ -144,6 +146,7 @@ signals:
     void deleteRequested( const RiuWorkflowGraphView::ItemRef& item );
     void renameRequested( const QString& taskName );
     void addTaskRequested( const QString& taskId, const QPointF& scenePos );
+    void addNestedWorkflowRequested( const QString& directory, const QPointF& scenePos );
     void collapseToggled( const QString& taskName );
     void openNestedRequested( const QString& taskName );
     void contextMenuRequested( const RiuWorkflowGraphView::ItemRef& item, const QPoint& globalPos, const QPointF& scenePos );
