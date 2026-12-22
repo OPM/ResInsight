@@ -35,6 +35,7 @@
 #include "RimIntersectionCollection.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace
 {
@@ -60,6 +61,44 @@ void expandToAllCells( std::vector<double>& frame, const RigActiveCellInfo* acti
 
     frame = std::move( allCellValues );
 }
+
+//--------------------------------------------------------------------------------------------------
+/// Writes values given for the active cells into a frame holding one value for every cell. Cells
+/// sharing a result index (coarsening) get the same value.
+//--------------------------------------------------------------------------------------------------
+class ActiveValuesToAllCellsModifier : public RigResultModifier
+{
+public:
+    ActiveValuesToAllCellsModifier( const RigActiveCellInfo* activeCellInfo, std::vector<double>* allCellValues )
+        : m_allCellValues( allCellValues )
+    {
+        const size_t cellCount = std::min( allCellValues->size(), activeCellInfo->reservoirCellCount() );
+        m_resultAndCellIndices.reserve( activeCellInfo->reservoirActiveCellCount() );
+        for ( size_t cellIdx = 0; cellIdx < cellCount; cellIdx++ )
+        {
+            const size_t activeCellIdx = activeCellInfo->cellResultIndex( ReservoirCellIndex( cellIdx ) ).value();
+            if ( activeCellIdx != cvf::UNDEFINED_SIZE_T ) m_resultAndCellIndices.emplace_back( activeCellIdx, cellIdx );
+        }
+
+        if ( !std::is_sorted( m_resultAndCellIndices.begin(), m_resultAndCellIndices.end() ) )
+        {
+            std::sort( m_resultAndCellIndices.begin(), m_resultAndCellIndices.end() );
+        }
+    }
+
+    void setCellScalar( size_t activeCellIdx, double scalarValue ) override
+    {
+        auto it = std::lower_bound( m_resultAndCellIndices.begin(), m_resultAndCellIndices.end(), std::pair( activeCellIdx, size_t( 0 ) ) );
+        for ( ; it != m_resultAndCellIndices.end() && it->first == activeCellIdx; ++it )
+        {
+            ( *m_allCellValues )[it->second] = scalarValue;
+        }
+    }
+
+private:
+    std::vector<double>*                   m_allCellValues;
+    std::vector<std::pair<size_t, size_t>> m_resultAndCellIndices;
+};
 } // namespace
 
 //--------------------------------------------------------------------------------------------------
@@ -198,8 +237,16 @@ bool RiaPropertyWriter::beginFrame( size_t frameIndex )
     {
         const RigActiveCellInfo* activeCellInfo  = caseData->activeCellInfo( m_porosityModel );
         const size_t             activeCellCount = activeCellInfo->reservoirActiveCellCount();
+        const size_t             totalCellCount  = caseData->mainGrid()->totalCellCount();
 
-        if ( frame.size() != activeCellCount )
+        // A result holding values for all cells keeps that layout, as the first frame defines the
+        // layout of all frames (see above)
+        if ( frames->front().size() == totalCellCount )
+        {
+            expandToAllCells( frame, activeCellInfo, totalCellCount, m_fillValue );
+            m_modifier = new ActiveValuesToAllCellsModifier( activeCellInfo, &frame );
+        }
+        else if ( frame.size() != activeCellCount )
         {
             std::vector<double> activeCellValues( activeCellCount, m_fillValue );
 

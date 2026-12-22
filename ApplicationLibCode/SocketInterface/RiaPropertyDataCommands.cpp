@@ -402,8 +402,7 @@ public:
 
         if ( rimCase && RiaPropertyWriter::registerResult( *rimCase, m_porosityModelEnum, eclResAddr, 0 ) )
         {
-            writer                = RiaPropertyWriter::openActiveCells( *rimCase, m_porosityModelEnum, eclResAddr, HUGE_VAL );
-            m_currentPropertyName = propertyName;
+            writer = RiaPropertyWriter::openActiveCells( *rimCase, m_porosityModelEnum, eclResAddr, HUGE_VAL );
         }
 
         if ( !writer )
@@ -585,7 +584,6 @@ public:
 private:
     RimEclipseCase*                  m_currentReservoir;
     std::optional<RiaPropertyWriter> m_writer;
-    QString                          m_currentPropertyName;
     std::vector<size_t>              m_requestedTimesteps;
     RiaDefines::PorosityModelType    m_porosityModelEnum;
 
@@ -684,8 +682,7 @@ public:
 
         if ( RiaPropertyWriter::registerResult( *rimCase, m_porosityModelEnum, resAddr, 0 ) )
         {
-            writer                = RiaPropertyWriter::openGrid( *rimCase, m_currentGridIndex, m_porosityModelEnum, resAddr, HUGE_VAL );
-            m_currentPropertyName = propertyName;
+            writer = RiaPropertyWriter::openGrid( *rimCase, m_currentGridIndex, m_porosityModelEnum, resAddr, HUGE_VAL );
         }
 
         if ( !writer )
@@ -857,7 +854,6 @@ private:
     RimEclipseCase*                  m_currentReservoir;
     std::optional<RiaPropertyWriter> m_writer;
     size_t                           m_currentGridIndex;
-    QString                          m_currentPropertyName;
     std::vector<size_t>              m_requestedTimesteps;
     RiaDefines::PorosityModelType    m_porosityModelEnum;
 
@@ -950,8 +946,6 @@ private:
                 return "Generated";
             case RiaDefines::ResultCatType::INPUT_PROPERTY:
                 return "Input";
-            case RiaDefines::ResultCatType::INJECTION_FLOODING:
-                return "Injection Flooding";
             default:
                 return QString();
         }

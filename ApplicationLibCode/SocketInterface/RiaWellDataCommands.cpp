@@ -163,8 +163,7 @@ public:
 
         for ( size_t tsIdx = 0; tsIdx < requestedTimesteps.size(); ++tsIdx )
         {
-            // The status is looked up by the position in the request, not by the requested time step
-            const RiaSimWellStatus status = RiaSimWellInfo::status( *currentWellResult, tsIdx );
+            const RiaSimWellStatus status = RiaSimWellInfo::status( *currentWellResult, requestedTimesteps[tsIdx] );
 
             wellTypes.push_back( status.type );
             wellStatuses.push_back( status.isOpen ? 1 : 0 );

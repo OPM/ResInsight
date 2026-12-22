@@ -22,10 +22,12 @@
 
 #include "RifReaderMockModel.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigCaseCellResultsData.h"
 #include "RigEclipseCaseData.h"
 #include "RigEclipseResultAddress.h"
 #include "RigMainGrid.h"
+#include "RigTypeSafeIndex.h"
 
 #include "RimEclipseResultCase.h"
 
@@ -57,6 +59,19 @@ public:
     }
 
     RimEclipseCase& eclipseCase() { return *m_resultCase; }
+
+    // resultIndices holds the result index of each of the 8 cells, or UNDEFINED_SIZE_T for inactive cells
+    void setActiveCells( const std::vector<size_t>& resultIndices, size_t activeCellCount )
+    {
+        RigActiveCellInfo* info = m_caseData->activeCellInfo( s_model );
+        for ( size_t i = 0; i < resultIndices.size(); i++ )
+        {
+            info->setCellResultIndex( ReservoirCellIndex( i ), ActiveCellIndex( resultIndices[i] ) );
+        }
+        info->setGridCount( 1 );
+        info->setGridActiveCellCounts( 0, activeCellCount );
+        info->computeDerivedData();
+    }
 
     const std::vector<std::vector<double>>& frames()
     {
@@ -146,4 +161,57 @@ TEST( RiaPropertyWriter, GridValuesGrowFramesAndCanBeMadeStatic )
     // A frame after the existing ones is added
     ASSERT_TRUE( writer->beginFrame( 4 ) );
     EXPECT_EQ( 5u, fixture.frames().size() );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The first frame defines the layout of all frames. A result written for all cells of a grid keeps
+/// that layout when it is later written for the active cells.
+//--------------------------------------------------------------------------------------------------
+TEST( RiaPropertyWriter, GridAndActiveCellWritesKeepOneLayoutForAllFrames )
+{
+    const size_t inactive = cvf::UNDEFINED_SIZE_T;
+    const double fill     = -1.0;
+
+    // Cells 1 and 2 are coarsened, and share a result index
+    const std::vector<size_t> resultIndices = { inactive, 0, 0, 1, 2, inactive, 3, 4 };
+    const std::vector<double> gridValues    = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    const std::vector<double> activeValues  = { 10, 20, 30, 40, 50 };
+    const std::vector<double> scattered     = { fill, 10, 10, 20, 30, fill, 40, 50 };
+
+    for ( bool isGridWrittenFirst : { true, false } )
+    {
+        WriterFixture fixture;
+        fixture.setActiveCells( resultIndices, activeValues.size() );
+        ASSERT_TRUE( RiaPropertyWriter::registerResult( fixture.eclipseCase(), s_model, s_address, 1 ) );
+
+        auto gridWriter   = RiaPropertyWriter::openGrid( fixture.eclipseCase(), 0, s_model, s_address, fill );
+        auto activeWriter = RiaPropertyWriter::openActiveCells( fixture.eclipseCase(), s_model, s_address, fill );
+        ASSERT_TRUE( gridWriter.has_value() && activeWriter.has_value() );
+
+        auto writeGridFrame = [&]()
+        {
+            ASSERT_TRUE( gridWriter->beginFrame( 1 ) );
+            EXPECT_EQ( gridValues.size(), gridWriter->write( gridValues.data(), gridValues.size() ) );
+        };
+        auto writeActiveFrame = [&]()
+        {
+            ASSERT_TRUE( activeWriter->beginFrame( 2 ) );
+            EXPECT_EQ( activeValues.size(), activeWriter->write( activeValues.data(), activeValues.size() ) );
+        };
+
+        if ( isGridWrittenFirst )
+        {
+            writeGridFrame();
+            writeActiveFrame();
+        }
+        else
+        {
+            writeActiveFrame();
+            writeGridFrame();
+        }
+
+        EXPECT_EQ( gridValues.size(), fixture.frames()[0].size() );
+        EXPECT_EQ( gridValues, fixture.frames()[1] );
+        EXPECT_EQ( scattered, fixture.frames()[2] );
+    }
 }

@@ -34,6 +34,8 @@
 #include "RigEclipseResultAddress.h"
 #include "RigEclipseResultInfo.h"
 #include "RigMainGrid.h"
+#include "RigResultAccessor.h"
+#include "RigResultAccessorFactory.h"
 
 #include "RimEclipseCase.h"
 #include "RimEclipseResultDefinition.h"
@@ -385,8 +387,21 @@ protected:
             return false;
         }
 
+        // Cells without a value are reported as inf, but a frame without data is reported as zeros. The accessor
+        // type tells them apart, as combined results have no frames of their own.
+        std::optional<double> infinityReplacement;
+        if ( gridIndex < caseData->gridCount() )
+        {
+            auto accessor = RigResultAccessorFactory::createFromResultAddress( caseData,
+                                                                               gridIndex,
+                                                                               porosityModel,
+                                                                               timeStepIndex,
+                                                                               resVarAddr );
+            if ( dynamic_cast<const RigHugeValResultAccessor*>( accessor.p() ) ) infinityReplacement = 0.0;
+        }
+
         // Reading must not modify the stored result
-        m_reader = RiaGridPropertyReader::open( caseData, gridIndex, porosityModel, resVarAddr, std::nullopt );
+        m_reader = RiaGridPropertyReader::open( caseData, gridIndex, porosityModel, resVarAddr, infinityReplacement );
         if ( m_reader && m_reader->beginFrame( timeStepIndex ) )
         {
             m_cellCount = m_reader->valueCount();

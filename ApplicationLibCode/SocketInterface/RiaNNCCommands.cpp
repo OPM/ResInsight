@@ -345,8 +345,9 @@ public:
 
         if ( !RiaNNCTools::registerGeneratedProperty( *rimCase, m_porosityModelEnum, propertyName ) )
         {
-            server->showErrorMessage( RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
-                                      RiaSocketServer::tr( "Could not find the property named: \"%2\"" ).arg( propertyName ) );
+            server->showErrorMessage(
+                RiaSocketServer::tr( "ResInsight SocketServer: \n" ) +
+                RiaSocketServer::tr( "Could not create the property \"%1\". Native NNC properties can not be overwritten." ).arg( propertyName ) );
             return true;
         }
 

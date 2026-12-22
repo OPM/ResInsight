@@ -26,6 +26,7 @@
 #include "RiaSocketServer.h"
 #include "RiaSocketTools.h"
 
+#include "RigActiveCellInfo.h"
 #include "RigEclipseCaseData.h"
 #include "RigMainGrid.h"
 
@@ -128,18 +129,29 @@ public:
     {
         std::array<std::vector<qint32>, 9> columns;
 
-        for ( const RiaCellDescriptor& cell : RiaCaseGridInfo( caseData ).describeActiveCells( porosityModel ) )
+        if ( const RigActiveCellInfo* activeCellInfo = caseData->activeCellInfo( porosityModel ) )
         {
-            columns[0].push_back( static_cast<qint32>( cell.gridIndex ) );
-            columns[1].push_back( static_cast<qint32>( cell.ijk[0] + 1 ) );
-            columns[2].push_back( static_cast<qint32>( cell.ijk[1] + 1 ) );
-            columns[3].push_back( static_cast<qint32>( cell.ijk[2] + 1 ) );
-            columns[4].push_back( static_cast<qint32>( cell.parentGridIndex ) );
-            columns[5].push_back( static_cast<qint32>( cell.parentIjk[0] + 1 ) );
-            columns[6].push_back( static_cast<qint32>( cell.parentIjk[1] + 1 ) );
-            columns[7].push_back( static_cast<qint32>( cell.parentIjk[2] + 1 ) );
-            columns[8].push_back( cell.globalCoarseningBoxIndex ? static_cast<qint32>( *cell.globalCoarseningBoxIndex + 1 ) : -1 );
+            for ( std::vector<qint32>& column : columns )
+            {
+                column.reserve( activeCellInfo->reservoirActiveCellCount() );
+            }
         }
+
+        RiaCaseGridInfo( caseData )
+            .forEachActiveCell( porosityModel,
+                                [&columns]( const RiaCellDescriptor& cell )
+                                {
+                                    columns[0].push_back( static_cast<qint32>( cell.gridIndex ) );
+                                    columns[1].push_back( static_cast<qint32>( cell.ijk[0] + 1 ) );
+                                    columns[2].push_back( static_cast<qint32>( cell.ijk[1] + 1 ) );
+                                    columns[3].push_back( static_cast<qint32>( cell.ijk[2] + 1 ) );
+                                    columns[4].push_back( static_cast<qint32>( cell.parentGridIndex ) );
+                                    columns[5].push_back( static_cast<qint32>( cell.parentIjk[0] + 1 ) );
+                                    columns[6].push_back( static_cast<qint32>( cell.parentIjk[1] + 1 ) );
+                                    columns[7].push_back( static_cast<qint32>( cell.parentIjk[2] + 1 ) );
+                                    columns[8].push_back(
+                                        cell.globalCoarseningBoxIndex ? static_cast<qint32>( *cell.globalCoarseningBoxIndex + 1 ) : -1 );
+                                } );
 
         return columns;
     }

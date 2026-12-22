@@ -42,9 +42,9 @@ using namespace rips;
 RiaGrpcActiveCellInfoStateHandler::RiaGrpcActiveCellInfoStateHandler()
     : m_request( nullptr )
     , m_eclipseCase( nullptr )
-    , m_activeCellInfo( nullptr )
-    , m_currentCellIdx( 0u )
     , m_porosityModel( RiaDefines::PorosityModelType::MATRIX_MODEL )
+    , m_activeCellInfo( nullptr )
+    , m_activeCells( nullptr )
 {
 }
 
@@ -77,7 +77,8 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::init( const rips::CellInfoReques
         return grpc::Status( grpc::NOT_FOUND, "Active Cell Info not found" );
     }
 
-    m_gridInfo = RiaCaseGridInfo( m_eclipseCase->eclipseCaseData() );
+    m_gridInfo    = RiaCaseGridInfo( m_eclipseCase->eclipseCaseData() );
+    m_activeCells = RiaActiveCellCursor( m_activeCellInfo );
 
     return grpc::Status::OK;
 }
@@ -87,16 +88,10 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::init( const rips::CellInfoReques
 //--------------------------------------------------------------------------------------------------
 grpc::Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellInfoData( rips::CellInfo* cellInfo )
 {
-    const std::vector<RigCell>& reservoirCells = m_eclipseCase->eclipseCaseData()->mainGrid()->reservoirCells();
-
-    while ( m_currentCellIdx < reservoirCells.size() )
+    if ( const std::optional<size_t> cellIdx = m_activeCells.next() )
     {
-        size_t cellIdxToTry = m_currentCellIdx++;
-        if ( m_activeCellInfo->isActive( ReservoirCellIndex( cellIdxToTry ) ) )
-        {
-            assignCellInfoData( cellInfo, cellIdxToTry );
-            return grpc::Status::OK;
-        }
+        assignCellInfoData( cellInfo, *cellIdx );
+        return grpc::Status::OK;
     }
     return Status( grpc::OUT_OF_RANGE, "We've reached the end. This is not an error but means transmission is finished" );
 }
@@ -154,9 +149,9 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignReply( rips::CellInfoArray
     size_t       indexInPackage = 0u;
     reply->mutable_data()->Reserve( (int)packageSize );
 
-    // Stream until you've reached the package size or total cell count. Whatever comes first.
+    // Stream until you've reached the package size or the last cell. Whatever comes first.
     // If you've reached the package size you'll come back for another round.
-    for ( ; indexInPackage < packageSize && m_currentCellIdx < m_activeCellInfo->reservoirCellCount(); ++indexInPackage )
+    for ( ; indexInPackage < packageSize; ++indexInPackage )
     {
         rips::CellInfo singleCellInfo;
         grpc::Status   singleCellInfoStatus = assignNextActiveCellInfoData( &singleCellInfo );
@@ -182,16 +177,10 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignReply( rips::CellInfoArray
 //--------------------------------------------------------------------------------------------------
 grpc::Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellCenter( rips::Vec3d* cellCenter )
 {
-    const std::vector<RigCell>& reservoirCells = m_eclipseCase->eclipseCaseData()->mainGrid()->reservoirCells();
-
-    while ( m_currentCellIdx < reservoirCells.size() )
+    if ( const std::optional<size_t> cellIdx = m_activeCells.next() )
     {
-        size_t cellIdxToTry = m_currentCellIdx++;
-        if ( m_activeCellInfo->isActive( ReservoirCellIndex( cellIdxToTry ) ) )
-        {
-            assignCellCenter( cellCenter, reservoirCells, cellIdxToTry );
-            return grpc::Status::OK;
-        }
+        assignCellCenter( cellCenter, *cellIdx );
+        return grpc::Status::OK;
     }
     return Status( grpc::OUT_OF_RANGE, "We've reached the end. This is not an error but means transmission is finished" );
 }
@@ -199,10 +188,7 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellCenter( rips
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiaGrpcActiveCellInfoStateHandler::assignCellCenter( rips::Vec3d*                cellCenter,
-                                                          const std::vector<RigCell>& reservoirCells,
-                                                          size_t                      cellIdx )
-
+void RiaGrpcActiveCellInfoStateHandler::assignCellCenter( rips::Vec3d* cellCenter, size_t cellIdx )
 {
     const cvf::Vec3d center = RiaCellGeometry::center( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
 
@@ -219,7 +205,7 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignCellCentersReply( rips::Ce
     const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( rips::Vec3d ) );
     size_t       indexInPackage = 0u;
     reply->mutable_centers()->Reserve( (int)packageSize );
-    for ( ; indexInPackage < packageSize && m_currentCellIdx < m_activeCellInfo->reservoirCellCount(); ++indexInPackage )
+    for ( ; indexInPackage < packageSize; ++indexInPackage )
     {
         rips::Vec3d  singleCellCenter;
         grpc::Status singleCellCenterStatus = assignNextActiveCellCenter( &singleCellCenter );
@@ -245,16 +231,10 @@ grpc::Status RiaGrpcActiveCellInfoStateHandler::assignCellCentersReply( rips::Ce
 //--------------------------------------------------------------------------------------------------
 Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellCorners( rips::CellCorners* cellCorners )
 {
-    const std::vector<RigCell>& reservoirCells = m_eclipseCase->eclipseCaseData()->mainGrid()->reservoirCells();
-
-    while ( m_currentCellIdx < reservoirCells.size() )
+    if ( const std::optional<size_t> cellIdx = m_activeCells.next() )
     {
-        size_t cellIdxToTry = m_currentCellIdx++;
-        if ( m_activeCellInfo->isActive( ReservoirCellIndex( cellIdxToTry ) ) )
-        {
-            assignCellCorners( cellCorners, reservoirCells, cellIdxToTry );
-            return grpc::Status::OK;
-        }
+        assignCellCorners( cellCorners, *cellIdx );
+        return grpc::Status::OK;
     }
     return Status( grpc::OUT_OF_RANGE, "We've reached the end. This is not an error but means transmission is finished" );
 }
@@ -262,9 +242,7 @@ Status RiaGrpcActiveCellInfoStateHandler::assignNextActiveCellCorners( rips::Cel
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-void RiaGrpcActiveCellInfoStateHandler::assignCellCorners( rips::CellCorners*          corners,
-                                                           const std::vector<RigCell>& reservoirCells,
-                                                           size_t                      cellIdx )
+void RiaGrpcActiveCellInfoStateHandler::assignCellCorners( rips::CellCorners* corners, size_t cellIdx )
 {
     const std::array<cvf::Vec3d, 8> cornerVerts =
         RiaCellGeometry::corners( *m_eclipseCase->eclipseCaseData()->mainGrid(), cellIdx );
@@ -287,7 +265,7 @@ Status RiaGrpcActiveCellInfoStateHandler::assignCellCornersReply( rips::CellCorn
     const size_t packageSize    = RiaGrpcHelper::numberOfDataUnitsInPackage( sizeof( rips::CellCorners ) );
     size_t       indexInPackage = 0u;
     reply->mutable_cells()->Reserve( (int)packageSize );
-    for ( ; indexInPackage < packageSize && m_currentCellIdx < m_activeCellInfo->reservoirCellCount(); ++indexInPackage )
+    for ( ; indexInPackage < packageSize; ++indexInPackage )
     {
         rips::CellCorners singleCellCorners;
         grpc::Status      singleCellCornersStatus = assignNextActiveCellCorners( &singleCellCorners );

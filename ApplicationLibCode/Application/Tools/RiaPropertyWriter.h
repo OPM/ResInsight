@@ -38,8 +38,9 @@ class RimEclipseCase;
 /// time. Shared by the Octave socket interface and the gRPC interface.
 ///
 /// The writer owns the storage handling: frames are added when needed and the frame size is
-/// matched to the destination. Values are appended in cell order until the frame is full. The
-/// transports decide how values are received, and how to acknowledge them.
+/// matched to the destination. A result holding values for all cells keeps that layout when written
+/// for the active cells. Values are appended in cell order until the frame is full. The transports
+/// decide how values are received, and how to acknowledge them.
 //--------------------------------------------------------------------------------------------------
 class RiaPropertyWriter
 {
