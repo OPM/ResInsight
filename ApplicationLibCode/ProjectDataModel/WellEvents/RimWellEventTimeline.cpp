@@ -18,6 +18,8 @@
 
 #include "RimWellEventTimeline.h"
 
+#include "RiaLogging.h"
+
 #include "RimKeywordEvent.h"
 #include "RimWellEvent.h"
 #include "RimWellEventControl.h"
@@ -493,9 +495,10 @@ size_t RimWellEventTimeline::eventCount() const
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
+std::expected<void, QString> RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 {
-    // Store the timestamp for later use in schedule generation
+    // Store the timestamp for later use in schedule generation. Events are not rolled back on failure, so the
+    // timestamp always reflects what has been attempted.
     m_lastAppliedTimestamp = date;
 
     // Get events up to the specified date (already sorted by date)
@@ -503,23 +506,29 @@ bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
 
     if ( eventsToApply.empty() )
     {
-        return true; // Nothing to apply is not an error
+        return {}; // Nothing to apply is not an error
     }
 
     // Get the well path collection from the parent hierarchy
     auto* wellPathCollection = firstAncestorOrThisOfType<RimWellPathCollection>();
     if ( !wellPathCollection )
     {
-        return false;
+        return std::unexpected( QString( "The event timeline has no well path collection." ) );
     }
 
-    bool anyEventApplied = false;
+    bool        anyEventApplied = false;
+    QStringList failures;
 
     // Apply each event based on its type
     for ( RimWellEvent* event : eventsToApply )
     {
-        bool success = applyEvent( wellPathCollection, event );
-        if ( success )
+        auto result = applyEvent( wellPathCollection, event );
+        if ( !result )
+        {
+            RiaLogging::warning( result.error().toStdString() );
+            failures.push_back( result.error() );
+        }
+        else if ( result.value() )
         {
             anyEventApplied = true;
         }
@@ -532,68 +541,107 @@ bool RimWellEventTimeline::applyEventsUpToDate( const QDateTime& date )
         RimProject::current()->scheduleCreateDisplayModelAndRedrawAllViews();
     }
 
-    return anyEventApplied;
+    // Events that are not applicable (e.g. production data keywords) are valid input and are not failures.
+    if ( !failures.isEmpty() )
+    {
+        return std::unexpected( failures.join( "\n" ) );
+    }
+
+    return {};
 }
 
 //--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
-bool RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event )
+std::expected<bool, QString> RimWellEventTimeline::applyEvent( RimWellPathCollection* wellPathCollection, RimWellEvent* event )
 {
-    // Find the well path by name
-    if ( RimWellPath* wellPath = wellPathCollection->wellPathByName( event->wellName() ) )
+    // Only events that modify well state need a well path. Others, such as schedule-level keywords, are not applicable.
+    switch ( event->eventType() )
     {
-        switch ( event->eventType() )
-        {
-            case RimWellEvent::EventType::PERF:
-            {
-                if ( auto* perfEvent = dynamic_cast<RimWellEventPerf*>( event ) )
-                {
-                    return applyPerfEvent( *perfEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::SEGMENT:
-            {
-                if ( auto* segmentEvent = dynamic_cast<RimWellEventSegment*>( event ) )
-                {
-                    return applySegmentEvent( *segmentEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::VALVE:
-            {
-                if ( auto* valveEvent = dynamic_cast<RimWellEventValve*>( event ) )
-                {
-                    return applyValveEvent( *valveEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::WELLSPEC:
-            {
-                if ( auto* wellSpecEvent = dynamic_cast<RimWellEventWellSpec*>( event ) )
-                {
-                    return applyWellSpecEvent( *wellSpecEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::SEGMENTSPEC:
-            {
-                if ( auto* segmentSpecEvent = dynamic_cast<RimWellEventSegmentSpec*>( event ) )
-                {
-                    return applySegmentSpecEvent( *segmentSpecEvent, *wellPath );
-                }
-                break;
-            }
-            case RimWellEvent::EventType::WSTATE:
-            case RimWellEvent::EventType::WCONTROL:
-            case RimWellEvent::EventType::WTYPE:
-                // Skip WSTATE and WCONTROL events per requirements
-                break;
-        }
+        case RimWellEvent::EventType::PERF:
+        case RimWellEvent::EventType::VALVE:
+        case RimWellEvent::EventType::SEGMENT:
+        case RimWellEvent::EventType::WELLSPEC:
+        case RimWellEvent::EventType::SEGMENTSPEC:
+            break;
+        default:
+            return false;
     }
 
-    return false;
+    const QString date     = event->eventDate().date().toString( Qt::ISODate );
+    const QString typeText = caf::AppEnum<RimWellEvent::EventType>::text( event->eventType() );
+
+    // Find the well path by name
+    RimWellPath* wellPath = wellPathCollection->wellPathByName( event->wellName() );
+    if ( !wellPath )
+    {
+        if ( event->wellName().isEmpty() )
+        {
+            return std::unexpected( QString( "%1 event at %2 has no well path." ).arg( typeText, date ) );
+        }
+        return std::unexpected( QString( "Well path '%1' not found for %2 event at %3." ).arg( event->wellName(), typeText, date ) );
+    }
+
+    auto toResult = [&]( bool applied ) -> std::expected<bool, QString>
+    {
+        if ( !applied )
+            return std::unexpected( QString( "Unable to apply %1 event at %2 for well '%3'." ).arg( typeText, date, event->wellName() ) );
+        return true;
+    };
+
+    auto unexpectedType = [&]() -> std::expected<bool, QString>
+    { return std::unexpected( QString( "Internal error: %1 event at %2 has an unexpected object type." ).arg( typeText, date ) ); };
+
+    switch ( event->eventType() )
+    {
+        case RimWellEvent::EventType::PERF:
+        {
+            if ( auto* perfEvent = dynamic_cast<RimWellEventPerf*>( event ) )
+            {
+                return toResult( applyPerfEvent( *perfEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::SEGMENT:
+        {
+            if ( auto* segmentEvent = dynamic_cast<RimWellEventSegment*>( event ) )
+            {
+                return toResult( applySegmentEvent( *segmentEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::VALVE:
+        {
+            if ( auto* valveEvent = dynamic_cast<RimWellEventValve*>( event ) )
+            {
+                return toResult( applyValveEvent( *valveEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::WELLSPEC:
+        {
+            if ( auto* wellSpecEvent = dynamic_cast<RimWellEventWellSpec*>( event ) )
+            {
+                return toResult( applyWellSpecEvent( *wellSpecEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::SEGMENTSPEC:
+        {
+            if ( auto* segmentSpecEvent = dynamic_cast<RimWellEventSegmentSpec*>( event ) )
+            {
+                return toResult( applySegmentSpecEvent( *segmentSpecEvent, *wellPath ) );
+            }
+            return unexpectedType();
+        }
+        case RimWellEvent::EventType::WSTATE:
+        case RimWellEvent::EventType::WCONTROL:
+        case RimWellEvent::EventType::WTYPE:
+            // Skip WSTATE and WCONTROL events per requirements
+            break;
+    }
+
+    return false; // Not applicable
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -813,8 +861,9 @@ bool RimWellEventTimeline::applyValveEvent( RimWellEventValve& event, RimWellPat
 
     if ( !targetPerf )
     {
-        // No matching perforation found - valve cannot be placed
-        return false;
+        // No matching perforation found - the valve is skipped. This is not treated as a failure, as valves
+        // outside all perforations are accepted input.
+        return true;
     }
 
     // Create a new valve
