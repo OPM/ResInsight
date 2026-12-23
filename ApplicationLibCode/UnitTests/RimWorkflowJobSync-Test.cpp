@@ -1435,7 +1435,13 @@ TEST( RimWorkflowEditing, nestedPathsAreRelativeToTheTargetOfALinkedFolder )
     const QDir root( QFileInfo( folder.path() ).canonicalFilePath() );
     ASSERT_TRUE( root.mkpath( "repo/examples/outer" ) );
     ASSERT_TRUE( root.mkpath( "workflows" ) );
-    if ( !QFile::link( root.filePath( "repo/examples/outer" ), root.filePath( "workflows/outer" ) ) ) GTEST_SKIP();
+    // On Windows, QFile::link creates a shortcut file instead of a symbolic link to the folder
+    const QString linkPath = root.filePath( "workflows/outer" );
+    if ( !QFile::link( root.filePath( "repo/examples/outer" ), linkPath ) || !QFileInfo( linkPath ).isSymLink() ||
+         !QFileInfo( linkPath ).isDir() )
+    {
+        GTEST_SKIP() << "Symbolic links to folders are not supported";
+    }
 
     RimWorkflow workflow;
     workflow.setWorkflowDirectory( root.filePath( "workflows/outer" ) );
