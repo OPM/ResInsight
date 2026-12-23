@@ -583,7 +583,10 @@ def test_run_registered_workflow(
 
     input_path = tmp_path / "input.yaml"
     input_path.write_text("start:\n  value: 2\n")
-    monkeypatch.setattr(rips.Instance, "find", lambda **kwargs: object())
+    # The run connects with rips.Instance(port=...) (#15313), and exports RESINSIGHT_GRPC_PORT,
+    # which must not leak into later tests
+    monkeypatch.setattr(rips, "Instance", lambda **kwargs: object())
+    monkeypatch.delenv("RESINSIGHT_GRPC_PORT", raising=False)
 
     assert (
         main(
