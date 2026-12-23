@@ -127,6 +127,40 @@ TEST( RimWorkflowDescribeTools, configFieldTypesAndValues )
 }
 
 //--------------------------------------------------------------------------------------------------
+/// A per-instance `config_defaults` value wins over the model default, and an input.yaml value
+/// wins over both
+//--------------------------------------------------------------------------------------------------
+TEST( RimWorkflowDescribeTools, configDefaultsOverrideModelDefault )
+{
+    const QJsonObject inputSchema{
+        { "properties", QJsonObject{ { "top_depth", QJsonObject{ { "type", "number" }, { "default", 1000.0 } } } } } };
+
+    auto describedTask = [&]( const QString& name, const QJsonValue& defaults, const QJsonValue& values )
+    {
+        return QJsonObject{ { "name", name },
+                            { "config_fields", QJsonArray{ "top_depth" } },
+                            { "config_defaults", defaults },
+                            { "config_values", values },
+                            { "input_schema", inputSchema } };
+    };
+
+    const QJsonObject describe{ { "workflow", "surfaces" },
+                                { "tasks",
+                                  QJsonArray{ describedTask( "top", QJsonObject{}, QJsonValue::Null ),
+                                              describedTask( "middle", QJsonObject{ { "top_depth", 1200.0 } }, QJsonValue::Null ),
+                                              describedTask( "base",
+                                                             QJsonObject{ { "top_depth", 1500.0 } },
+                                                             QJsonObject{ { "top_depth", 1600.0 } } ) } } };
+
+    const QJsonObject graph        = RimWorkflowDescribeTools::graphFromDescribe( describe );
+    auto              defaultValue = [&]( const QString& task )
+    { return fieldByName( taskByName( graph, task ), "top_depth" ).value( "default" ).toDouble(); };
+    EXPECT_DOUBLE_EQ( 1000.0, defaultValue( "top" ) );
+    EXPECT_DOUBLE_EQ( 1200.0, defaultValue( "middle" ) );
+    EXPECT_DOUBLE_EQ( 1600.0, defaultValue( "base" ) );
+}
+
+//--------------------------------------------------------------------------------------------------
 TEST( RimWorkflowDescribeTools, resinsightObjectFields )
 {
     const QJsonObject graph  = RimWorkflowDescribeTools::graphFromDescribe( describeFixture() );
