@@ -1,0 +1,683 @@
+{
+  "schema": 1,
+  "timestamp": "2026-12-25T03:20:20Z",
+  "commit": "3b951f97f6bf09b5ca830dc77cbff716312648fe",
+  "commit_date": "2026-12-23T10:49:09+01:00",
+  "machine": {
+    "name": "jenkins-builder",
+    "os": "Windows-11-10.0.22631-SP0",
+    "cpu": "Intel64 Family 6 Model 79 Stepping 1, GenuineIntel",
+    "logical_cores": 12
+  },
+  "environment": {},
+  "repeat": 5,
+  "failed_tests": [],
+  "metrics": {
+    "CaseCounts/RimEnsembleCurveFilterPerformanceTest.ApplyFilterBySummaryValue/0:apply_filter": {
+      "unit": "s",
+      "value": 0.0093939,
+      "samples": [
+        0.0093939,
+        0.0097892,
+        0.0097375,
+        0.0099141,
+        0.0097383
+      ]
+    },
+    "CaseCounts/RimEnsembleCurveFilterPerformanceTest.ApplyFilterBySummaryValue/1:apply_filter": {
+      "unit": "s",
+      "value": 0.0249823,
+      "samples": [
+        0.0257436,
+        0.0260843,
+        0.0262755,
+        0.0249823,
+        0.0258732
+      ]
+    },
+    "CaseCounts/RimEnsembleCurveFilterPerformanceTest.ApplyFilterBySummaryValue/2:apply_filter": {
+      "unit": "s",
+      "value": 0.0441606,
+      "samples": [
+        0.0448895,
+        0.0441606,
+        0.0447055,
+        0.0443232,
+        0.0443448
+      ]
+    },
+    "EnsembleSummaryMultiPlotPerformanceFixture.CreateAndDeleteMultiPlots:create_and_load": {
+      "unit": "s",
+      "value": 2.0512817,
+      "samples": [
+        2.0565505,
+        2.0512817,
+        2.0809691,
+        2.0708366,
+        2.0618183
+      ]
+    },
+    "EnsembleSummaryMultiPlotPerformanceFixture.CreateAndDeleteMultiPlots:delete": {
+      "unit": "s",
+      "value": 2.5819818,
+      "samples": [
+        2.5837065,
+        2.6120509,
+        2.5820201,
+        2.5857322,
+        2.5819818
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:grid_open": {
+      "unit": "s",
+      "value": 4.2614586,
+      "samples": [
+        4.2987507,
+        4.2861461,
+        4.2614586,
+        4.2889994,
+        4.2956269
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:peak_memory_increase": {
+      "unit": "MiB",
+      "value": 3450.70703,
+      "samples": [
+        3450.70703,
+        3442.52734,
+        3455.70703,
+        3452.14844,
+        3443.83594
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:summary_ensembles_create": {
+      "unit": "s",
+      "value": 0.8437974,
+      "samples": [
+        0.8593923,
+        0.8516819,
+        0.8501253,
+        0.8499659,
+        0.8437974
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:summary_plots_create_and_load": {
+      "unit": "s",
+      "value": 2.9958207,
+      "samples": [
+        3.104926,
+        2.9958207,
+        3.0043981,
+        3.01696,
+        3.0930992
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:total": {
+      "unit": "s",
+      "value": 17.6729896,
+      "samples": [
+        17.8902013,
+        17.6778894,
+        17.6729896,
+        17.8028697,
+        17.8226571
+      ]
+    },
+    "LargeProjectPerformanceFixture.LargeProject:views_create": {
+      "unit": "s",
+      "value": 8.3983803,
+      "samples": [
+        8.4982114,
+        8.3983803,
+        8.4224434,
+        8.507443,
+        8.4523244
+      ]
+    },
+    "OpmSummaryTests.ReadOfRestartFilename:opm_common": {
+      "unit": "s",
+      "value": 0.0445095,
+      "samples": [
+        0.0448488,
+        0.0445095,
+        0.0447901,
+        0.0452515,
+        0.0449896
+      ]
+    },
+    "OpmSummaryTests.ReadOfRestartFilename:resdata": {
+      "unit": "s",
+      "value": 0.025394,
+      "samples": [
+        0.0255195,
+        0.025394,
+        0.025504,
+        0.025748,
+        0.025559
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearch:files": {
+      "unit": "s",
+      "value": 0.4059576,
+      "samples": [
+        0.4059576,
+        0.4080958,
+        0.409109,
+        0.4095628,
+        0.4116946
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearch:folders_all": {
+      "unit": "s",
+      "value": 2.3554513,
+      "samples": [
+        2.3554513,
+        2.3602617,
+        2.3649618,
+        2.3847235,
+        2.383308
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearch:folders_fixed_names": {
+      "unit": "s",
+      "value": 0.5860417,
+      "samples": [
+        0.5860417,
+        0.59163,
+        0.5906111,
+        0.5929536,
+        0.593707
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearch:search_with_callback": {
+      "unit": "s",
+      "value": 0.9954352,
+      "samples": [
+        0.9954352,
+        1.0024015,
+        1.0027176,
+        1.0076336,
+        1.00419
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchEverest:files": {
+      "unit": "s",
+      "value": 0.7565184,
+      "samples": [
+        0.7634949,
+        0.7565184,
+        0.7592243,
+        0.760862,
+        0.759967
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchEverest:folders_all": {
+      "unit": "s",
+      "value": 0.7430351,
+      "samples": [
+        0.7587579,
+        0.7430351,
+        0.7779617,
+        0.7445786,
+        0.7471295
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchEverest:folders_fixed_names": {
+      "unit": "s",
+      "value": 0.8413163,
+      "samples": [
+        0.8421161,
+        0.8413163,
+        0.8445735,
+        0.849242,
+        0.8450336
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchEverest:search_with_callback": {
+      "unit": "s",
+      "value": 1.603238,
+      "samples": [
+        1.6058815,
+        1.6056172,
+        1.603238,
+        1.6135542,
+        1.6086089
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchOpmFlow:files": {
+      "unit": "s",
+      "value": 0.751633,
+      "samples": [
+        0.751633,
+        0.7520979,
+        0.7554674,
+        0.7641928,
+        0.7528615
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchOpmFlow:folders_all": {
+      "unit": "s",
+      "value": 0.4958298,
+      "samples": [
+        0.4992541,
+        0.5002169,
+        0.4977767,
+        0.4980795,
+        0.4958298
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchOpmFlow:folders_fixed_names": {
+      "unit": "s",
+      "value": 0.4975274,
+      "samples": [
+        0.4991701,
+        0.4977094,
+        0.4975274,
+        0.4979402,
+        0.4988461
+      ]
+    },
+    "RiaFileSearchToolsPerformance.EnsembleFolderAndFileSearchOpmFlow:search_with_callback": {
+      "unit": "s",
+      "value": 1.2519222,
+      "samples": [
+        1.2520706,
+        1.2611045,
+        1.2519222,
+        1.2591835,
+        1.2598212
+      ]
+    },
+    "RiaStdStringToolsTest.Conversion:from_chars": {
+      "unit": "s",
+      "value": 0.0069673,
+      "samples": [
+        0.0069673,
+        0.0071458,
+        0.006973,
+        0.007036,
+        0.0070217
+      ]
+    },
+    "RiaStdStringToolsTest.Conversion:stoi": {
+      "unit": "s",
+      "value": 0.0333728,
+      "samples": [
+        0.0346347,
+        0.0334662,
+        0.0333728,
+        0.0334524,
+        0.0334688
+      ]
+    },
+    "RiaStdStringToolsTest.Conversion:stoi_with_try_catch": {
+      "unit": "s",
+      "value": 0.0336588,
+      "samples": [
+        0.0339411,
+        0.0336588,
+        0.0337202,
+        0.033755,
+        0.0336902
+      ]
+    },
+    "RiaTimeHistoryCurveMergerTest.CurvesWithDifferentTimeSteps:add_curves": {
+      "unit": "s",
+      "value": 0.0030027,
+      "samples": [
+        0.0030027,
+        0.0032159,
+        0.0031458,
+        0.0033549,
+        0.0033164
+      ]
+    },
+    "RiaTimeHistoryCurveMergerTest.CurvesWithDifferentTimeSteps:compute_interpolated_values": {
+      "unit": "s",
+      "value": 0.0319299,
+      "samples": [
+        0.0323627,
+        0.0332843,
+        0.0319299,
+        0.0320192,
+        0.0322266
+      ]
+    },
+    "RifEclipseTextFileReader.ReadKeywordsAndValues:read_file": {
+      "unit": "s",
+      "value": 0.3744842,
+      "samples": [
+        0.3748976,
+        0.3750373,
+        0.3744842,
+        0.3760008,
+        0.3813899
+      ]
+    },
+    "RifEclipseTextFileReader.ReadKeywordsAndValues:read_memory_mapped_file": {
+      "unit": "s",
+      "value": 0.3062269,
+      "samples": [
+        0.3062269,
+        0.3065782,
+        0.3066258,
+        0.3064298,
+        0.3068513
+      ]
+    },
+    "RifGroupNetworkEnsembleStatistics.LargeEnsemble:prefetch_statistics": {
+      "unit": "s",
+      "value": 1.2655089,
+      "samples": [
+        1.2655089,
+        1.2926237,
+        1.3029884,
+        1.2840831,
+        1.2816655
+      ]
+    },
+    "RifGroupNetworkEnsembleStatistics.LargeEnsemble:values_at_all_time_steps": {
+      "unit": "s",
+      "value": 0.1139129,
+      "samples": [
+        0.1196579,
+        0.1180589,
+        0.1141495,
+        0.117212,
+        0.1139129
+      ]
+    },
+    "RifSummaryDataTest.OpmCommonAllData:open": {
+      "unit": "s",
+      "value": 0.017562,
+      "samples": [
+        0.0179857,
+        0.017602,
+        0.0176317,
+        0.0177739,
+        0.017562
+      ]
+    },
+    "RifSummaryDataTest.OpmCommonAllData:read_vectors": {
+      "unit": "s",
+      "value": 1.6166233,
+      "samples": [
+        1.626499,
+        1.6371232,
+        1.6166233,
+        1.6365734,
+        1.622972
+      ]
+    },
+    "RifSummaryDataTest.ResdataAllData:open": {
+      "unit": "s",
+      "value": 0.0048883,
+      "samples": [
+        0.0048883,
+        0.0051917,
+        0.0049422,
+        0.0050731,
+        0.0051276
+      ]
+    },
+    "RifSummaryDataTest.ResdataAllData:read_vectors": {
+      "unit": "s",
+      "value": 0.0501594,
+      "samples": [
+        0.0510925,
+        0.0506334,
+        0.0501594,
+        0.050892,
+        0.0503392
+      ]
+    },
+    "RigHexIntersectionTools.LineAndPointCellIntersection:is_point_in_cell": {
+      "unit": "s",
+      "value": 0.0092347,
+      "samples": [
+        0.009301,
+        0.0093519,
+        0.0092347,
+        0.0092693,
+        0.0092783
+      ]
+    },
+    "RigHexIntersectionTools.LineAndPointCellIntersection:line_hex_cell_intersection": {
+      "unit": "s",
+      "value": 0.04282,
+      "samples": [
+        0.043375,
+        0.0429279,
+        0.04282,
+        0.042873,
+        0.0429444
+      ]
+    },
+    "RigHexIntersectionTools.LineAndPointCellIntersection:line_hex_cell_intersection_long_segments": {
+      "unit": "s",
+      "value": 0.0173674,
+      "samples": [
+        0.0177048,
+        0.0173674,
+        0.0174118,
+        0.0173902,
+        0.0174051
+      ]
+    },
+    "RigHexIntersectionTools.LineAndPointCellIntersection:line_intersects_hex_cell": {
+      "unit": "s",
+      "value": 0.0276154,
+      "samples": [
+        0.0280943,
+        0.0276154,
+        0.0277518,
+        0.0276555,
+        0.0276188
+      ]
+    },
+    "RigHexIntersectionTools.PlaneHexCellIntersection:plane_hex_cell_intersection": {
+      "unit": "s",
+      "value": 2.4415042,
+      "samples": [
+        2.4478667,
+        2.6140732,
+        2.4622466,
+        2.447583,
+        2.4415042
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridImportTimeAndMemory:cache_peak_memory_increase": {
+      "unit": "MiB",
+      "value": 3569.72656,
+      "samples": [
+        3569.81641,
+        3572.22266,
+        3569.72656,
+        3568.48047,
+        3568.30469
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridImportTimeAndMemory:compute_cached_data": {
+      "unit": "s",
+      "value": 0.832959,
+      "samples": [
+        0.9626941,
+        0.832959,
+        0.8823344,
+        0.9573505,
+        0.8464625
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridImportTimeAndMemory:import_peak_memory_increase": {
+      "unit": "MiB",
+      "value": 6467.47266,
+      "samples": [
+        6478.87891,
+        6467.47266,
+        6457.67969,
+        6448.82812,
+        6469.21094
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridImportTimeAndMemory:open_grid_file": {
+      "unit": "s",
+      "value": 10.6189648,
+      "samples": [
+        11.0366847,
+        10.8332624,
+        10.7325317,
+        10.6189648,
+        10.7074792
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridImportTimeAndMemory:retained_memory_increase": {
+      "unit": "MiB",
+      "value": 3516.26172,
+      "samples": [
+        3516.1875,
+        3516.26172,
+        3516.23047,
+        3516.52734,
+        3516.34766
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridRemoveDuplicateNodes:peak_memory_increase": {
+      "unit": "MiB",
+      "value": 811.277344,
+      "samples": [
+        811.164062,
+        811.164062,
+        811.285156,
+        811.277344,
+        811.277344
+      ]
+    },
+    "RigMainGridImportPerformance.SyntheticGridRemoveDuplicateNodes:remove_duplicate_nodes": {
+      "unit": "s",
+      "value": 0.9688308,
+      "samples": [
+        1.1058849,
+        0.9688308,
+        0.9836962,
+        0.9737198,
+        0.9822866
+      ]
+    },
+    "RigStatisticsMath.CalculateStatisticsCurves:calculate_statistics_curves": {
+      "unit": "s",
+      "value": 0.01417,
+      "samples": [
+        0.0142801,
+        0.0142026,
+        0.0141764,
+        0.0141813,
+        0.01417
+      ]
+    },
+    "RimEnsembleCurveFilterPerformanceTest.ApplyFilterByEnsembleParameter:apply_filter_all_iterations": {
+      "unit": "s",
+      "value": 0.0726978,
+      "samples": [
+        0.0726978,
+        0.0728778,
+        0.0732622,
+        0.0730852,
+        0.073293
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:create": {
+      "unit": "s",
+      "value": 0.0312704,
+      "samples": [
+        0.032916,
+        0.0329353,
+        0.0312704,
+        0.0319516,
+        0.0327743
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:create_cpu": {
+      "unit": "s",
+      "value": 0.03125,
+      "samples": [
+        0.03125,
+        0.21875,
+        0.203125,
+        0.234375,
+        0.171875
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:delete": {
+      "unit": "s",
+      "value": 0.0164799,
+      "samples": [
+        0.0167811,
+        0.016551,
+        0.0167499,
+        0.0166642,
+        0.0164799
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:delete_cpu": {
+      "unit": "s",
+      "value": 0.171875,
+      "samples": [
+        0.1875,
+        0.1875,
+        0.1875,
+        0.171875,
+        0.1875
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:memory_after_create": {
+      "unit": "MiB",
+      "value": 15.8007812,
+      "samples": [
+        15.6835938,
+        15.8632812,
+        15.8007812,
+        15.8476562,
+        15.5976562
+      ]
+    },
+    "RimSummaryAddressCollectionPerformance.CreateAndDeleteDataVectorTree:memory_after_delete": {
+      "unit": "MiB",
+      "value": 3.0859375,
+      "samples": [
+        3.125,
+        3.0859375,
+        3.1328125,
+        2.46875,
+        2.30859375
+      ]
+    },
+    "RiuSummaryQuantityNameInfoProvider.Lookup:identify_category": {
+      "unit": "s",
+      "value": 6.4578008,
+      "samples": [
+        6.7046671,
+        6.6640394,
+        6.4794712,
+        6.4578008,
+        6.6851597
+      ]
+    },
+    "SignalObserverPerformance.DeleteObjectsConnectedToSameObserver:delete_objects": {
+      "unit": "s",
+      "value": 0.1068243,
+      "samples": [
+        0.1069721,
+        0.1072898,
+        0.1074308,
+        0.1072993,
+        0.1068243
+      ]
+    }
+  },
+  "comparison": {
+    "threshold": 0.15,
+    "regressions": [],
+    "unconfirmed": [],
+    "inconclusive": false
+  }
+}
