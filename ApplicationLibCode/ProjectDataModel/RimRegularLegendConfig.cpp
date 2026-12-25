@@ -59,6 +59,9 @@
 #include "cafFactory.h"
 #include "cafPdmFieldCvfColor.h"
 #include "cafPdmFieldCvfMat4d.h"
+#include "cafPdmFieldScriptingCapability.h"
+#include "cafPdmObjectScriptingCapability.h"
+#include "cafPdmScriptEnumNameRegistry.h"
 #include "cafPdmUiComboBoxEditor.h"
 #include "cafPdmUiLineEditor.h"
 #include "cafPdmUiToolButtonEditor.h"
@@ -79,6 +82,20 @@ using ColorManager = RimEnsembleCurveSetColorManager;
 ///
 //--------------------------------------------------------------------------------------------------
 CAF_PDM_SOURCE_INIT( RimRegularLegendConfig, "Legend" );
+
+namespace
+{
+// Pin the Python StrEnum class names, see RiaDefines.cpp
+struct RegisterLegendScriptEnumNames
+{
+    RegisterLegendScriptEnumNames()
+    {
+        caf::PdmScriptEnumNameRegistry::registerName<RimRegularLegendConfig::MappingType>( "LegendMappingMode" );
+        caf::PdmScriptEnumNameRegistry::registerName<RimRegularLegendConfig::RangeModeType>( "LegendRangeType" );
+    }
+};
+const RegisterLegendScriptEnumNames s_registerLegendScriptEnumNames;
+} // namespace
 
 namespace caf
 {
@@ -145,7 +162,7 @@ RimRegularLegendConfig::RimRegularLegendConfig()
     , m_isAllTimeStepsRangeDisabled( false )
     , m_resetUserDefinedValues( false )
 {
-    CAF_PDM_InitObject( "Color Legend", ":/Legend.png" );
+    CAF_PDM_InitScriptableObjectWithNameAndComment( "Color Legend", ":/Legend.png", "", "", "Legend", "Color legend of a result" );
     CAF_PDM_InitField( &m_showLegend, "ShowLegend", true, "Show Legend" );
     m_showLegend.uiCapability()->setUiHidden( true );
     CAF_PDM_InitField( &m_numLevels, "NumberOfLevels", 8, "Number of Levels", "", "A hint on how many tick marks to display", "" );
@@ -158,29 +175,29 @@ RimRegularLegendConfig::RimRegularLegendConfig()
 
     RIA_PDM_InitObsoleteField( &m_colorRangeMode_OBSOLETE, "ColorRangeMode", ColorRangeEnum( ColorRangesType::UNDEFINED ), "2020.10" );
 
-    CAF_PDM_InitFieldNoDefault( &m_colorLegend, "ColorLegend", "Colors" );
+    CAF_PDM_InitScriptableFieldNoDefault( &m_colorLegend, "ColorLegend", "Colors" );
     m_colorLegend = mapToColorLegend( ColorRangeEnum( ColorRangesType::NORMAL ) );
     CAF_PDM_InitField( &m_selectColorLegendButton, "selectColorLegendButton", false, "Edit" );
     m_selectColorLegendButton.uiCapability()->setUiEditorTypeName( caf::PdmUiToolButtonEditor::uiEditorTypeName() );
     m_selectColorLegendButton.uiCapability()->setUiLabelPosition( caf::PdmUiItemInfo::LabelPosition::HIDDEN );
     m_selectColorLegendButton.xmlCapability()->disableIO();
 
-    CAF_PDM_InitField( &m_mappingMode, "MappingMode", MappingEnum( MappingType::LINEAR_CONTINUOUS ), "Mapping" );
-    CAF_PDM_InitField( &m_rangeMode,
-                       "RangeType",
-                       RangeModeEnum( RangeModeType::AUTOMATIC_ALLTIMESTEPS ),
-                       "Range Type",
-                       "",
-                       "Switches between automatic and user defined range on the legend",
-                       "" );
-    CAF_PDM_InitField( &m_userDefinedMaxValue, "UserDefinedMax", 1.0, "Max", "", "Max value of the legend", "" );
-    CAF_PDM_InitField( &m_userDefinedMinValue,
-                       "UserDefinedMin",
-                       0.0,
-                       "Min",
-                       "",
-                       "Min value of the legend (if mapping is logarithmic only positive values are valid)",
-                       "" );
+    CAF_PDM_InitScriptableField( &m_mappingMode, "MappingMode", MappingEnum( MappingType::LINEAR_CONTINUOUS ), "Mapping" );
+    CAF_PDM_InitScriptableField( &m_rangeMode,
+                                 "RangeType",
+                                 RangeModeEnum( RangeModeType::AUTOMATIC_ALLTIMESTEPS ),
+                                 "Range Type",
+                                 "",
+                                 "Switches between automatic and user defined range on the legend",
+                                 "" );
+    CAF_PDM_InitScriptableField( &m_userDefinedMaxValue, "UserDefinedMax", 1.0, "Max", "", "Max value of the legend", "" );
+    CAF_PDM_InitScriptableField( &m_userDefinedMinValue,
+                                 "UserDefinedMin",
+                                 0.0,
+                                 "Min",
+                                 "",
+                                 "Min value of the legend (if mapping is logarithmic only positive values are valid)",
+                                 "" );
 
     CAF_PDM_InitFieldNoDefault( &m_categoryColorMode, "CategoryColorMode", "Category Mode" );
 
@@ -240,6 +257,10 @@ void RimRegularLegendConfig::setNamedCategories( const std::vector<QString>& cat
 //--------------------------------------------------------------------------------------------------
 void RimRegularLegendConfig::fieldChangedByUi( const caf::PdmFieldHandle* changedField, const QVariant& oldValue, const QVariant& newValue )
 {
+    // A script assigns all fields before notifying the changes, so a range type change may have replaced the assigned value
+    if ( newValue.isValid() && changedField == &m_userDefinedMinValue ) m_userDefinedMinValue = newValue.toDouble();
+    if ( newValue.isValid() && changedField == &m_userDefinedMaxValue ) m_userDefinedMaxValue = newValue.toDouble();
+
     sendChangedSignal( changedField );
     if ( changedField == &m_numLevels )
     {
@@ -248,7 +269,7 @@ void RimRegularLegendConfig::fieldChangedByUi( const caf::PdmFieldHandle* change
     }
     else if ( changedField == &m_rangeMode || changedField == &m_mappingMode )
     {
-        if ( m_rangeMode == RangeModeType::USER_DEFINED )
+        if ( changedField == &m_rangeMode && m_rangeMode == RangeModeType::USER_DEFINED )
         {
             if ( m_userDefinedMaxValue == m_userDefinedMaxValue.defaultValue() && m_globalAutoMax != cvf::UNDEFINED_DOUBLE )
             {
@@ -323,6 +344,21 @@ void RimRegularLegendConfig::fieldChangedByUi( const caf::PdmFieldHandle* change
     {
         rftPlot->onLegendDefinitionChanged();
     }
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+std::map<QString, QString> RimRegularLegendConfig::validate( const QString& configName ) const
+{
+    auto errors = RimLegendConfig::validate( configName );
+
+    if ( m_rangeMode == RangeModeType::USER_DEFINED && m_userDefinedMinValue > m_userDefinedMaxValue )
+    {
+        errors[m_userDefinedMinValue.keyword()] = "Minimum value is larger than maximum value";
+    }
+
+    return errors;
 }
 
 //--------------------------------------------------------------------------------------------------

@@ -253,6 +253,32 @@ void RimEclipseResultDefinition::fieldChangedByUi( const caf::PdmFieldHandle* ch
 {
     bool isVariableSelected = ( &m_resultVariableUiField == changedField );
 
+    // These fields are hidden in the GUI, and are changed directly by scripting
+    if ( &m_resultType == changedField || &m_porosityModel == changedField || &m_resultVariable == changedField )
+    {
+        auto eclipseView = firstAncestorOrThisOfType<RimEclipseView>();
+        if ( eclipseView && &m_porosityModel == changedField )
+        {
+            // Active cells can be different between matrix and fracture, make sure all geometry is recreated
+            eclipseView->scheduleReservoirGridGeometryRegen();
+        }
+
+        // A script update assigns all fields before the first notification. The UI fields are in sync if a previous
+        // notification of the same update has loaded the result.
+        if ( m_resultTypeUiField() != m_resultType() || m_porosityModelUiField() != m_porosityModel() ||
+             m_resultVariableUiField() != resultVariable() )
+        {
+            updateUiFieldsFromActiveResult();
+
+            if ( m_resultType() == RiaDefines::ResultCatType::INPUT_PROPERTY )
+            {
+                m_inputPropertyFileName = RimEclipseResultDefinitionTools::getInputPropertyFileName( eclipseCase(), m_resultVariable() );
+            }
+
+            loadDataAndUpdate();
+        }
+    }
+
     if ( &m_flowSolutionUiField == changedField || &m_resultTypeUiField == changedField || &m_porosityModelUiField == changedField )
     {
         // If the user are seeing the list with the actually selected result,
