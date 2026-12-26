@@ -182,9 +182,16 @@ def run_workflow(
         return 1
 
     job_config = JobConfiguration(resolved)
-    job: Job[Any] = Job(
-        workflow=workflow, config=EmptyConfig(), job_configuration=job_config
-    )
+    try:
+        job: Job[Any] = Job(
+            workflow=workflow,
+            config=EmptyConfig(),
+            job_configuration=job_config,
+        )
+    except Exception as exc:  # noqa: BLE001 - reported as an error event
+        # E.g. inputs that only a nested task gets from its outer workflow.
+        _emit("error", message=f"Invalid workflow input: {exc}")
+        return 1
 
     _emit("starting", workflow=workflow.name)
     try:

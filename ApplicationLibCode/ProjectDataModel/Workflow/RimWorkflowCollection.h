@@ -44,6 +44,9 @@ public:
     std::vector<RimWorkflow*> allWorkflows() const;
     std::vector<RimWorkflow*> installedWorkflows() const;
     RimWorkflow*              findWorkflowByDirectory( const QString& directory ) const;
+    RimWorkflow*              addWorkflowFromDirectory( const QString& directory );
+    void                      refreshNestedTaskTypes( const RimWorkflow* innerWorkflow, bool firstSave = false );
+    std::vector<RimWorkflow*> unsavedInnerWorkflows( const RimWorkflow* outerWorkflow ) const;
 
     static QString discoveryDirectory();
 

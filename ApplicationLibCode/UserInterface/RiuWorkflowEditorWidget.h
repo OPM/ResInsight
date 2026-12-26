@@ -75,6 +75,12 @@ public:
     // Edit operations of the graph context menus. Errors are shown in the status line.
     bool applyEdit( const std::expected<RimWorkflowDefinition, QString>& result, const QMap<QString, QString>& renames = {} );
     void addTask( const QString& taskId, const std::optional<QPointF>& scenePos = std::nullopt );
+    void addNestedWorkflow( const QString& innerDirectory, const std::optional<QPointF>& scenePos = std::nullopt );
+    void addNestedTask( const QString& innerDirectory, const std::optional<QPointF>& scenePos );
+    void createNestedWorkflow( const std::optional<QPointF>& scenePos = std::nullopt );
+    void extractNestedWorkflow( const QStringList& taskNames );
+    void openInnerWorkflow( const QString& taskName );
+    void changeWorkflowInput( const QString& taskName, bool clear );
     void deleteItem( const RiuWorkflowGraphView::ItemRef& item );
     void renameTask( const QString& taskName );
     void duplicateTask( const QString& taskName, const QPointF& scenePos );
@@ -122,12 +128,17 @@ private:
 
     const RimWorkflowDefinitionEdge* findEdge( const RiuWorkflowGraphView::ItemRef& item ) const;
 
-    void appendOptionalInputsMenu( QMenu* menu, const QString& taskName );
-    void appendShowHiddenMenu( QMenu* menu );
-    void setTaskHidden( const QString& taskName, bool hidden );
-    void setTaskCollapsed( const QString& taskName, bool collapsed );
-    void appendCollapseMenu( QMenu* menu );
-    void appendTaskViewActions( QMenu* menu, const QString& taskName );
+    void    appendOptionalInputsMenu( QMenu* menu, const QString& taskName );
+    void    appendShowHiddenMenu( QMenu* menu );
+    void    setTaskHidden( const QString& taskName, bool hidden );
+    void    setTaskCollapsed( const QString& taskName, bool collapsed );
+    void    appendCollapseMenu( QMenu* menu );
+    void    appendTaskViewActions( QMenu* menu, const QString& taskName );
+    void    appendNestedWorkflowMenu( QMenu* menu, const QPointF& scenePos );
+    void    appendNestedTaskActions( QMenu* menu, const QString& taskName );
+    void    showSelectionContextMenu( const QStringList& taskNames, const QPoint& globalPos );
+    void    updatePaletteWorkflows();
+    QString innerWorkflowDirectory( const QString& taskName ) const;
 
     std::vector<RimWorkflowIssue> taskIssues( const RimWorkflowGraphTask& graphTask ) const;
     QStringList                   effectiveHiddenTasks() const;

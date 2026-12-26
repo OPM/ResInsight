@@ -40,6 +40,9 @@ struct RimWorkflowConfigField
     QJsonValue defaultValue = QJsonValue::Undefined;
     bool       explicitNull = false;
 
+    // The value set in a nested workflow. It is not a value of the outer workflow.
+    QJsonValue inheritedDefault = QJsonValue::Undefined;
+
     QString                   itemType;
     std::optional<QJsonArray> choices;
     std::optional<QJsonArray> itemChoices;

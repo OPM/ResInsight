@@ -34,23 +34,35 @@
 
 namespace
 {
-constexpr int taskIdRole     = Qt::UserRole + 1;
-constexpr int searchTextRole = Qt::UserRole + 2;
+constexpr int taskIdRole            = Qt::UserRole + 1;
+constexpr int searchTextRole        = Qt::UserRole + 2;
+constexpr int workflowDirectoryRole = Qt::UserRole + 3;
+constexpr int createWorkflowRole    = Qt::UserRole + 4;
 
 //==================================================================================================
-/// Puts the task id under the workflow task mime type when a task is dragged
+/// Puts the task id under the workflow task mime type when a task is dragged, and the folder under
+/// the workflow folder mime type when a workflow is dragged
 //==================================================================================================
 class TaskModel : public QStandardItemModel
 {
 public:
     using QStandardItemModel::QStandardItemModel;
 
-    QStringList mimeTypes() const override { return { RiuWorkflowGraphView::taskMimeType }; }
+    QStringList mimeTypes() const override { return { RiuWorkflowGraphView::taskMimeType, RiuWorkflowGraphView::workflowMimeType }; }
 
     QMimeData* mimeData( const QModelIndexList& indexes ) const override
     {
         for ( const QModelIndex& index : indexes )
         {
+            const QString directory = index.data( workflowDirectoryRole ).toString();
+            if ( !directory.isEmpty() )
+            {
+                auto* data = new QMimeData;
+                data->setData( RiuWorkflowGraphView::workflowMimeType, directory.toUtf8() );
+                data->setText( directory );
+                return data;
+            }
+
             const QString taskId = index.data( taskIdRole ).toString();
             if ( taskId.isEmpty() ) continue;
 
@@ -139,6 +151,7 @@ RiuWorkflowTaskPalette::RiuWorkflowTaskPalette( QWidget* parent )
 void RiuWorkflowTaskPalette::reload()
 {
     m_model->clear();
+    addWorkflowGroup();
 
     const RimWorkflowTaskCatalog& catalog = RimWorkflowTaskCatalog::instance();
     if ( !catalog.isValid() )
@@ -202,6 +215,72 @@ void RiuWorkflowTaskPalette::reload()
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowTaskPalette::onDoubleClicked( const QModelIndex& index )
 {
+    if ( index.data( createWorkflowRole ).toBool() )
+    {
+        emit createNestedWorkflowActivated();
+        return;
+    }
+    const QString directory = index.data( workflowDirectoryRole ).toString();
+    if ( !directory.isEmpty() )
+    {
+        emit workflowActivated( directory );
+        return;
+    }
     const QString taskId = index.data( taskIdRole ).toString();
     if ( !taskId.isEmpty() ) emit taskActivated( taskId );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The workflows that can be added as nested tasks to the shown workflow. Only an editable workflow
+/// gets the "Workflows" group.
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowTaskPalette::setWorkflows( const std::vector<WorkflowEntry>& workflows, bool editable )
+{
+    if ( workflows == m_workflows && editable == m_workflowsEditable ) return;
+    m_workflows         = workflows;
+    m_workflowsEditable = editable;
+
+    for ( int row = 0; row < m_model->rowCount(); ++row )
+    {
+        if ( m_model->item( row )->data( createWorkflowRole ).isValid() )
+        {
+            m_model->removeRow( row );
+            break;
+        }
+    }
+    addWorkflowGroup();
+    m_treeView->expandAll();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowTaskPalette::addWorkflowGroup()
+{
+    if ( !m_workflowsEditable ) return;
+
+    auto* group = new QStandardItem( QIcon( ":/codicons/folder-library.svg" ), "Workflows" );
+    group->setData( false, createWorkflowRole );
+    group->setData( "workflows nested", searchTextRole );
+    group->setDragEnabled( false );
+    group->setSelectable( false );
+    group->setToolTip( "YAML workflows to run as nested tasks. Drag one onto the graph, or double-click it." );
+
+    auto* create = new QStandardItem( QIcon( ":/Plus.png" ), "Create Nested Workflow..." );
+    create->setData( true, createWorkflowRole );
+    create->setData( "create new nested workflow", searchTextRole );
+    create->setDragEnabled( false );
+    create->setToolTip( "Create an empty workflow and add a task running it" );
+    group->appendRow( create );
+
+    for ( const auto& workflow : m_workflows )
+    {
+        auto* item = new QStandardItem( QIcon( ":/codicons/type-hierarchy-sub.svg" ), workflow.name );
+        item->setData( workflow.directory, workflowDirectoryRole );
+        item->setData( QStringList{ workflow.name, workflow.directory, "workflow nested" }.join( "\n" ), searchTextRole );
+        item->setToolTip( workflow.toolTip );
+        item->setDragEnabled( true );
+        group->appendRow( item );
+    }
+    m_model->insertRow( 0, group );
 }

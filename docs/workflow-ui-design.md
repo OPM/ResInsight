@@ -123,8 +123,9 @@ when:
 
 - it is **installed** (registered by a package). Use *Duplicate as Editable*
   to get an editable copy.
-- it uses features the editor does not support: nested `workflow:` entries,
-  or task classes that cannot be imported.
+- it uses features the editor does not support, such as task classes that
+  cannot be imported, or nested `workflow:` entries with a taskmaestro too old
+  to describe them.
 
 Read-only workflows can still be run.
 
@@ -160,7 +161,8 @@ in a central dock tab:
   filter field above a tree grouped by id prefix. Drag a task onto the
   graph, or double-click it;
 - a status line for load errors, read-only reasons, validation results and
-  unsaved changes.
+  unsaved changes. A load error replaces the graph. An editable workflow that
+  loads but is invalid keeps its graph, and the problem is a validation result.
 
 Tasks and workflows are labelled by their taskmaestro `display_name`:
 instance, then task class, then the name in Title Case
@@ -295,12 +297,87 @@ Selecting a task shows its `RimWorkflowTaskInput` from the displayed job in
 the property view. Editing is locked while a job of the workflow is running.
 During a run, task states are drawn on the nodes.
 
+### Nested workflows
+
+A `workflow:` entry runs a whole YAML workflow as one task. In the definition
+it is an ordinary node with `nested = { workflow, workflowInput }`
+(`RimWorkflowNestedRef`). Its task id is synthetic,
+`workflow:<path>[?input=<path>]`, and the task type under that id is the
+descriptor taskmaestro gives the wrapper task (`workflow_task`): the open
+inputs of the inner workflow and the output of the inner result task. Ports,
+config fields, validation, maps and conditions then work as for other tasks.
+When the inner workflow cannot be wrapped yet (it is unsaved, empty, or two
+inner tasks want differently typed inputs with the same name), the node has no
+task type, and `taskTypeErrors[taskId]` is shown as a validation issue.
+
+- **Open inputs.** A required ObjectModel input (`RimWorkflowPort::object`,
+  `RimWorkflowSchemaTools::isObjectModel`) of an inner task that is not
+  connected, covered or configured with a value is an input of the wrapper
+  task (taskmaestro `Workflow.workflow_inputs`). Inputs with the same name
+  are merged into one. Static validation does not report such an input, and
+  the graph marks the port ⇥ (`RimWorkflowGraphPort::workflowInput`).
+  Running such a workflow on its own fails with a clear message. The other
+  config fields of the inner tasks are inputs of the wrapper too
+  (`WorkflowInputs.config_inputs`), but never merged: a name used by several
+  tasks becomes `<task>_<field>`. A value in the inner input is the default of
+  the input in the task type. The outer editor derives them as config fields
+  (`nestedDefaultFields` for those with a default). For compatibility, a root without config fields still
+  receives the whole input when it is the only one.
+- **Inherited values.** The default of such an input is
+  `RimWorkflowConfigField::inheritedDefault`, which each
+  `RimWorkflowFieldBinding` stores. A binding with that value has no value of
+  its own (`hasOwnValue`): it is not saved or passed to runs, and
+  `RimWorkflowTaskInput::syncFromFields` replaces it when the inner workflow
+  changes.
+- **Paths** are relative to the folder of the outer `workflow.yaml`
+  (`RimWorkflow::nestedBaseDirectory()`: the source folder, or the target
+  folder of an unsaved workflow). Symlinks to the folder are resolved first,
+  as `..` goes to the parent of the real folder. `save --source-dir` rebases them when the
+  YAML is written elsewhere (live validation, runs of unsaved edits, Save
+  As). Save As also rebases the definition in memory and the undo history
+  (`RimWorkflowDefinitionTools::rebaseNestedPaths`).
+- **Adding** (palette *Workflows* group, drag and drop, or the graph context
+  menu *Nested Workflow*): `RimWorkflow::describeNestedWorkflow` runs
+  `describe-nested --yaml … --base-dir …`, then the pure edit
+  `addNestedWorkflow`. The input file defaults to the inner `input.yaml`.
+  A task type comes from the saved files, so a workflow with unsaved changes,
+  including job values (`RimWorkflow::hasUnsavedInputValues`), is saved first
+  (`RicWorkflowFeatureTools::saveBeforeNesting`).
+  *Create Nested Workflow…* creates an unsaved workflow and adds a task
+  running it. The first save of the new workflow completes the task
+  (`withSavedNestedWorkflow`): ports, input file and connection to ResInsight.
+- **Refresh.** Saving a workflow describes again the nested tasks of the other
+  workflows that run it (`RimWorkflowCollection::refreshNestedTaskTypes`). The
+  saved state and the undo history get the new task type too. Loading an outer
+  workflow also derives the config fields of its nested tasks from the current
+  inner workflows (`withNestedConfigFields`). When the config fields differ from
+  the file, the outer workflow has unsaved changes, so runs use the new fields.
+- **Running** reads the saved inner files. `RicWorkflowFeatureTools::runJob`
+  offers to save the inner workflows with unsaved changes, at any depth
+  (`RimWorkflowCollection::unsavedInnerWorkflows`). The run stops when saving
+  them changes the inputs or outputs of a nested task.
+- **Extract** (`extractNestedWorkflow` and `replaceWithNestedWorkflow`, pure;
+  `RimWorkflow::extractNestedWorkflow` writes the new folder). The selection
+  must be at least two tasks, convex (no path leaves it and comes back), with
+  at most one result giving connections or conditions to the outside.
+  Conditions on selected tasks cannot come from outside. Connections from
+  outside may only go into object inputs; they are left open in the inner
+  workflow and become connections into the nested task
+  (`NestedExtraction::inputEdges`), one per input name, so the same name
+  must get the same source. Object values of the selected tasks move to the
+  nested task's values (`NestedExtraction::inputs`), because the inner input
+  is saved without object references. The new folder is written before the
+  edit, so undo keeps it.
+- Nested tabs stay read-only; *Open as Workflow* selects the inner workflow
+  to edit it. Installed workflows that use `as_task()` stay read-only.
+
 ## Validation
 
 Two layers of validation run:
 
 - **Static**, in C++ (`RimWorkflowDefinitionTools::validate`): unknown tasks,
-  invalid names, required opaque inputs that are not wired, multiple sinks
+  invalid names, required opaque inputs that are not wired (except open
+  object inputs), multiple sinks
   without a result task, and so on. The results are shown as badges on the
   nodes right away.
 - **Live**, through taskmaestro: `RiuWorkflowValidationRunner` waits 400 ms
@@ -521,7 +598,6 @@ Touched (existing files):
 - **New edit operation**: add a pure function to `RimWorkflowDefinitionTools`
   with a unit test, call it through `RiuWorkflowEditorWidget::applyEdit`, and
   add it to the graph context menu in `RiuWorkflowEditorWidget`.
-- **Supporting nested workflows in the editor**: extend the
-  definition JSON and `RimWorkflowDefinitionNode`, drop the read-only reason
-  in `definition.py` and `structuralReadOnlyReasons`, and teach `save` to
-  write them.
+- **Inner configuration per job**: object values of a nested task's inner
+  workflow come only from its `workflow_input` file, loaded when the outer
+  workflow is loaded. Other values can be set per job on the nested task.

@@ -17,6 +17,7 @@
 /////////////////////////////////////////////////////////////////////////////////
 #include "RimWorkflowCollection.h"
 
+#include "RimWorkflowFiles.h"
 #include "RimWorkflowInstalledCollection.h"
 #include "RimWorkflowTaskCatalog.h"
 
@@ -29,6 +30,10 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
+
+#include <algorithm>
+#include <functional>
+#include <set>
 
 CAF_PDM_SOURCE_INIT( RimWorkflowCollection, "WorkflowCollection" );
 
@@ -139,12 +144,75 @@ std::vector<RimWorkflow*> RimWorkflowCollection::installedWorkflows() const
 //--------------------------------------------------------------------------------------------------
 RimWorkflow* RimWorkflowCollection::findWorkflowByDirectory( const QString& directory ) const
 {
-    const QString wanted = QDir( directory ).absolutePath();
+    // The same folder can be given by a symlink and by its target
+    const QString wanted = RimWorkflowFiles::canonicalDirectory( directory );
     for ( RimWorkflow* workflow : items() )
     {
-        if ( !workflow->workflowDirectory().isEmpty() && QDir( workflow->workflowDirectory() ).absolutePath() == wanted ) return workflow;
+        if ( workflow->workflowDirectory().isEmpty() ) continue;
+        if ( RimWorkflowFiles::canonicalDirectory( workflow->workflowDirectory() ) == wanted ) return workflow;
     }
     return nullptr;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Load a workflow folder written outside the collection, e.g. by extracting a nested workflow.
+/// Returns the workflow already showing the folder, if any.
+//--------------------------------------------------------------------------------------------------
+RimWorkflow* RimWorkflowCollection::addWorkflowFromDirectory( const QString& directory )
+{
+    if ( RimWorkflow* existing = findWorkflowByDirectory( directory ) ) return existing;
+
+    auto* workflow = new RimWorkflow;
+    workflow->setWorkflowDirectory( QDir( directory ).absolutePath() );
+    workflow->loadFromDirectory();
+    addItem( workflow );
+    uiCapability()->updateConnectedEditors();
+    return workflow;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Give the nested tasks running `innerWorkflow` the ports of its saved version. `firstSave` tells
+/// that its folder had no workflow before the save.
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowCollection::refreshNestedTaskTypes( const RimWorkflow* innerWorkflow, bool firstSave )
+{
+    if ( !innerWorkflow || innerWorkflow->workflowDirectory().isEmpty() ) return;
+    for ( RimWorkflow* workflow : items() )
+    {
+        if ( workflow != innerWorkflow ) workflow->refreshNestedTaskTypes( innerWorkflow->workflowDirectory(), firstSave );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The workflows that nested tasks of `outerWorkflow` run, at any depth, with changes that are not in
+/// the files a run reads. A workflow comes after the workflows it runs.
+//--------------------------------------------------------------------------------------------------
+std::vector<RimWorkflow*> RimWorkflowCollection::unsavedInnerWorkflows( const RimWorkflow* outerWorkflow ) const
+{
+    std::vector<RimWorkflow*>    unsaved;
+    std::set<const RimWorkflow*> visited;
+
+    std::function<void( const RimWorkflow* )> visit = [&]( const RimWorkflow* outer )
+    {
+        if ( !outer || !visited.insert( outer ).second ) return;
+        for ( const auto& node : outer->definition().nodes )
+        {
+            const QString directory = outer->innerWorkflowDirectory( node.name );
+            if ( directory.isEmpty() ) continue;
+            RimWorkflow* inner = findWorkflowByDirectory( directory );
+            if ( !inner ) continue;
+            visit( inner );
+
+            // Values only matter when the nested task reads the input.yaml that a save writes
+            const QFileInfo input( node.nested->workflowInput );
+            const bool      usesValues = input.fileName() == "input.yaml" && input.path() == QFileInfo( node.nested->workflow ).path();
+            const bool      changed    = inner->isDirty() || ( usesValues && inner->hasUnsavedInputValues() );
+            if ( inner == outerWorkflow || !inner->isEditable() || !changed ) continue;
+            if ( std::ranges::find( unsaved, inner ) == unsaved.end() ) unsaved.push_back( inner );
+        }
+    };
+    visit( outerWorkflow );
+    return unsaved;
 }
 
 //--------------------------------------------------------------------------------------------------

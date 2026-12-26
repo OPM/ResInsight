@@ -45,6 +45,7 @@ QString     resinsightTypeFromPythonType( const QString& pythonType );
 QStringList requiredFields( const QJsonObject& modelSchema );
 QStringList propertyNames( const QJsonObject& modelSchema );
 bool        isConfigurable( const QJsonObject& property, const QJsonObject& rootSchema );
+bool        isObjectModel( const QJsonObject& property, const QJsonObject& rootSchema );
 QJsonValue  literalFromText( const QString& text );
 QString     textFromLiteral( const QJsonValue& value );
 

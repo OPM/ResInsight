@@ -17,6 +17,7 @@
 #include "RiuWorkflowValidationRunner.h"
 
 #include "Workflow/RimWorkflow.h"
+#include "Workflow/RimWorkflowFiles.h"
 #include "Workflow/RimWorkflowHelperProcess.h"
 #include "Workflow/RimWorkflowValidationTools.h"
 
@@ -130,7 +131,10 @@ void RiuWorkflowValidationRunner::start()
                  if ( error == QProcess::FailedToStart ) onFinished();
              } );
 
-    process->start( python, RimWorkflowHelperProcess::helperArguments( { "save", "--out-dir", editDirectory.value(), "--describe" } ) );
+    process->start( python,
+                    RimWorkflowHelperProcess::helperArguments( RimWorkflowFiles::saveArguments( editDirectory.value(),
+                                                                                                RimWorkflowFiles::SaveMode::Save,
+                                                                                                workflow->nestedBaseDirectory() ) ) );
 
     // FailedToStart can be reported from within start(), which already finished the validation
     if ( m_process != process ) return;

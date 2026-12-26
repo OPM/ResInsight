@@ -73,8 +73,13 @@ RimWorkflowGraphTask graphTask( const RimWorkflowDefinition&         definition,
     }
     for ( const auto& issue : issues )
         if ( issue.task == node.name ) task.issues.push_back( issue );
+    const auto inherited = RimWorkflowDefinitionTools::nestedDefaultFields( definition, node.name );
     for ( const auto& field : node.configFields )
-        task.config.fields.push_back( RimWorkflowSchemaTools::configField( field, schema, required, values ) );
+    {
+        auto& configField = task.config.fields.emplace_back( RimWorkflowSchemaTools::configField( field, schema, required, values ) );
+        if ( inherited.contains( field ) )
+            configField.inheritedDefault = schema.value( "properties" ).toObject().value( field ).toObject().value( "default" );
+    }
 
     task.setPortMetadata( inputs, outputs );
     if ( node.map )
@@ -108,6 +113,7 @@ RimWorkflowGraphTask graphTask( const RimWorkflowDefinition&         definition,
             if ( edge.isFirstOf() ) input.firstOf = true;
         }
         if ( const auto target = RimWorkflowPortCompatibility::collectTarget( port ) ) input.collect = target->first;
+        input.workflowInput = port.object && !port.configurable && port.required && !input.wired && !input.covered && !input.configured;
     }
     const auto outgoing = definition.outgoingEdges( node.name );
     for ( const auto& port : outputs )
@@ -119,14 +125,17 @@ RimWorkflowGraphTask graphTask( const RimWorkflowDefinition&         definition,
     return task;
 }
 
-// A nested YAML entry has no task type. A registered workflow uses a generated wrapper
-// class instead. Neither is in the catalog; preserve real unknown-type errors otherwise.
+// A nested YAML entry has a synthetic task type, and a registered workflow uses a generated
+// wrapper class. Neither is in the catalog, so neither is shown as an unknown type.
 bool markNestedTask( RimWorkflowGraphTask& task, const QMap<QString, QJsonObject>& entries, const QStringList& wrappers )
 {
     const auto& name = task.config.name;
     if ( !entries.contains( name ) && !wrappers.contains( name ) ) return false;
     task.nestedFile = entries.value( name ).value( "workflow" ).toString();
-    if ( wrappers.contains( name ) || task.config.taskId.isEmpty() ) task.knownType = true;
+    // A wrapper class or nested entry is not in the catalog; an inner workflow that cannot be
+    // wrapped is reported by validation instead. An ordinary task id that is not installed stays unknown.
+    const auto& taskId = task.config.taskId;
+    if ( taskId.isEmpty() || taskId.startsWith( "workflow:" ) || wrappers.contains( name ) ) task.knownType = true;
     if ( task.config.description.isEmpty() ) task.config.description = "Nested workflow";
     return true;
 }
@@ -195,7 +204,12 @@ QMap<QString, QJsonObject> RimWorkflowDefinitionTools::nestedWorkflowEntries( co
 {
     QMap<QString, QJsonObject> entries;
     for ( const auto& node : definition.nodes )
-        if ( node.extra.value( "workflow" ).isString() ) entries.insert( node.name, node.extra );
+    {
+        if ( !node.nested ) continue;
+        QJsonObject entry{ { "workflow", node.nested->workflow } };
+        if ( !node.nested->workflowInput.isEmpty() ) entry["workflow_input"] = node.nested->workflowInput;
+        entries.insert( node.name, entry );
+    }
     return entries;
 }
 

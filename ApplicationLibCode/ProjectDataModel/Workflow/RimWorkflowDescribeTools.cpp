@@ -153,7 +153,12 @@ RimWorkflowGraphTask taskFromDescribe( const QJsonObject& task )
     for ( const QJsonValue& value : inputSchema.value( "required" ).toArray() )
         requiredFields.append( value.toString() );
 
-    const QJsonObject configValues = task.value( "config_values" ).toObject();
+    // Values in input.yaml win over the workflow's per-instance config defaults, which win over the
+    // model default in the schema
+    QJsonObject       configValues   = task.value( "config_defaults" ).toObject();
+    const QJsonObject suppliedValues = task.value( "config_values" ).toObject();
+    for ( auto it = suppliedValues.begin(); it != suppliedValues.end(); ++it )
+        configValues.insert( it.key(), it.value() );
 
     for ( const QJsonValue& value : task.value( "config_fields" ).toArray() )
     {

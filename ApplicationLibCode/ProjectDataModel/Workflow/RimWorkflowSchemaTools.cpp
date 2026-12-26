@@ -553,6 +553,19 @@ bool RimWorkflowSchemaTools::isConfigurable( const QJsonObject& property, const 
 }
 
 //--------------------------------------------------------------------------------------------------
+/// Whether the input property is a taskmaestro ObjectModel: a live object wrapped in a `value` field.
+/// Unconnected required ObjectModel inputs without a value come from the workflow input, so they
+/// are inputs of the task wrapping the workflow when it is nested.
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowSchemaTools::isObjectModel( const QJsonObject& property, const QJsonObject& rootSchema )
+{
+    const QJsonObject typeSchema  = underlyingSchema( property, rootSchema );
+    const QJsonObject valueSchema = typeSchema.value( "properties" ).toObject().value( "value" ).toObject();
+    if ( valueSchema.isEmpty() ) return false;
+    return underlyingSchema( valueSchema, rootSchema ).contains( "x-taskmaestro-python-type" );
+}
+
+//--------------------------------------------------------------------------------------------------
 ///
 //--------------------------------------------------------------------------------------------------
 QJsonObject RimWorkflowSchemaTools::configFieldSchema( const QString&     fieldName,

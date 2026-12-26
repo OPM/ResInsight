@@ -71,7 +71,7 @@ def _error_json(exc: Exception) -> dict[str, Any]:
     if callable(to_json):
         return dict(to_json())
     if isinstance(exc, ImportError) and (exc.name or "").startswith("taskmaestro"):
-        message = f"taskmaestro>=0.4,<0.5 is required to edit workflows: {exc}"
+        message = f"taskmaestro>=0.6,<0.7 is required to edit workflows: {exc}"
     else:
         message = f"{type(exc).__name__}: {exc}"
     return {"message": message, "task": None, "field": None}

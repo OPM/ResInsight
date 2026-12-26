@@ -34,12 +34,45 @@ std::expected<RimWorkflowDefinition, QString> RimWorkflowFiles::load( const QStr
     return RimWorkflowDefinitionTools::fromJson( *output );
 }
 
-std::expected<QJsonObject, QString>
-    RimWorkflowFiles::save( const QString& directory, SaveMode mode, const QByteArray& definition, const QString& sourceDirectory )
+std::expected<QJsonObject, QString> RimWorkflowFiles::save( const QString&    directory,
+                                                            SaveMode          mode,
+                                                            const QByteArray& definition,
+                                                            const QString&    sourceDirectory,
+                                                            const QString&    nestedBaseDirectory )
+{
+    return RimWorkflowHelperProcess::runSync( saveArguments( directory, mode, nestedBaseDirectory ),
+                                              definition,
+                                              RimWorkflowHelperProcess::defaultTimeoutMs,
+                                              sourceDirectory );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The folder with symlinks resolved, also when the last folders of the path do not exist yet
+//--------------------------------------------------------------------------------------------------
+QString RimWorkflowFiles::canonicalDirectory( const QString& directory )
+{
+    if ( directory.isEmpty() ) return {};
+
+    const QString absolute = QDir::cleanPath( QDir( directory ).absolutePath() );
+    QString       existing = absolute;
+    while ( !QFileInfo::exists( existing ) )
+    {
+        const QString parent = QFileInfo( existing ).absolutePath();
+        if ( parent == existing ) return absolute;
+        existing = parent;
+    }
+    return QDir::cleanPath( QFileInfo( existing ).canonicalFilePath() + "/" + absolute.mid( existing.size() ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The arguments of `taskmaestro_helper save`
+//--------------------------------------------------------------------------------------------------
+QStringList RimWorkflowFiles::saveArguments( const QString& directory, SaveMode mode, const QString& nestedBaseDirectory )
 {
     QStringList args{ "save", "--out-dir", directory, mode == SaveMode::WorkflowOnly ? "--workflow-only" : "--describe" };
     if ( mode == SaveMode::Backup ) args << "--backup";
-    return RimWorkflowHelperProcess::runSync( args, definition, RimWorkflowHelperProcess::defaultTimeoutMs, sourceDirectory );
+    if ( !nestedBaseDirectory.isEmpty() ) args << "--source-dir" << nestedBaseDirectory;
+    return args;
 }
 
 QDateTime RimWorkflowFiles::modificationTime( const QString& directory )

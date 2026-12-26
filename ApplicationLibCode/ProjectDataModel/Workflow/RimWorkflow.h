@@ -101,6 +101,22 @@ public:
     QString      nestedTaskName() const;
     QStringList  nestedTaskPath() const;
 
+    // Creating nested workflows: tasks that run the YAML workflow of another folder. The paths of
+    // the reference are relative to nestedBaseDirectory().
+    struct NestedWorkflowDescription
+    {
+        RimWorkflowNestedRef ref;
+        QString              name;
+        RimWorkflowTaskType  taskType; // Empty when the inner workflow cannot be wrapped as a task
+        QString              typeError;
+    };
+    std::expected<NestedWorkflowDescription, QString> describeNestedWorkflow( const QString& innerDirectory ) const;
+    std::expected<NestedWorkflowDescription, QString> describeNestedRef( const RimWorkflowNestedRef& ref ) const;
+    std::expected<void, QString>
+        extractNestedWorkflow( const QStringList& tasks, const QString& innerName, const QString& innerDirectory, QString* addedName = nullptr );
+    bool    refreshNestedTaskTypes( const QString& innerDirectory, bool firstSave = false );
+    QString innerWorkflowDirectory( const QString& taskName ) const;
+
     bool loadFromDirectory( QString* errorMessage = nullptr );
     bool loadFromRegistered( const QJsonObject& catalogEntry, QString* errorMessage = nullptr );
     void setUnsavedDefinition( const RimWorkflowDefinition& definition,
@@ -110,6 +126,7 @@ public:
     Source                       source() const;
     QString                      registeredId() const;
     QString                      sourceDirectory() const;
+    QString                      nestedBaseDirectory() const;
     const RimWorkflowDefinition& definition() const;
     bool                         isEditable() const;
     QString                      readOnlyReason() const;
@@ -138,12 +155,14 @@ public:
     QByteArray                        definitionJsonForSave() const;
     std::expected<RunSource, QString> prepareRunSource( const QString& runDirectory );
     RimWorkflowDefinition::Inputs     inputValuesForSave() const;
+    bool                              hasUnsavedInputValues() const;
 
     // Validation of the current revision (static checks plus `taskmaestro workflow describe`)
     void                          setValidationResult( int revision, const std::vector<RimWorkflowIssue>& issues, bool describeSucceeded );
     std::vector<RimWorkflowIssue> validationIssues() const;
     bool                          isValidationCurrent() const;
     bool                          lastValidationFailed() const;
+    void                          validateNow();
 
     std::vector<RimWorkflowJob*> jobs() const;
     void                         addJob( RimWorkflowJob* job );
@@ -168,7 +187,7 @@ private:
 
     bool setLoadError( const QString& message, QString* errorMessage );
     void setDefinition( const RimWorkflowDefinition& definition, Source source );
-    void definitionChanged( const QMap<QString, QString>& renames );
+    void definitionChanged( const QMap<QString, QString>& renames = {} );
     void notifyDefinitionChanged();
     void rebuildGraph();
     void updateUiName();

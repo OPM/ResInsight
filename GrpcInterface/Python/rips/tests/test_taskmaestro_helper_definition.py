@@ -176,7 +176,7 @@ def test_cli_reports_missing_taskmaestro(
     monkeypatch.setitem(helper_main.JSON_COMMANDS, "catalog", missing)
     assert helper_main.main(["catalog"]) == 2
     error = json.loads(capsys.readouterr().out)["error"]
-    assert error["message"].startswith("taskmaestro>=0.4,<0.5 is required")
+    assert error["message"].startswith("taskmaestro>=0.6,<0.7 is required")
 
 
 def test_cli_failure_prints_invalid_document(
@@ -467,6 +467,99 @@ def test_describe_nested_yaml(tmp_path: Path) -> None:
     }
 
 
+def _nested_pair(tmp_path: Path) -> Path:
+    _write_workflow(
+        tmp_path / "inner",
+        f"""\
+        workflow:
+          name: inner
+          tasks:
+            - task: {PIPELINE}.Double
+        """,
+    )
+    return _write_workflow(
+        tmp_path / "outer",
+        f"""\
+        workflow:
+          name: outer
+          tasks:
+            - task: {PIPELINE}.Start
+              config_fields: [value]
+            - workflow: ../inner/workflow.yaml
+              depends_on: {PIPELINE}.Start
+        """,
+        "start: {value: 2}\n",
+    )
+
+
+def test_describe_nested_yaml_with_base_dir_returns_the_task_type(
+    tmp_path: Path,
+) -> None:
+    outer = _nested_pair(tmp_path)
+
+    result = describe_nested_yaml(
+        tmp_path / "inner" / "workflow.yaml", None, [outer], outer
+    )
+
+    assert result["workflow"] == "../inner/workflow.yaml"
+    assert result["task_id"] == "workflow:../inner/workflow.yaml"
+    assert result["task_type_error"] is None
+    definition = load_definition(outer)
+    assert definition["editable"], definition["readonly_reasons"]
+    assert result["task_type"] == definition["task_types"][result["task_id"]]
+
+
+def test_describe_nested_yaml_is_relative_to_the_target_of_a_linked_folder(
+    tmp_path: Path,
+) -> None:
+    outer = _nested_pair(tmp_path)
+    link = tmp_path / "links" / "deep" / "outer"
+    link.parent.mkdir(parents=True)
+    link.symlink_to(outer, target_is_directory=True)
+
+    result = describe_nested_yaml(
+        tmp_path / "inner" / "workflow.yaml", None, [link], link
+    )
+
+    assert result["workflow"] == "../inner/workflow.yaml"
+    assert result["task_type_error"] is None
+
+
+def test_describe_nested_yaml_reports_unwrappable_inner_workflow(
+    tmp_path: Path,
+) -> None:
+    outer = _nested_pair(tmp_path)
+    (tmp_path / "inner" / "workflow.yaml").write_text(
+        f"workflow:\n  name: inner\n  tasks:\n    - task: {PIPELINE}.Missing\n"
+    )
+
+    result = describe_nested_yaml(
+        tmp_path / "inner" / "workflow.yaml", None, [outer], outer
+    )
+
+    assert result["task_type"] is None
+    assert "Missing" in result["task_type_error"]
+
+
+def test_save_cli_rebases_nested_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import io
+
+    outer = _nested_pair(tmp_path)
+    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(load_definition(outer))))
+    out_dir = tmp_path / "runs" / "1"
+
+    code = helper_main.main(
+        ["save", "--out-dir", str(out_dir), "--source-dir", str(outer), "--describe"]
+    )
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0, result
+    assert result["describe_error"] is None, result["describe_error"]
+    assert result["nested"]["inner"]["workflow"] == "../../inner/workflow.yaml"
+
+
 def test_describe_nested_cli_reports_missing_file(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -490,7 +583,10 @@ def test_run_registered_workflow(
 
     input_path = tmp_path / "input.yaml"
     input_path.write_text("start:\n  value: 2\n")
-    monkeypatch.setattr(rips.Instance, "find", lambda **kwargs: object())
+    # The run connects with rips.Instance(port=...) (#15313), and exports RESINSIGHT_GRPC_PORT,
+    # which must not leak into later tests
+    monkeypatch.setattr(rips, "Instance", lambda **kwargs: object())
+    monkeypatch.delenv("RESINSIGHT_GRPC_PORT", raising=False)
 
     assert (
         main(

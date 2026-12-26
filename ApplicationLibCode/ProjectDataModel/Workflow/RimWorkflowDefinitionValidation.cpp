@@ -302,10 +302,17 @@ void validateInputs( const RimWorkflowDefinition& definition, const RimWorkflowD
     const QStringList covered  = RimWorkflowDefinitionTools::coveredInputFields( definition, node.name );
     const auto        incoming = definition.incomingEdges( node.name );
 
-    bool hasFieldIssue = false;
+    bool hasFieldIssue    = false;
+    bool hasWorkflowInput = false;
     for ( const auto& port : RimWorkflowPortCompatibility::inputPorts( taskType ) )
     {
         if ( port.isWhole() || !port.required || covered.contains( port.name ) || node.configFields.contains( port.name ) ) continue;
+        if ( port.object && !port.configurable )
+        {
+            // An unconnected object is an input of the task running this workflow as a nested workflow
+            hasWorkflowInput = true;
+            continue;
+        }
         const QString message = port.configurable ? QString( "Input '%1' is required; connect or configure it" ).arg( port.name )
                                                   : QString( "Input '%1' (%2) must be connected" ).arg( port.name, port.typeName );
         addIssue( issues, node.name, port.name, message );
@@ -314,7 +321,7 @@ void validateInputs( const RimWorkflowDefinition& definition, const RimWorkflowD
 
     const QJsonObject inputSchema = taskType.inputSchema();
     const bool        hasFields   = !inputSchema.value( "properties" ).toObject().isEmpty();
-    if ( incoming.empty() && hasFields && node.configFields.isEmpty() && !hasFieldIssue && !node.map )
+    if ( incoming.empty() && hasFields && node.configFields.isEmpty() && !hasFieldIssue && !hasWorkflowInput && !node.map )
     {
         const QString message =
             RimWorkflowPortCompatibility::inputPorts( taskType ).size() > 1
@@ -477,7 +484,17 @@ std::vector<RimWorkflowIssue> RimWorkflowDefinitionTools::validate( const RimWor
     {
         if ( definition.taskType( node.taskId ).isEmpty() )
         {
-            addIssue( issues, node.name, {}, QString( "Task type '%1' is not installed" ).arg( node.taskId ) );
+            if ( node.nested )
+            {
+                const QString reason = definition.taskTypeErrors.value( node.taskId );
+                addIssue( issues,
+                          node.name,
+                          {},
+                          reason.isEmpty() ? QString( "The nested workflow '%1' cannot be used as a task" ).arg( node.nested->workflow )
+                                           : QString( "Nested workflow: %1" ).arg( reason ) );
+            }
+            else
+                addIssue( issues, node.name, {}, QString( "Task type '%1' is not installed" ).arg( node.taskId ) );
             continue;
         }
         validateConnections( definition, node, issues );

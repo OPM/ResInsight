@@ -80,6 +80,21 @@ struct RimWorkflowTaskGuard
 };
 
 //==================================================================================================
+/// The workflow a nested task runs (`workflow:` and `workflow_input:` in YAML). Paths are relative
+/// to the folder of the outer workflow.yaml, as written in the YAML.
+//==================================================================================================
+struct RimWorkflowNestedRef
+{
+    QString workflow{};
+    QString workflowInput{};
+
+    // The task type id taskmaestro gives the nested task: `workflow:<path>[?input=<path>]`
+    QString taskId() const;
+
+    bool operator==( const RimWorkflowNestedRef& other ) const = default;
+};
+
+//==================================================================================================
 /// One task instance in a workflow
 //==================================================================================================
 struct RimWorkflowDefinitionNode
@@ -96,8 +111,13 @@ struct RimWorkflowDefinitionNode
 
     std::optional<RimWorkflowTaskGuard> when{};
 
-    // Keys of the YAML entry the editor does not model (nested workflow); kept for read-only display
+    // Set for a nested workflow entry; taskId is then nested->taskId(), or empty with an older taskmaestro
+    std::optional<RimWorkflowNestedRef> nested{};
+
+    // Keys of the YAML entry the editor does not model; kept for read-only display
     QJsonObject extra{};
+
+    bool isNestedWorkflow() const { return nested.has_value(); }
 
     bool operator==( const RimWorkflowDefinitionNode& other ) const = default;
 };
@@ -175,6 +195,9 @@ struct RimWorkflowDefinition
     Inputs inputs;
 
     QMap<QString, RimWorkflowTaskType> taskTypes;
+
+    // Task type id -> why taskmaestro could not describe it (a nested workflow that cannot be wrapped)
+    QMap<QString, QString> taskTypeErrors;
 
     bool        editable = true;
     QStringList readOnlyReasons;

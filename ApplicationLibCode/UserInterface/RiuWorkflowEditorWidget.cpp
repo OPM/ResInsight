@@ -44,7 +44,10 @@
 #include <QCursor>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QEvent>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QInputDialog>
 #include <QJsonArray>
@@ -409,6 +412,20 @@ RiuWorkflowEditorWidget::RiuWorkflowEditorWidget( QWidget* parent )
                  if ( auto* window = RiuMainWindow::instance() ) window->showWorkflow( workflow );
              } );
     connect( m_palette, &RiuWorkflowTaskPalette::taskActivated, this, [this]( const QString& taskId ) { addTask( taskId ); } );
+    // Queued, as adding may show a dialog and update the palette and graph sending the signal
+    connect(
+        m_palette,
+        &RiuWorkflowTaskPalette::workflowActivated,
+        this,
+        [this]( const QString& directory ) { addNestedWorkflow( directory ); },
+        Qt::QueuedConnection );
+    connect( m_palette, &RiuWorkflowTaskPalette::createNestedWorkflowActivated, this, [this]() { createNestedWorkflow(); } );
+    connect(
+        m_graphView,
+        &RiuWorkflowGraphView::addNestedWorkflowRequested,
+        this,
+        [this]( const QString& directory, const QPointF& scenePos ) { addNestedWorkflow( directory, scenePos ); },
+        Qt::QueuedConnection );
 
     updateActions();
     updateStatus();
@@ -967,6 +984,146 @@ void RiuWorkflowEditorWidget::addTask( const QString& taskId, const std::optiona
     const auto result = RimWorkflowDefinitionTools::addTask( m_workflow->definition(), RimWorkflowTaskCatalog::instance(), taskId, &addedName );
     if ( result && scenePos ) m_graphView->setPendingNodePosition( addedName, *scenePos );
     if ( applyEdit( result ) ) m_graphView->selectTask( addedName );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Add a task running the workflow in `innerDirectory`. Unsaved changes of that workflow are saved
+/// first, if the user accepts it.
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::addNestedWorkflow( const QString& innerDirectory, const std::optional<QPointF>& scenePos )
+{
+    if ( !canEdit() ) return;
+
+    // Another workflow may be shown after the dialog
+    caf::PdmPointer<RimWorkflow> outer = m_workflow.p();
+    if ( !RicWorkflowFeatureTools::saveBeforeNesting( innerDirectory ) ) return;
+    if ( outer && m_workflow.p() == outer.p() ) addNestedTask( innerDirectory, scenePos );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Add a task running the workflow in `innerDirectory`, which may not be saved yet
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::addNestedTask( const QString& innerDirectory, const std::optional<QPointF>& scenePos )
+{
+    if ( !canEdit() ) return;
+
+    QApplication::setOverrideCursor( Qt::WaitCursor );
+    const auto description = m_workflow->describeNestedWorkflow( innerDirectory );
+    QApplication::restoreOverrideCursor();
+    // The workflow may have changed while taskmaestro described the inner workflow
+    if ( !canEdit() ) return;
+    if ( !description )
+    {
+        showMessage( description.error() );
+        return;
+    }
+
+    QString    addedName;
+    const auto result = RimWorkflowDefinitionTools::addNestedWorkflow( m_workflow->definition(),
+                                                                       RimWorkflowTaskCatalog::instance(),
+                                                                       description->ref,
+                                                                       description->name,
+                                                                       description->taskType,
+                                                                       description->typeError,
+                                                                       &addedName );
+    if ( result && scenePos ) m_graphView->setPendingNodePosition( addedName, *scenePos );
+    if ( applyEdit( result ) ) m_graphView->selectTask( addedName );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Create an empty workflow, add a task running it, and open the new workflow for editing. The
+/// task gets its ports, input file and connection to ResInsight when the new workflow is saved.
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::createNestedWorkflow( const std::optional<QPointF>& scenePos )
+{
+    if ( !canEdit() ) return;
+
+    caf::PdmPointer<RimWorkflow> outer = m_workflow.p();
+    RimWorkflow*                 inner = RicWorkflowFeatureTools::newWorkflow( "Create Nested Workflow", "nested_workflow", false );
+    if ( !inner || !outer || m_workflow.p() != outer.p() ) return;
+
+    addNestedTask( inner->workflowDirectory(), scenePos );
+    RicWorkflowFeatureTools::selectWorkflow( inner );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::extractNestedWorkflow( const QStringList& taskNames )
+{
+    if ( !canEdit() ) return;
+
+    QString addedName;
+    if ( RicWorkflowFeatureTools::extractNestedWorkflow( m_workflow, taskNames, &addedName ) && m_workflow )
+    {
+        m_graphView->selectTask( addedName );
+        showMessage( QString( "Extracted %1 tasks to a nested workflow. Undo restores the tasks; the new workflow folder is kept." )
+                         .arg( taskNames.size() ) );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The folder of the workflow a nested task runs
+//--------------------------------------------------------------------------------------------------
+QString RiuWorkflowEditorWidget::innerWorkflowDirectory( const QString& taskName ) const
+{
+    return m_workflow ? m_workflow->innerWorkflowDirectory( taskName ) : QString();
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Select the workflow a nested task runs, so that it can be edited
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::openInnerWorkflow( const QString& taskName )
+{
+    const QString directory = innerWorkflowDirectory( taskName );
+    RimWorkflow*  inner     = RicWorkflowFeatureTools::workflowInDirectory( directory );
+    if ( !inner )
+    {
+        showMessage( QString( "Cannot find the workflow in '%1'" ).arg( directory ) );
+        return;
+    }
+    RicWorkflowFeatureTools::selectWorkflow( inner );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Pick another input file for the workflow a nested task runs, or clear it
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::changeWorkflowInput( const QString& taskName, bool clear )
+{
+    if ( !canEdit() ) return;
+    const auto* node = m_workflow->definition().findNode( taskName );
+    if ( !node || !node->nested ) return;
+
+    const QDir           base( m_workflow->nestedBaseDirectory() );
+    RimWorkflowNestedRef ref = *node->nested;
+    if ( clear )
+    {
+        ref.workflowInput.clear();
+    }
+    else
+    {
+        const QString current = ref.workflowInput.isEmpty() ? innerWorkflowDirectory( taskName )
+                                                            : QDir::cleanPath( base.absoluteFilePath( ref.workflowInput ) );
+        const QString file    = QFileDialog::getOpenFileName( this, "Workflow Input", current, "YAML files (*.yaml *.yml)" );
+        // The workflow may have changed or be deleted while the dialog was open
+        if ( file.isEmpty() || !canEdit() || !m_workflow->definition().findNode( taskName ) ) return;
+        ref.workflowInput = base.relativeFilePath( file );
+    }
+
+    QApplication::setOverrideCursor( Qt::WaitCursor );
+    const auto description = m_workflow->describeNestedRef( ref );
+    QApplication::restoreOverrideCursor();
+    if ( !canEdit() ) return;
+    if ( !description )
+    {
+        showMessage( description.error() );
+        return;
+    }
+    applyEdit( RimWorkflowDefinitionTools::setNestedWorkflowRef( m_workflow->definition(),
+                                                                 taskName,
+                                                                 description->ref,
+                                                                 description->taskType,
+                                                                 description->typeError ) );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1578,10 +1735,16 @@ void RiuWorkflowEditorWidget::showContextMenu( const RiuWorkflowGraphView::ItemR
         const QString task = item.task;
         appendTaskViewActions( &menu, task );
     }
+    else if ( item.kind == RiuWorkflowGraphView::ItemRef::Kind::Task && editable && m_graphView->selectedTasks().size() > 1 )
+    {
+        showSelectionContextMenu( m_graphView->selectedTasks(), globalPos );
+        return;
+    }
     else if ( item.kind == RiuWorkflowGraphView::ItemRef::Kind::Task && editable )
     {
         const QString task = item.task;
         appendTaskViewActions( &menu, task );
+        appendNestedTaskActions( &menu, task );
         menu.addSeparator();
         addMenuAction( &menu, "Rename...", [this, task]() { renameTask( task ); } );
         addMenuAction( &menu, "Duplicate Task", [this, task, scenePos]() { duplicateTask( task, scenePos ); }, ":/Copy.svg" )->setToolTip( "Add a copy of the task with its configuration and incoming connections" );
@@ -1610,6 +1773,7 @@ void RiuWorkflowEditorWidget::showContextMenu( const RiuWorkflowGraphView::ItemR
         if ( editable )
         {
             appendAddTaskMenu( &menu, scenePos );
+            appendNestedWorkflowMenu( &menu, scenePos );
             menu.addSeparator();
             menu.addAction( m_undoAction );
             menu.addAction( m_redoAction );
@@ -1634,6 +1798,80 @@ void RiuWorkflowEditorWidget::showContextMenu( const RiuWorkflowGraphView::ItemR
     }
 
     if ( !menu.isEmpty() ) menu.exec( globalPos );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Actions on several selected tasks
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::showSelectionContextMenu( const QStringList& taskNames, const QPoint& globalPos )
+{
+    QMenu menu;
+    menu.setToolTipsVisible( true );
+
+    // A placeholder name: only the selection is checked here
+    const auto check = RimWorkflowDefinitionTools::extractNestedWorkflow( m_workflow->definition(), taskNames, "extracted" );
+    auto* action     = addMenuAction( &menu, "Extract to Nested Workflow...", [this, taskNames]() { extractNestedWorkflow( taskNames ); } );
+    action->setEnabled( check.has_value() );
+    action->setToolTip( check ? QString( "Move the %1 tasks to a new workflow and run it as one task. Undo restores the tasks; the new "
+                                         "workflow folder is kept." )
+                                    .arg( taskNames.size() )
+                              : check.error() );
+    menu.exec( globalPos );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Add a task running another YAML workflow, or a new one
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::appendNestedWorkflowMenu( QMenu* menu, const QPointF& scenePos )
+{
+    QMenu* nestedMenu = menu->addMenu( "Nested Workflow" );
+    nestedMenu->setToolTipsVisible( true );
+    addMenuAction( nestedMenu, "Create Nested Workflow...", [this, scenePos]() { createNestedWorkflow( scenePos ); }, ":/Plus.png" )->setToolTip( "Create an empty workflow and add a task running it" );
+
+    const auto workflows = RicWorkflowFeatureTools::nestableWorkflows( m_workflow );
+    if ( !workflows.empty() ) nestedMenu->addSeparator();
+    for ( RimWorkflow* workflow : workflows )
+    {
+        const QString directory = workflow->workflowDirectory();
+        addMenuAction( nestedMenu, workflow->name(), [this, directory, scenePos]() { addNestedWorkflow( directory, scenePos ); } )
+            ->setToolTip( directory );
+    }
+}
+
+//--------------------------------------------------------------------------------------------------
+/// Actions on the reference of a nested task
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::appendNestedTaskActions( QMenu* menu, const QString& taskName )
+{
+    const auto* node = m_workflow->definition().findNode( taskName );
+    if ( !node || !node->nested ) return;
+
+    menu->addSeparator();
+    addMenuAction( menu, "Open as Workflow", [this, taskName]() { openInnerWorkflow( taskName ); } )
+        ->setToolTip( "Select the workflow this task runs, to edit it. Changes apply to every workflow running it." );
+    addMenuAction( menu, "Change Workflow Input...", [this, taskName]() { changeWorkflowInput( taskName, false ); } )
+        ->setToolTip( node->nested->workflowInput.isEmpty() ? QString( "No input file" ) : node->nested->workflowInput );
+    if ( !node->nested->workflowInput.isEmpty() )
+        addMenuAction( menu, "Clear Workflow Input", [this, taskName]() { changeWorkflowInput( taskName, true ); } );
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RiuWorkflowEditorWidget::updatePaletteWorkflows()
+{
+    const bool                                         editable = m_workflow && m_workflow->isEditable() && !isNestedTabShown();
+    std::vector<RiuWorkflowTaskPalette::WorkflowEntry> entries;
+    if ( editable )
+    {
+        for ( RimWorkflow* workflow : RicWorkflowFeatureTools::nestableWorkflows( m_workflow ) )
+        {
+            QString toolTip = workflow->workflowDirectory();
+            if ( workflow->source() == RimWorkflow::Source::Unsaved ) toolTip += "\n(not saved yet)";
+            entries.push_back( { .name = workflow->name(), .directory = workflow->workflowDirectory(), .toolTip = toolTip } );
+        }
+    }
+    m_palette->setWorkflows( entries, editable );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1776,10 +2014,12 @@ void RiuWorkflowEditorWidget::appendOptionalInputsMenu( QMenu* menu, const QStri
     const RimWorkflowDefinitionNode* node       = definition.findNode( taskName );
     if ( !node ) return;
 
+    // Inputs with a value in a nested workflow are always shown
+    const QStringList            nestedDefaults = RimWorkflowDefinitionTools::nestedDefaultFields( definition, taskName );
     std::vector<RimWorkflowPort> optionalPorts;
     for ( const auto& port : RimWorkflowPortCompatibility::inputPorts( definition.taskTypeForNode( taskName ) ) )
     {
-        if ( !port.isWhole() && !port.required ) optionalPorts.push_back( port );
+        if ( !port.isWhole() && !port.required && !nestedDefaults.contains( port.name ) ) optionalPorts.push_back( port );
     }
     if ( optionalPorts.empty() ) return;
 
@@ -1835,6 +2075,7 @@ void RiuWorkflowEditorWidget::updateActions()
 {
     RimWorkflow* workflow = m_workflow.p();
     const bool   editable = workflow && workflow->isEditable() && !workflow->isLocked();
+    updatePaletteWorkflows();
 
     m_saveAction->setEnabled( editable && ( workflow->isDirty() || workflow->source() == RimWorkflow::Source::Unsaved ) );
     m_saveAsAction->setEnabled( editable );

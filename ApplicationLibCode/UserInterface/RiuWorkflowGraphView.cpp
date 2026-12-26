@@ -1551,11 +1551,8 @@ GraphEdge::GraphEdge( GraphNode* from, QString outputKey, GraphNode* to, QString
     if ( selectable )
     {
         setFlag( ItemIsSelectable );
-        setToolTip( QString( "%1.%2 \u2192 %3.%4" )
-                        .arg( from->name(),
-                              outputField().isEmpty() ? "output" : outputField(),
-                              to->name(),
-                              inputField().isEmpty() ? "input" : inputField() ) );
+        const QString source = QString( "%1.%2" ).arg( from->name(), outputField().isEmpty() ? "output" : outputField() );
+        setToolTip( QString( "%1 \u2192 %2.%3" ).arg( source, to->name(), inputField().isEmpty() ? "input" : inputField() ) );
     }
     m_arrow->setPen( Qt::NoPen );
     applyPen();
@@ -1801,7 +1798,15 @@ std::pair<std::vector<PortInfo>, std::vector<PortInfo>> editModePorts( const Rim
             info.toolTip = QString( "%1: %2\n%3\nThe task runs once per item; set the items in the job configuration" )
                                .arg( info.label, info.typeName, port.description );
         }
-        if ( !provided && !field.isEmpty() ) info.style = required ? PortInfo::Style::Missing : PortInfo::Style::Hollow;
+        if ( port.workflowInput )
+        {
+            info.label = QString::fromUtf8( "\u21E5 " ) + info.label;
+            toolTip << "Input of the nested task: left unconnected, it gets its value from the outer workflow when this "
+                       "workflow runs as a nested task";
+            info.toolTip = toolTip.join( "\n" );
+        }
+        if ( !provided && !field.isEmpty() )
+            info.style = required && !port.workflowInput ? PortInfo::Style::Missing : PortInfo::Style::Hollow;
         inputs.push_back( info );
     }
     for ( const auto& edge : edges )
@@ -2161,12 +2166,14 @@ void RiuWorkflowGraphView::showEditorGraph( const RimWorkflowGraph& graph, const
             QStringList in = fieldPorts( data.inputs ) + usedInputs.value( name );
             in.append( configFields.value( name ) );
             QStringList out = usedOutputs.value( name );
-            if ( out.isEmpty() ) out = fieldPorts( data.outputs );
-            if ( out.isEmpty() ) out.append( "model" );
+            // An unconnected task shows its whole output and the fields, as in edit mode
+            if ( out.isEmpty() ) out = fieldPorts( data.outputs ) + QStringList{ "model" };
             in.removeDuplicates();
             out.removeDuplicates();
             in.sort();
             out.sort();
+            // The whole output is first, as in edit mode
+            if ( out.removeOne( "model" ) ) out.prepend( "model" );
             inputs  = portInfos( in, false, data.inputTypes, data.inputIcons );
             outputs = portInfos( out, true, data.outputTypes, data.outputIcons );
         }
@@ -2233,12 +2240,15 @@ void RiuWorkflowGraphView::showEditorGraph( const RimWorkflowGraph& graph, const
         if ( isSwitch ) toolTip << "Switch: picks a branch; tasks with a run condition on it run only for their branches";
         if ( unknownType ) toolTip << "Unknown task type: the package providing it is not installed";
         if ( nested )
-            toolTip << QString( "Nested workflow%1: runs a whole workflow as one task. Double-click to open it." )
-                           .arg( nestedFile.isEmpty() ? QString() : QString( " (%1)" ).arg( nestedFile ) );
+            toolTip << QString( "Nested workflow%1: runs a whole workflow as one task. Double-click to view it%2." )
+                           .arg( nestedFile.isEmpty() ? QString() : QString( " (%1)" ).arg( nestedFile ),
+                                 m_editable ? QString( "; use Open as Workflow to edit it" ) : QString() );
         if ( hiddenConditions.contains( name ) )
             toolTip << QString( "Run condition on hidden task: %1" ).arg( hiddenConditions.value( name ).join( ", " ) );
-        const QString title = data.displayName.isEmpty() ? name : data.displayName;
-        node->setTitle( name == result ? QString::fromUtf8( "\u2605 " ) + title : title, toolTip.join( "\n" ) );
+        const QString title      = data.displayName.isEmpty() ? name : data.displayName;
+        QString       shownTitle = title;
+        if ( name == result ) shownTitle = QString::fromUtf8( "\u2605 " ) + shownTitle;
+        node->setTitle( shownTitle, toolTip.join( "\n" ) );
         node->setUnknownType( unknownType );
         node->setIssues( data.issues );
         m_scene->addItem( node );
@@ -2590,6 +2600,19 @@ RiuWorkflowGraphView::ItemRef RiuWorkflowGraphView::selectedItem() const
         }
     }
     return {};
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The selected tasks, in alphabetical order
+//--------------------------------------------------------------------------------------------------
+QStringList RiuWorkflowGraphView::selectedTasks() const
+{
+    QStringList tasks;
+    for ( auto it = m_taskNodes.begin(); it != m_taskNodes.end(); ++it )
+    {
+        if ( it.value()->isSelected() && !it.value()->isConfig() ) tasks << it.key();
+    }
+    return tasks;
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -2972,6 +2995,13 @@ void RiuWorkflowGraphView::mousePressEvent( QMouseEvent* event )
             return;
         }
     }
+
+    // Shift+drag on the background selects the tasks in a rectangle; Ctrl+click toggles a task
+    if ( event->button() == Qt::LeftButton && ( event->modifiers() & Qt::ShiftModifier ) && !itemAt( event->pos() ) )
+    {
+        setDragMode( QGraphicsView::RubberBandDrag );
+        setRubberBandSelectionMode( Qt::IntersectsItemShape );
+    }
     QGraphicsView::mousePressEvent( event );
 }
 
@@ -3002,6 +3032,7 @@ void RiuWorkflowGraphView::mouseReleaseEvent( QMouseEvent* event )
         return;
     }
     QGraphicsView::mouseReleaseEvent( event );
+    if ( dragMode() == QGraphicsView::RubberBandDrag ) setDragMode( QGraphicsView::ScrollHandDrag );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -3068,6 +3099,14 @@ void RiuWorkflowGraphView::contextMenuEvent( QContextMenuEvent* event )
 {
     const ItemRef item = itemRefAt( event->pos() );
 
+    // A right click on one of several selected tasks keeps the selection
+    if ( item.kind == ItemRef::Kind::Task && selectedTasks().size() > 1 && selectedTasks().contains( item.task ) )
+    {
+        emit contextMenuRequested( item, event->globalPos(), mapToScene( event->pos() ) );
+        event->accept();
+        return;
+    }
+
     m_rebuilding = true;
     m_scene->clearSelection();
     for ( QGraphicsItem* graphicsItem : items( event->pos() ) )
@@ -3093,7 +3132,7 @@ void RiuWorkflowGraphView::contextMenuEvent( QContextMenuEvent* event )
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowGraphView::dragEnterEvent( QDragEnterEvent* event )
 {
-    if ( m_editable && event->mimeData()->hasFormat( taskMimeType ) )
+    if ( m_editable && ( event->mimeData()->hasFormat( taskMimeType ) || event->mimeData()->hasFormat( workflowMimeType ) ) )
         event->acceptProposedAction();
     else
         event->ignore();
@@ -3104,7 +3143,7 @@ void RiuWorkflowGraphView::dragEnterEvent( QDragEnterEvent* event )
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowGraphView::dragMoveEvent( QDragMoveEvent* event )
 {
-    if ( m_editable && event->mimeData()->hasFormat( taskMimeType ) )
+    if ( m_editable && ( event->mimeData()->hasFormat( taskMimeType ) || event->mimeData()->hasFormat( workflowMimeType ) ) )
         event->acceptProposedAction();
     else
         event->ignore();
@@ -3115,14 +3154,18 @@ void RiuWorkflowGraphView::dragMoveEvent( QDragMoveEvent* event )
 //--------------------------------------------------------------------------------------------------
 void RiuWorkflowGraphView::dropEvent( QDropEvent* event )
 {
-    if ( !m_editable || !event->mimeData()->hasFormat( taskMimeType ) )
+    const QMimeData* data = event->mimeData();
+    if ( !m_editable || !( data->hasFormat( taskMimeType ) || data->hasFormat( workflowMimeType ) ) )
     {
         event->ignore();
         return;
     }
 
-    const QString taskId = QString::fromUtf8( event->mimeData()->data( taskMimeType ) );
     event->acceptProposedAction();
-    m_fitOnResize = false;
-    emit addTaskRequested( taskId, mapToScene( event->position().toPoint() ) );
+    m_fitOnResize          = false;
+    const QPointF scenePos = mapToScene( event->position().toPoint() );
+    if ( data->hasFormat( workflowMimeType ) )
+        emit addNestedWorkflowRequested( QString::fromUtf8( data->data( workflowMimeType ) ), scenePos );
+    else
+        emit addTaskRequested( QString::fromUtf8( data->data( taskMimeType ) ), scenePos );
 }

@@ -174,8 +174,63 @@ Use **Rescan Workflows** on the **Workflows** node after changing workflow
 folders or installing packages. ResInsight asks before closing or rescanning
 when there are unsaved edits.
 
-Workflows that use nested workflows open read-only, and the status line
-explains why. They can still be run.
+### Nested workflows
+
+A nested task runs a whole YAML workflow as one task. Its box has a teal
+header; double-click it to view the inner workflow in a read-only tab, or
+right-click it and choose **Open as Workflow** to edit the inner workflow.
+Changes to an inner workflow apply to every workflow that runs it. There are
+three ways to make one:
+
+- **Add an existing workflow:** drag it from the **Workflows** group at the top
+  of the palette onto the graph, double-click it, or right-click the graph
+  background and choose **Nested Workflow**. If it has unsaved changes,
+  ResInsight asks to save it first, as a nested task runs the saved workflow.
+- **Create a new one:** choose **Create Nested Workflow…** in the same places.
+  This creates an empty workflow and a task running it, and opens the new
+  workflow. The task gets its inputs and outputs when you save the new
+  workflow.
+- **Extract tasks:** select tasks with Ctrl+click, or Shift+drag on the
+  background, then right-click one of them and choose **Extract to Nested
+  Workflow…**. The menu item is disabled, with the reason in its tooltip,
+  when the selection cannot become one task. Undo puts the tasks back, but
+  the new workflow folder is kept.
+
+When you run a workflow and one of its nested workflows has unsaved changes,
+ResInsight asks whether to save them first or run the saved versions.
+
+The inputs of the nested task are the ResInsight objects (connection, case,
+well path, view, …) that the inner tasks need but do not get inside the inner
+workflow. Leave such an input unconnected in the inner workflow, e.g.
+`resinsight` on both `select_well_path` and `add_perforation`, and connect
+`well_path` from `select_well_path` to `add_perforation` as usual. The open
+inputs are marked with ⇥ and are not reported as missing; running such a
+workflow on its own fails with a message naming the input. Inputs with the same name are one input of the
+nested task, so the outer workflow connects `resinsight` once. A case, well
+path or view without a value also becomes an input; pick it on the nested
+task in the outer workflow.
+
+The other values of the inner tasks, such as numbers, dates and paths, are
+also inputs of the nested task. A value set in the inner workflow, e.g.
+`start_md` on `add_perforation`, is shown on the nested task and is used until
+you enter or connect another value in the outer workflow. Until then it follows
+changes saved in the inner workflow, and is not written to the outer
+`input.yaml`. Enter the value of the inner workflow again to follow it. A
+required value left empty in the inner workflow must be set or connected in the
+outer workflow, and the inner workflow cannot run on its own. Objects (case,
+well path, view) with a value in the inner workflow's `input.yaml` are fixed
+there. When several inner tasks have a value with the same name, each gets its
+own input with the task name in front, e.g. `add_perforation_1_start_md`.
+
+Adding a task to an inner workflow may also add **Connect to ResInsight**.
+Delete it if the connection should come from the outer workflow.
+
+The values of the inner tasks come from the inner workflow's `input.yaml`. Use
+**Change Workflow Input…** on the nested task to choose another file. That
+file cannot hold cases, well paths or views, so when extracting, these values
+move to the nested task. Connections from outside the selection can only go
+into ResInsight objects; they become connections into the nested task.
+Installed workflows cannot be nested from the editor.
 
 ## Troubleshooting
 

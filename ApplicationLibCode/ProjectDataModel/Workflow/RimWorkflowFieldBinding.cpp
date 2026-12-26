@@ -48,6 +48,9 @@ RimWorkflowFieldBinding::RimWorkflowFieldBinding()
 
     CAF_PDM_InitField( &m_hasValue, "HasValue", false, "Has Value" );
     m_hasValue.uiCapability()->setUiHidden( true );
+
+    CAF_PDM_InitFieldNoDefault( &m_inheritedDefault, "InheritedDefault", "Inherited Default" );
+    m_inheritedDefault.uiCapability()->setUiHidden( true );
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -154,6 +157,43 @@ bool RimWorkflowFieldBinding::isObjectReference() const
 bool RimWorkflowFieldBinding::isExplicitNull() const
 {
     return false;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The value set in a nested workflow, or undefined
+//--------------------------------------------------------------------------------------------------
+QJsonValue RimWorkflowFieldBinding::inheritedDefault() const
+{
+    // Stored as an array, as a JSON document cannot hold a plain value
+    const QJsonArray stored = QJsonDocument::fromJson( m_inheritedDefault().toUtf8() ).array();
+    return stored.isEmpty() ? QJsonValue( QJsonValue::Undefined ) : stored.first();
+}
+
+//--------------------------------------------------------------------------------------------------
+///
+//--------------------------------------------------------------------------------------------------
+void RimWorkflowFieldBinding::setInheritedDefault( const QJsonValue& value )
+{
+    m_inheritedDefault = value.isUndefined() ? QString()
+                                             : QString::fromUtf8( QJsonDocument( QJsonArray{ value } ).toJson( QJsonDocument::Compact ) );
+}
+
+//--------------------------------------------------------------------------------------------------
+/// The value is the one set in the nested workflow, so it follows changes made there
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowFieldBinding::hasInheritedValue() const
+{
+    const QJsonValue inherited = inheritedDefault();
+    return !inherited.isUndefined() && toJsonValue() == inherited;
+}
+
+//--------------------------------------------------------------------------------------------------
+/// A value (or an entered None) that belongs to this workflow, and is saved and used in runs
+//--------------------------------------------------------------------------------------------------
+bool RimWorkflowFieldBinding::hasOwnValue() const
+{
+    if ( toJsonValue().isNull() && !isExplicitNull() ) return false;
+    return !hasInheritedValue();
 }
 
 //--------------------------------------------------------------------------------------------------

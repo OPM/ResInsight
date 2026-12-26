@@ -46,6 +46,11 @@ public:
     virtual bool       isExplicitNull() const;
     virtual QString    displayValue() const;
 
+    QJsonValue inheritedDefault() const;
+    void       setInheritedDefault( const QJsonValue& value );
+    bool       hasInheritedValue() const;
+    bool       hasOwnValue() const;
+
     virtual caf::PdmFieldHandle* valueField() = 0;
     virtual void                 appendUiItems( caf::PdmUiOrdering& uiOrdering );
 
@@ -60,4 +65,5 @@ protected:
     caf::PdmField<QString> m_description;
     caf::PdmField<bool>    m_required;
     caf::PdmField<bool>    m_hasValue;
+    caf::PdmField<QString> m_inheritedDefault;
 };

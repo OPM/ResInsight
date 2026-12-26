@@ -19,7 +19,10 @@
 #pragma once
 
 #include <QString>
+#include <QStringList>
 #include <QVariantMap>
+
+#include <vector>
 
 class RimWorkflow;
 class RimWorkflowJob;
@@ -35,13 +38,20 @@ RimWorkflow*             selectedWorkflow();
 RimWorkflow*             displayedWorkflow();
 RiuWorkflowEditorWidget* workflowEditor();
 
-RimWorkflow* newWorkflow();
+RimWorkflow* newWorkflow( const QString& title = "New Workflow", const QString& defaultName = "new_workflow", bool select = true );
 RimWorkflow* duplicateAsEditable( RimWorkflow* workflow );
 bool         saveWorkflow( RimWorkflow* workflow );
 bool         saveWorkflowAs( RimWorkflow* workflow );
 bool         renameWorkflow( RimWorkflow* workflow );
 bool         deleteWorkflow( RimWorkflow* workflow );
 bool         rescanWorkflows();
+
+// Nested workflows
+std::vector<RimWorkflow*> nestableWorkflows( const RimWorkflow* outer );
+bool                      extractNestedWorkflow( RimWorkflow* outer, const QStringList& tasks, QString* addedName = nullptr );
+bool                      saveBeforeNesting( const QString& innerDirectory );
+RimWorkflow*              workflowInDirectory( const QString& directory );
+void                      selectWorkflow( RimWorkflow* workflow );
 
 void runJob( RimWorkflowJob* job );
 void cancelJob( RimWorkflowJob* job );
